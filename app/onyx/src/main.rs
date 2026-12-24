@@ -3,7 +3,9 @@
 //! This crate is the composition root. It creates windows and connects slices to
 //! each other. Rules about files belong in the slices, not here.
 
+mod files;
 mod shell;
+mod start;
 
 use gpui_kit::component::TitleBar;
 use gpui_kit::{
@@ -12,6 +14,9 @@ use gpui_kit::{
 };
 
 use onyx_appearance_ui::AppearanceModel;
+use onyx_core::AbsPath;
+
+use files::Files;
 use shell::Shell;
 
 // The driver lets any program of the same user control the app, so a build meant
@@ -29,6 +34,8 @@ fn main() {
             gpui_kit::init(cx);
             onyx_ui::init(cx);
             onyx_appearance_ui::init(cx);
+            onyx_browse_ui::init(cx);
+            onyx_workbench_ui::init(cx);
 
             // One window for now, so closing it ends the app.
             cx.on_window_closed(|cx, _| {
@@ -39,11 +46,15 @@ fn main() {
             .detach();
 
             let service = onyx_platform::themes::service().into();
-            let folder = onyx_platform::settings_folder();
-            let appearance = AppearanceModel::start(service, folder, cx);
+            let settings = onyx_platform::settings_folder();
+            let Some(folder) = start::folder() else {
+                log::error!("there is no home folder, and no other to show");
+                return cx.quit();
+            };
+            let appearance = AppearanceModel::start(service, settings, cx);
             cx.spawn(async move |cx| {
                 let appearance = appearance.await;
-                let window = cx.update(|cx| open_window(appearance, cx));
+                let window = cx.update(|cx| open_window(appearance, folder, cx));
                 // Without a window the app would keep running with nothing to show.
                 if let Err(error) = window.await {
                     log::error!("could not open a window: {error:#}");
@@ -56,6 +67,7 @@ fn main() {
 
 fn open_window(
     appearance: Entity<AppearanceModel>,
+    folder: AbsPath,
     cx: &mut App,
 ) -> Task<Result<(AnyWindowHandle, Entity<Shell>)>> {
     let options = WindowOptions {
@@ -70,6 +82,9 @@ fn open_window(
     };
     gpui_kit::open_window(options, cx, |window, cx| {
         appearance.update(cx, |model, cx| model.follow(window, cx));
-        cx.new(|cx| Shell::new(appearance, cx))
+        let home = onyx_platform::home_folder();
+        let files = cx.new(|cx| Files::new(folder, home, window, cx));
+        files.update(cx, |files, cx| files.focus(window, cx));
+        cx.new(|cx| Shell::new(appearance, files, cx))
     })
 }

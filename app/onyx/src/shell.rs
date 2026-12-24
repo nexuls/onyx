@@ -1,7 +1,7 @@
 //! The frame of the main window: title bar, sidebar, content and status bar.
 //!
-//! The areas are empty until M1, when the `places`, `workbench` and `browse`
-//! slices fill them. The shell decides only where things go.
+//! The shell decides only where things go. What fills the areas comes from the
+//! slices.
 
 use gpui_kit::assets::IconName;
 use gpui_kit::base::TestSupportExt as _;
@@ -9,11 +9,16 @@ use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::{Selectable as _, Sizable as _, TitleBar};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    Context, Entity, Focusable as _, Pixels, Role, SharedString, Subscription, Window, div, px,
+    Context, Entity, Focusable as _, MouseButton, Pixels, Role, SharedString, Subscription, Window,
+    div, px,
 };
 use onyx_appearance_ui::{AppearanceModel, AppearanceView, Closed};
 use onyx_ui::tokens::{Palette, space};
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
+use onyx_workbench::Tabs;
+use onyx_workbench_ui::{CloseTab, NewTab, NextTab, PreviousTab, ReopenTab, SelectTab, TabStrip};
+
+use crate::files::Files;
 
 const SIDEBAR_WIDTH: Pixels = px(220.0);
 const STATUS_HEIGHT: Pixels = px(28.0);
@@ -21,8 +26,10 @@ const STATUS_HEIGHT: Pixels = px(28.0);
 /// The root view of a window.
 pub(crate) struct Shell {
     appearance: Entity<AppearanceModel>,
+    files: Entity<Files>,
     page: Page,
     _appearance_changes: Subscription,
+    _file_changes: Subscription,
 }
 
 /// What fills the content area.
@@ -35,8 +42,14 @@ enum Page {
 }
 
 impl Shell {
-    pub(crate) fn new(appearance: Entity<AppearanceModel>, cx: &mut Context<Self>) -> Self {
+    pub(crate) fn new(
+        appearance: Entity<AppearanceModel>,
+        files: Entity<Files>,
+        cx: &mut Context<Self>,
+    ) -> Self {
         Self {
+            _file_changes: cx.observe(&files, |_, _, cx| cx.notify()),
+            files,
             _appearance_changes: cx.observe(&appearance, |_, _, cx| cx.notify()),
             appearance,
             page: Page::Files,
@@ -45,13 +58,12 @@ impl Shell {
 
     pub(crate) fn toggle_appearance(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.page = match self.page {
-            Page::Appearance { .. } => Page::Files,
+            Page::Appearance { .. } => return self.show_files(window, cx),
             Page::Files => {
                 let view = cx.new(|cx| AppearanceView::new(self.appearance.clone(), cx));
                 window.focus(&view.focus_handle(cx), cx);
-                let closed = cx.subscribe(&view, |shell, _, _: &Closed, cx| {
-                    shell.page = Page::Files;
-                    cx.notify();
+                let closed = cx.subscribe_in(&view, window, |shell, _, _: &Closed, window, cx| {
+                    shell.show_files(window, cx);
                 });
                 Page::Appearance {
                     view,
@@ -60,6 +72,38 @@ impl Shell {
             }
         };
         cx.notify();
+    }
+
+    fn show_files(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.page = Page::Files;
+        self.files.update(cx, |files, cx| files.focus(window, cx));
+        cx.notify();
+    }
+
+    /// Runs a command for the tabs, and shows them if they were covered.
+    fn with_files(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+        run: impl FnOnce(&mut Files, &mut Window, &mut Context<Files>),
+    ) {
+        self.show_files(window, cx);
+        self.files.update(cx, |files, cx| run(files, window, cx));
+    }
+
+    fn close_tab(&mut self, _: &CloseTab, window: &mut Window, cx: &mut Context<Self>) {
+        match self.page {
+            // Closes what is on screen, not a tab hidden behind it.
+            Page::Appearance { .. } => self.show_files(window, cx),
+            Page::Files => self.with_files(window, cx, Files::close_current_tab),
+        }
+    }
+
+    fn select_tab(&mut self, tab: &SelectTab, window: &mut Window, cx: &mut Context<Self>) {
+        let choose = |tabs: &mut Tabs<_>| tabs.select(tab.0.unwrap_or(tabs.count() - 1));
+        self.with_files(window, cx, |files, window, cx| {
+            files.switch(choose, window, cx);
+        });
     }
 
     fn title_bar(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
@@ -71,6 +115,20 @@ impl Shell {
             .selected(open)
             .tooltip("Appearance")
             .on_click(cx.listener(|shell, _, window, cx| shell.toggle_appearance(window, cx)));
+        let files = self.files.read(cx);
+        let shell = cx.weak_entity();
+        let tabs = TabStrip::new(
+            files.titles(cx),
+            files.position(),
+            move |event, window, cx| {
+                // Fails only while the window closes.
+                let _ = shell.update(cx, |shell, cx| {
+                    shell.with_files(window, cx, |files, window, cx| {
+                        files.on_tab_event(event, window, cx);
+                    });
+                });
+            },
+        );
         TitleBar::new().child(
             div()
                 .flex_1()
@@ -78,9 +136,15 @@ impl Shell {
                 .items_center()
                 .justify_between()
                 .pr(space::SMALL)
-                .text_sm()
-                .child("Onyx")
-                .child(toggle),
+                .gap(space::SMALL)
+                .child(tabs)
+                .child(
+                    div()
+                        .flex_none()
+                        // A press on the button must not move the window.
+                        .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+                        .child(toggle),
+                ),
         )
     }
 }
@@ -89,8 +153,27 @@ impl Render for Shell {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let palette = cx.strata().palette();
         let status = self.appearance.read(cx).problems().next();
-        let status = status.map_or("Ready".into(), |problem| problem.to_owned().into());
+        let status = status.map(|problem| SharedString::from(problem.to_owned()));
+        let status = status.unwrap_or_else(|| self.files.read(cx).status(cx));
         div()
+            .on_action(cx.listener(Self::close_tab))
+            .on_action(cx.listener(Self::select_tab))
+            .on_action(cx.listener(|shell, _: &NewTab, window, cx| {
+                shell.with_files(window, cx, Files::new_tab);
+            }))
+            .on_action(cx.listener(|shell, _: &ReopenTab, window, cx| {
+                shell.with_files(window, cx, Files::reopen_tab);
+            }))
+            .on_action(cx.listener(|shell, _: &NextTab, window, cx| {
+                shell.with_files(window, cx, |files, window, cx| {
+                    files.switch(Tabs::select_next, window, cx);
+                });
+            }))
+            .on_action(cx.listener(|shell, _: &PreviousTab, window, cx| {
+                shell.with_files(window, cx, |files, window, cx| {
+                    files.switch(Tabs::select_previous, window, cx);
+                });
+            }))
             .size_full()
             .flex()
             .flex_col()
@@ -103,7 +186,7 @@ impl Render for Shell {
                     .min_h_0()
                     .flex()
                     .child(sidebar(&palette))
-                    .child(content(&self.page, &palette)),
+                    .child(content(&self.page, &self.files, &palette)),
             )
             .child(status_bar(status, &palette))
     }
@@ -123,11 +206,11 @@ fn sidebar(palette: &Palette) -> impl IntoElement {
         .child("Places")
 }
 
-fn content(page: &Page, palette: &Palette) -> impl IntoElement + use<> {
+fn content(page: &Page, files: &Entity<Files>, palette: &Palette) -> impl IntoElement + use<> {
     let area = div()
         .id("content")
         .role(Role::Main)
-        .aria_label("Files")
+        .aria_label("Content")
         .test_support()
         .flex_1()
         .min_w_0()
@@ -139,11 +222,7 @@ fn content(page: &Page, palette: &Palette) -> impl IntoElement + use<> {
         // Only the corner where the two layers meet is rounded.
         .rounded_tl(onyx_ui::tokens::radius::PANEL);
     match page {
-        Page::Files => area
-            .items_center()
-            .justify_center()
-            .text_color(palette.muted.hsla())
-            .child("Browsing files arrives in the next milestone."),
+        Page::Files => area.child(files.clone()),
         Page::Appearance { view, .. } => area.child(view.clone()),
     }
 }

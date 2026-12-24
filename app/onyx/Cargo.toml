@@ -19,11 +19,16 @@ env_logger.workspace = true
 gpui-kit.workspace = true
 log.workspace = true
 onyx-appearance-ui.workspace = true
+onyx-browse-ui.workspace = true
+onyx-core.workspace = true
 onyx-platform.workspace = true
 onyx-ui.workspace = true
+onyx-workbench.workspace = true
+onyx-workbench-ui.workspace = true
 
 [dev-dependencies]
 gpui-kit = { workspace = true, features = ["test-support"] }
 onyx-appearance.workspace = true
+onyx-testkit.workspace = true
 onyx-theme.workspace = true
 onyx-ui = { workspace = true, features = ["test-support"] }

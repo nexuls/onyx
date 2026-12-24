@@ -1,16 +1,20 @@
-//! Tests of the frame, and the pictures of it that people look at.
+//! Tests of the frame and of how the slices work together.
 
-use std::path::PathBuf;
 use std::sync::Arc;
+use std::time::{Duration, Instant};
 
 use gpui_kit::test::TestQueryExt as _;
-use gpui_kit::{App, TestAppContext, WindowOptions, px, size};
+use gpui_kit::{AnyWindowHandle, App, TestAppContext, WindowOptions};
 use onyx_appearance::{NoThemes, ThemeService};
 use onyx_appearance_ui::Loaded;
-use onyx_theme::{Appearance, Look};
-use onyx_ui::testing::save_screenshot;
+use onyx_core::AbsPath;
+use onyx_testkit::Tree;
+use onyx_theme::Appearance;
+use onyx_ui::main_key;
 
 use super::*;
+
+mod screenshots;
 
 /// The model without a settings file, so that nothing of the user is touched.
 fn model(service: Arc<dyn ThemeService>, cx: &mut App) -> Entity<AppearanceModel> {
@@ -18,19 +22,63 @@ fn model(service: Arc<dyn ThemeService>, cx: &mut App) -> Entity<AppearanceModel
     cx.new(|cx| AppearanceModel::new(loaded, cx))
 }
 
-#[gpui_kit::test]
-async fn every_area_is_named_for_screen_readers(cx: &mut TestAppContext) {
+fn shell(
+    service: Arc<dyn ThemeService>,
+    folder: AbsPath,
+    window: &mut Window,
+    cx: &mut Context<Shell>,
+) -> Shell {
+    let model = model(service, cx);
+    let files = cx.new(|cx| Files::new(folder, None, window, cx));
+    files.update(cx, |files, cx| files.focus(window, cx));
+    Shell::new(model, files, cx)
+}
+
+async fn open(folder: AbsPath, cx: &mut TestAppContext) -> (AnyWindowHandle, Entity<Shell>) {
+    // The threads of the folders may wake the interface at any time.
+    cx.executor().allow_parking();
     let opening = cx.update(|cx| {
         gpui_kit::init(cx);
         onyx_ui::init(cx);
-        let model = model(Arc::new(NoThemes), cx);
-        gpui_kit::open_window(WindowOptions::default(), cx, |_, cx| {
-            cx.new(|cx| Shell::new(model, cx))
+        onyx_browse_ui::init(cx);
+        onyx_workbench_ui::init(cx);
+        gpui_kit::open_window(WindowOptions::default(), cx, |window, cx| {
+            cx.new(|cx| shell(Arc::new(NoThemes), folder, window, cx))
         })
     });
-    let (window, _) = opening.await.unwrap();
-    cx.run_until_parked();
+    opening.await.unwrap()
+}
 
+#[track_caller]
+fn wait_for_status(shell: &Entity<Shell>, wanted: &str, cx: &mut TestAppContext) {
+    let start = Instant::now();
+    loop {
+        cx.run_until_parked();
+        let status = cx.update(|cx| shell.read(cx).files.read(cx).status(cx));
+        if status == wanted {
+            return;
+        }
+        let spent = start.elapsed();
+        assert!(
+            spent < Duration::from_secs(10),
+            "{status:?}, not {wanted:?}"
+        );
+        std::thread::sleep(Duration::from_millis(2));
+    }
+}
+
+fn tabs(shell: &Entity<Shell>, cx: &mut TestAppContext) -> (Vec<SharedString>, usize) {
+    cx.update(|cx| {
+        let files = shell.read(cx).files.read(cx);
+        (files.titles(cx), files.position())
+    })
+}
+
+#[gpui_kit::test]
+async fn every_area_is_named_for_screen_readers(cx: &mut TestAppContext) {
+    let tree = Tree::new(&["a = 1"]);
+    let (window, _) = open(tree.path(), cx).await;
+    cx.run_until_parked();
     cx.update_window(window, |_, window, _| {
         for label in ["Sidebar", "Files", "Status"] {
             assert!(window.try_find_by_label(label).is_some(), "{label}");
@@ -39,40 +87,31 @@ async fn every_area_is_named_for_screen_readers(cx: &mut TestAppContext) {
     .unwrap();
 }
 
-/// Saves pictures to look at; see `.agents/guides/testing.md`.
-#[test]
-#[ignore = "writes files, and needs a graphics driver"]
-fn save_screenshots() {
-    let folder = concat!(env!("CARGO_MANIFEST_DIR"), "/../../.screenshots");
-    let file = |name: &str| PathBuf::from(folder).join(format!("{name}.png"));
-    for (appearance, name) in [
-        (Appearance::Dark, "shell-dark"),
-        (Appearance::Light, "shell-light"),
-    ] {
-        let look = Look::strata(appearance);
-        save_screenshot(
-            &file(name),
-            size(px(1000.0), px(640.0)),
-            look.clone(),
-            |_, cx| {
-                let model = model(Arc::new(NoThemes), cx);
-                onyx_ui::set_look(look, cx);
-                Shell::new(model, cx)
-            },
-        )
-        .unwrap();
-    }
-    // With what is installed on this computer.
-    save_screenshot(
-        &file("appearance"),
-        size(px(1000.0), px(900.0)),
-        Look::strata(Appearance::Dark),
-        |window, cx| {
-            let model = model(onyx_platform::themes::service().into(), cx);
-            let mut shell = Shell::new(model, cx);
-            shell.toggle_appearance(window, cx);
-            shell
-        },
-    )
-    .unwrap();
+#[gpui_kit::test]
+async fn each_tab_keeps_its_place(cx: &mut TestAppContext) {
+    let tree = Tree::new(&["docs/", "docs/a = 1", "docs/b = 22", "x = 1"]);
+    let (window, shell) = open(tree.path(), cx).await;
+    wait_for_status(&shell, "2 items", cx);
+
+    // The new tab starts in the same folder, and then goes its own way.
+    cx.simulate_keystrokes(window, main_key!("t"));
+    wait_for_status(&shell, "2 items", cx);
+    cx.simulate_keystrokes(window, "down enter");
+    wait_for_status(&shell, "2 items", cx);
+    cx.simulate_keystrokes(window, "end");
+    wait_for_status(&shell, "1 item selected, 2 bytes", cx);
+    let (titles, position) = tabs(&shell, cx);
+    assert_eq!((titles[1].as_ref(), position), ("docs", 1));
+
+    cx.simulate_keystrokes(window, "ctrl-tab");
+    wait_for_status(&shell, "2 items", cx);
+    cx.simulate_keystrokes(window, "ctrl-tab");
+    wait_for_status(&shell, "1 item selected, 2 bytes", cx);
+    cx.simulate_keystrokes(window, "alt-left");
+    wait_for_status(&shell, "1 item selected", cx);
+
+    cx.simulate_keystrokes(window, main_key!("w"));
+    assert_eq!(tabs(&shell, cx).0.len(), 1);
+    cx.simulate_keystrokes(window, main_key!("shift-t"));
+    assert_eq!(tabs(&shell, cx).1, 1);
 }

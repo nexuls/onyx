@@ -1,0 +1,70 @@
+//! Saves pictures to look at; see `.agents/guides/testing.md`.
+
+use std::path::PathBuf;
+
+use gpui_kit::{px, size};
+use onyx_theme::Look;
+use onyx_ui::testing::save_screenshot_when;
+
+use super::*;
+
+const FILES: &[&str] = &[
+    "Documents/",
+    "Music/",
+    "Pictures/",
+    "Projects/",
+    ".config/",
+    "Archive.zip = PK",
+    "budget 2026.ods = numbers",
+    "holiday-2.jpg = small",
+    "holiday-10.jpg = a little larger",
+    "main.rs = fn main() {}",
+    "notes.md = # Notes",
+    "A very long name that does not fit in the column and is shortened in its middle.pdf = %PDF",
+    "song.flac = la la la",
+    "video.mkv = moving pictures",
+];
+
+fn save(
+    name: &str,
+    appearance: Appearance,
+    folder: AbsPath,
+    prepare: impl FnOnce(&mut Shell, &mut Window, &mut Context<Shell>),
+) {
+    let file = PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../.screenshots"));
+    let look = Look::strata(appearance);
+    save_screenshot_when(
+        &file.join(format!("{name}.png")),
+        size(px(1000.0), px(640.0)),
+        look.clone(),
+        |window, cx| {
+            let service = onyx_platform::themes::service().into();
+            let mut shell = shell(service, folder, window, cx);
+            onyx_ui::set_look(look, cx);
+            prepare(&mut shell, window, cx);
+            shell
+        },
+        |shell, cx| shell.files.read(cx).view().read(cx).is_settled(),
+    )
+    .unwrap();
+}
+
+#[test]
+#[ignore = "writes files, and needs a graphics driver"]
+fn save_screenshots() {
+    let tree = Tree::new(FILES);
+    let empty = Tree::new(&[]);
+    let hidden = Tree::new(&[".secret = 1"]);
+    let (dark, light) = (Appearance::Dark, Appearance::Light);
+    save("shell-dark", dark, tree.path(), |shell, window, cx| {
+        for _ in 0..2 {
+            shell.with_files(window, cx, Files::new_tab);
+        }
+    });
+    save("shell-light", light, tree.path(), |_, _, _| {});
+    save("folder-empty", dark, empty.path(), |_, _, _| {});
+    save("folder-hidden", light, hidden.path(), |_, _, _| {});
+    let missing = AbsPath::parse(tree.at("missing")).unwrap();
+    save("folder-missing", dark, missing, |_, _, _| {});
+    save("appearance", dark, tree.path(), Shell::toggle_appearance);
+}

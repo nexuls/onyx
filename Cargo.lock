@@ -5049,9 +5049,14 @@ dependencies = [
  "log",
  "onyx-appearance",
  "onyx-appearance-ui",
+ "onyx-browse-ui",
+ "onyx-core",
  "onyx-platform",
+ "onyx-testkit",
  "onyx-theme",
  "onyx-ui",
+ "onyx-workbench",
+ "onyx-workbench-ui",
 ]
 
 [[package]]
