@@ -4,4 +4,8 @@
 //! `.agents/architecture/data-safety.md` are kept in one place. Other crates are
 //! stopped by clippy when they call the write functions of `std::fs`.
 
+mod category;
 pub mod own_file;
+mod read;
+
+pub use read::{FolderError, read_entry, read_folder};
