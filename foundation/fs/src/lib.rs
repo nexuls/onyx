@@ -5,11 +5,13 @@
 //! stopped by clippy when they call the write functions of `std::fs`.
 
 mod category;
+mod change;
 pub mod own_file;
 mod read;
 mod settings_file;
 mod watch;
 
+pub use change::{ChangeError, Stamp, create_file, create_folder, is_inside, rename};
 pub use read::{FolderError, read_entry, read_folder};
 pub use settings_file::{SettingsFile, SettingsProblem, Stored};
 pub use watch::{FolderWatch, Hint, WatchError};
