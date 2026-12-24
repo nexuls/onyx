@@ -9,6 +9,7 @@ mod change;
 pub mod own_file;
 mod read;
 mod settings_file;
+mod trash;
 mod watch;
 
 pub use change::{
@@ -18,4 +19,5 @@ pub use change::{
 };
 pub use read::{FolderError, read_entry, read_folder};
 pub use settings_file::{SettingsFile, SettingsProblem, Stored};
+pub use trash::{Trash, TrashedItem};
 pub use watch::{FolderWatch, Hint, WatchError};

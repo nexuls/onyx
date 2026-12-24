@@ -17,8 +17,14 @@ onyx-core.workspace = true
 tempfile.workspace = true
 thiserror.workspace = true
 
+[target.'cfg(all(unix, not(target_vendor = "apple")))'.dependencies]
+jiff.workspace = true
+
 [target.'cfg(unix)'.dependencies]
 rustix.workspace = true
+
+[target.'cfg(any(windows, target_vendor = "apple"))'.dependencies]
+trash.workspace = true
 
 [dev-dependencies]
 onyx-testkit.workspace = true
