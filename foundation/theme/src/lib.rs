@@ -11,6 +11,7 @@
 
 mod built_in;
 mod color;
+mod density;
 mod derive;
 pub mod gtk;
 pub mod icon_theme;
@@ -24,6 +25,7 @@ mod theme_id;
 
 pub use built_in::BuiltIn;
 pub use color::Color;
+pub use density::{Density, DensityError};
 pub use derive::SystemColors;
 pub use icons::{CategoryIcons, icon_names};
 pub use look::Look;

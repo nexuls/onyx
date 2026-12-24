@@ -14,7 +14,7 @@ use gpui_kit::{
 use onyx_core::Category;
 
 use self::cells::Cells;
-use crate::tokens::{radius, space};
+use crate::tokens::{RowSizes as _, radius, space};
 use crate::{ActiveStrata as _, ToHsla as _};
 
 mod cells;

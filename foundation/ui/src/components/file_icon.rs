@@ -15,6 +15,7 @@ use gpui_kit::{
 use onyx_core::Category;
 use onyx_theme::CategoryIcons;
 
+use crate::tokens::RowSizes as _;
 use crate::{ActiveStrata as _, ToHsla as _};
 
 /// A pack's icons are detailed drawings and need more room than our outlines.

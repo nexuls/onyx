@@ -1,26 +1,19 @@
 //! Sizes: how much room things take.
 
 use gpui_kit::{Pixels, px};
+use onyx_theme::Density;
 
-/// How tightly rows are packed.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum Density {
-    /// As many rows as possible.
-    Compact,
-    /// A balance that suits a mouse.
-    #[default]
-    Regular,
-    /// Large targets, for touch or tired eyes.
-    Comfortable,
+/// What a density means in pixels.
+pub trait RowSizes {
+    /// The height of a row in lists.
+    fn row_height(self) -> Pixels;
+
+    /// The size of an icon inside a row.
+    fn icon_size(self) -> Pixels;
 }
 
-impl Density {
-    /// Every density, from tight to loose.
-    pub const ALL: [Self; 3] = [Self::Compact, Self::Regular, Self::Comfortable];
-
-    /// The height of a row in lists and the sidebar.
-    #[must_use]
-    pub const fn row_height(self) -> Pixels {
+impl RowSizes for Density {
+    fn row_height(self) -> Pixels {
         px(match self {
             Self::Compact => 24.0,
             Self::Regular => 32.0,
@@ -28,9 +21,7 @@ impl Density {
         })
     }
 
-    /// The size of an icon inside a row.
-    #[must_use]
-    pub const fn icon_size(self) -> Pixels {
+    fn icon_size(self) -> Pixels {
         px(match self {
             Self::Compact => 14.0,
             Self::Regular => 16.0,

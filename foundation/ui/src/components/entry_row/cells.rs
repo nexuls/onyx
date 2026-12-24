@@ -15,7 +15,7 @@ use onyx_core::Category;
 
 use super::EntryRow;
 use crate::components::FileIcon;
-use crate::tokens::space;
+use crate::tokens::{RowSizes as _, space};
 use crate::{ActiveStrata as _, ToHsla as _};
 
 /// Figures of equal width keep the columns straight.

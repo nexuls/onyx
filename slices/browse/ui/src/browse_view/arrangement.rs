@@ -7,7 +7,7 @@ use gpui_kit::{App, Context, Pixels, px};
 use onyx_browse::{Layout, TileSize, ViewSettings};
 use onyx_ui::ActiveStrata as _;
 use onyx_ui::components::EntryTile;
-use onyx_ui::tokens::space;
+use onyx_ui::tokens::{RowSizes as _, space};
 
 use super::BrowseView;
 use crate::BrowseEvent;

@@ -5,7 +5,7 @@ use gpui_kit::prelude::*;
 use gpui_kit::{Axis, Context, SharedString, Window, div, px};
 use onyx_core::{ByteSize, Capacity, Category};
 use onyx_ui::components::{CapacityBar, EntryRow, FileIcon, ResizeHandle, VeinBand};
-use onyx_ui::tokens::{Color, Density, Palette, Vein, radius, space};
+use onyx_ui::tokens::{Color, Density, Palette, RowSizes as _, Vein, radius, space};
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
 
 /// The view that shows everything.
