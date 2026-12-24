@@ -1,0 +1,53 @@
+//! [`Request`]: one thing the user wants done to files.
+
+use onyx_core::{AbsPath, NewName, NonEmpty};
+use onyx_fs::ConfirmedDelete;
+
+use crate::Journal;
+
+/// What the user wants. Paths are absolute, so it means the same whatever is on
+/// screen when the work begins.
+#[derive(Debug)]
+pub enum Request {
+    /// Puts copies into a folder. Into their own folder, they get a new name.
+    Copy {
+        /// What to copy.
+        items: NonEmpty<AbsPath>,
+        /// The folder for the copies.
+        into: AbsPath,
+    },
+    /// Puts the items themselves into a folder.
+    Move {
+        /// What to move.
+        items: NonEmpty<AbsPath>,
+        /// Their new folder.
+        into: AbsPath,
+    },
+    /// Moves the items to the trash.
+    Trash(NonEmpty<AbsPath>),
+    /// Deletes for good.
+    Delete(ConfirmedDelete),
+    /// Gives one item another name.
+    Rename {
+        /// What to rename.
+        item: AbsPath,
+        /// Its new name.
+        name: NewName,
+    },
+    /// Makes an empty folder. A number is added to a name that is taken.
+    CreateFolder {
+        /// Where to make it.
+        folder: AbsPath,
+        /// Its name.
+        name: NewName,
+    },
+    /// Makes an empty file, in the same way.
+    CreateFile {
+        /// Where to make it.
+        folder: AbsPath,
+        /// Its name.
+        name: NewName,
+    },
+    /// Takes back what a job has done. Also used to do it again.
+    Undo(Journal),
+}

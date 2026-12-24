@@ -5194,6 +5194,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "onyx-jobs"
+version = "0.1.0"
+dependencies = [
+ "async-channel",
+ "log",
+]
+
+[[package]]
 name = "onyx-places"
 version = "0.1.0"
 dependencies = [
@@ -5244,6 +5252,19 @@ version = "0.1.0"
 dependencies = [
  "onyx-core",
  "proptest",
+ "thiserror 2.0.24",
+]
+
+[[package]]
+name = "onyx-transfer"
+version = "0.1.0"
+dependencies = [
+ "log",
+ "onyx-core",
+ "onyx-fs",
+ "onyx-jobs",
+ "onyx-platform",
+ "onyx-testkit",
  "thiserror 2.0.24",
 ]
 
