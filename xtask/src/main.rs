@@ -1,0 +1,31 @@
+//! Repository automation: `cargo xtask <command>`.
+//!
+//! Everything CI runs can be run here first, with the same result. The rules in
+//! AGENTS.md that a program can check are checked by this crate, so keeping them
+//! does not depend on anyone's memory.
+
+mod check;
+mod rules;
+
+use anyhow::{Result, bail};
+
+const HELP: &str = "\
+cargo xtask <command>
+
+  check                 run everything CI runs
+  check --fast          the same, without the crates that need GPUI
+  rules                 only the repository rules (a second or less)";
+
+fn main() -> Result<()> {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    match args.iter().map(String::as_str).collect::<Vec<_>>()[..] {
+        ["check"] => check::run(check::Scope::Everything),
+        ["check", "--fast"] => check::run(check::Scope::WithoutUi),
+        ["rules"] => rules::run(&rules::Repo::load()?),
+        [] | ["help" | "--help" | "-h"] => {
+            println!("{HELP}");
+            Ok(())
+        }
+        _ => bail!("unknown command\n\n{HELP}"),
+    }
+}
