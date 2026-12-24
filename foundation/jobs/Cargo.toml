@@ -1,0 +1,15 @@
+[package]
+name = "onyx-jobs"
+description = "Long work on threads of its own"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+async-channel.workspace = true
+log.workspace = true
