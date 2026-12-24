@@ -5,7 +5,7 @@
 //! things go. What fills the areas comes from the slices.
 
 use gpui_kit::prelude::*;
-use gpui_kit::{Context, Entity, Subscription, Window};
+use gpui_kit::{Context, Entity, Focusable as _, Subscription, Window};
 use onyx_appearance_ui::AppearanceModel;
 use onyx_core::AbsPath;
 use onyx_places_ui::{PlaceEvent, PlacesView};
@@ -50,6 +50,7 @@ impl Shell {
             shell.with_files(window, cx, |files, window, cx| match event {
                 PlaceEvent::Chosen(folder) => files.go_to(folder.clone(), window, cx),
                 PlaceEvent::NewTabWanted(folder) => files.open_behind(folder.clone(), window, cx),
+                PlaceEvent::Left => files.focus(window, cx),
             });
         });
         let file_changes = cx.observe(&files, |shell, files, cx| {
@@ -87,6 +88,14 @@ impl Shell {
     pub(crate) fn toggle_sidebar(&mut self, cx: &mut Context<Self>) {
         self.sidebar.toggle();
         cx.notify();
+    }
+
+    pub(crate) fn focus_sidebar(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.close_dialog(window, cx);
+        if !self.sidebar.is_open() {
+            self.toggle_sidebar(cx);
+        }
+        window.focus(&self.places.focus_handle(cx), cx);
     }
 }
 

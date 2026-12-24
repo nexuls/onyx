@@ -12,14 +12,17 @@ pub struct Places {
 }
 
 impl Places {
+    /// Every place from the top to the bottom.
+    pub fn iter(&self) -> impl Iterator<Item = &AbsPath> {
+        let folders = self.folders.iter().map(|(_, folder)| folder);
+        folders.chain(self.volumes.iter().map(|volume| &volume.folder))
+    }
+
     /// The closest place that holds a folder, or is it. Inside Documents that
     /// is Documents, although Home and the drive hold it as well.
     #[must_use]
     pub fn around(&self, folder: &AbsPath) -> Option<&AbsPath> {
-        let folders = self.folders.iter().map(|(_, folder)| folder);
-        let volumes = self.volumes.iter().map(|volume| &volume.folder);
-        folders
-            .chain(volumes)
+        self.iter()
             .filter(|place| folder.as_path().starts_with(place.as_path()))
             .max_by_key(|place| place.as_path().components().count())
     }

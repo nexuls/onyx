@@ -33,7 +33,9 @@ actions!(
         /// Moves the focus to the previous pane.
         PreviousPane,
         /// Shows or hides the sidebar.
-        ToggleSidebar
+        ToggleSidebar,
+        /// Moves the focus to the sidebar, which opens if it is closed.
+        FocusSidebar
     ]
 );
 
@@ -60,6 +62,7 @@ pub fn init(cx: &mut App) {
         KeyBinding::new("f6", NextPane, None),
         KeyBinding::new("shift-f6", PreviousPane, None),
         KeyBinding::new("f9", ToggleSidebar, None),
+        KeyBinding::new("shift-f9", FocusSidebar, None),
         KeyBinding::new(main_key!("b"), ToggleSidebar, None),
         KeyBinding::new(main_key!("1"), SelectTab(Some(0)), None),
         KeyBinding::new(main_key!("2"), SelectTab(Some(1)), None),

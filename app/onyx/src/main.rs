@@ -35,6 +35,7 @@ fn main() {
             onyx_ui::init(cx);
             onyx_appearance_ui::init(cx);
             onyx_browse_ui::init(cx);
+            onyx_places_ui::init(cx);
             onyx_workbench_ui::init(cx);
 
             // One window for now, so closing it ends the app.
@@ -84,7 +85,7 @@ fn open_window(
         appearance.update(cx, |model, cx| model.follow(window, cx));
         let home = onyx_platform::home_folder();
         let places = cx.new(|cx| {
-            let mut places = PlacesView::new(folder.clone());
+            let mut places = PlacesView::new(folder.clone(), cx);
             places.follow(cx);
             places
         });

@@ -3,11 +3,11 @@
 use std::path::PathBuf;
 
 use gpui_kit::{
-    MouseButton, MouseDownEvent, MouseMoveEvent, Pixels, PlatformInput, Point, point, px, size,
+    Keystroke, MouseButton, MouseDownEvent, MouseMoveEvent, Pixels, PlatformInput, Point, point,
+    px, size,
 };
 use onyx_browse_ui::BrowseView;
-use onyx_core::{ByteSize, Capacity, EntryName, StandardFolder, Volume, VolumeKind};
-use onyx_places::Places;
+use onyx_core::{ByteSize, Capacity, EntryName, Volume, VolumeKind};
 use onyx_theme::Look;
 use onyx_ui::testing::save_screenshot_after;
 use onyx_workbench::Side;
@@ -209,6 +209,38 @@ fn save_screenshots_of_the_frame() {
         shell.toggle_sidebar(cx);
     });
     save("appearance", dark, &tree.path(), Shell::toggle_appearance);
+}
+
+#[test]
+#[ignore = "writes files, and needs a graphics driver"]
+fn save_screenshots_of_the_keyboard_focus() {
+    let tree = Tree::new(FILES);
+    let nothing = |_: &mut Shell, _: &mut Window, _: &mut Context<Shell>| {};
+    save_after(
+        "keys-sidebar",
+        Appearance::Dark,
+        &tree.path(),
+        nothing,
+        |window, cx| {
+            bind_keys(cx);
+            for key in ["shift-f9", "down", "down"] {
+                window.dispatch_keystroke(Keystroke::parse(key).unwrap(), cx);
+                window.draw(cx).clear(cx);
+            }
+        },
+    );
+    save_after(
+        "keys-header",
+        Appearance::Light,
+        &tree.path(),
+        nothing,
+        |window, cx| {
+            bind_keys(cx);
+            window.dispatch_keystroke(Keystroke::parse("down").unwrap(), cx);
+            // Tab belongs to the root of a real window, which is missing here.
+            window.focus_next(cx);
+        },
+    );
 }
 
 #[test]

@@ -8,8 +8,8 @@ use gpui_kit::{Context, Entity, Window};
 use onyx_browse_ui::BrowseView;
 use onyx_workbench::{Side, Workspace};
 use onyx_workbench_ui::{
-    CloseTab, MoveTabBack, MoveTabForward, NewTab, NextPane, NextTab, PreviousPane, PreviousTab,
-    ReopenTab, SelectTab, SplitDown, SplitRight, ToggleSidebar,
+    CloseTab, FocusSidebar, MoveTabBack, MoveTabForward, NewTab, NextPane, NextTab, PreviousPane,
+    PreviousTab, ReopenTab, SelectTab, SplitDown, SplitRight, ToggleSidebar,
 };
 
 use super::Shell;
@@ -80,5 +80,8 @@ impl Shell {
                 });
             }))
             .on_action(cx.listener(|shell, _: &ToggleSidebar, _, cx| shell.toggle_sidebar(cx)))
+            .on_action(cx.listener(|shell, _: &FocusSidebar, window, cx| {
+                shell.focus_sidebar(window, cx);
+            }))
     }
 }

@@ -7,7 +7,8 @@ use gpui_kit::test::TestQueryExt as _;
 use gpui_kit::{AnyWindowHandle, App, SharedString, TestAppContext, WindowOptions};
 use onyx_appearance::{NoThemes, ThemeService};
 use onyx_appearance_ui::Loaded;
-use onyx_core::AbsPath;
+use onyx_core::{AbsPath, StandardFolder};
+use onyx_places::Places;
 use onyx_testkit::Tree;
 use onyx_theme::Appearance;
 use onyx_ui::main_key;
@@ -22,6 +23,12 @@ fn model(service: Arc<dyn ThemeService>, cx: &mut App) -> Entity<AppearanceModel
     cx.new(|cx| AppearanceModel::new(loaded, cx))
 }
 
+fn bind_keys(cx: &mut App) {
+    onyx_browse_ui::init(cx);
+    onyx_places_ui::init(cx);
+    onyx_workbench_ui::init(cx);
+}
+
 fn shell(
     service: Arc<dyn ThemeService>,
     folder: &AbsPath,
@@ -29,18 +36,19 @@ fn shell(
     cx: &mut Context<Shell>,
 ) -> Shell {
     let model = model(service, cx);
-    let places = cx.new(|_| PlacesView::new(folder.clone()));
+    let places = cx.new(|cx| PlacesView::new(folder.clone(), cx));
     Shell::new(model, folder.clone(), None, places, window, cx)
 }
 
 async fn open(folder: AbsPath, cx: &mut TestAppContext) -> (AnyWindowHandle, Entity<Shell>) {
+    // Without this the sidebar slides, for longer than a test wants to wait.
+    cx.update(|cx| cx.set_reduce_motion(true));
     // The threads of the folders may wake the interface at any time.
     cx.executor().allow_parking();
     let opening = cx.update(|cx| {
         gpui_kit::init(cx);
         onyx_ui::init(cx);
-        onyx_browse_ui::init(cx);
-        onyx_workbench_ui::init(cx);
+        bind_keys(cx);
         gpui_kit::open_window(WindowOptions::default(), cx, move |window, cx| {
             cx.new(|cx| shell(Arc::new(NoThemes), &folder, window, cx))
         })
@@ -130,6 +138,32 @@ async fn a_place_in_the_sidebar_opens_in_the_current_tab(cx: &mut TestAppContext
     });
     wait_for_status(&shell, "1 item", cx);
     assert_eq!(tabs(&shell, cx), (vec!["docs".into()], 0));
+}
+
+#[gpui_kit::test]
+async fn the_sidebar_works_with_keys_alone(cx: &mut TestAppContext) {
+    let tree = Tree::new(&["docs/", "docs/a = 1", "x = 1", "y = 1"]);
+    let (window, shell) = open(tree.path(), cx).await;
+    wait_for_status(&shell, "3 items", cx);
+    let docs = AbsPath::parse(tree.at("docs")).unwrap();
+    cx.update(|cx| {
+        let places = Places {
+            folders: vec![
+                (StandardFolder::Home, tree.path()),
+                (StandardFolder::Documents, docs),
+            ],
+            volumes: Vec::new(),
+        };
+        let view = shell.read(cx).places.clone();
+        view.update(cx, |view, cx| view.show(places, cx));
+    });
+    // The key also opens a closed sidebar, and the files have the focus after.
+    cx.simulate_keystrokes(window, "f9 shift-f9 down enter");
+    wait_for_status(&shell, "1 item", cx);
+    cx.simulate_keystrokes(window, "down");
+    wait_for_status(&shell, "1 item selected, 1 byte", cx);
+    cx.simulate_keystrokes(window, "shift-f9 escape escape");
+    wait_for_status(&shell, "1 item", cx);
 }
 
 #[gpui_kit::test]

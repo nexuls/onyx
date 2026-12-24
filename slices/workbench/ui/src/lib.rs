@@ -12,8 +12,8 @@ mod tab;
 mod workspace_view;
 
 pub use actions::{
-    CloseTab, MoveTabBack, MoveTabForward, NewTab, NextPane, NextTab, PreviousPane, PreviousTab,
-    ReopenTab, SelectTab, SplitDown, SplitRight, ToggleSidebar, init,
+    CloseTab, FocusSidebar, MoveTabBack, MoveTabForward, NewTab, NextPane, NextTab, PreviousPane,
+    PreviousTab, ReopenTab, SelectTab, SplitDown, SplitRight, ToggleSidebar, init,
 };
 pub use tab::TabLabel;
 pub use workspace_view::{Chrome, WorkspaceEvent, WorkspaceView};

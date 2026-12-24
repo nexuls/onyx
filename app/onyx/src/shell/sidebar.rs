@@ -114,14 +114,19 @@ impl Shell {
 
     fn foot(window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement + use<> {
         let palette = cx.strata().palette();
+        let accent = palette.accent.hsla();
         let hover = Hover::new("appearance-row", window, cx);
         div().flex_none().px(space::SMALL).child(
             div()
                 .id("appearance-row")
                 .role(Role::Button)
                 .aria_label("Appearance")
+                .tab_index(0)
                 .h(px(32.0))
-                .px(space::SMALL)
+                .px(space::SMALL - px(1.0))
+                .border_1()
+                .border_color(transparent_black())
+                .focus_visible(|row| row.border_color(accent))
                 .flex()
                 .items_center()
                 .gap(space::SMALL)
