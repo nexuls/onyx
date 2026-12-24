@@ -28,22 +28,14 @@ There are two tools, and on Linux they do different jobs.
 **1. Off-screen screenshots, for how it looks.** GPUI renders a view to an image without opening a window. Checked on Linux on 2026-12-24.
 
 ```rust
-use gpui_kit::{AppContext as _, HeadlessAppContext, px, size}; // no glob, see memory.md
+use onyx_ui::testing::save_screenshot;
 
-let mut cx = HeadlessAppContext::with_platform(
-    gpui_kit::platform::current_platform(true).text_system(),
-    Arc::new(gpui_kit::assets::Assets),
-    gpui_kit::platform::current_headless_renderer,
-);
-cx.update(gpui_kit::init);
-let window = cx.open_window(size(px(1200.), px(800.)), |_, cx| cx.new(|_| view))?;
-cx.run_until_parked();
-cx.capture_screenshot(window.into())?.save(".screenshots/view.png")?;
+save_screenshot(file, size(px(1000.0), px(640.0)), Look::strata(Appearance::Dark), |window, cx| MyView::new(window, cx))?;
 ```
 
-It needs the `test-support` feature and a working GPU driver. `onyx-testkit` wraps this in one call (M0).
+It needs the `test-support` feature of `onyx-ui` and a graphics driver. Shared components are drawn by the gallery; a view gets an `#[ignore]` test that saves its pictures, as in `app/onyx/src/shell/tests.rs`. The commands are in [AGENTS.md](../../AGENTS.md#commands).
 
-**2. The driver, for how it behaves.** Commands go to the real, running app, which answers in JSON, one line each. It works only in debug builds with the `driver` feature, and windows must be opened through `gpui_kit::open_window`.
+**2. The driver, for how it behaves.** Commands go to the real, running app, which answers in JSON, one line each. It finds only elements that call `.test_support()` (from `gpui_kit::base::TestSupportExt`) after their role and label. It works only in debug builds with the `driver` feature, and windows must be opened through `gpui_kit::open_window`.
 
 ```sh
 printf 'wait 500\nclick label:Downloads\nquit\n' \
@@ -52,6 +44,8 @@ printf 'wait 500\nclick label:Downloads\nquit\n' \
 ```
 
 Useful commands: `find`, `click`, `key`, `scroll`, `drag`, `resize`, `appearance light|dark`. Its `screenshot` command **fails on Linux** with GPUI 0.3.0, so use the first tool for images. The driver opens a real window on the user's desktop.
+
+Set `XDG_CONFIG_HOME` to a throwaway folder, or the run changes the real settings. Link `gtk-4.0` and `dconf` into it to keep the system theme.
 
 Always point the app at a throwaway folder when a script performs file operations. Look at each screenshot yourself: light and dark, and with an empty, a full and a failing folder. Do not capture the user's whole desktop.
 
