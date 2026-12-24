@@ -103,6 +103,7 @@ impl Lattice {
 mod tests {
     use super::*;
 
+    const NOTHING: [usize; 0] = [];
     const LINES: Track = Track {
         step: 30.0,
         gap: 0.0,
@@ -127,8 +128,8 @@ mod tests {
         assert_eq!(list.touched((-50.0, 35.0), (-20.0, 95.0)), [1, 2, 3]);
         // Upwards the last one is again where the pointer is.
         assert_eq!(list.touched((0.0, 95.0), (9.0, 35.0)), [3, 2, 1]);
-        assert_eq!(list.touched((0.0, -20.0), (9.0, -5.0)), []);
-        assert_eq!(list.touched((0.0, 151.0), (9.0, 999.0)), []);
+        assert_eq!(list.touched((0.0, -20.0), (9.0, -5.0)), NOTHING);
+        assert_eq!(list.touched((0.0, 151.0), (9.0, 999.0)), NOTHING);
         assert_eq!(list.touched((0.0, 140.0), (9.0, 999.0)), [4]);
     }
 
@@ -137,11 +138,11 @@ mod tests {
         let grid = grid();
         assert_eq!(grid.touched((150.0, 20.0), (250.0, 60.0)), [1, 2, 5, 6]);
         // Touching the gaps alone chooses nothing.
-        assert_eq!(grid.touched((92.0, 0.0), (98.0, 200.0)), []);
-        assert_eq!(grid.touched((0.0, 42.0), (400.0, 48.0)), []);
+        assert_eq!(grid.touched((92.0, 0.0), (98.0, 200.0)), NOTHING);
+        assert_eq!(grid.touched((0.0, 42.0), (400.0, 48.0)), NOTHING);
         // The last line holds two.
         assert_eq!(grid.touched((0.0, 105.0), (400.0, 110.0)), [8, 9]);
-        assert_eq!(grid.touched((410.0, 0.0), (500.0, 200.0)), []);
+        assert_eq!(grid.touched((410.0, 0.0), (500.0, 200.0)), NOTHING);
     }
 
     #[test]

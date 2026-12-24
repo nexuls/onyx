@@ -18,6 +18,7 @@ mod path_input;
 mod row;
 mod rows;
 mod selection;
+mod view_settings;
 
 pub use contents::{Filter, Options};
 pub use feed::{Feed, Listing, Snapshot};
@@ -29,3 +30,7 @@ pub use path_input::parse_path_input;
 pub use row::Row;
 pub use rows::Rows;
 pub use selection::{Click, Selection, Step};
+pub use view_settings::{Layout, TileSize, ViewSettings};
+
+/// The settings file of this slice.
+pub type Store = onyx_fs::SettingsFile<ViewSettings>;
