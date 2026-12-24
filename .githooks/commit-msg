@@ -1,0 +1,40 @@
+#!/bin/sh
+# Rejects commit messages that break the project's git rules (see AGENTS.md).
+#
+# Rules are easy to forget, above all for tools that add their own trailers, so
+# this hook checks what a script can check:
+#   1. no co-author or "Generated with" lines, anywhere in the message
+#   2. a Conventional Commits subject
+#   3. a blank line, then a body that explains the change
+# Whether a commit holds one logical change is still the author's judgement.
+#
+# Enable once per clone: git config core.hooksPath .githooks
+
+# Look at the message as git will store it: drop the diff that `commit -v` puts
+# below the scissors line, then the comment lines.
+message=$(sed -e '/^# -* >8 -*$/,$d' -e '/^#/d' "$1")
+
+fail() {
+    printf 'commit rejected: %s\nSee "Git rules" in AGENTS.md.\n' "$1" >&2
+    exit 1
+}
+
+# Checked first, so that merge commits are covered too.
+if printf '%s\n' "$message" | grep -Eiq 'co-?author|generated (with|by)'; then
+    fail 'remove the co-author or "Generated with" line.'
+fi
+
+subject=$(printf '%s\n' "$message" | sed -n '1p')
+
+# Git writes merge subjects itself, so the format rules do not apply to them.
+case $subject in "Merge "*) exit 0 ;; esac
+
+types='feat|fix|docs|refactor|perf|test|build|ci|chore|style|revert'
+printf '%s\n' "$subject" | grep -Eq "^($types)(\([a-z0-9-]+\))?!?: [^ ]" ||
+    fail 'the subject must look like "feat(browse): sort names naturally".'
+
+[ -z "$(printf '%s\n' "$message" | sed -n '2p')" ] ||
+    fail 'leave the second line blank.'
+
+printf '%s\n' "$message" | sed '1,2d' | grep -q '[^[:space:]]' ||
+    fail 'add a body that explains what changed and why.'
