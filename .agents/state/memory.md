@@ -15,6 +15,12 @@ Things that surprised us and would cost time again. One short entry each: the fa
 - **Rounded parents do not clip children.** `overflow_hidden` cuts at the rectangle, so round the outer children as well.
 - **`.test_support()` changes the element type.** Call `.into_any_element()` or return `impl IntoElement` afterwards.
 
+- **Tests of views that use a real thread** need `cx.executor().allow_parking()`, else they fail with "Your test is not deterministic". Then wait for a state with a deadline, as `Screen::wait` in the tests of `onyx-browse-ui` does.
+- **Never bind Shift with a digit or symbol.** On Linux, Shift+2 arrives as `@` without Shift. Tests and the driver simulate the wrong key and pass anyway. (Seen 2026-12-24)
+- **`secondary-` works only in `KeyBinding::load`,** and `KeyBinding::new` panics on it. Use `onyx_ui::main_key!`.
+- **`text_ellipsis_middle` allows only one line.** With `line_clamp`, use `text_ellipsis`.
+- **`jiff` 1.x calls its main type `ZonedDateTime`,** not `Zoned` as in 0.2 and most examples.
+
 ## Themes
 
 - **`adw-gtk3-dark` on the development machine is not the original.** DankMaterialShell writes wallpaper colours into it, so it looks like the system theme. That is correct.
@@ -23,6 +29,9 @@ Things that surprised us and would cost time again. One short entry each: the fa
 ## Tooling
 
 - **Clippy's `allow-unwrap-in-tests` does not see `#[cfg(all(test, unix))]`.** Write `#[cfg(test)]` and `#[cfg(unix)]` on separate lines.
+- **Code for Windows and macOS is not compiled here.** `volumes/other.rs` does not depend on the system, so a throwaway crate that includes it with `#[path]` can check it on Linux. That found two errors.
+- **`cargo xtask` may look for files in a folder that is gone,** after another checkout used the same target folder. Run `touch xtask/src/main.rs`.
+- **Test mounting without root:** `unshare -Urm`, then `mount --bind /boot <folder>` inside, with the app running there.
 - **Different feature sets rebuild GPUI.** Alternating `--features driver` with plain builds costs a minute or more each time. Group commands that use the same features.
 
 ## Development machine

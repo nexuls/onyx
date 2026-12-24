@@ -3,15 +3,30 @@
 **Goal:** explore local files quickly and pleasantly. Nothing in this milestone can change a file.
 **Features:** BRW-01 to BRW-10, WRK-01, PLC-01, PLC-03, APP-01, APP-06
 
+**Status:** usable. What is left is under [Still open](#still-open).
+
 ## Exit criteria
 
-- [ ] Browse the whole home folder by mouse alone, and by keyboard alone
-- [ ] A folder of 100,000 files opens and scrolls within the [targets](../product/vision.md#performance-targets), with measurements recorded
-- [ ] Creating, renaming and deleting files in a terminal shows up without a manual refresh
-- [ ] Denied, missing, empty and slow folders each show a clear state
-- [ ] Switching tabs keeps each tab's selection, scroll position and history
+- [ ] Browse the whole home folder by mouse alone, and by keyboard alone (the sidebar and the header cannot be reached by keyboard yet)
+- [ ] A folder of 100,000 files opens (done) and scrolls (not measured) within the [targets](../product/vision.md#performance-targets), with measurements recorded
+- [x] Creating, renaming and deleting files in a terminal shows up without a manual refresh
+- [x] Denied, missing, empty and slow folders each show a clear state
+- [x] Switching tabs keeps each tab's selection, scroll position and history
+
+## Still open
+
+- [ ] Rubber band selection (BRW-06)
+- [ ] Resizable columns (BRW-02)
+- [ ] Completion while typing a path (BRW-05)
+- [ ] Choose another app to open a file (APP-06)
+- [ ] Icons per file type (APP-16)
+- [ ] Keyboard access to the sidebar and the header
+- [ ] Remember grid or list, sorting and hidden files between starts
+- [ ] Motion, and the frame rate while scrolling 100,000 files
 
 ## Tasks
+
+As planned at the start. Tasks 1, 2, 5, 6 and 7 are done, with one change: a thread for each open folder replaces the I/O pool ([0007](../decisions/0007-one-thread-per-open-folder.md)), so `onyx-jobs` moved to M2.
 
 ### 1. Listing
 

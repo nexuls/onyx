@@ -10,16 +10,16 @@ Milestones are described in the [roadmap](../plans/roadmap.md).
 
 | ID | Feature | Milestone | Status |
 | --- | --- | --- | --- |
-| BRW-01 | List a folder, streaming entries as they arrive | M1 | planned |
-| BRW-02 | List view with resizable, sortable columns | M1 | planned |
-| BRW-03 | Grid view with adjustable icon size | M1 | planned |
-| BRW-04 | Back, forward, up; history kept per tab | M1 | planned |
-| BRW-05 | Path bar: breadcrumbs that turn into a text field with completion | M1 | planned |
-| BRW-06 | Selection by mouse, keyboard and rubber band | M1 | planned |
-| BRW-07 | Natural sort, folders first, hidden files toggle | M1 | planned |
-| BRW-08 | Live updates when files change on disk | M1 | planned |
-| BRW-09 | Type-to-find and quick filter in the current folder | M1 | planned |
-| BRW-10 | Clear loading, empty, denied and missing-folder states | M1 | planned |
+| BRW-01 | List a folder, streaming entries as they arrive | M1 | done |
+| BRW-02 | List view with resizable, sortable columns | M1 | building |
+| BRW-03 | Grid view with adjustable icon size | M1 | done |
+| BRW-04 | Back, forward, up; history kept per tab | M1 | done |
+| BRW-05 | Path bar: breadcrumbs that turn into a text field with completion | M1 | building |
+| BRW-06 | Selection by mouse, keyboard and rubber band | M1 | building |
+| BRW-07 | Natural sort, folders first, hidden files toggle | M1 | done |
+| BRW-08 | Live updates when files change on disk | M1 | done |
+| BRW-09 | Type-to-find and quick filter in the current folder | M1 | done |
+| BRW-10 | Clear loading, empty, denied and missing-folder states | M1 | done |
 | BRW-11 | Miller column view | M6 | planned |
 | BRW-12 | Group by kind, date or size; remember view per folder | M6 | planned |
 | BRW-13 | Folder size calculation on request | M3 | planned |
@@ -28,7 +28,7 @@ Milestones are described in the [roadmap](../plans/roadmap.md).
 
 | ID | Feature | Milestone | Status |
 | --- | --- | --- | --- |
-| WRK-01 | Multiple tabs: open, close, reorder, reopen closed | M1 | planned |
+| WRK-01 | Multiple tabs: open, close, reorder, reopen closed | M1 | done |
 | WRK-02 | Restore tabs and window layout on start | M2 | planned |
 | WRK-03 | Split view with two panes | M6 | planned |
 | WRK-04 | Multiple windows; move a tab between windows | M6 | planned |
@@ -37,9 +37,9 @@ Milestones are described in the [roadmap](../plans/roadmap.md).
 
 | ID | Feature | Milestone | Status |
 | --- | --- | --- | --- |
-| PLC-01 | Standard folders (Home, Documents, and so on) from the OS | M1 | planned |
+| PLC-01 | Standard folders (Home, Documents, and so on) from the OS | M1 | done |
 | PLC-02 | Pinned folders, reordered by drag | M2 | planned |
-| PLC-03 | List volumes with capacity, updating on plug and unplug | M1 | planned |
+| PLC-03 | List volumes with capacity, updating on plug and unplug | M1 | done |
 | PLC-04 | Mount, unmount, eject | M3 | planned |
 | PLC-05 | Unlock encrypted volumes | M3 | planned |
 | PLC-06 | Trash: browse, restore, empty | M2 | planned |
@@ -128,7 +128,7 @@ Milestones are described in the [roadmap](../plans/roadmap.md).
 | APP-03 | Command palette | M6 | planned |
 | APP-04 | Custom key bindings | M6 | planned |
 | APP-05 | Custom themes, written by the user | M6 | planned |
-| APP-06 | Open with the default app; choose another app | M1 | planned |
+| APP-06 | Open with the default app; choose another app | M1 | building |
 | APP-07 | Open a terminal here | M2 | planned |
 | APP-08 | Screen-reader labels and full keyboard use | every | planned |
 | APP-09 | Act as the default file manager on Linux | M7 | planned |

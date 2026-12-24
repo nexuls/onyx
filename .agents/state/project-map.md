@@ -25,14 +25,21 @@ onyx/
 
 | Crate | Path | Holds | Key files |
 | --- | --- | --- | --- |
-| `onyx` | `app/onyx` | Startup and the window frame | `main.rs`, `shell.rs` |
+| `onyx` | `app/onyx` | Startup, the window frame, and what connects the slices | `main.rs`, `shell.rs` (frame), `files.rs` (a folder view in each tab), `start.rs` (first folder) |
 | `onyx-appearance` | `slices/appearance/logic` | Choice of theme and icons, settings file | `resolve.rs` (choice to look), `store.rs`, `catalogue.rs` |
 | `onyx-appearance-ui` | `slices/appearance/ui` | The page to pick them | `model.rs` (keeps the look current), `view.rs`, `card.rs`, `preview.rs` |
-| `onyx-core` | `foundation/core` | Domain types, one per file | `abs_path.rs`, `entry_name.rs`, `new_name.rs` |
-| `onyx-fs` | `foundation/fs` | Safe writing; so far only files of Onyx itself | `own_file.rs` |
-| `onyx-platform` | `foundation/platform` | OS services; so far themes and folders | `themes.rs` (the trait), `themes/freedesktop.rs` and its folder (Linux) |
+| `onyx-browse` | `slices/browse/logic` | One folder: rows, order, selection, history | `feed.rs` and `feed/worker.rs` (the thread that lists and watches), `rows.rs`, `selection.rs`, `history.rs`, `examples/measure.rs` |
+| `onyx-browse-ui` | `slices/browse/ui` | The view of a folder | `browse_view.rs` (state), its folder (`commands.rs`, `render.rs`, `arrangement.rs`, `scrolling.rs`), `list.rs`, `grid.rs`, `path_bar.rs`, `actions.rs` (keys) |
+| `onyx-core` | `foundation/core` | Domain types, one per file | `abs_path.rs`, `entry_name.rs`, `entry.rs`, `place.rs` |
+| `onyx-fs` | `foundation/fs` | Reading and watching folders; writing, so far only files of Onyx itself | `read.rs`, `watch.rs`, `category.rs`, `own_file.rs` |
+| `onyx-places` | `slices/places/logic` | Standard folders and volumes, kept current | `follow.rs`, `places.rs` |
+| `onyx-places-ui` | `slices/places/ui` | The sidebar | `places_view.rs` |
+| `onyx-platform` | `foundation/platform` | OS services: themes, folders, volumes | `themes.rs` (the trait), `themes/freedesktop.rs`, `user_folders.rs`, `volumes.rs` and its folder |
+| `onyx-testkit` | `foundation/testkit` | Folder trees for tests, always in a temporary folder | `lib.rs` |
 | `onyx-theme` | `foundation/theme` | Colours, and readers for theme formats | `palette.rs` (Strata), `derive.rs`, `built_in.rs`, `gtk.rs`, `kde.rs`, `qt.rs`, `icon_theme.rs` |
 | `onyx-ui` | `foundation/ui` | Design system on GPUI | `tokens/metrics.rs` (sizes), `theme.rs` (the active look), `kit_theme.rs` (maps onto the Kit), `components/`, `testing.rs`, `examples/gallery/` |
+| `onyx-workbench` | `slices/workbench/logic` | Tabs, never empty | `tabs.rs`, `closed_tabs.rs` |
+| `onyx-workbench-ui` | `slices/workbench/ui` | The tab strip and its keys | `tab_strip.rs`, `actions.rs` |
 | `xtask` | `xtask` | Repository checks | `check.rs`, `commits.rs`, `rules/` (one file per rule) |
 
 ## Finding things

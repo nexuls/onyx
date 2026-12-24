@@ -1,12 +1,21 @@
 # Progress
 
-**Now:** M0 is built, except that CI has never run. The app opens an empty window, and its theme and icons can be chosen.
-**Milestone:** [M0](../plans/m0-foundation.md), waiting for a GitHub remote.
-**Next step:** [M1](../plans/m1-browse.md), task 1, once the user agrees.
+**Now:** Onyx browses files: tabs, list and grid, sidebar with drives, live updates. It cannot change files yet.
+**Milestone:** [M1](../plans/m1-browse.md), usable but not finished. CI from M0 still waits for a GitHub remote.
+**Next step:** the rest of M1, see [upcoming](upcoming.md).
 
 Newest entry first. Each entry says what changed, how it was checked, and what was left open.
 
 ## Log
+
+### 2026-12-24: M1, browsing with live updates
+
+- New slices `browse`, `workbench` (tabs) and `places` (sidebar), reading and watching in `onyx-fs`, volumes in `onyx-platform`, and `onyx-testkit`.
+- The user asked for watchers. Each open folder has a thread that watches, lists and sorts ([0007](../decisions/0007-one-thread-per-open-folder.md)).
+- **Checked** in the running app: files created, renamed and deleted from outside; 10,000 files created in a loop and removed; the open folder deleted and created again; a drive mounted and unmounted, seen within a second; 100,000 files opened, jumped through and shown as a grid.
+- **Measured** in a release build, ext4, 100,000 files: first rows after 60 ms, complete after 0.31 s, sorting again 16 to 26 ms, a change visible after about 50 ms. `/usr/lib` with 5,600 entries: 22 ms. These are times of the logic, without drawing. Repeat with `cargo run --release -p onyx-browse --example measure`.
+- **Not checked:** the frame rate while scrolling, real network drives, a real USB stick, dragging tabs by hand, Windows and macOS.
+- **Left open:** see [the plan](../plans/m1-browse.md#still-open).
 
 ### 2026-12-24: System themes and icon packs
 

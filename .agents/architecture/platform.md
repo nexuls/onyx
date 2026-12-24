@@ -10,15 +10,16 @@ Linux is where we develop and polish first. Windows and macOS compile and pass t
 
 ## Structure
 
-`onyx-platform` defines one small trait per service. Each OS implements it in its own folder.
+`onyx-platform` holds each service of the system: plain functions where that is enough, and a trait where tests need a stand-in.
 
 ```text
 foundation/platform/src/
 ├── lib.rs
-├── volumes.rs          trait VolumeService, plus shared types
-├── volumes/linux.rs    UDisks2
-├── volumes/macos.rs
-├── volumes/windows.rs
+├── themes.rs           trait ThemeService
+├── user_folders.rs     Documents, Music and so on
+├── volumes.rs          list volumes, wait for changes
+├── volumes/linux.rs    the kernel's list of mounts
+├── volumes/other.rs    Windows and macOS, through sysinfo
 ├── clipboard.rs …
 ```
 
@@ -30,11 +31,12 @@ foundation/platform/src/
 
 | Service | Linux | macOS | Windows |
 | --- | --- | --- | --- |
-| Volumes | UDisks2 over D-Bus; `/proc/self/mountinfo` without it | DiskArbitration | volume APIs |
+| Volumes, listing | `/proc/self/mountinfo`, which also reports changes | `sysinfo`, every 2 s | `sysinfo`, every 2 s |
+| Volumes, mounting (M3) | UDisks2 over D-Bus | DiskArbitration | volume APIs |
 | Trash | FreeDesktop trash spec | Finder trash | Recycle Bin |
 | Open with | desktop entries, `mimeapps.list` | Launch Services | shell associations |
 | File type | shared MIME database, then content | uniform type identifiers | extension registry, then content |
-| Standard folders | XDG user dirs | system folders | Known Folders |
+| Standard folders | XDG user dirs | fixed names in the home folder | fixed names; moved folders need Known Folders, not done yet |
 | File clipboard | own adapter, see below | pasteboard file URLs | `CF_HDROP` |
 | Themes and icons | GTK, KDE, Qt colour schemes, icon packs, [0006](../decisions/0006-system-themes.md) | planned, APP-15 | planned, APP-15 |
 | Permissions | mode bits, owner, group | mode bits, owner, group | attributes, ACLs |
