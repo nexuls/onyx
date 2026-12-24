@@ -6,4 +6,4 @@
 mod places_view;
 mod wording;
 
-pub use places_view::{PlaceEvent, PlacesView, init};
+pub use places_view::{PlaceEvent, PlacesView, init, shortcuts};

@@ -7,9 +7,11 @@ use onyx_core::AbsPath;
 use onyx_places::Places;
 
 pub use self::keys::init;
+pub use self::shortcuts::shortcuts;
 
 mod keys;
 mod render;
+mod shortcuts;
 
 /// The sidebar of a window.
 pub struct PlacesView {
