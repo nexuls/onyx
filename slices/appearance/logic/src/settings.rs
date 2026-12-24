@@ -6,6 +6,7 @@ use onyx_fs::Stored;
 use serde_json::{Value, json};
 
 use crate::{IconChoice, ThemeChoice};
+use onyx_theme::Density;
 
 /// The version this build writes. Raise it when the meaning of a key changes.
 const VERSION: u64 = 1;
@@ -17,6 +18,8 @@ pub struct Settings {
     pub theme: ThemeChoice,
     /// Where the icons come from.
     pub icons: IconChoice,
+    /// How tightly rows are packed.
+    pub density: Density,
 }
 
 impl Stored for Settings {
@@ -27,10 +30,13 @@ impl Stored for Settings {
         let json: Value = serde_json::from_str(text).unwrap_or_default();
         let theme = read(&json, "theme");
         let icons = read(&json, "icons");
-        let understood = json["version"] == VERSION && theme.is_some() && icons.is_some();
+        let density = read(&json, "rows");
+        let understood =
+            json["version"] == VERSION && theme.is_some() && icons.is_some() && density.is_some();
         let settings = Self {
             theme: theme.unwrap_or_default(),
             icons: icons.unwrap_or_default(),
+            density: density.unwrap_or_default(),
         };
         (settings, understood)
     }
@@ -40,6 +46,7 @@ impl Stored for Settings {
             "version": VERSION,
             "theme": self.theme.to_string(),
             "icons": self.icons.to_string(),
+            "rows": self.density.to_string(),
         });
         format!("{json:#}\n")
     }
@@ -65,6 +72,7 @@ mod tests {
         let settings = Settings {
             theme: ThemeChoice::BuiltIn(BuiltIn::Marble),
             icons: "pack:Papirus".parse().unwrap(),
+            density: Density::Compact,
         };
         assert_eq!(Settings::parse(&settings.to_text()), (settings, true));
     }

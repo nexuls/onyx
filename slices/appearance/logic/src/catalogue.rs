@@ -55,6 +55,7 @@ impl Catalogue {
         let follow = Settings {
             theme: ThemeChoice::System,
             icons: IconChoice::System,
+            ..Settings::default()
         };
         let current = resolve(&follow, system, service).look;
 

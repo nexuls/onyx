@@ -55,6 +55,7 @@ fn settings(theme: &str, icons: &str) -> Settings {
     Settings {
         theme: theme.parse().unwrap(),
         icons: icons.parse().unwrap(),
+        ..Settings::default()
     }
 }
 

@@ -11,7 +11,7 @@ use onyx_appearance::{
     Catalogue, IconChoice, Resolved, Settings, Store, ThemeChoice, ThemeService, resolve,
 };
 use onyx_core::AbsPath;
-use onyx_theme::Appearance;
+use onyx_theme::{Appearance, Density};
 use onyx_ui::appearance_of;
 
 /// The theme choices of the user, in effect.
@@ -95,6 +95,7 @@ impl AppearanceModel {
             listing: Task::ready(()),
             saving: Task::ready(()),
         };
+        onyx_ui::set_density(model.settings.density, cx);
         model.show(loaded.resolved, cx);
         model
     }
@@ -127,6 +128,14 @@ impl AppearanceModel {
     pub fn choose_icons(&mut self, icons: IconChoice, cx: &mut Context<Self>) {
         self.settings.icons = icons;
         self.changed(cx);
+    }
+
+    /// Packs rows tighter or looser, now and at the next start.
+    pub fn choose_density(&mut self, density: Density, cx: &mut Context<Self>) {
+        self.settings.density = density;
+        onyx_ui::set_density(density, cx);
+        cx.notify();
+        self.save(cx);
     }
 
     /// Follows the system while the window is open: light and dark at once, and
