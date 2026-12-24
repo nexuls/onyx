@@ -20,6 +20,7 @@ onyx-browse = { path = "slices/browse/logic" }
 onyx-browse-ui = { path = "slices/browse/ui" }
 onyx-core = { path = "foundation/core" }
 onyx-fs = { path = "foundation/fs" }
+onyx-places = { path = "slices/places/logic" }
 onyx-platform = { path = "foundation/platform" }
 onyx-testkit = { path = "foundation/testkit" }
 onyx-theme = { path = "foundation/theme" }

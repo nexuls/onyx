@@ -5140,6 +5140,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "onyx-places"
+version = "0.1.0"
+dependencies = [
+ "log",
+ "onyx-core",
+ "onyx-platform",
+]
+
+[[package]]
 name = "onyx-platform"
 version = "0.1.0"
 dependencies = [
