@@ -41,6 +41,23 @@ pub fn save_screenshot_when<V: Render + 'static>(
     build: impl FnOnce(&mut Window, &mut Context<V>) -> V,
     ready: impl Fn(&V, &App) -> bool,
 ) -> Result<()> {
+    save_screenshot_after(file, size, look, build, ready, |_, _| {})
+}
+
+/// Like [`save_screenshot_when`], but does something with the finished window
+/// first, such as holding a tab over an edge.
+///
+/// # Errors
+///
+/// Fails also when the view does not get ready.
+pub fn save_screenshot_after<V: Render + 'static>(
+    file: &Path,
+    size: Size<Pixels>,
+    look: Look,
+    build: impl FnOnce(&mut Window, &mut Context<V>) -> V,
+    ready: impl Fn(&V, &App) -> bool,
+    act: impl FnOnce(&mut Window, &mut App),
+) -> Result<()> {
     let mut cx = HeadlessAppContext::with_platform(
         gpui_kit::platform::current_platform(true).text_system(),
         Arc::new(crate::Assets),
@@ -50,6 +67,8 @@ pub fn save_screenshot_when<V: Render + 'static>(
         gpui_kit::init(cx);
         crate::init(cx);
         crate::set_look(look, cx);
+        // A picture should show the end of a transition, not its start.
+        cx.set_reduce_motion(true);
     });
     let window = cx.open_window(size, |window, cx| cx.new(|cx| build(window, cx)))?;
     // Threads may wake the view.
@@ -63,6 +82,11 @@ pub fn save_screenshot_when<V: Render + 'static>(
         ensure!(start.elapsed() < PATIENCE, "the view did not get ready");
         std::thread::sleep(Duration::from_millis(5));
     }
+    cx.update_window(window.into(), |_, window, cx| {
+        window.draw(cx).clear(cx);
+        act(window, cx);
+    })?;
+    cx.run_until_parked();
     cx.capture_screenshot(window.into())?.save(file)?;
     Ok(())
 }
