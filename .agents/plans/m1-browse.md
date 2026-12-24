@@ -17,6 +17,7 @@
 
 - `onyx-fs`: read a folder into batches of `Entry`, with cancellation. One unreadable entry does not fail the folder.
 - `onyx-jobs`: the I/O pool and `CancelToken`.
+- `onyx-testkit`: a fixture that builds a folder tree in a temporary directory.
 - **Done when:** a benchmark lists 100,000 generated files, and tests cover links, non-UTF-8 names and denied folders.
 
 ### 2. Browse logic

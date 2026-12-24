@@ -5,42 +5,25 @@
 
 ## Exit criteria
 
-- [ ] `cargo run -p onyx` opens a window with the Onyx theme on Linux
-- [ ] `cargo xtask check` passes, and fails when a rule below is broken on purpose
-- [ ] The gallery shows tokens and first components in light and dark
-- [ ] A test saves an off-screen screenshot, and a driver script controls the running app
-- [ ] The user has seen the gallery and agreed on the visual direction
+- [x] `cargo run -p onyx` opens a window with the Onyx theme on Linux
+- [x] `cargo xtask check` passes, and fails when a rule below is broken on purpose
+- [x] The gallery shows tokens and first components in light and dark
+- [x] A test saves an off-screen screenshot, and a driver script controls the running app
+- [x] The user has seen the interface and kept Strata as the default look
 
 ## Tasks
 
 ### 1. Workspace
 
 - Root `Cargo.toml` with `[workspace.package]`, `[workspace.dependencies]`, `[workspace.lints]`, resolver 3 and edition 2024.
-- Crates: `app/onyx`, `foundation/core`, `foundation/ui`, `foundation/testkit`, `xtask`. Add the others when their first real code arrives, not as empty shells.
+- Crates: `app/onyx`, `foundation/core`, `foundation/ui`, `xtask`. Add the others when their first real code arrives, not as empty shells.
 - `rust-toolchain.toml` pinned to the current stable release, with `rustfmt` and `clippy`.
 - Development profile: line-table debug info only, with dependencies optimised if scrolling feels slow in debug builds.
 - **Done when:** `cargo build` succeeds from a clean clone.
 
 ### 2. Lints
 
-Starting point for `[workspace.lints]`:
-
-```toml
-[workspace.lints.rust]
-unsafe_code = "deny"              # onyx-fs and onyx-platform opt in per module
-missing_docs = "warn"
-unreachable_pub = "warn"
-
-[workspace.lints.clippy]
-all = { level = "warn", priority = -1 }
-pedantic = { level = "warn", priority = -1 }
-unwrap_used = "warn"
-panic = "warn"
-todo = "warn"
-dbg_macro = "warn"
-wildcard_enum_match_arm = "warn"
-module_name_repetitions = "allow"
-```
+The settings are in the root `Cargo.toml`.
 
 - CI runs clippy with `-D warnings`. Warnings stay warnings locally, so work in progress still compiles.
 - `clippy.toml`: allow unwrap in tests, and add `disallowed-methods` for `std::fs` write functions outside `onyx-fs`.
@@ -66,7 +49,7 @@ module_name_repetitions = "allow"
 - In `onyx-ui`: layers, vein colours, kind colours, spacing, radius, density and motion, in light and dark, mapped onto the GPUI Kit theme.
 - First components: file icon, vein, capacity bar, entry row.
 - A gallery example, and a contrast test over the tokens.
-- In `onyx-testkit`: one call that renders a view off-screen and saves the image, see [testing](../guides/testing.md#seeing-the-ui).
+- In `onyx-ui`, behind `test-support`: one call that renders a view off-screen and saves the image, see [testing](../guides/testing.md#seeing-the-ui).
 - **Done when:** screenshots in both themes have been shown to the user.
 
 ### 6. App shell
