@@ -8,16 +8,20 @@ Onyx is a Cargo workspace of small crates in three layers, plus tooling. Feature
             └───────────────┬───────────────────────────────┘
                             ▼
             ┌───────────────────────────────────────────────┐
- slices/    │ browse  workbench  places  transfer  preview … │
-            │   ui ──► logic      (no slice ──► other slice) │
+ slices/    │ browse  workbench  places  transfer  preview …│
+            │   ui ──► logic      (no slice ──► other slice)│
             └───────┬───────────────────┬───────────────────┘
                     ▼                   ▼
             ┌──────────────┐  ┌───────────────────────────────┐
-foundation/ │ ui (GPUI)    │  │ core ◄── fs, jobs, platform    │
-            └──────────────┘  └───────────────────────────────┘
+foundation/ │ ui (GPUI)    │  │ fs, jobs, platform             │
+            └───────┬──────┘  └───────────────┬───────────────┘
+                    ▼                         ▼
+            ┌───────────────────────────────────────────────┐
+            │ theme ──► core                      (both pure)│
+            └───────────────────────────────────────────────┘
 ```
 
-Dependencies point down only. `cargo xtask check` enforces this from `cargo metadata`, so it does not rely on review.
+Dependencies point down only. `cargo xtask check` enforces this from `cargo metadata`, so it does not rely on review. The rule itself is in `xtask/src/rules/layers.rs`; keep it and the table below in step.
 
 ## Folders
 
@@ -29,8 +33,9 @@ onyx/
 │   ├── fs/                   onyx-fs: read and write the file system safely
 │   ├── jobs/                 onyx-jobs: long work, progress, cancel
 │   ├── platform/             onyx-platform: OS services behind traits
-│   ├── ui/                   onyx-ui: theme tokens and shared components
-│   └── testkit/              onyx-testkit: fixtures and fakes (dev only)
+│   ├── theme/                onyx-theme: palettes and theme file formats; pure, no I/O
+│   ├── ui/                   onyx-ui: design tokens and shared components
+│   └── testkit/              onyx-testkit: fixtures and fakes (dev only, from M1)
 ├── slices/<name>/logic/      onyx-<name>
 ├── slices/<name>/ui/         onyx-<name>-ui
 └── xtask/                    repo automation
@@ -41,13 +46,14 @@ onyx/
 | Crate | May depend on | Must not |
 | --- | --- | --- |
 | `onyx-core` | small pure crates | do I/O, know GPUI or the OS |
-| `onyx-fs`, `onyx-jobs`, `onyx-platform` | `core` | know GPUI or any slice |
-| `onyx-ui` | `core`, GPUI Kit | know any slice, do I/O |
+| `onyx-theme` | `core` | do I/O, know GPUI or the OS |
+| `onyx-fs`, `onyx-jobs`, `onyx-platform` | `core`, `theme` | know GPUI or any slice |
+| `onyx-ui` | `core`, `theme`, GPUI Kit | know any slice, do I/O |
 | `onyx-<slice>` (logic) | foundation except `ui` | depend on GPUI or another slice |
-| `onyx-<slice>-ui` | its own logic, `ui`, `core` | do I/O directly, depend on another slice |
+| `onyx-<slice>-ui` | its own logic, `ui`, `theme`, `core` | do I/O directly, depend on another slice |
 | `onyx` (app) | everything | hold business rules |
 
-The foundation crates have one internal rule: `fs`, `jobs` and `platform` depend on `core`, not on each other. `onyx-fs` functions take a cancel and progress handle whose trait is defined in `core`.
+The foundation crates have one internal rule: `fs`, `jobs` and `platform` depend on `core` and `theme`, not on each other. `onyx-fs` functions take a cancel and progress handle whose trait is defined in `core`.
 
 ## How a user action flows
 
