@@ -240,7 +240,7 @@ async fn a_grid_moves_in_both_directions(cx: &mut TestAppContext) {
     let tree = Tree::new(&files);
     let mut screen = Screen::open(tree.path(), cx).await;
     screen.wait("the files", |view| names(view).len() == 50);
-    screen.keys(main_key!("shift-2"));
+    screen.keys("alt-2");
     let columns = screen.read(BrowseView::columns);
     assert!(columns > 2, "{columns} columns");
     screen.keys("home right down");
