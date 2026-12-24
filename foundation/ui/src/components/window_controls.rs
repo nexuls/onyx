@@ -4,6 +4,8 @@
 //! stick out of a rounded card. These are the same buttons in our shape. macOS
 //! draws its own, and so do window managers that decorate windows themselves.
 
+use std::rc::Rc;
+
 use gpui_kit::assets::IconName;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{Icon, Sizable as _};
@@ -24,15 +26,32 @@ pub enum WindowEdge {
     Right,
 }
 
+/// What closing does.
+type OnClose = Rc<dyn Fn(&mut Window, &mut App)>;
+
 /// The window buttons that belong at one end. Often none at all.
 #[derive(IntoElement)]
-pub struct WindowControls(WindowEdge);
+pub struct WindowControls {
+    edge: WindowEdge,
+    on_close: OnClose,
+}
 
 impl WindowControls {
     /// The buttons for this end, as the desktop is set up.
     #[must_use]
-    pub const fn new(edge: WindowEdge) -> Self {
-        Self(edge)
+    pub fn new(edge: WindowEdge) -> Self {
+        Self {
+            edge,
+            on_close: Rc::new(|window, _| window.remove_window()),
+        }
+    }
+
+    /// Asked instead of closing the window at once. Where the system draws the
+    /// button, it asks the window itself.
+    #[must_use]
+    pub fn on_close(mut self, close: impl Fn(&mut Window, &mut App) + 'static) -> Self {
+        self.on_close = Rc::new(close);
+        self
     }
 
     fn buttons(&self, window: &Window, cx: &App) -> Vec<WindowButton> {
@@ -46,7 +65,7 @@ impl WindowControls {
         }
         let layout = cx.button_layout();
         let layout = layout.unwrap_or_else(WindowButtonLayout::linux_default);
-        let buttons = match self.0 {
+        let buttons = match self.edge {
             WindowEdge::Left => layout.left,
             WindowEdge::Right => layout.right,
         };
@@ -64,15 +83,20 @@ impl WindowControls {
 impl RenderOnce for WindowControls {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let buttons = self.buttons(window, cx);
-        div()
-            .flex()
-            .flex_none()
-            .gap(space::TIGHT)
-            .children(buttons.into_iter().map(|kind| button(kind, window, cx)))
+        div().flex().flex_none().gap(space::TIGHT).children(
+            buttons
+                .into_iter()
+                .map(|kind| button(kind, Rc::clone(&self.on_close), window, cx)),
+        )
     }
 }
 
-fn button(kind: WindowButton, window: &Window, cx: &App) -> impl IntoElement + use<> {
+fn button(
+    kind: WindowButton,
+    on_close: OnClose,
+    window: &Window,
+    cx: &App,
+) -> impl IntoElement + use<> {
     let palette = cx.strata().palette();
     let (icon, label, area) = match kind {
         WindowButton::Minimize => (IconName::Minus, "Minimise", WindowControlArea::Min),
@@ -109,10 +133,10 @@ fn button(kind: WindowButton, window: &Window, cx: &App) -> impl IntoElement + u
                     window.prevent_default();
                     cx.stop_propagation();
                 })
-                .on_click(move |_, window, _| match kind {
+                .on_click(move |_, window, cx| match kind {
                     WindowButton::Minimize => window.minimize_window(),
                     WindowButton::Maximize => window.zoom_window(),
-                    WindowButton::Close => window.remove_window(),
+                    WindowButton::Close => on_close(window, cx),
                 })
         })
         .test_support()
