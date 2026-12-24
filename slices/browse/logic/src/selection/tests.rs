@@ -105,6 +105,26 @@ fn an_awaited_entry_is_chosen_once_when_it_appears() {
     assert_eq!(selection.follow(&all), None);
 }
 
+#[test]
+fn files_that_arrive_one_by_one_are_all_chosen() {
+    let mut selection = Selection::default();
+    let old = rows(["a", "b"]);
+    selection.click(&old, 0, Click::Only);
+    selection.expect([name("b"), name("c"), name("d")]);
+    assert_eq!(selection.follow(&old), Some(1));
+    assert_eq!(chosen(&selection, &old), "b");
+    let all = rows(["a", "b", "c", "d"]);
+    assert_eq!(selection.follow(&all), None);
+    assert_eq!(chosen(&selection, &all), "bcd");
+
+    // Whoever chooses something else is not interrupted by a late one.
+    selection.expect([name("e")]);
+    selection.click(&all, 0, Click::Only);
+    let more = rows(["a", "e"]);
+    assert_eq!(selection.follow(&more), None);
+    assert_eq!(chosen(&selection, &more), "a");
+}
+
 proptest! {
     #[test]
     fn a_new_order_or_list_never_changes_which_files_are_chosen(

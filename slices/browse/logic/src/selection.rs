@@ -19,8 +19,10 @@ pub struct Selection {
     cursor: Option<Arc<Row>>,
     /// The fixed end of a range.
     anchor: Option<Arc<Row>>,
-    /// An entry to put the cursor on as soon as it appears.
-    awaited: Option<EntryName>,
+    /// Entries to choose as soon as they appear.
+    awaited: HashSet<EntryName>,
+    /// Whether one of them has appeared, so that the others join it.
+    joining: bool,
 }
 
 /// What a click or key does with the entries that were chosen before.
@@ -50,9 +52,16 @@ impl Selection {
     #[must_use]
     pub fn starting_at(awaited: Option<EntryName>) -> Self {
         Self {
-            awaited,
+            awaited: awaited.into_iter().collect(),
             ..Self::default()
         }
+    }
+
+    /// Chooses these entries as soon as they appear, in place of the others. They
+    /// may be there already, so call [`Selection::follow`] next.
+    pub fn expect(&mut self, names: impl IntoIterator<Item = EntryName>) {
+        self.awaited = names.into_iter().collect();
+        self.joining = false;
     }
 
     /// Whether an entry is chosen.
@@ -86,7 +95,7 @@ impl Selection {
         let Some(row) = rows.get(position) else {
             return;
         };
-        self.awaited = None;
+        self.awaited.clear();
         match click {
             Click::Only => {
                 self.chosen = HashSet::from([row.name.clone()]);
@@ -137,7 +146,7 @@ impl Selection {
     /// of the box starts from there again, so a box that shrinks lets go of
     /// what it no longer touches.
     pub fn enclose(&mut self, rows: &Rows, before: &Self, touched: &[usize], click: Click) {
-        self.awaited = None;
+        self.awaited.clear();
         self.chosen = match click {
             Click::Only => HashSet::new(),
             Click::Toggle | Click::Range => before.chosen.clone(),
@@ -162,17 +171,19 @@ impl Selection {
 
     /// Chooses everything.
     pub fn all(&mut self, rows: &Rows) {
+        self.awaited.clear();
         self.chosen = rows.iter().map(|row| row.name.clone()).collect();
     }
 
     /// Chooses nothing. The cursor stays.
     pub fn clear(&mut self) {
+        self.awaited.clear();
         self.chosen.clear();
     }
 
     /// Adapts to new rows: entries that vanished are no longer chosen, and the
     /// cursor moves to a neighbour if its own row is gone. Returns the position
-    /// of an awaited entry when it has just appeared.
+    /// of the first awaited entry when it has just appeared.
     pub fn follow(&mut self, rows: &Rows) -> Option<usize> {
         if !self.chosen.is_empty() {
             let names = rows.iter().map(|row| &row.name);
@@ -185,9 +196,31 @@ impl Selection {
                 *place = rows.get(nearest(rows, row)).cloned();
             }
         }
-        let position = rows.position(self.awaited.as_ref()?)?;
-        self.click(rows, position, Click::Only);
-        Some(position)
+        self.choose_awaited(rows)
+    }
+
+    /// Many files arrive one after the other, and all of them get chosen.
+    fn choose_awaited(&mut self, rows: &Rows) -> Option<usize> {
+        if self.awaited.is_empty() {
+            return None;
+        }
+        let arrived = rows.iter().enumerate();
+        let arrived = arrived.filter(|(_, row)| self.awaited.contains(&row.name));
+        let arrived: Vec<_> = arrived.map(|(at, row)| (at, row.name.clone())).collect();
+        let (first, _) = *arrived.first()?;
+
+        // A click ends the waiting, but this one is ours.
+        let mut awaited = std::mem::take(&mut self.awaited);
+        let begins = !std::mem::replace(&mut self.joining, true);
+        if begins {
+            self.click(rows, first, Click::Only);
+        }
+        for (_, name) in arrived {
+            awaited.remove(&name);
+            self.chosen.insert(name);
+        }
+        self.awaited = awaited;
+        begins.then_some(first)
     }
 }
 

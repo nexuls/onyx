@@ -4,6 +4,7 @@ use std::time::Instant;
 
 use gpui_kit::{Context, KeyDownEvent, Modifiers, ScrollStrategy, Window};
 use onyx_browse::{Click, SortBy, Step, Visit};
+use onyx_core::{AbsPath, EntryName, NonEmpty};
 
 use super::BrowseView;
 use super::band::how;
@@ -47,6 +48,24 @@ impl BrowseView {
             self.close_filter(cx);
         }
         self.clear_selection(cx);
+    }
+
+    /// Chooses entries of this folder, also those that are still to appear.
+    pub fn choose(&mut self, names: impl IntoIterator<Item = EntryName>, cx: &mut Context<Self>) {
+        self.selection.expect(names);
+        self.with_rows(cx, |view, rows| {
+            if let Some(position) = view.selection.follow(rows) {
+                view.reveal(position, ScrollStrategy::Center);
+            }
+        });
+    }
+
+    /// The chosen files and folders, in the order on screen.
+    #[must_use]
+    pub fn chosen(&self) -> Option<NonEmpty<AbsPath>> {
+        let rows = self.selection.rows(self.rows()?)?;
+        let paths = rows.iter().map(|row| self.folder().join(&row.name));
+        NonEmpty::from_items(paths)
     }
 
     pub(crate) fn click_row(
