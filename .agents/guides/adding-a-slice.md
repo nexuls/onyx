@@ -5,7 +5,7 @@
 1. Find its ID in [features](../product/features.md), or add one. Set it to `building`.
 2. Write the types in the logic crate first. Go through the [type checklist](../architecture/domain-types.md#checklist-for-a-new-type).
 3. Write the behaviour with its unit tests. No window needed yet.
-4. Build the view, using tokens and components from `onyx-ui`. Cover every state in the [design system](../architecture/design-system.md#states-every-view-needs).
+4. Build the view, using tokens and components from `onyx-ui`. Cover every state in the [design system](../architecture/design-system.md#states-every-view-needs). Describe its keys in `shortcuts()`, and add that to `app/onyx/src/settings/actions.rs`.
 5. Expose the command as an action with a key binding and a menu entry.
 6. Emit events for anything outside the slice, and wire them in `app/onyx`.
 7. Check it in the running app, then follow "Finishing a task" in [AGENTS.md](../../AGENTS.md).

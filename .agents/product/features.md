@@ -125,7 +125,7 @@ Milestones are described in the [roadmap](../plans/roadmap.md).
 | ID | Feature | Milestone | Status |
 | --- | --- | --- | --- |
 | APP-01 | Light and dark themes that follow the system | M1 | done |
-| APP-02 | Settings window and a readable config file | M6 | planned |
+| APP-02 | Settings dialog with search, and readable config files | M6 | building |
 | APP-03 | Command palette | M6 | planned |
 | APP-04 | Custom key bindings | M6 | planned |
 | APP-05 | Custom themes, written by the user | M6 | planned |
@@ -141,6 +141,7 @@ Milestones are described in the [roadmap](../plans/roadmap.md).
 | APP-15 | Accent colour and theme of Windows and macOS | M7 | planned |
 | APP-16 | Icons per file type from the pack, not only per category | M1 | planned |
 | APP-17 | Use the interface font of the system | M6 | planned |
+| APP-18 | List of all keyboard shortcuts, read from the keys in use | M1 | done |
 
 ## Ideas, not scheduled
 

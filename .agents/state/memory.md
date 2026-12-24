@@ -49,6 +49,9 @@ Things that surprised us and would cost time again. One short entry each: the fa
 - **`cargo xtask` may look for files in a folder that is gone,** after another checkout used the same target folder. Run `touch xtask/src/main.rs`.
 - **Test mounting without root:** `unshare -Urm`, then `mount --bind /boot <folder>` inside, with the app running there.
 - **Different feature sets rebuild GPUI.** Alternating `--features driver` with plain builds costs a minute or more each time. Group commands that use the same features.
+- **Keep Tab inside a dialog with the Kit's `.focus_trap(id, &focus)`.** The id replaces the one of the element.
+- **Heavier text may look the same.** The interface font has no bold weight here, so set headings apart by size or colour.
+- **Children are not clipped to round corners.** Whatever touches a corner of a card needs its own radius.
 
 ## Development machine
 

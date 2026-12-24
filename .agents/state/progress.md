@@ -8,6 +8,16 @@ Newest entry first. Each entry says what changed, how it was checked, and what w
 
 ## Log
 
+### 2026-12-25: The settings dialog
+
+- The user asked for better preferences, like the dialog of their app cogen, with the keyboard shortcuts in it. Ctrl+comma opens it, F1 opens the shortcuts.
+- Pages for themes, icons, files and shortcuts, with a search that also finds single shortcuts. It opens where it was left. In a narrow window the pages are at the top.
+- New settings: the height of rows. Layout, tile size, sorting and hidden files act on every open folder from here, while the keys and buttons in a folder still act on that one.
+- The list of shortcuts asks the bindings in use, so it cannot become wrong. A test finds commands that nobody described.
+- **Checked** in the running app with the driver: opening, moving through the pages with keys, changing the layout and the height of rows, Escape, F1, and that both files hold the choices. Looked at pictures of every page, and of a window of 480 pixels.
+- **Not checked:** a real screen reader, Windows and macOS.
+- **Left open:** keys cannot be changed (APP-04). The arrow keys do not move between theme cards.
+
 ### 2026-12-25: Keyboard, rubber band, and a memory
 
 - **Keyboard:** Shift+F9 goes to the sidebar, where arrows, Enter, Ctrl+Enter and Escape work. Tab reaches the column headers, and Enter sorts. When something focused disappears, the files get the keys.

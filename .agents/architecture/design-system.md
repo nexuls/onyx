@@ -64,7 +64,7 @@ File kinds use a separate, calmer set of hues on their icons: folder, image, aud
 
 ## Themes
 
-Strata is the look of Onyx, but the user may choose another. The Appearance button in the sidebar offers the system's colours, the built-in themes, and every installed GTK, KDE and Qt theme. Icons are chosen separately. How this works is in [0006](../decisions/0006-system-themes.md).
+Strata is the look of Onyx, but the user may choose another. The settings (Ctrl+comma) offer the system's colours, the built-in themes, and every installed GTK, KDE and Qt theme. Icons are chosen separately. How this works is in [0006](../decisions/0006-system-themes.md).
 
 For a view this means:
 
@@ -114,4 +114,6 @@ Plain, specific and short. "Move 3 items to trash", not "Confirm". Buttons say w
 
 - Views use tokens from `onyx-ui`, never literal colours or durations.
 - `onyx-ui` wraps a GPUI Kit component only when Onyx needs a different look or behaviour. Otherwise use the Kit component directly.
+- Settings are laid out with `SettingsGroup` and `SettingsRow`: the name at the left, its control at the right. `Segments` is for a choice between a few options, the Kit's `Switch` for on and off. Changes act at once, so there is no button to confirm them.
+- Every slice describes its keys in a `shortcuts()` function, made of `Shortcut`s. The settings show them as `KeyCaps`, taken from the bindings in use. A test in `app/onyx/src/settings/tests.rs` fails when a command with a key is missing.
 - The gallery (`cargo run -p onyx-ui --example gallery --features test-support`) shows every shared component in both themes and all densities. A new shared component is added there in the same change.
