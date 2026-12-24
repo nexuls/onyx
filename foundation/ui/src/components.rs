@@ -6,10 +6,12 @@
 
 mod capacity_bar;
 mod entry_row;
+mod entry_tile;
 mod file_icon;
 mod vein_band;
 
 pub use capacity_bar::CapacityBar;
 pub use entry_row::EntryRow;
+pub use entry_tile::EntryTile;
 pub use file_icon::FileIcon;
 pub use vein_band::VeinBand;

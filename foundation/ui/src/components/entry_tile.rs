@@ -1,0 +1,152 @@
+//! One file or folder as a tile: a large icon with its name below.
+//!
+//! The counterpart of [`EntryRow`](super::EntryRow) for grids. It takes the same
+//! handlers and shows the same states.
+
+use gpui_kit::base::TestSupportExt as _;
+use gpui_kit::prelude::FluentBuilder as _;
+use gpui_kit::{
+    App, Div, ElementId, InteractiveElement, Interactivity, IntoElement, ParentElement as _,
+    Pixels, RenderOnce, Role, SharedString, Stateful, StatefulInteractiveElement, Styled as _,
+    Window, div, px, transparent_black,
+};
+use onyx_core::Category;
+
+use super::FileIcon;
+use crate::tokens::{radius, space};
+use crate::{ActiveStrata as _, ToHsla as _};
+
+/// Two lines of small text.
+const NAME_HEIGHT: Pixels = px(36.0);
+/// Hidden entries stay readable, but step back.
+const FAINT: f32 = 0.6;
+
+/// A tile in the grid view.
+#[derive(IntoElement)]
+pub struct EntryTile {
+    base: Stateful<Div>,
+    category: Category,
+    name: SharedString,
+    icon: Pixels,
+    selected: bool,
+    cursor: bool,
+    faint: bool,
+}
+
+impl EntryTile {
+    /// A tile for an entry with an icon of the given size. The id must follow
+    /// the entry, not its position.
+    pub fn new(
+        id: impl Into<ElementId>,
+        category: Category,
+        name: impl Into<SharedString>,
+        icon: Pixels,
+    ) -> Self {
+        Self {
+            base: div().id(id),
+            category,
+            name: name.into(),
+            icon,
+            selected: false,
+            cursor: false,
+            faint: false,
+        }
+    }
+
+    /// The height of a tile, which a grid needs before drawing any.
+    #[must_use]
+    pub fn height(icon: Pixels) -> Pixels {
+        // The padding above and below, and the border.
+        icon + space::TIGHT + NAME_HEIGHT + space::SMALL * 2.0 + px(2.0)
+    }
+
+    /// The narrowest a tile looks good at.
+    #[must_use]
+    pub fn least_width(icon: Pixels) -> Pixels {
+        icon + px(56.0)
+    }
+
+    /// An invisible tile, which keeps those of a short last line in their columns.
+    #[must_use]
+    pub fn filler() -> impl IntoElement {
+        div().flex_1().min_w_0().p(space::SMALL).border_1()
+    }
+
+    /// Marks the tile as part of the selection.
+    #[must_use]
+    pub fn selected(mut self, selected: bool) -> Self {
+        self.selected = selected;
+        self
+    }
+
+    /// Outlines the tile that keys act on.
+    #[must_use]
+    pub fn cursor(mut self, cursor: bool) -> Self {
+        self.cursor = cursor;
+        self
+    }
+
+    /// Draws the tile with less weight, for hidden entries.
+    #[must_use]
+    pub fn faint(mut self, faint: bool) -> Self {
+        self.faint = faint;
+        self
+    }
+}
+
+impl InteractiveElement for EntryTile {
+    fn interactivity(&mut self) -> &mut Interactivity {
+        self.base.interactivity()
+    }
+}
+
+impl StatefulInteractiveElement for EntryTile {}
+
+impl RenderOnce for EntryTile {
+    fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
+        let palette = cx.strata().palette();
+        let outline = if self.cursor {
+            palette.accent.hsla()
+        } else {
+            transparent_black()
+        };
+        self.base
+            .role(Role::GridCell)
+            .aria_label(self.name.clone())
+            .aria_selected(self.selected)
+            .h(Self::height(self.icon))
+            .flex_1()
+            .min_w_0()
+            .p(space::SMALL)
+            .flex()
+            .flex_col()
+            .items_center()
+            .gap(space::TIGHT)
+            .rounded(radius::PANEL)
+            .border_1()
+            .border_color(outline)
+            .text_color(palette.text.hsla())
+            .when(self.faint, |tile| tile.opacity(FAINT))
+            .map(|tile| {
+                if self.selected {
+                    tile.bg(palette.selection.hsla())
+                } else {
+                    tile.hover(|tile| tile.bg(palette.hover.hsla()))
+                }
+            })
+            .child(FileIcon::new(self.category).size(self.icon))
+            .child(
+                div()
+                    .h(NAME_HEIGHT)
+                    .w_full()
+                    .text_xs()
+                    .line_height(px(18.0))
+                    .text_center()
+                    .overflow_hidden()
+                    .text_ellipsis()
+                    .line_clamp(2)
+                    .child(self.name),
+            )
+            .test_support()
+    }
+}
