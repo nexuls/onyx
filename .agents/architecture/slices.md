@@ -16,7 +16,8 @@ A slice is one user-facing capability with everything it needs: types, rules, si
 | `archive` | Create, extract and browse archives | M5 |
 | `search` | Recursive name and content search | M6 |
 | `palette` | Command palette | M6 |
-| `settings` | Preferences, themes, key bindings | M6 |
+| `appearance` | Choosing theme and icons, and remembering it | M0 |
+| `settings` | Other preferences, key bindings | M6 |
 
 ## Inside a slice
 

@@ -119,21 +119,27 @@ Milestones are described in the [roadmap](../plans/roadmap.md).
 | SRC-03 | Search file contents | M6 | planned |
 | SRC-04 | Saved searches in the sidebar | later | later |
 
-## App-wide (`settings`, `palette`, `app`)
+## App-wide (`appearance`, `settings`, `palette`, `app`)
 
 | ID | Feature | Milestone | Status |
 | --- | --- | --- | --- |
-| APP-01 | Light and dark themes that follow the system | M1 | planned |
+| APP-01 | Light and dark themes that follow the system | M1 | done |
 | APP-02 | Settings window and a readable config file | M6 | planned |
 | APP-03 | Command palette | M6 | planned |
 | APP-04 | Custom key bindings | M6 | planned |
-| APP-05 | Custom themes | M6 | planned |
+| APP-05 | Custom themes, written by the user | M6 | planned |
 | APP-06 | Open with the default app; choose another app | M1 | planned |
 | APP-07 | Open a terminal here | M2 | planned |
 | APP-08 | Screen-reader labels and full keyboard use | every | planned |
 | APP-09 | Act as the default file manager on Linux | M7 | planned |
 | APP-10 | Translations | M7 | planned |
 | APP-11 | Installers and packages for each platform | M7 | planned |
+| APP-12 | Use the colours of the system or of any installed GTK, KDE or Qt theme (Linux) | M0 | done |
+| APP-13 | Use the icon pack of the system or any installed one (Linux) | M0 | done |
+| APP-14 | Built-in themes, and a page to pick theme and icons | M0 | done |
+| APP-15 | Accent colour and theme of Windows and macOS | M7 | planned |
+| APP-16 | Icons per file type from the pack, not only per category | M1 | planned |
+| APP-17 | Use the interface font of the system | M6 | planned |
 
 ## Ideas, not scheduled
 

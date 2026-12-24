@@ -11,6 +11,7 @@ Do not rewrite an accepted decision. Write a new one, and mark the old one `Supe
 | [0003](0003-parsed-domain-types.md) | Parsed domain types at every boundary | Accepted | user |
 | [0004](0004-file-clipboard.md) | Our own file clipboard on Linux | Proposed, needs a prototype | agent |
 | [0005](0005-blocking-io-threads.md) | Blocking I/O on our own threads, no Tokio | Accepted | agent |
+| [0006](0006-system-themes.md) | Take colours and icons from system themes, not widgets | Accepted | System themes: user; how: agent |
 
 "Agent" marks a default the user has not reviewed in detail. Raise it again if it causes friction.
 
@@ -20,7 +21,7 @@ Do not rewrite an accepted decision. Write a new one, and mark the old one `Supe
 | --- | --- | --- |
 | License | MIT. Dependencies must be permissive, or the user is asked first | 2026-12-24 |
 | Hosting and CI | GitHub, with GitHub Actions | 2026-12-24 |
-| Visual direction | Strata is fine for now, and may change at any time once work starts. Keep every visual choice in the `onyx-ui` tokens so that a change stays cheap | 2026-12-24 |
+| Visual direction | Strata is fine for now, and may change at any time once work starts. Keep every visual choice in the `onyx-theme` and `onyx-ui` tokens so that a change stays cheap | 2026-12-24 |
 
 ## Open questions for the user
 

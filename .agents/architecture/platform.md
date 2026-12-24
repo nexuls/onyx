@@ -36,6 +36,7 @@ foundation/platform/src/
 | File type | shared MIME database, then content | uniform type identifiers | extension registry, then content |
 | Standard folders | XDG user dirs | system folders | Known Folders |
 | File clipboard | own adapter, see below | pasteboard file URLs | `CF_HDROP` |
+| Themes and icons | GTK, KDE, Qt colour schemes, icon packs, [0006](../decisions/0006-system-themes.md) | planned, APP-15 | planned, APP-15 |
 | Permissions | mode bits, owner, group | mode bits, owner, group | attributes, ACLs |
 
 ## Known limits of GPUI
@@ -56,6 +57,8 @@ Found by reading the 0.3.0 sources on 2026-12-24. Check again after each upgrade
 - Desktops differ. Test on at least GNOME, KDE and one tiling compositor. Do not assume a system tray, server-side decorations or a portal.
 - Cut and paste between file managers uses more than `text/uri-list`: GNOME-family apps use `x-special/gnome-copied-files`, and KDE marks cuts with `application/x-kde-cutselection`. Support reading and writing all of them.
 - Flatpak limits file access and system services. Native packages come first.
+- `gsettings` is run as a program, with a limit of one second, since not every desktop has it.
+- An icon pack marked `Hidden=true` is not offered, but is honoured when it is the system's. Tools that generate packs do this.
 
 ## Windows notes
 
