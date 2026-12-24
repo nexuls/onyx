@@ -7,6 +7,7 @@
 //! Call [`init`] once after `gpui_kit::init`, then read the theme anywhere with
 //! `cx.strata()`. [`set_look`] changes the colours and icons of the whole app.
 
+pub mod components;
 mod kit_theme;
 mod theme;
 pub mod tokens;
