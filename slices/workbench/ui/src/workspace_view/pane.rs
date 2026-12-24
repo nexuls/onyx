@@ -19,6 +19,7 @@ impl<V: Content> WorkspaceView<V> {
     pub(super) fn pane(
         &mut self,
         placement: Placement,
+        enters: bool,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> impl IntoElement + use<V> {
@@ -37,7 +38,12 @@ impl<V: Content> WorkspaceView<V> {
         let shown = view.entity_id();
         let known = self.arrivals.get(&id);
         if known.is_none_or(|(before, _)| *before != shown) {
-            let start = if known.is_some() { FAINT } else { 1.0 };
+            let start = match known {
+                Some(_) => FAINT,
+                // Its content may still be loading, and would pop up.
+                None if enters => 0.0,
+                None => 1.0,
+            };
             let glide = Glide::from(start, window, cx);
             self.arrivals.insert(id, (shown, glide));
         }

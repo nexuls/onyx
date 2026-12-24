@@ -230,23 +230,26 @@ async fn a_border_can_be_dragged_and_reset(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
-async fn a_new_pane_grows_out_of_its_edge(cx: &mut TestAppContext) {
+async fn a_new_pane_slides_in_at_its_final_size(cx: &mut TestAppContext) {
     let mut screen = Screen::open(true, cx).await;
     screen.split("c");
     let whole = screen.size().width;
-    let start = screen.cards()[1].size.width;
-    assert!(start < whole * 0.2, "{start:?}");
-    screen
-        .cx
-        .executor()
-        .advance_clock(Duration::from_millis(60));
+    let start = screen.cards();
+    assert!(start[1].left() > whole * 0.95, "{:?}", start[1]);
+    let later = Duration::from_millis(80);
+    screen.cx.executor().advance_clock(later);
     screen.draw();
-    let between = screen.cards()[1].size.width;
-    assert!(between > start && between < whole * 0.49, "{between:?}");
+    let between = screen.cards();
+    assert!(between[1].left() < start[1].left());
+    assert!(between[1].left() > whole * 0.51, "{:?}", between[1]);
     screen.cx.executor().advance_clock(Duration::from_secs(1));
     screen.draw();
     let end = screen.cards();
     assert!((end[1].size.width - end[0].size.width).abs() < px(1.0));
+    assert_eq!(end[1].right(), whole);
+    // Nothing in it had to be arranged again on the way.
+    assert_eq!(start[1].size, end[1].size);
+    assert_eq!(between[1].size, end[1].size);
 }
 
 #[gpui_kit::test]

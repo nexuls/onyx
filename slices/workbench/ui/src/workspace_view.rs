@@ -13,10 +13,10 @@ use onyx_workbench::{Closing, PaneId, Spot, Workspace};
 
 use self::dragging::Drag;
 use self::overlay::Overlay;
+use self::stage::Place;
 use self::strip::StripMotion;
 use crate::TabLabel;
 use crate::dragged::{DraggedDivider, DraggedTab};
-use crate::glide::Moving;
 use onyx_ui::Glide;
 
 mod dragging;
@@ -78,7 +78,7 @@ pub struct WorkspaceView<V> {
     strips: HashMap<PaneId, Bounds<Pixels>>,
 
     // What is on its way to its place.
-    areas: HashMap<PaneId, Glide<Moving>>,
+    areas: HashMap<PaneId, Place>,
     strip_motion: HashMap<PaneId, StripMotion>,
     /// The tab each pane shows, and how visible it is already.
     arrivals: HashMap<PaneId, (EntityId, Glide<f32>)>,

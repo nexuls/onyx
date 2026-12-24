@@ -6,12 +6,19 @@ use gpui_kit::{
 };
 use onyx_ui::components::ResizeHandle;
 use onyx_ui::tokens::{motion, space};
-use onyx_workbench::{Area, Axis as SplitAxis, Divider, Share};
+use onyx_workbench::{Area, Axis as SplitAxis, Divider, Share, Side};
 
 use super::{Content, WorkspaceView};
 use crate::dragged::DraggedDivider;
 use crate::glide::Moving;
 use onyx_ui::Glide;
+
+/// Where a pane is on its way.
+pub(super) struct Place {
+    area: Glide<Moving>,
+    /// The side a new pane slides in from, until it has arrived.
+    enters: Option<Side>,
+}
 
 impl<V: Content> WorkspaceView<V> {
     /// Everything in the workspace, which fills `bounds`.
@@ -28,31 +35,42 @@ impl<V: Content> WorkspaceView<V> {
         self.strip_motion.retain(|pane, _| exists(*pane));
         self.arrivals.retain(|pane, _| exists(*pane));
         self.areas.retain(|pane, _| exists(*pane));
-        // The first panes are just there. Later ones grow out of an edge.
+        // The first panes are just there. Later ones slide in from an edge.
         let first_time = self.areas.is_empty();
 
         self.cards.clear();
         let mut stage = div().relative().size_full();
         for placement in &placements {
             let (pane, area) = (placement.pane, placement.area);
-            let glide = self.areas.entry(pane).or_insert_with(|| {
-                let start = match placement.outer {
-                    Some(side) if !first_time => area.flat(side),
-                    _ => area,
-                };
-                Glide::from(Moving(start), window, cx)
+            let place = self.areas.entry(pane).or_insert_with(|| {
+                let enters = placement.outer.filter(|_| !first_time);
+                let start = enters.map_or(area, |side| area.flat(side));
+                Place {
+                    area: Glide::from(Moving(start), window, cx),
+                    enters,
+                }
             });
             let speed = if self.resizing {
                 motion::none()
             } else {
                 motion::slow()
             };
-            let Moving(now) = glide.to(Moving(area), speed, window, cx);
-            let card = card(now, bounds.size);
+            let Moving(now) = place.area.to(Moving(area), speed, window, cx);
+            if now == area {
+                place.enters = None;
+            }
+            let enters = place.enters;
+            let (now, end) = (card(now, bounds.size), card(area, bounds.size));
             // Drops go by where the panes will be.
-            self.cards
-                .push((pane, to_window(self::card(area, bounds.size), bounds)));
-            stage = stage.child(placed(card).child(self.pane(*placement, window, cx)));
+            self.cards.push((pane, to_window(end, bounds)));
+            let content = self.pane(*placement, enters.is_some(), window, cx);
+            stage = stage.child(match enters {
+                None => placed(now).child(content),
+                Some(side) => {
+                    let inside = placed(entering(side, now.size, end.size));
+                    placed(now).overflow_hidden().child(inside.child(content))
+                }
+            });
         }
         for divider in self.workspace.layout().dividers() {
             stage = stage.child(Self::divider(&divider, bounds.size, cx));
@@ -102,6 +120,23 @@ impl<V: Content> WorkspaceView<V> {
     }
 }
 
+/// Where a pane lies inside the space it has so far.
+///
+/// It has its final size from the start and slides in behind the edge. Growing
+/// it instead would squeeze and unfold everything in it.
+fn entering(
+    from: Side,
+    now: gpui_kit::Size<Pixels>,
+    end: gpui_kit::Size<Pixels>,
+) -> Bounds<Pixels> {
+    let origin = match from {
+        Side::Right | Side::Bottom => point(px(0.0), px(0.0)),
+        Side::Left => point(now.width - end.width, px(0.0)),
+        Side::Top => point(px(0.0), now.height - end.height),
+    };
+    Bounds::new(origin, end)
+}
+
 /// A box at an exact place.
 pub(super) fn placed(bounds: Bounds<Pixels>) -> gpui_kit::Div {
     div()
@@ -132,6 +167,13 @@ mod tests {
     use onyx_workbench::Side;
 
     use super::*;
+
+    #[test]
+    fn a_new_pane_shows_the_edge_that_faces_its_neighbour() {
+        let (now, end) = (size(px(30.0), px(50.0)), size(px(100.0), px(50.0)));
+        assert_eq!(entering(Side::Right, now, end).left(), px(0.0));
+        assert_eq!(entering(Side::Left, now, end).right(), now.width);
+    }
 
     #[test]
     fn cards_touch_the_edges_and_keep_one_gap_between_them() {
