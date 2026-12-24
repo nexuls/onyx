@@ -1,16 +1,36 @@
-//! What is shown in place of a list: loading, empty, or an error with what can
-//! be done about it (BRW-10).
+//! What is shown below a list, and in place of it: loading, empty, or an error
+//! with what can be done about it (BRW-10).
 
 use gpui_kit::assets::IconName;
+use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::button::Button;
 use gpui_kit::component::{Icon, Sizable as _};
 use gpui_kit::prelude::*;
-use gpui_kit::{AnyElement, Context, Div, SharedString, div, px};
+use gpui_kit::{AnyElement, Context, Div, Role, SharedString, div, px};
 use onyx_browse::FolderError;
-use onyx_ui::tokens::space;
+use onyx_ui::tokens::{bar, space};
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
 
 use crate::{BrowseView, words};
+
+/// One line about the folder or the selection.
+pub(crate) fn footer(message: SharedString, cx: &Context<BrowseView>) -> impl IntoElement + use<> {
+    let palette = cx.strata().palette();
+    div()
+        .id("status")
+        .role(Role::Status)
+        .aria_label("Status")
+        .aria_value(message.clone())
+        .test_support()
+        .h(bar::FOOTER)
+        .flex_none()
+        .px(space::MEDIUM)
+        .flex()
+        .items_center()
+        .text_xs()
+        .text_color(palette.muted.hsla())
+        .child(div().min_w_0().truncate().child(message))
+}
 
 pub(crate) fn loading(cx: &Context<BrowseView>) -> AnyElement {
     message(IconName::LoaderCircle, "Opening the folder…", None, cx).into_any_element()

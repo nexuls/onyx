@@ -83,6 +83,7 @@ impl Render for BrowseView {
             .child(toolbar::toolbar(&toolbar, self.path_bar.clone(), cx))
             .children(field)
             .child(list)
+            .child(status::footer(self.status(), cx))
     }
 }
 
