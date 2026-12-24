@@ -51,6 +51,18 @@ pub mod space {
     pub const MEDIUM: Pixels = px(16.0);
     /// Around whole areas.
     pub const LARGE: Pixels = px(24.0);
+    /// Between the cards that make up the window, and around them.
+    pub const GAP: Pixels = px(8.0);
+}
+
+/// Heights of the rows that frame an area.
+pub mod bar {
+    use gpui_kit::{Pixels, px};
+
+    /// Tabs, and the head of the sidebar beside them.
+    pub const HEADER: Pixels = px(40.0);
+    /// Quiet information at the bottom.
+    pub const FOOTER: Pixels = px(28.0);
 }
 
 /// Corner radii. A nested corner is smaller than the one around it.
@@ -59,8 +71,10 @@ pub mod radius {
 
     /// Buttons, inputs and rows.
     pub const CONTROL: Pixels = px(6.0);
-    /// Panels and cards.
+    /// Small cards inside an area.
     pub const PANEL: Pixels = px(10.0);
+    /// The large cards that make up the window.
+    pub const CARD: Pixels = px(14.0);
     /// Menus and dialogs.
     pub const FLOATING: Pixels = px(14.0);
 }
