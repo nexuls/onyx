@@ -12,6 +12,7 @@ mod engine;
 mod history;
 mod journal;
 mod names;
+mod pace;
 mod progress;
 mod report;
 mod request;
@@ -22,8 +23,9 @@ pub use history::{History, Past};
 pub use journal::Journal;
 /// What the interface needs to make requests.
 pub use onyx_fs::{ConfirmedDelete, Trash};
-pub use onyx_jobs::{Event, Question, State};
+pub use onyx_jobs::{Control, Event, Question, State};
 pub use onyx_platform::clipboard::{FileClip, FileClipboard, Intent};
+pub use pace::Pace;
 pub use progress::{Amount, Progress};
 pub use report::{Problem, Reason, Report};
 pub use request::Request;
