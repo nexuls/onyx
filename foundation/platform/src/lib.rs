@@ -1,0 +1,9 @@
+//! Services of the operating system, behind traits.
+//!
+//! The rest of Onyx asks for a service and does not know which system answers.
+//! `cfg(target_os)` therefore appears only here and in `onyx-fs`. All calls may
+//! block, so they must not run on the UI thread.
+
+mod folders;
+
+pub use folders::settings_folder;
