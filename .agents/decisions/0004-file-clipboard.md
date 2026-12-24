@@ -1,7 +1,7 @@
 # 0004: Our own file clipboard on Linux
 
-- **Status:** Proposed. The first task of M2 is a prototype that settles it.
-- **Date:** 2026-12-24
+- **Status:** Accepted, after a prototype
+- **Date:** 2026-12-24, settled 2026-12-25
 
 ## Context
 
@@ -12,17 +12,25 @@ Copy and paste with other file managers is a basic feature (TRN-03). The GPUI 0.
 
 ## Decision
 
-Define a `FileClipboard` service in `onyx-platform` that reads and writes a `FileClip { intent: Copy | Move, items }`. On Linux, provide our own implementation that offers `text/uri-list`, `x-special/gnome-copied-files` and `application/x-kde-cutselection`.
+`FileClipboard` in `onyx-platform` reads and writes a `FileClip { intent: Copy | Move, items }`.
 
-Copy and paste inside Onyx uses the same `FileClip` value in memory, so it works even if the system clipboard does not.
+- **Wayland:** `wl-clipboard-rs`, over a connection of its own. We offer `text/uri-list`, `x-special/gnome-copied-files`, `application/x-kde-cutselection` and plain text.
+- **X11, Windows, macOS:** `arboard`, which lists files but cannot say that they were cut.
+- What Onyx wrote last is kept in memory too, so copying and pasting inside Onyx works even if the system refuses.
 
-## To find out in the prototype
+Both libraries are MIT or Apache-2.0.
 
-1. Can `wl-clipboard-rs` do this on GNOME, KDE, wlroots compositors and niri? It relies on data-control protocols, and support differs by compositor. **Unverified.**
-2. Does a second Wayland connection conflict with GPUI's ownership of the clipboard, for example when text is copied afterwards?
-3. Would upstream accept file support in `gpui_platform_linux`? That is the better long-term answer, since the window already holds the seat and serial needed.
+## What the prototype showed
+
+Tried with `cargo run -p onyx-platform --example clipboard` against niri 26.04, nested in a virtual X server so that the real clipboard was left alone.
+
+1. Files, the wish to cut them, and names with spaces and non-English letters arrive in every offered form. Files offered by another program are read.
+2. A second connection is no problem. Text copied afterwards by another program takes over, and Onyx then finds no files.
+3. `arboard` replaces links by their targets and refuses missing files. Onyx therefore compares its answer with what it wrote.
 
 ## Consequences
 
-- One more platform adapter to maintain until GPUI supports it.
-- If neither route works on a compositor, files can still be pasted inside Onyx, and other apps receive the paths as text.
+- **Not tried:** GNOME, KDE and wlroots compositors, Windows and macOS. A compositor without the `data-control` protocol, as GNOME was for long, gives an error, and files then stay inside Onyx.
+- On X11 other apps copy files that were cut in Onyx, instead of moving them. Nothing is lost, but it is not what was asked.
+- Copied files leave the clipboard when Onyx closes, unless a clipboard manager keeps them.
+- File support in GPUI itself would still be the better answer, since the window already holds the seat.

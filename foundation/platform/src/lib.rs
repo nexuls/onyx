@@ -4,6 +4,7 @@
 //! `cfg(target_os)` therefore appears only here and in `onyx-fs`. All calls may
 //! block, so they must not run on the UI thread.
 
+pub mod clipboard;
 mod folders;
 pub mod themes;
 mod user_folders;

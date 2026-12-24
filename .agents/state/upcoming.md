@@ -30,7 +30,6 @@ The working queue, in order. Take from the top. Details are in the linked plan.
 
 | Question | When |
 | --- | --- |
-| Does file clipboard work across compositors? ([0004](../decisions/0004-file-clipboard.md)) | M2, first task |
 | Are figures really of equal width? `EntryRow` asks for the `tnum` font feature, but "1.1" still looks narrow | M1, with resizable columns |
 | Moving through 60 theme cards with Tab is slow. Arrow keys within a group would be better | M1, with list navigation |
 | A drag that starts on a file draws a selection box today. Once files can be dragged, which part of a row or tile takes the file, and which draws the box? | M2, with drag and drop |

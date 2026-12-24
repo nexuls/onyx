@@ -9,7 +9,7 @@ Do not rewrite an accepted decision. Write a new one, and mark the old one `Supe
 | [0001](0001-gpui-kit.md) | Use GPUI through `gpui-kit` | Accepted | GPUI: user; `gpui-kit`: agent |
 | [0002](0002-slices-as-crate-pairs.md) | Each slice is a logic crate and a UI crate | Accepted | Slices and separation: user; crate split: agent |
 | [0003](0003-parsed-domain-types.md) | Parsed domain types at every boundary | Accepted | user |
-| [0004](0004-file-clipboard.md) | Our own file clipboard on Linux | Proposed, needs a prototype | agent |
+| [0004](0004-file-clipboard.md) | Our own file clipboard on Linux | Accepted | agent |
 | [0005](0005-blocking-io-threads.md) | Blocking I/O on our own threads, no Tokio | Accepted | agent |
 | [0006](0006-system-themes.md) | Take colours and icons from system themes, not widgets | Accepted | System themes: user; how: agent |
 | [0007](0007-one-thread-per-open-folder.md) | One thread for each open folder, which lists, watches and sorts | Accepted | Live updates: user; how: agent |
