@@ -1,0 +1,17 @@
+# Build output
+/target/
+/dist/
+
+# Local tooling and editor state
+.idea/
+.vscode/
+.zed/
+*.swp
+.DS_Store
+.claude/settings.local.json
+
+# Snapshot tests: pending, unreviewed snapshots
+*.snap.new
+
+# Driver screenshots and recordings made while verifying UI
+/.screenshots/
