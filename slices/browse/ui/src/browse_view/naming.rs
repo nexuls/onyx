@@ -73,6 +73,12 @@ impl BrowseView {
         cx.notify();
     }
 
+    /// Whether the user is typing a new name.
+    #[must_use]
+    pub const fn is_naming(&self) -> bool {
+        self.naming.is_some()
+    }
+
     /// Chooses an entry as soon as it is there, and lets the user name it.
     pub fn rename_when_there(&mut self, name: EntryName, cx: &mut Context<Self>) {
         self.naming_next = Some(name.clone());

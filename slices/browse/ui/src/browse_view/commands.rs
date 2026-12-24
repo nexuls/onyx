@@ -76,6 +76,14 @@ impl BrowseView {
         NonEmpty::from_items(paths)
     }
 
+    /// The folder that is chosen, if it is the only choice.
+    #[must_use]
+    pub fn chosen_folder(&self) -> Option<AbsPath> {
+        let rows = self.selection.rows(self.rows()?)?;
+        let folder = rows.count() == 1 && rows.first().kind.opens_as_folder();
+        folder.then(|| self.folder().join(&rows.first().name))
+    }
+
     pub(crate) fn click_row(
         &mut self,
         position: usize,

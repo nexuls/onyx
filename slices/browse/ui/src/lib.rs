@@ -18,7 +18,9 @@ mod toolbar;
 mod typing;
 mod words;
 
-pub use actions::init;
+/// Key contexts of the list and of the whole view, for the keys of other slices.
+pub use actions::{LIST as LIST_KEYS, VIEW as VIEW_KEYS};
+pub use actions::{Open, OpenInNewTab, Refresh, Rename, SelectAll, init};
 pub use browse_view::BrowseView;
 pub use event::BrowseEvent;
 pub use shortcuts::shortcuts;

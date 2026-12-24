@@ -4,13 +4,13 @@ use gpui_kit::{App, KeyBinding, NoAction, actions};
 use onyx_ui::main_key;
 
 /// Set on the list, where letters search and arrows move.
-pub(crate) const LIST: &str = "FileList";
+pub const LIST: &str = "FileList";
 /// The same for a grid, where the left and right arrows move as well.
 pub(crate) const GRID: &str = "FileList FileGrid";
 /// Set on the header of the list, whose columns take Enter and the arrows.
 pub(crate) const HEADER: &str = "FileHeader";
 /// Set around everything in the view, also the text fields.
-pub(crate) const VIEW: &str = "Browse";
+pub const VIEW: &str = "Browse";
 
 actions!(
     browse,
@@ -31,14 +31,19 @@ actions!(
         ExtendLast,
         ExtendLeft,
         ExtendRight,
+        /// Chooses everything.
         SelectAll,
         ClearSelection,
+        /// Opens the file or folder.
         Open,
+        /// Opens the folder in a new tab.
         OpenInNewTab,
         GoBack,
         GoForward,
         GoUp,
+        /// Lists the folder again.
         Refresh,
+        /// Turns the name of the chosen file into a field.
         Rename,
         ToggleHidden,
         EditPath,
