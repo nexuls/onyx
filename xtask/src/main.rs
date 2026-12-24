@@ -5,6 +5,7 @@
 //! does not depend on anyone's memory.
 
 mod check;
+mod commits;
 mod rules;
 
 use anyhow::{Result, bail};
@@ -14,7 +15,8 @@ cargo xtask <command>
 
   check                 run everything CI runs
   check --fast          the same, without the crates that need GPUI
-  rules                 only the repository rules (a second or less)";
+  rules                 only the repository rules (a second or less)
+  commits <range>       check commit messages, for example main..HEAD";
 
 fn main() -> Result<()> {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -22,6 +24,7 @@ fn main() -> Result<()> {
         ["check"] => check::run(check::Scope::Everything),
         ["check", "--fast"] => check::run(check::Scope::WithoutUi),
         ["rules"] => rules::run(&rules::Repo::load()?),
+        ["commits", range] => commits::run(range),
         [] | ["help" | "--help" | "-h"] => {
             println!("{HELP}");
             Ok(())
