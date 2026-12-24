@@ -8,6 +8,7 @@
 mod actions;
 mod dragged;
 mod glide;
+mod shortcuts;
 mod tab;
 mod workspace_view;
 
@@ -15,5 +16,6 @@ pub use actions::{
     CloseTab, FocusSidebar, MoveTabBack, MoveTabForward, NewTab, NextPane, NextTab, PreviousPane,
     PreviousTab, ReopenTab, SelectTab, SplitDown, SplitRight, ToggleSidebar, init,
 };
+pub use shortcuts::shortcuts;
 pub use tab::TabLabel;
 pub use workspace_view::{Chrome, WorkspaceEvent, WorkspaceView};
