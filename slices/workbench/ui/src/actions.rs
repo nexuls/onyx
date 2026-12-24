@@ -1,4 +1,7 @@
-//! The commands for tabs and their keys, as in web browsers.
+//! The commands for tabs, panes and the sidebar, and their keys.
+//!
+//! Tabs use the keys of web browsers. Panes and the sidebar use those of other
+//! file managers: F3 splits in Dolphin and Nemo, F9 hides the sidebar in most.
 
 use gpui_kit::{Action, App, KeyBinding, actions};
 use onyx_ui::main_key;
@@ -15,7 +18,22 @@ actions!(
         /// Shows the tab to the right.
         NextTab,
         /// Shows the tab to the left.
-        PreviousTab
+        PreviousTab,
+        /// Moves the tab on screen to the right, at the end into the next pane.
+        MoveTabForward,
+        /// Moves the tab on screen to the left, at the start into the previous
+        /// pane.
+        MoveTabBack,
+        /// Opens a pane to the right of this one.
+        SplitRight,
+        /// Opens a pane below this one.
+        SplitDown,
+        /// Moves the focus to the next pane.
+        NextPane,
+        /// Moves the focus to the previous pane.
+        PreviousPane,
+        /// Shows or hides the sidebar.
+        ToggleSidebar
     ]
 );
 
@@ -35,6 +53,14 @@ pub fn init(cx: &mut App) {
         KeyBinding::new("ctrl-shift-tab", PreviousTab, None),
         KeyBinding::new("ctrl-pagedown", NextTab, None),
         KeyBinding::new("ctrl-pageup", PreviousTab, None),
+        KeyBinding::new("ctrl-shift-pagedown", MoveTabForward, None),
+        KeyBinding::new("ctrl-shift-pageup", MoveTabBack, None),
+        KeyBinding::new("f3", SplitRight, None),
+        KeyBinding::new("shift-f3", SplitDown, None),
+        KeyBinding::new("f6", NextPane, None),
+        KeyBinding::new("shift-f6", PreviousPane, None),
+        KeyBinding::new("f9", ToggleSidebar, None),
+        KeyBinding::new(main_key!("b"), ToggleSidebar, None),
         KeyBinding::new(main_key!("1"), SelectTab(Some(0)), None),
         KeyBinding::new(main_key!("2"), SelectTab(Some(1)), None),
         KeyBinding::new(main_key!("3"), SelectTab(Some(2)), None),

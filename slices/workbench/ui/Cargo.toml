@@ -1,6 +1,6 @@
 [package]
 name = "onyx-workbench-ui"
-description = "The tab strip and its keys"
+description = "Panes with tabs that can be dragged between them"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -12,6 +12,7 @@ workspace = true
 
 [dependencies]
 gpui-kit.workspace = true
+onyx-workbench.workspace = true
 onyx-ui.workspace = true
 
 [dev-dependencies]

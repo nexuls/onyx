@@ -1,11 +1,21 @@
-//! The tab strip and the commands for tabs.
+//! Panes with tabs, and the commands for them.
 //!
-//! [`TabStrip`] draws titles and reports what the user wants with a [`TabEvent`].
-//! What a tab contains is up to the app, which also keeps the
-//! `onyx_workbench::Tabs`.
+//! [`WorkspaceView`] draws an `onyx_workbench::Workspace` as cards next to each
+//! other. Each card has a strip of tabs, which can be dragged within a strip,
+//! into another one, or to the edge of a card to split it. What a tab contains
+//! is up to the app: any view that can take the focus.
 
 mod actions;
+mod dragged;
+mod glide;
+mod tab;
 mod tab_strip;
+mod workspace_view;
 
-pub use actions::{CloseTab, NewTab, NextTab, PreviousTab, ReopenTab, SelectTab, init};
+pub use actions::{
+    CloseTab, MoveTabBack, MoveTabForward, NewTab, NextPane, NextTab, PreviousPane, PreviousTab,
+    ReopenTab, SelectTab, SplitDown, SplitRight, ToggleSidebar, init,
+};
+pub use tab::TabLabel;
 pub use tab_strip::{TabEvent, TabStrip};
+pub use workspace_view::{Chrome, WorkspaceEvent, WorkspaceView};

@@ -1,0 +1,159 @@
+//! One tab in a strip, and what the mouse does with it.
+
+use std::rc::Rc;
+
+use gpui_kit::assets::IconName;
+use gpui_kit::base::TestSupportExt as _;
+use gpui_kit::component::Sizable as _;
+use gpui_kit::component::button::{Button, ButtonVariants as _};
+use gpui_kit::component::menu::ContextMenuExt as _;
+use gpui_kit::prelude::*;
+use gpui_kit::{AnyElement, ClickEvent, Context, MouseButton, Pixels, Role, Window, div, px};
+use onyx_ui::tokens::{radius, space};
+use onyx_ui::{ActiveStrata as _, Hover, ToHsla as _};
+
+use super::dragging::Drag;
+use super::strip::Item;
+use super::{Content, WorkspaceView};
+use crate::dragged::DraggedTab;
+use crate::tab::{face, hit_area, lifted, surface};
+use crate::{CloseTab, NewTab, SplitDown, SplitRight};
+
+/// Narrower tabs have no room for a button beside their title.
+const ROOM_TO_CLOSE: Pixels = px(72.0);
+
+impl<V: Content> WorkspaceView<V> {
+    /// The tab at its place, on its surface if it is on screen.
+    pub(super) fn tab(
+        &self,
+        item: &Item<V>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let palette = cx.strata().palette();
+        // Held or left behind, it is not part of the content below.
+        let connected = item.current && !item.held && !item.away;
+        div()
+            .absolute()
+            .left(item.left)
+            .top_0()
+            .h_full()
+            .w(item.width)
+            .when(item.away, |tab| tab.opacity(0.35))
+            .when(connected, |tab| tab.child(surface(item.width, &palette)))
+            .child(hit_area(item.width).child(self.words(item, window, cx)))
+            .into_any_element()
+    }
+
+    /// Icon, title and button, and everything the mouse can do.
+    fn words(
+        &self,
+        item: &Item<V>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement + use<V> {
+        let palette = cx.strata().palette();
+        let spot = item.spot;
+        let id = ("tab", item.view.entity_id());
+        let hover = Hover::new(id, window, cx);
+        let label = self.label(&item.view, cx);
+        let raised = item.current || item.held;
+        let focused = self.workspace.focused().id() == spot.pane;
+        let text = if raised && focused || item.held {
+            palette.text
+        } else {
+            palette.muted
+        };
+        let only = self.workspace.count() == 1 && self.workspace.focused().tabs.count() == 1;
+        // On the tab on screen the button is always there. On others it comes
+        // with the pointer.
+        let close = if raised { 1.0 } else { hover.amount() };
+        let has_close = !only && item.width >= ROOM_TO_CLOSE;
+
+        let this = cx.weak_entity();
+        let dragged = DraggedTab {
+            view: item.view.entity_id(),
+            label: label.clone(),
+            width: item.width,
+            in_strip: Rc::clone(&self.in_strip),
+        };
+        div()
+            .id(id)
+            .role(Role::Tab)
+            .aria_label(label.title.clone())
+            .aria_selected(item.current)
+            .size_full()
+            .pl(space::MEDIUM - space::TIGHT)
+            .pr(space::TIGHT)
+            .flex()
+            .items_center()
+            .gap(space::TIGHT)
+            .rounded(radius::CONTROL)
+            .overflow_hidden()
+            .text_sm()
+            .text_color(text.hsla())
+            .when(item.held, |tab| lifted(tab, &palette))
+            .when(!raised, |tab| {
+                tab.bg(palette.hover.hsla().opacity(hover.amount()))
+            })
+            .on_hover(hover.listener())
+            // At once, so that a tab is on screen while it is dragged. The strip
+            // would move the window otherwise.
+            .on_mouse_down(
+                MouseButton::Left,
+                cx.listener(move |view, _, window, cx| {
+                    view.select(spot, window, cx);
+                    cx.stop_propagation();
+                }),
+            )
+            // The commands of the menu are for the tab on screen.
+            .on_mouse_down(
+                MouseButton::Right,
+                cx.listener(move |view, _, window, cx| view.select(spot, window, cx)),
+            )
+            .on_aux_click(cx.listener(move |view, event: &ClickEvent, window, cx| {
+                if event.is_middle_click() {
+                    view.close(spot, window, cx);
+                }
+            }))
+            .on_drag(dragged, move |dragged, grab, window, cx| {
+                // Fails only while the window closes.
+                let _ = this.update(cx, |view, cx| {
+                    view.in_strip.set(true);
+                    view.drag = Some(Drag {
+                        view: dragged.view,
+                        grab: grab.x,
+                        pointer: window.mouse_position(),
+                        landing: None,
+                    });
+                    cx.notify();
+                });
+                cx.new(|_| dragged.clone())
+            })
+            .child(face(&label, palette.muted.hsla()))
+            .when(has_close, |tab| {
+                tab.child(
+                    div().flex_none().opacity(close).child(
+                        Button::new("close")
+                            .ghost()
+                            .xsmall()
+                            .icon(IconName::X)
+                            .tooltip("Close tab")
+                            .on_click(cx.listener(move |view, _, window, cx| {
+                                cx.stop_propagation();
+                                view.close(spot, window, cx);
+                            })),
+                    ),
+                )
+            })
+            .test_support()
+            .context_menu(|menu, _, _| {
+                menu.menu("New tab", Box::new(NewTab))
+                    .separator()
+                    .menu("Split right", Box::new(SplitRight))
+                    .menu("Split down", Box::new(SplitDown))
+                    .separator()
+                    .menu("Close tab", Box::new(CloseTab))
+            })
+    }
+}
