@@ -5269,6 +5269,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "onyx-transfer-ui"
+version = "0.1.0"
+dependencies = [
+ "async-channel",
+ "gpui-kit",
+ "jiff 1.1.1",
+ "log",
+ "onyx-core",
+ "onyx-testkit",
+ "onyx-transfer",
+ "onyx-ui",
+]
+
+[[package]]
 name = "onyx-ui"
 version = "0.1.0"
 dependencies = [

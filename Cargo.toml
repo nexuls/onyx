@@ -27,6 +27,7 @@ onyx-platform = { path = "foundation/platform" }
 onyx-testkit = { path = "foundation/testkit" }
 onyx-theme = { path = "foundation/theme" }
 onyx-transfer = { path = "slices/transfer/logic" }
+onyx-transfer-ui = { path = "slices/transfer/ui" }
 onyx-ui = { path = "foundation/ui" }
 onyx-workbench = { path = "slices/workbench/logic" }
 onyx-workbench-ui = { path = "slices/workbench/ui" }
