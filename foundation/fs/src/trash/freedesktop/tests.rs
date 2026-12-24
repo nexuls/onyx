@@ -113,3 +113,11 @@ fn a_link_in_place_of_a_trash_is_not_trusted() {
     tree.link("trash", "elsewhere");
     assert!(prepare(&tree.at("trash")).is_err());
 }
+
+#[test]
+fn a_trash_that_cannot_be_used_keeps_nothing() {
+    let tree = Tree::new(&["a = 1", "home/Trash = not a folder"]);
+    let put = trash(&tree).put(&path(&tree, "a"));
+    assert!(matches!(put, Err(ChangeError::NoTrash)), "{put:?}");
+    assert!(tree.at("a").exists());
+}

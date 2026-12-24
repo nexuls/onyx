@@ -30,7 +30,7 @@ pub enum ChangeError {
     #[error("it is not an ordinary file")]
     Special,
     /// The drive has no trash, or the user may not use it.
-    #[error("its drive has no trash")]
+    #[error("there is no trash that could take it")]
     NoTrash,
     /// The work was stopped from outside.
     #[error("it was cancelled")]

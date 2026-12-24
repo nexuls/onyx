@@ -73,7 +73,11 @@ impl Trash {
             && nearest_volume(home.as_path()) == Some(volume)
         {
             let folder = home.as_path().to_path_buf();
-            return prepare(&folder).map(|()| Place { folder, top: None });
+            // Whatever is in the way, the trash cannot be used.
+            return match prepare(&folder) {
+                Ok(()) => Ok(Place { folder, top: None }),
+                Err(_) => Err(ChangeError::NoTrash),
+            };
         }
         // The volume as it really is, or a link would lead out of it.
         let around = folder.as_path().canonicalize()?;
