@@ -24,7 +24,9 @@ pub use journal::Journal;
 /// What the interface needs to make requests.
 pub use onyx_fs::{ConfirmedDelete, Trash};
 pub use onyx_jobs::{Control, Event, Question, State};
-pub use onyx_platform::clipboard::{FileClip, FileClipboard, Intent};
+pub use onyx_platform::clipboard::{
+    ClipboardService, FileClip, FileClipboard, Intent, PrivateClipboard,
+};
 pub use pace::Pace;
 pub use progress::{Amount, Progress};
 pub use report::{Problem, Reason, Report};
