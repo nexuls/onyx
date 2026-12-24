@@ -6,5 +6,7 @@
 
 mod folders;
 pub mod themes;
+mod user_folders;
 
 pub use folders::{home_folder, settings_folder};
+pub use user_folders::user_folders;
