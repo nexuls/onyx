@@ -76,3 +76,7 @@ debug = false
 # Run only while compiling.
 [profile.dev.build-override]
 opt-level = 0
+
+[profile.release]
+codegen-units = 1
+lto = "thin"
