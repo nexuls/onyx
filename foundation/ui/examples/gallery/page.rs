@@ -1,0 +1,204 @@
+//! The gallery page itself: layers, veins, categories and components.
+
+use gpui_kit::component::button::{Button, ButtonVariants as _};
+use gpui_kit::prelude::*;
+use gpui_kit::{Context, SharedString, Window, div, px};
+use onyx_core::{ByteSize, Capacity, Category};
+use onyx_ui::components::{CapacityBar, EntryRow, FileIcon, VeinBand};
+use onyx_ui::tokens::{Color, Density, Palette, Vein, radius, space};
+use onyx_ui::{ActiveStrata as _, ToHsla as _};
+
+/// The view that shows everything.
+pub(crate) struct Gallery;
+
+impl Render for Gallery {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let palette = cx.strata().palette();
+        div()
+            .id("gallery")
+            .size_full()
+            .overflow_y_scroll()
+            .p(space::LARGE)
+            .flex()
+            .flex_col()
+            .gap(space::LARGE)
+            .bg(palette.base.hsla())
+            .text_color(palette.text.hsla())
+            .child(layers(&palette))
+            .child(columns().child(veins(&palette)).child(categories(&palette)))
+            .child(columns().child(rows(&palette)).child(controls(&palette)))
+    }
+}
+
+fn columns() -> gpui_kit::Div {
+    div().flex().gap(space::LARGE)
+}
+
+/// A titled part of the page.
+fn section(title: &'static str, palette: &Palette) -> gpui_kit::Div {
+    div()
+        .flex()
+        .flex_col()
+        .flex_1()
+        .min_w_0()
+        .gap(space::SMALL)
+        .child(
+            div()
+                .text_sm()
+                .text_color(palette.muted.hsla())
+                .child(title),
+        )
+}
+
+/// A surface like the one files are shown on.
+fn sheet(palette: &Palette) -> gpui_kit::Div {
+    div()
+        .p(space::MEDIUM)
+        .rounded(radius::PANEL)
+        .bg(palette.sheet.hsla())
+        .border_1()
+        .border_color(palette.hairline.hsla())
+}
+
+fn layers(palette: &Palette) -> impl IntoElement {
+    let swatch = |name: &'static str, color: Color| {
+        sheet(palette)
+            .flex_1()
+            .h(px(72.0))
+            .bg(color.hsla())
+            .child(name)
+            .child(
+                div()
+                    .text_xs()
+                    .text_color(palette.muted.hsla())
+                    .child("Secondary text"),
+            )
+    };
+    section("Layers", palette).flex_none().child(
+        div()
+            .flex()
+            .gap(space::MEDIUM)
+            .child(swatch("Base", palette.base))
+            .child(swatch("Sheet", palette.sheet))
+            .child(swatch("Raised", palette.raised))
+            .child(swatch("Float", palette.float)),
+    )
+}
+
+fn veins(palette: &Palette) -> impl IntoElement {
+    section("Veins", palette).child(sheet(palette).flex().justify_between().children(
+        Vein::ALL.map(|vein| {
+            div()
+                .flex()
+                .items_center()
+                .h(px(24.0))
+                .gap(space::SMALL)
+                .text_sm()
+                .child(VeinBand::new(vein))
+                .child(SharedString::from(format!("{vein:?}")))
+        }),
+    ))
+}
+
+fn categories(palette: &Palette) -> impl IntoElement {
+    section("Categories", palette).child(sheet(palette).flex().justify_between().children(
+        Category::ALL.map(|category| {
+            div()
+                .flex()
+                .flex_col()
+                .items_center()
+                .gap(space::TIGHT)
+                .text_xs()
+                .child(FileIcon::new(category).size(px(24.0)))
+                .child(SharedString::from(format!("{category:?}")))
+        }),
+    ))
+}
+
+fn rows(palette: &Palette) -> impl IntoElement {
+    let entries = [
+        (Category::Folder, "Projects", "", "Today, 09:41"),
+        (
+            Category::Image,
+            "harbour-at-dawn.jpg",
+            "4.2 MB",
+            "Yesterday",
+        ),
+        (Category::Code, "main.rs", "1.1 KB", "12 Dec 2026"),
+        (
+            Category::Archive,
+            "backup-2026-11-30-complete-home-folder.tar.zst",
+            "18.4 GB",
+            "30 Nov 2026",
+        ),
+        (Category::Audio, "日本の歌.flac", "31.7 MB", "3 Mar 2024"),
+    ];
+    section("Rows", palette).child(
+        sheet(palette)
+            .p(space::SMALL)
+            .children(entries.into_iter().enumerate().map(
+                |(index, (category, name, size, modified))| {
+                    EntryRow::new(name, category, name)
+                        .size(size)
+                        .modified(modified)
+                        .selected(index == 1)
+                },
+            )),
+    )
+}
+
+fn controls(palette: &Palette) -> impl IntoElement {
+    let volume = |name: &'static str, total, free, vein| {
+        let capacity = Capacity::parse(ByteSize::new(total), ByteSize::new(free));
+        let capacity = capacity.expect("the sample numbers are consistent");
+        div()
+            .flex()
+            .flex_col()
+            .gap(space::TIGHT)
+            .text_sm()
+            .child(name)
+            .child(CapacityBar::new(name, capacity, vein))
+    };
+    section("Volumes, buttons and density", palette).child(
+        sheet(palette)
+            .flex()
+            .flex_col()
+            .gap(space::MEDIUM)
+            .child(volume(
+                "System",
+                512_000_000_000,
+                210_000_000_000,
+                Vein::Azure,
+            ))
+            .child(volume(
+                "USB drive",
+                64_000_000_000,
+                2_100_000_000,
+                Vein::Amber,
+            ))
+            .child(
+                div()
+                    .flex()
+                    .gap(space::SMALL)
+                    .child(Button::new("open").primary().label("Open"))
+                    .child(Button::new("rename").label("Rename"))
+                    .child(Button::new("trash").danger().label("Move to trash")),
+            )
+            .child(
+                div()
+                    .flex()
+                    .gap(space::MEDIUM)
+                    .text_xs()
+                    .children(Density::ALL.map(|density| {
+                        div()
+                            .h(density.row_height())
+                            .px(space::SMALL)
+                            .flex()
+                            .items_center()
+                            .rounded(radius::CONTROL)
+                            .bg(palette.selection.hsla())
+                            .child(SharedString::from(format!("{density:?}")))
+                    })),
+            ),
+    )
+}

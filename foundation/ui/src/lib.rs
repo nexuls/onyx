@@ -9,6 +9,8 @@
 
 pub mod components;
 mod kit_theme;
+#[cfg(feature = "test-support")]
+pub mod testing;
 mod theme;
 pub mod tokens;
 

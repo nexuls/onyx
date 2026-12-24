@@ -10,7 +10,12 @@ publish.workspace = true
 [lints]
 workspace = true
 
+[features]
+# Off-screen rendering for tests and the gallery. Never enabled in the app.
+test-support = ["gpui-kit/test-support", "dep:anyhow"]
+
 [dependencies]
+anyhow = { workspace = true, optional = true }
 gpui-kit.workspace = true
 onyx-core.workspace = true
 onyx-theme.workspace = true
@@ -18,3 +23,7 @@ serde_json.workspace = true
 
 [dev-dependencies]
 gpui-kit = { workspace = true, features = ["test-support"] }
+
+[[example]]
+name = "gallery"
+required-features = ["test-support"]
