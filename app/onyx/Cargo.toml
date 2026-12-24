@@ -1,0 +1,29 @@
+[package]
+name = "onyx"
+description = "Onyx, a fast and expressive file manager"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+# Lets a script control the running app. Debug builds only; see main.rs.
+driver = ["gpui-kit/driver"]
+
+[dependencies]
+env_logger.workspace = true
+gpui-kit.workspace = true
+log.workspace = true
+onyx-appearance-ui.workspace = true
+onyx-platform.workspace = true
+onyx-ui.workspace = true
+
+[dev-dependencies]
+gpui-kit = { workspace = true, features = ["test-support"] }
+onyx-appearance.workspace = true
+onyx-theme.workspace = true
+onyx-ui = { workspace = true, features = ["test-support"] }
