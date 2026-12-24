@@ -37,6 +37,10 @@ Things that surprised us and would cost time again. One short entry each: the fa
 
 - **`shape_line` panics on a line break in debug builds,** and file names may contain one. Replace it first, as `entry_row/cells.rs` does.
 
+- **A text field lets Enter, Escape and Page Up through** to the key contexts around it. While a file is renamed, the commands of the list must do nothing, or Enter opens the file. (Seen 2026-12-25)
+- **A field loses the focus only in an active window.** Tests about that call `window.activate_window()` first.
+- **The builder of `.context_menu` runs after the mouse handlers,** so a right press can choose the file first. An empty menu is not shown. Shift+F10 opens the menu as well.
+
 ## Themes
 
 - **`adw-gtk3-dark` on the development machine is not the original.** DankMaterialShell writes wallpaper colours into it, so it looks like the system theme. That is correct.
@@ -45,8 +49,10 @@ Things that surprised us and would cost time again. One short entry each: the fa
 ## Tooling
 
 - **Clippy's `allow-unwrap-in-tests` does not see `#[cfg(all(test, unix))]`.** Write `#[cfg(test)]` and `#[cfg(unix)]` on separate lines.
-- **Code for Windows and macOS is not compiled here.** `volumes/other.rs` does not depend on the system, so a throwaway crate that includes it with `#[path]` can check it on Linux. That found two errors.
+- **Code for Windows and macOS is compiled here only for crates without GPUI:** `cargo check --target x86_64-pc-windows-gnu -p onyx-fs -p onyx-platform`, and the same with `aarch64-apple-darwin`. It does not run. `volumes/other.rs` does not depend on the system, so a throwaway crate that includes it with `#[path]` can check it on Linux. That found two errors.
 - **`cargo xtask` may look for files in a folder that is gone,** after another checkout used the same target folder. Run `touch xtask/src/main.rs`.
+- **Try the app without touching the desktop:** niri inside Xvfb, with its own `XDG_RUNTIME_DIR`, `XDG_CONFIG_HOME` and `XDG_DATA_HOME`, then `grim` for pictures. It has its own clipboard and trash. Put a fake `xdg-open` in `PATH` and disable D-Bus, or opening a file starts real programs.
+- **`/tmp` is in memory** (6.8 GB). Put large test files into `target/` and remove them afterwards.
 - **Test mounting without root:** `unshare -Urm`, then `mount --bind /boot <folder>` inside, with the app running there.
 - **Different feature sets rebuild GPUI.** Alternating `--features driver` with plain builds costs a minute or more each time. Group commands that use the same features.
 - **Keep Tab inside a dialog with the Kit's `.focus_trap(id, &focus)`.** The id replaces the one of the element.

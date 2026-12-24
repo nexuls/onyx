@@ -17,7 +17,7 @@ Everything an agent or a new contributor needs to continue the work without aski
 ## Index
 
 - **State:** [progress](state/progress.md) · [upcoming](state/upcoming.md) · [project map](state/project-map.md) · [memory](state/memory.md)
-- **Plans:** [roadmap](plans/roadmap.md) · [M0 foundation](plans/m0-foundation.md) · [M1 browse](plans/m1-browse.md)
+- **Plans:** [roadmap](plans/roadmap.md) · [M0 foundation](plans/m0-foundation.md) · [M1 browse](plans/m1-browse.md) · [M2 transfer](plans/m2-transfer.md)
 - **Product:** [vision](product/vision.md) · [features](product/features.md)
 - **Architecture:** [overview](architecture/overview.md) · [slices](architecture/slices.md) · [domain types](architecture/domain-types.md) · [data safety](architecture/data-safety.md) · [concurrency](architecture/concurrency.md) · [platform](architecture/platform.md) · [design system](architecture/design-system.md)
 - **Decisions:** [log](decisions/README.md)

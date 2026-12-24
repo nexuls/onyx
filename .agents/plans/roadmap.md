@@ -6,7 +6,7 @@ Milestones are ordered so the app is usable as early as possible and data safety
 | --- | --- | --- |
 | M0 Foundation | A window, the design tokens, and checks that enforce our rules | [plan](m0-foundation.md) |
 | M1 Browse | A fast, good-looking, read-only file browser | [plan](m1-browse.md) |
-| M2 Transfer | Real file management, with undo | below |
+| M2 Transfer | Real file management, with undo | [plan](m2-transfer.md) |
 | M3 Properties | Permissions, details and volume control | below |
 | **Checkpoint** | **Two weeks of daily use on Linux** | |
 | M4 Preview | See any common file without opening it | below |

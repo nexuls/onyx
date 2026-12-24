@@ -50,15 +50,15 @@ Milestones are described in the [roadmap](../plans/roadmap.md).
 
 | ID | Feature | Milestone | Status |
 | --- | --- | --- | --- |
-| TRN-01 | Create folder, create empty file | M2 | planned |
-| TRN-02 | Rename in place, with extension left unselected | M2 | planned |
-| TRN-03 | Cut, copy, paste, including to and from other apps | M2 | planned |
-| TRN-04 | Copy and move with progress, speed, pause and cancel | M2 | planned |
-| TRN-05 | Conflict choices: keep both, replace, merge, skip, apply to all | M2 | planned |
-| TRN-06 | Move to trash; permanent delete with confirmation | M2 | planned |
-| TRN-07 | Undo and redo | M2 | planned |
+| TRN-01 | Create folder, create empty file | M2 | done |
+| TRN-02 | Rename in place, with extension left unselected | M2 | done |
+| TRN-03 | Cut, copy, paste, including to and from other apps | M2 | done |
+| TRN-04 | Copy and move with progress, speed, pause and cancel | M2 | done |
+| TRN-05 | Conflict choices: keep both, replace, merge, skip, apply to all | M2 | done |
+| TRN-06 | Move to trash; permanent delete with confirmation | M2 | done |
+| TRN-07 | Undo and redo | M2 | done |
 | TRN-08 | Drag and drop inside the app and with other apps | M2 | planned |
-| TRN-09 | Duplicate; create symbolic link | M2 | planned |
+| TRN-09 | Duplicate; create symbolic link | M2 | building |
 | TRN-10 | Bulk rename with live preview | M6 | planned |
 | TRN-11 | Act on protected files with elevated rights | M6 | planned |
 

@@ -1,12 +1,22 @@
 # Progress
 
-**Now:** Onyx browses files: panes with draggable tabs, list and grid, sidebar with drives, live updates. It cannot change files yet.
-**Milestone:** [M1](../plans/m1-browse.md), usable but not finished. CI from M0 still waits for a GitHub remote.
-**Next step:** the rest of M1, see [upcoming](upcoming.md).
+**Now:** Onyx browses files: panes with draggable tabs, list and grid, sidebar with drives, live updates. It copies, moves, renames, trashes and deletes them, and takes that back.
+**Milestone:** [M2](../plans/m2-transfer.md), usable but not finished, as is [M1](../plans/m1-browse.md). CI from M0 still waits for the first push.
+**Next step:** drag and drop, see [upcoming](upcoming.md).
 
 Newest entry first. Each entry says what changed, how it was checked, and what was left open.
 
 ## Log
+
+### 2026-12-25: M2, changing files
+
+- Copy, cut, paste, duplicate, rename in place, new folder and file, trash, permanent deletion, undo and redo. By key and from a menu, in the list and the grid.
+- Work runs as jobs. After a moment a card shows progress, speed and time left, with pause and stop. A taken name becomes a question: keep both, replace, merge or skip, for one or for all. Closing the window asks when jobs still run.
+- New crates: `onyx-jobs`, `onyx-transfer` and `onyx-transfer-ui`. `onyx-fs` can now change files, and never replaces one. The clipboard for files is our own ([0004](../decisions/0004-file-clipboard.md)).
+- **Decided on the way:** undo leaves files alone that changed since, says which, and takes back the rest. Replacing needs a trash; without one nothing is replaced.
+- **Checked** in the running app, in a session with its own clipboard and trash: copying seen by `wl-paste`, the question about a taken name, trash and undo, a full drive, and stopping a copy of 3 GB by closing the window. No partial file was left. The tests for a small second volume passed on a tmpfs of 1 MB. Looked at pictures of cards, questions, menus and renaming in both themes.
+- **Not checked:** pasting to and from another file manager, the clipboards of GNOME, KDE and wlroots, X11, FAT and network drives, a real USB stick, a screen reader, Windows and macOS.
+- **Left open:** drag and drop, the trash view, pinned folders, restoring tabs, a terminal here, symbolic links. See [the plan](../plans/m2-transfer.md#still-open).
 
 ### 2026-12-25: The settings dialog
 
