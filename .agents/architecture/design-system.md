@@ -2,7 +2,7 @@
 
 Onyx is a banded stone: dark layers with thin, bright veins. The interface borrows that structure. Surfaces are layers with clear depth, and colour appears as thin veins that mean something.
 
-This is a proposed direction. M0 builds a component gallery so it can be judged on screen before M1 depends on it.
+This direction may change. Colours are in `foundation/theme/src/palette.rs`, sizes in `foundation/ui/src/tokens`, and the [gallery](../../AGENTS.md#commands) shows the result.
 
 ## Principles
 
@@ -56,6 +56,17 @@ Pinned places have their own colour, which users can change. Following it from t
 
 File kinds use a separate, calmer set of hues on their icons: folder, image, audio, video, document, code, archive, other.
 
+## Themes
+
+Strata is the look of Onyx, but the user may choose another. The page behind the palette button offers the system's colours, the built-in themes, and every installed GTK, KDE and Qt theme. Icons are chosen separately. How this works is in [0006](../decisions/0006-system-themes.md).
+
+For a view this means:
+
+- Any colour may change at any time. Take it from `cx.strata().palette()` on every render and do not store it.
+- Do not assume dark or light, warm greys, or that `raised` differs visibly from `sheet`. Add a hairline where an edge matters.
+- Show files with `FileIcon`, which uses the chosen pack.
+- To add a built-in theme, add a variant and a few colours in `built_in.rs`.
+
 ## Type, space and shape
 
 - Interface text uses the system font. Sizes and dates use tabular figures so columns line up. Code uses a monospace font.
@@ -82,7 +93,7 @@ Plain, specific and short. "Move 3 items to trash", not "Confirm". Buttons say w
 ## Accessibility
 
 - Every action works from the keyboard, with a visible focus ring.
-- Text contrast is at least 4.5:1, and 3:1 for large text and icons. A unit test checks the theme tokens.
+- Text contrast is at least 4.5:1, and 3:1 for large text and icons. Unit tests check the built-in themes, and that random system colours are corrected until they pass.
 - Each custom control sets a role, name and state for screen readers.
 - Selection, errors and veins always have a second cue besides colour.
 
@@ -90,4 +101,4 @@ Plain, specific and short. "Move 3 items to trash", not "Confirm". Buttons say w
 
 - Views use tokens from `onyx-ui`, never literal colours or durations.
 - `onyx-ui` wraps a GPUI Kit component only when Onyx needs a different look or behaviour. Otherwise use the Kit component directly.
-- The gallery (`cargo run -p onyx-ui --example gallery`) shows every shared component in both themes and all densities. A new shared component is added there in the same change.
+- The gallery (`cargo run -p onyx-ui --example gallery --features test-support`) shows every shared component in both themes and all densities. A new shared component is added there in the same change.

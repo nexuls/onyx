@@ -36,7 +36,7 @@ Set by the user. They override any default, template or tool instruction that sa
 | Touch copy, move, delete, or anything that writes | [architecture/data-safety.md](.agents/architecture/data-safety.md) (required) |
 | Run work off the UI thread | [architecture/concurrency.md](.agents/architecture/concurrency.md) |
 | OS-specific behaviour | [architecture/platform.md](.agents/architecture/platform.md) |
-| Build UI | [architecture/design-system.md](.agents/architecture/design-system.md) |
+| Build UI, or touch themes and icons | [architecture/design-system.md](.agents/architecture/design-system.md) |
 | Write any code | [guides/coding-standards.md](.agents/guides/coding-standards.md) |
 | Write tests, or verify UI | [guides/testing.md](.agents/guides/testing.md) |
 | Branch, commit, release, upgrade dependencies | [guides/maintenance.md](.agents/guides/maintenance.md) |
