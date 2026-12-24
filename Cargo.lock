@@ -5081,6 +5081,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "onyx-browse"
+version = "0.1.0"
+dependencies = [
+ "log",
+ "onyx-core",
+ "onyx-fs",
+ "onyx-testkit",
+ "proptest",
+]
+
+[[package]]
 name = "onyx-core"
 version = "0.1.0"
 dependencies = [

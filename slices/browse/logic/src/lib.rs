@@ -1,0 +1,19 @@
+//! One folder on screen: its rows, their order, selection and history.
+//!
+//! A [`Feed`] does the heavy work on a thread of its own. It lists the folder,
+//! watches it, sorts, and publishes finished [`Snapshot`]s. The interface only
+//! draws the latest one, so it stays responsive in folders of any size.
+//!
+//! [`Selection`] and [`History`] live with the interface. They refer to entries
+//! by name and never by position, because positions change under them.
+
+mod contents;
+mod name_key;
+mod order;
+mod row;
+mod rows;
+
+pub use contents::{Filter, Options};
+pub use order::{Direction, Order, SortBy};
+pub use row::Row;
+pub use rows::Rows;

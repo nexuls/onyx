@@ -16,6 +16,7 @@ publish = false
 # Our crates
 onyx-appearance = { path = "slices/appearance/logic" }
 onyx-appearance-ui = { path = "slices/appearance/ui" }
+onyx-browse = { path = "slices/browse/logic" }
 onyx-core = { path = "foundation/core" }
 onyx-fs = { path = "foundation/fs" }
 onyx-platform = { path = "foundation/platform" }
