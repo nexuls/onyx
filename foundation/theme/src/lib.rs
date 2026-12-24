@@ -12,6 +12,8 @@
 mod built_in;
 mod color;
 mod derive;
+mod ini;
+pub mod kde;
 mod palette;
 
 pub use built_in::BuiltIn;
