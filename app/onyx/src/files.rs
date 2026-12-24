@@ -72,12 +72,26 @@ impl Files {
         match event {
             BrowseEvent::FolderChanged => cx.notify(),
             BrowseEvent::FileOpened(file) => cx.open_with_system(file.as_path()),
-            BrowseEvent::NewTabWanted(folder) => {
-                let tab = Self::tab(folder.clone(), self.home.clone(), window, cx);
-                self.tabs.open_behind(tab);
-                cx.notify();
-            }
+            BrowseEvent::NewTabWanted(folder) => self.open_behind(folder.clone(), window, cx),
         }
+    }
+
+    /// Shows a folder in the current tab.
+    pub(crate) fn go_to(&mut self, folder: AbsPath, window: &mut Window, cx: &mut Context<Self>) {
+        self.view().update(cx, |view, cx| view.go_to(folder, cx));
+        self.focus(window, cx);
+    }
+
+    /// Opens a folder in a new tab, but stays in this one.
+    pub(crate) fn open_behind(
+        &mut self,
+        folder: AbsPath,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let tab = Self::tab(folder, self.home.clone(), window, cx);
+        self.tabs.open_behind(tab);
+        cx.notify();
     }
 
     /// The view on screen.

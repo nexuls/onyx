@@ -5061,6 +5061,8 @@ dependencies = [
  "onyx-appearance-ui",
  "onyx-browse-ui",
  "onyx-core",
+ "onyx-places",
+ "onyx-places-ui",
  "onyx-platform",
  "onyx-testkit",
  "onyx-theme",
@@ -5146,6 +5148,18 @@ dependencies = [
  "log",
  "onyx-core",
  "onyx-platform",
+]
+
+[[package]]
+name = "onyx-places-ui"
+version = "0.1.0"
+dependencies = [
+ "async-channel",
+ "gpui-kit",
+ "log",
+ "onyx-core",
+ "onyx-places",
+ "onyx-ui",
 ]
 
 [[package]]

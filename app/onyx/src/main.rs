@@ -15,6 +15,7 @@ use gpui_kit::{
 
 use onyx_appearance_ui::AppearanceModel;
 use onyx_core::AbsPath;
+use onyx_places_ui::PlacesView;
 
 use files::Files;
 use shell::Shell;
@@ -83,8 +84,13 @@ fn open_window(
     gpui_kit::open_window(options, cx, |window, cx| {
         appearance.update(cx, |model, cx| model.follow(window, cx));
         let home = onyx_platform::home_folder();
+        let places = cx.new(|cx| {
+            let mut places = PlacesView::new(folder.clone());
+            places.follow(cx);
+            places
+        });
         let files = cx.new(|cx| Files::new(folder, home, window, cx));
         files.update(cx, |files, cx| files.focus(window, cx));
-        cx.new(|cx| Shell::new(appearance, files, cx))
+        cx.new(|cx| Shell::new(appearance, files, places, window, cx))
     })
 }

@@ -24,14 +24,15 @@ fn model(service: Arc<dyn ThemeService>, cx: &mut App) -> Entity<AppearanceModel
 
 fn shell(
     service: Arc<dyn ThemeService>,
-    folder: AbsPath,
+    folder: &AbsPath,
     window: &mut Window,
     cx: &mut Context<Shell>,
 ) -> Shell {
     let model = model(service, cx);
-    let files = cx.new(|cx| Files::new(folder, None, window, cx));
+    let files = cx.new(|cx| Files::new(folder.clone(), None, window, cx));
     files.update(cx, |files, cx| files.focus(window, cx));
-    Shell::new(model, files, cx)
+    let places = cx.new(|_| PlacesView::new(folder.clone()));
+    Shell::new(model, files, places, window, cx)
 }
 
 async fn open(folder: AbsPath, cx: &mut TestAppContext) -> (AnyWindowHandle, Entity<Shell>) {
@@ -42,8 +43,8 @@ async fn open(folder: AbsPath, cx: &mut TestAppContext) -> (AnyWindowHandle, Ent
         onyx_ui::init(cx);
         onyx_browse_ui::init(cx);
         onyx_workbench_ui::init(cx);
-        gpui_kit::open_window(WindowOptions::default(), cx, |window, cx| {
-            cx.new(|cx| shell(Arc::new(NoThemes), folder, window, cx))
+        gpui_kit::open_window(WindowOptions::default(), cx, move |window, cx| {
+            cx.new(|cx| shell(Arc::new(NoThemes), &folder, window, cx))
         })
     });
     opening.await.unwrap()
@@ -114,4 +115,18 @@ async fn each_tab_keeps_its_place(cx: &mut TestAppContext) {
     assert_eq!(tabs(&shell, cx).0.len(), 1);
     cx.simulate_keystrokes(window, main_key!("shift-t"));
     assert_eq!(tabs(&shell, cx).1, 1);
+}
+
+#[gpui_kit::test]
+async fn a_place_in_the_sidebar_opens_in_the_current_tab(cx: &mut TestAppContext) {
+    let tree = Tree::new(&["docs/", "docs/a = 1", "x = 1", "y = 1"]);
+    let (_, shell) = open(tree.path(), cx).await;
+    wait_for_status(&shell, "3 items", cx);
+    let docs = AbsPath::parse(tree.at("docs")).unwrap();
+    cx.update(|cx| {
+        let places = shell.read(cx).places.clone();
+        places.update(cx, |_, cx| cx.emit(PlaceEvent::Chosen(docs)));
+    });
+    wait_for_status(&shell, "1 item", cx);
+    assert_eq!(tabs(&shell, cx), (vec!["docs".into()], 0));
 }

@@ -13,6 +13,7 @@ use gpui_kit::{
     div, px,
 };
 use onyx_appearance_ui::{AppearanceModel, AppearanceView, Closed};
+use onyx_places_ui::{PlaceEvent, PlacesView};
 use onyx_ui::tokens::{Palette, space};
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
 use onyx_workbench::Tabs;
@@ -27,7 +28,9 @@ const STATUS_HEIGHT: Pixels = px(28.0);
 pub(crate) struct Shell {
     appearance: Entity<AppearanceModel>,
     files: Entity<Files>,
+    places: Entity<PlacesView>,
     page: Page,
+    _place_events: Subscription,
     _appearance_changes: Subscription,
     _file_changes: Subscription,
 }
@@ -45,11 +48,26 @@ impl Shell {
     pub(crate) fn new(
         appearance: Entity<AppearanceModel>,
         files: Entity<Files>,
+        places: Entity<PlacesView>,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
+        let place_events = cx.subscribe_in(&places, window, |shell, _, event, window, cx| {
+            shell.with_files(window, cx, |files, window, cx| match event {
+                PlaceEvent::Chosen(folder) => files.go_to(folder.clone(), window, cx),
+                PlaceEvent::NewTabWanted(folder) => files.open_behind(folder.clone(), window, cx),
+            });
+        });
         Self {
-            _file_changes: cx.observe(&files, |_, _, cx| cx.notify()),
+            _file_changes: cx.observe(&files, |shell, files, cx| {
+                let folder = files.read(cx).view().read(cx).folder().clone();
+                let places = &shell.places;
+                places.update(cx, |places, cx| places.set_folder(&folder, cx));
+                cx.notify();
+            }),
+            _place_events: place_events,
             files,
+            places,
             _appearance_changes: cx.observe(&appearance, |_, _, cx| cx.notify()),
             appearance,
             page: Page::Files,
@@ -185,14 +203,14 @@ impl Render for Shell {
                     .flex_1()
                     .min_h_0()
                     .flex()
-                    .child(sidebar(&palette))
+                    .child(sidebar(self.places.clone()))
                     .child(content(&self.page, &self.files, &palette)),
             )
             .child(status_bar(status, &palette))
     }
 }
 
-fn sidebar(palette: &Palette) -> impl IntoElement {
+fn sidebar(places: Entity<PlacesView>) -> impl IntoElement {
     div()
         .id("sidebar")
         .role(Role::Navigation)
@@ -200,10 +218,7 @@ fn sidebar(palette: &Palette) -> impl IntoElement {
         .test_support()
         .w(SIDEBAR_WIDTH)
         .flex_none()
-        .p(space::SMALL)
-        .text_sm()
-        .text_color(palette.muted.hsla())
-        .child("Places")
+        .child(places)
 }
 
 fn content(page: &Page, files: &Entity<Files>, palette: &Palette) -> impl IntoElement + use<> {
@@ -232,6 +247,7 @@ fn status_bar(message: SharedString, palette: &Palette) -> impl IntoElement {
         .id("status")
         .role(Role::Status)
         .aria_label("Status")
+        .aria_value(message.clone())
         .test_support()
         .h(STATUS_HEIGHT)
         .flex_none()
