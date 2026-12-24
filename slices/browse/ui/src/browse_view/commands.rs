@@ -4,7 +4,6 @@ use std::time::Instant;
 
 use gpui_kit::{ClickEvent, Context, KeyDownEvent, ScrollStrategy, Window};
 use onyx_browse::{Click, Step, Visit};
-use onyx_ui::ActiveStrata as _;
 
 use super::BrowseView;
 use crate::BrowseEvent;
@@ -15,17 +14,22 @@ impl BrowseView {
     pub(super) fn step(&mut self, step: Step, click: Click, cx: &mut Context<Self>) {
         self.with_rows(cx, |view, rows| {
             if let Some(position) = view.selection.step(rows, step, click) {
-                view.scroll.scroll_to_item(position, ScrollStrategy::Top);
+                view.reveal(position, ScrollStrategy::Top);
             }
         });
     }
 
-    /// How many rows fit on the screen, less one so that a row stays in sight.
+    /// How far a page goes: the lines on screen, less one that stays in sight.
     pub(super) fn page(&self, cx: &Context<Self>) -> isize {
         let height = self.scroll.0.borrow().base_handle.bounds().size.height;
         #[allow(clippy::cast_possible_truncation, reason = "no screen is that high")]
-        let rows = (height / cx.strata().density.row_height()) as isize;
-        (rows - 1).max(1)
+        let lines = (height / self.arrangement.line_height(cx)) as isize;
+        (lines - 1).max(1) * self.line()
+    }
+
+    /// How far the next line is away.
+    pub(super) fn line(&self) -> isize {
+        self.columns().try_into().unwrap_or(1)
     }
 
     pub(super) fn select_all(&mut self, cx: &mut Context<Self>) {
@@ -149,7 +153,6 @@ impl BrowseView {
             typing,
             screen,
             selection,
-            scroll,
             ..
         } = self;
         let super::Screen::Showing(snapshot) = screen else {
@@ -168,7 +171,7 @@ impl BrowseView {
         };
         if let Some(position) = found {
             selection.click(rows, position, Click::Only);
-            scroll.scroll_to_item(position, ScrollStrategy::Center);
+            self.reveal(position, ScrollStrategy::Center);
             self.update_status();
             cx.notify();
         }

@@ -3,6 +3,7 @@
 use std::path::PathBuf;
 
 use gpui_kit::{px, size};
+use onyx_browse_ui::BrowseView;
 use onyx_core::{ByteSize, Capacity, EntryName, StandardFolder, Volume, VolumeKind};
 use onyx_places::Places;
 use onyx_theme::Look;
@@ -99,6 +100,10 @@ fn save_screenshots() {
         }
     });
     save("shell-light", light, &tree.path(), |_, _, _| {});
+    save("grid", light, &tree.path(), |shell, _, cx| {
+        let view = shell.files.read(cx).view().clone();
+        view.update(cx, BrowseView::show_grid);
+    });
     save("folder-empty", dark, &empty.path(), |_, _, _| {});
     save("folder-hidden", light, &hidden.path(), |_, _, _| {});
     let missing = AbsPath::parse(tree.at("missing")).unwrap();

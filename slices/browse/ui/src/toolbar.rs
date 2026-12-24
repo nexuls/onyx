@@ -8,6 +8,7 @@ use gpui_kit::{Context, Entity, div};
 use onyx_ui::tokens::space;
 
 use crate::BrowseView;
+use crate::browse_view::Arrangement;
 use crate::path_bar::PathBar;
 
 /// What the buttons depend on. Each is independent of the others.
@@ -18,6 +19,7 @@ pub(crate) struct Toolbar {
     pub(crate) can_go_up: bool,
     pub(crate) shows_hidden: bool,
     pub(crate) filters: bool,
+    pub(crate) arrangement: Arrangement,
 }
 
 pub(crate) fn toolbar(
@@ -60,4 +62,11 @@ pub(crate) fn toolbar(
                 .selected(toolbar.shows_hidden)
                 .on_click(cx.listener(|view, _, _, cx| view.toggle_hidden(cx))),
         )
+        .child(match toolbar.arrangement {
+            // One button that offers the other arrangement.
+            Arrangement::List => button("grid", IconName::LayoutGrid, "Show as grid")
+                .on_click(cx.listener(|view, _, _, cx| view.show_grid(cx))),
+            Arrangement::Grid(_) => button("list", IconName::List, "Show as list")
+                .on_click(cx.listener(|view, _, _, cx| view.show_list(cx))),
+        })
 }

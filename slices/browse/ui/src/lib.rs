@@ -7,7 +7,9 @@
 
 mod actions;
 mod browse_view;
+mod entries;
 mod event;
+mod grid;
 mod list;
 mod path_bar;
 mod status;

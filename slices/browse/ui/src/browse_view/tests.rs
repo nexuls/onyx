@@ -232,3 +232,24 @@ async fn a_missing_folder_says_so_and_appears_when_it_comes_back(cx: &mut TestAp
     tree.write("later/now", "here");
     screen.wait_for_names(&["now"]);
 }
+
+#[gpui_kit::test]
+async fn a_grid_moves_in_both_directions(cx: &mut TestAppContext) {
+    let files: Vec<_> = (10..60).map(|number| format!("{number} = x")).collect();
+    let files: Vec<_> = files.iter().map(String::as_str).collect();
+    let tree = Tree::new(&files);
+    let mut screen = Screen::open(tree.path(), cx).await;
+    screen.wait("the files", |view| names(view).len() == 50);
+    screen.keys(main_key!("shift-2"));
+    let columns = screen.read(BrowseView::columns);
+    assert!(columns > 2, "{columns} columns");
+    screen.keys("home right down");
+    assert_eq!(screen.read(cursor), Some((10 + 1 + columns).to_string()));
+    screen.keys("left up");
+    assert_eq!(screen.read(cursor).as_deref(), Some("10"));
+    screen.keys(main_key!("="));
+    assert!(screen.read(BrowseView::columns) < columns);
+    // Every tile can be found, so none is drawn on top of another.
+    screen.click("11", MouseButton::Left, Modifiers::none(), 1);
+    assert_eq!(screen.read(cursor).as_deref(), Some("11"));
+}

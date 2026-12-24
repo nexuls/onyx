@@ -8,8 +8,8 @@ use gpui_kit::{Context, MouseButton, NavigationDirection, Role, Window, div};
 use onyx_browse::{Click, Listing, Step};
 use onyx_ui::tokens::space;
 
-use super::{BrowseView, Screen};
-use crate::actions::{self, LIST, VIEW};
+use super::{Arrangement, BrowseView, Screen};
+use crate::actions::{self, GRID, LIST, VIEW};
 use crate::toolbar::{self, Toolbar};
 use crate::{list, status};
 
@@ -21,6 +21,7 @@ impl Render for BrowseView {
             can_go_up: self.folder().parent().is_some(),
             shows_hidden: self.options.show_hidden,
             filters: self.filter.is_some(),
+            arrangement: self.arrangement,
         };
         let body = match &self.screen {
             Screen::Opening { long: false } => div().flex_1().into_any_element(),
@@ -45,7 +46,10 @@ impl Render for BrowseView {
             .id("file-list")
             .role(Role::Table)
             .aria_label("Files")
-            .key_context(LIST)
+            .key_context(match self.arrangement {
+                Arrangement::List => LIST,
+                Arrangement::Grid(_) => GRID,
+            })
             .track_focus(&self.focus)
             .test_support()
             .flex_1()
@@ -88,8 +92,8 @@ fn with_commands<E: InteractiveElement>(element: E, cx: &mut Context<BrowseView>
     macro_rules! steps {
         ($element:expr, $($action:ident => $click:ident, $step:expr;)*) => {
             $element$(.on_action(cx.listener(|view, _: &actions::$action, _, cx| {
-                #[allow(clippy::redundant_closure_call, reason = "gives every step the page size")]
-                let step = ($step)(view.page(cx));
+                #[allow(clippy::redundant_closure_call, reason = "gives every step the sizes")]
+                let step = ($step)(view.line(), view.page(cx));
                 view.step(step, Click::$click, cx);
             })))*
         };
@@ -103,18 +107,22 @@ fn with_commands<E: InteractiveElement>(element: E, cx: &mut Context<BrowseView>
         };
     }
     let element = steps!(element,
-        CursorUp => Only, |_| Step::By(-1);
-        CursorDown => Only, |_| Step::By(1);
-        CursorPageUp => Only, |page: isize| Step::By(-page);
-        CursorPageDown => Only, Step::By;
-        CursorFirst => Only, |_| Step::First;
-        CursorLast => Only, |_| Step::Last;
-        ExtendUp => Range, |_| Step::By(-1);
-        ExtendDown => Range, |_| Step::By(1);
-        ExtendPageUp => Range, |page: isize| Step::By(-page);
-        ExtendPageDown => Range, Step::By;
-        ExtendFirst => Range, |_| Step::First;
-        ExtendLast => Range, |_| Step::Last;
+        CursorUp => Only, |line: isize, _| Step::By(-line);
+        CursorDown => Only, |line, _| Step::By(line);
+        CursorLeft => Only, |_, _| Step::By(-1);
+        CursorRight => Only, |_, _| Step::By(1);
+        CursorPageUp => Only, |_, page: isize| Step::By(-page);
+        CursorPageDown => Only, |_, page| Step::By(page);
+        CursorFirst => Only, |_, _| Step::First;
+        CursorLast => Only, |_, _| Step::Last;
+        ExtendUp => Range, |line: isize, _| Step::By(-line);
+        ExtendDown => Range, |line, _| Step::By(line);
+        ExtendLeft => Range, |_, _| Step::By(-1);
+        ExtendRight => Range, |_, _| Step::By(1);
+        ExtendPageUp => Range, |_, page: isize| Step::By(-page);
+        ExtendPageDown => Range, |_, page| Step::By(page);
+        ExtendFirst => Range, |_, _| Step::First;
+        ExtendLast => Range, |_, _| Step::Last;
     );
     let element = calls!(element,
         SelectAll => select_all;
@@ -125,6 +133,10 @@ fn with_commands<E: InteractiveElement>(element: E, cx: &mut Context<BrowseView>
         GoForward => go_forward;
         GoUp => go_up;
         ToggleHidden => toggle_hidden;
+        ShowList => show_list;
+        ShowGrid => show_grid;
+        Enlarge => enlarge;
+        Shrink => shrink;
     );
     element
         .on_action(cx.listener(|view, _: &actions::Refresh, _, _| view.refresh()))

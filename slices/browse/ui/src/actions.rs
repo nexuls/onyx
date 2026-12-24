@@ -5,6 +5,8 @@ use onyx_ui::main_key;
 
 /// Set on the list, where letters search and arrows move.
 pub(crate) const LIST: &str = "FileList";
+/// The same for a grid, where the left and right arrows move as well.
+pub(crate) const GRID: &str = "FileList FileGrid";
 /// Set around everything in the view, also the text fields.
 pub(crate) const VIEW: &str = "Browse";
 
@@ -17,12 +19,16 @@ actions!(
         CursorPageDown,
         CursorFirst,
         CursorLast,
+        CursorLeft,
+        CursorRight,
         ExtendUp,
         ExtendDown,
         ExtendPageUp,
         ExtendPageDown,
         ExtendFirst,
         ExtendLast,
+        ExtendLeft,
+        ExtendRight,
         SelectAll,
         ClearSelection,
         Open,
@@ -34,13 +40,18 @@ actions!(
         ToggleHidden,
         EditPath,
         FilterEntries,
-        CloseField
+        CloseField,
+        ShowList,
+        ShowGrid,
+        Enlarge,
+        Shrink
     ]
 );
 
 /// Binds the keys. Call once at the start.
 pub fn init(cx: &mut App) {
     let list = Some(LIST);
+    let grid = Some("FileGrid");
     let view = Some(VIEW);
     cx.bind_keys([
         KeyBinding::new("up", CursorUp, list),
@@ -69,5 +80,14 @@ pub fn init(cx: &mut App) {
         KeyBinding::new(main_key!("l"), EditPath, view),
         KeyBinding::new(main_key!("f"), FilterEntries, view),
         KeyBinding::new("escape", CloseField, view),
+        KeyBinding::new("left", CursorLeft, grid),
+        KeyBinding::new("right", CursorRight, grid),
+        KeyBinding::new("shift-left", ExtendLeft, grid),
+        KeyBinding::new("shift-right", ExtendRight, grid),
+        KeyBinding::new(main_key!("shift-1"), ShowList, view),
+        KeyBinding::new(main_key!("shift-2"), ShowGrid, view),
+        KeyBinding::new(main_key!("="), Enlarge, view),
+        KeyBinding::new(main_key!("+"), Enlarge, view),
+        KeyBinding::new(main_key!("-"), Shrink, view),
     ]);
 }

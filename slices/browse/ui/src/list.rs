@@ -7,17 +7,19 @@ use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::scroll::ScrollableElement as _;
 use gpui_kit::component::{Icon, Sizable as _};
 use gpui_kit::prelude::*;
-use gpui_kit::{
-    AnyElement, ClickEvent, Context, MouseButton, Role, SharedString, Window, div, px, uniform_list,
-};
+use gpui_kit::{AnyElement, Context, Role, Window, canvas, div, px, uniform_list};
 use jiff::ZonedDateTime;
 use onyx_browse::{Direction, Order, SortBy};
 use onyx_ui::components::EntryRow;
 use onyx_ui::tokens::space;
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
 
-use crate::{BrowseEvent, BrowseView, words};
+use crate::browse_view::Arrangement;
+use crate::entries::{entry_id, with_handlers};
+use crate::grid::grid;
+use crate::{BrowseView, words};
 
+/// The entries in the chosen arrangement, below the header.
 pub(crate) fn list(
     view: &BrowseView,
     count: usize,
@@ -26,14 +28,24 @@ pub(crate) fn list(
     cx: &mut Context<BrowseView>,
 ) -> AnyElement {
     let focused = view.focus.is_focused(window);
-    let rows = uniform_list(
-        "rows",
-        count,
-        cx.processor(move |view, range, _, cx| rows(view, range, focused, cx)),
-    )
-    .track_scroll(&view.scroll)
-    .size_full();
+    let entries = match view.arrangement {
+        Arrangement::List => uniform_list(
+            "rows",
+            count,
+            cx.processor(move |view, range, _, cx| rows(view, range, focused, cx)),
+        )
+        .track_scroll(&view.scroll)
+        .size_full()
+        .into_any_element(),
+        Arrangement::Grid(size) => grid(view, count, size.icon(), focused, cx),
+    };
     let scroll = view.scroll.0.borrow().base_handle.clone();
+    // A grid needs its width before it knows how many tiles fit.
+    let this = cx.entity();
+    let measure = canvas(
+        move |bounds, _, cx| this.update(cx, |view, cx| view.set_width(bounds.size.width, cx)),
+        |_, (), _, _| {},
+    );
     div()
         .flex_1()
         .min_h_0()
@@ -46,7 +58,8 @@ pub(crate) fn list(
                 .flex_1()
                 .min_h_0()
                 .px(space::SMALL)
-                .child(rows)
+                .child(measure.w_full().h_0())
+                .child(entries)
                 .vertical_scrollbar(&scroll),
         )
         .into_any_element()
@@ -68,31 +81,14 @@ fn rows(
     visible
         .map(|(position, row)| {
             let modified = row.modified.map(|time| words::date(time, &now));
-            let folder = row.kind.opens_as_folder();
-            let path = view.folder().join(&row.name);
-            let id = SharedString::from(row.name.display().to_string());
-            EntryRow::new(id.clone(), row.category, id)
+            let name = entry_id(row);
+            let element = EntryRow::new(name.clone(), row.category, name)
                 .size(words::size(row))
                 .modified(modified.unwrap_or_default())
                 .selected(view.selection.contains(&row.name))
                 .cursor(focused && cursor == Some(&row.name))
-                .faint(row.hidden)
-                .on_mouse_down(
-                    MouseButton::Left,
-                    cx.listener(|view, _, window, cx| {
-                        window.focus(&view.focus, cx);
-                        cx.stop_propagation();
-                    }),
-                )
-                .on_click(cx.listener(move |view, event: &ClickEvent, _, cx| {
-                    view.click_row(position, event, cx);
-                }))
-                .on_aux_click(cx.listener(move |_, event: &ClickEvent, _, cx| {
-                    if folder && event.is_middle_click() {
-                        cx.emit(BrowseEvent::NewTabWanted(path.clone()));
-                    }
-                }))
-                .into_any_element()
+                .faint(row.hidden);
+            with_handlers(element, view, position, row, cx).into_any_element()
         })
         .collect()
 }

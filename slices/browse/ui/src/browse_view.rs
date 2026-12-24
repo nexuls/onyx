@@ -3,19 +3,22 @@
 use std::time::Duration;
 
 use gpui_kit::{
-    App, AppContext as _, Context, Entity, EventEmitter, FocusHandle, Focusable, SharedString,
-    Subscription, Task, UniformListScrollHandle, Window, px,
+    App, AppContext as _, Context, Entity, EventEmitter, FocusHandle, Focusable, Pixels,
+    ScrollStrategy, SharedString, Subscription, Task, UniformListScrollHandle, Window, px,
 };
 use onyx_browse::{
     Feed, Filter, FolderError, History, Listing, Options, Selection, Snapshot, SortBy, Visit,
 };
 use onyx_core::{AbsPath, EntryName};
 
+pub(crate) use self::arrangement::Arrangement;
+use self::arrangement::TileSize;
 use self::filter::FilterField;
 use crate::path_bar::{PathBar, PathBarEvent};
 use crate::typing::Typing;
 use crate::{BrowseEvent, words};
 
+mod arrangement;
 mod commands;
 mod filter;
 mod render;
@@ -38,6 +41,11 @@ pub struct BrowseView {
     awaited_top: Option<EntryName>,
     status: SharedString,
     typing: Typing,
+    pub(crate) arrangement: Arrangement,
+    /// Kept while the list is shown, for the way back.
+    tile_size: TileSize,
+    /// The width of the list at the last layout.
+    width: Pixels,
     pub(crate) scroll: UniformListScrollHandle,
     pub(crate) focus: FocusHandle,
     path_bar: Entity<PathBar>,
@@ -92,6 +100,9 @@ impl BrowseView {
             awaited_top: None,
             status: SharedString::default(),
             typing: Typing::default(),
+            arrangement: Arrangement::default(),
+            tile_size: TileSize::default(),
+            width: px(0.0),
             scroll: UniformListScrollHandle::new(),
             focus: cx.focus_handle(),
             path_bar,
@@ -235,8 +246,7 @@ impl BrowseView {
                 self.awaited_top = None;
                 self.scroll_to(position, px(0.0), cx);
             } else if let Some(position) = appeared {
-                self.scroll
-                    .scroll_to_item(position, gpui_kit::ScrollStrategy::Center);
+                self.reveal(position, ScrollStrategy::Center);
             } else if let Some((name, offset)) = top
                 && self.rows().is_some_and(|old| old.order() == rows.order())
                 && let Some(position) = rows.position(&name)
