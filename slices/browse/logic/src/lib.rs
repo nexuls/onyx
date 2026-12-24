@@ -5,11 +5,13 @@
 //! draws the latest one, so it stays responsive in folders of any size.
 //!
 //! [`Selection`] and [`History`] live with the interface. They refer to entries
-//! by name and never by position, because positions change under them.
+//! by name and never by position, because positions change under them. A
+//! [`Lattice`] tells which entries a box on the page touches.
 
 mod contents;
 mod feed;
 mod history;
+mod lattice;
 mod name_key;
 mod order;
 mod path_input;
@@ -20,6 +22,7 @@ mod selection;
 pub use contents::{Filter, Options};
 pub use feed::{Feed, Listing, Snapshot};
 pub use history::{History, Visit};
+pub use lattice::{Lattice, PagePoint, Track};
 pub use onyx_fs::FolderError;
 pub use order::{Direction, Order, SortBy};
 pub use path_input::parse_path_input;

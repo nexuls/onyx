@@ -132,6 +132,34 @@ impl Selection {
         Some(position)
     }
 
+    /// Chooses the rows that a box touches, given from its start towards the
+    /// pointer. `before` is the selection when the box was begun. Each change
+    /// of the box starts from there again, so a box that shrinks lets go of
+    /// what it no longer touches.
+    pub fn enclose(&mut self, rows: &Rows, before: &Self, touched: &[usize], click: Click) {
+        self.awaited = None;
+        self.chosen = match click {
+            Click::Only => HashSet::new(),
+            Click::Toggle | Click::Range => before.chosen.clone(),
+        };
+        let touched: Vec<_> = touched.iter().filter_map(|at| rows.get(*at)).collect();
+        for row in &touched {
+            if click == Click::Toggle && before.contains(&row.name) {
+                self.chosen.remove(&row.name);
+            } else {
+                self.chosen.insert(row.name.clone());
+            }
+        }
+        // A range by keyboard continues where the box ended.
+        if let (Some(first), Some(last)) = (touched.first(), touched.last()) {
+            self.anchor = Some(Arc::clone(first));
+            self.cursor = Some(Arc::clone(last));
+        } else {
+            self.anchor.clone_from(&before.anchor);
+            self.cursor.clone_from(&before.cursor);
+        }
+    }
+
     /// Chooses everything.
     pub fn all(&mut self, rows: &Rows) {
         self.chosen = rows.iter().map(|row| row.name.clone()).collect();

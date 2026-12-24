@@ -59,6 +59,31 @@ fn keys_move_the_cursor_and_stop_at_the_ends() {
 }
 
 #[test]
+fn a_box_replaces_adds_or_inverts() {
+    let rows = rows(["a", "b", "c", "d", "e"]);
+    let mut before = Selection::default();
+    before.click(&rows, 1, Click::Only);
+    let enclose = |touched: &[usize], click| {
+        let mut selection = before.clone();
+        // It went further before, which must leave no trace.
+        selection.enclose(&rows, &before, &[0, 1, 2, 3, 4], click);
+        selection.enclose(&rows, &before, touched, click);
+        selection
+    };
+    let result = |touched, click| chosen(&enclose(touched, click), &rows);
+    assert_eq!(result(&[1, 2, 3], Click::Only), "bcd");
+    assert_eq!(result(&[2, 3], Click::Range), "bcd");
+    assert_eq!(result(&[1, 2, 3], Click::Toggle), "cd");
+    assert_eq!(result(&[], Click::Only), "");
+    assert_eq!(result(&[], Click::Range), "b");
+
+    // Drawn upwards, so the cursor is at the top and the range grows there.
+    let mut selection = enclose(&[3, 2], Click::Only);
+    assert_eq!(selection.step(&rows, Step::By(-1), Click::Range), Some(1));
+    assert_eq!(chosen(&selection, &rows), "bcd");
+}
+
+#[test]
 fn when_the_cursor_row_vanishes_its_neighbour_takes_over() {
     let mut selection = Selection::default();
     selection.click(&rows(["a", "b", "c"]), 1, Click::Only);
