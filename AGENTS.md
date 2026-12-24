@@ -59,13 +59,17 @@ The full index is [.agents/README.md](.agents/README.md).
 
 ## Commands
 
-These work once milestone M0 has created the workspace.
-
 ```sh
-cargo run -p onyx                    # run the app
+cargo run -p onyx                    # run the app (ONYX_LOG=debug shows more)
 cargo test -p <crate>                # quick loop for one crate
-cargo xtask check                    # everything CI runs: fmt, clippy, tests, repo rules
-cargo xtask check --fast             # skips UI crates
+cargo xtask rules                    # repo rules only, about a second
+cargo xtask check --fast             # rules, fmt, clippy, tests; skips UI crates
+cargo xtask check                    # the same for everything, as CI does
+
+# Look at the interface: gallery and app shell, light and dark, into .screenshots/
+mkdir -p .screenshots
+cargo run -p onyx-ui --example gallery --features test-support -- --save .screenshots
+cargo test -p onyx -- --ignored save_screenshots
 ```
 
 ## Finishing a task
