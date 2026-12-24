@@ -4,11 +4,14 @@
 //! by the system itself and not by looking first. The rules behind this are in
 //! `.agents/architecture/data-safety.md`.
 
+mod attributes;
+mod copy;
 mod create;
 mod error;
 mod rename;
 mod stamp;
 
+pub use copy::{Copied, Copying, copy_file, copy_link, finish_folder};
 pub use create::{create_file, create_folder};
 pub use error::ChangeError;
 pub use rename::rename;

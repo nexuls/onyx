@@ -11,7 +11,10 @@ mod read;
 mod settings_file;
 mod watch;
 
-pub use change::{ChangeError, Stamp, create_file, create_folder, is_inside, rename};
+pub use change::{
+    ChangeError, Copied, Copying, Stamp, copy_file, copy_link, create_file, create_folder,
+    finish_folder, is_inside, rename,
+};
 pub use read::{FolderError, read_entry, read_folder};
 pub use settings_file::{SettingsFile, SettingsProblem, Stored};
 pub use watch::{FolderWatch, Hint, WatchError};
