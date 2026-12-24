@@ -12,6 +12,7 @@ use onyx_core::{AbsPath, EntryName};
 pub(crate) use self::arrangement::{Arrangement, icon_side};
 use self::band::Band;
 use self::filter::FilterField;
+use self::menu::FillMenu;
 use self::naming::Naming;
 use crate::path_bar::{PathBar, PathBarEvent};
 use crate::typing::Typing;
@@ -21,6 +22,7 @@ mod arrangement;
 mod band;
 mod commands;
 mod filter;
+mod menu;
 mod naming;
 mod render;
 mod scrolling;
@@ -56,6 +58,7 @@ pub struct BrowseView {
     naming: Option<Naming>,
     /// A new entry that the user should name as soon as it appears.
     naming_next: Option<EntryName>,
+    menu: Option<FillMenu>,
     window: AnyWindowHandle,
     /// Brings the snapshots of the current feed. Replacing it drops the old
     /// one, so a slow folder can never show up in place of a later one.
@@ -124,6 +127,7 @@ impl BrowseView {
             filter: None,
             naming: None,
             naming_next: None,
+            menu: None,
             window: window.window_handle(),
             updates,
             _path_bar_events: events,

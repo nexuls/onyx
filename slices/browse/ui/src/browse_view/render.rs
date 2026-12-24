@@ -59,6 +59,7 @@ impl Render for BrowseView {
             .on_key_down(cx.listener(Self::type_to_find))
             .on_mouse_down(MouseButton::Left, cx.listener(Self::press));
         let list = Self::with_band(list, cx).child(body);
+        let list = self.with_menu(list, cx);
         let view = div()
             .key_context(VIEW)
             .size_full()

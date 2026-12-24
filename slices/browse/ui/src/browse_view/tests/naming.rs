@@ -1,5 +1,6 @@
-//! Tests of the field for a new name.
+//! Tests of the field for a new name, and of what the menu is about.
 
+use gpui_kit::component::menu::PopupMenuItem;
 use onyx_core::{NameRules, NewName};
 
 use super::*;
@@ -103,4 +104,37 @@ async fn a_new_folder_asks_for_its_name(cx: &mut TestAppContext) {
     type_text(&mut screen, "docs");
     screen.keys("enter");
     assert_eq!(events.try_recv(), Ok(renamed(&tree, "New folder", "docs")));
+}
+
+#[gpui_kit::test]
+async fn the_menu_is_about_what_was_pressed(cx: &mut TestAppContext) {
+    let tree = Tree::new(&["a = 1", "b = 1", "c = 1"]);
+    let mut screen = Screen::open(tree.path(), cx).await;
+    screen.wait_for_names(&["a", "b", "c"]);
+    let (sender, menus) = async_channel::unbounded();
+    screen.cx.update(|cx| {
+        let view = screen.view.downgrade();
+        screen.view.update(cx, |browse, _| {
+            browse.set_menu(move |menu, _, cx| {
+                let chosen = view.upgrade().unwrap().read(cx).chosen();
+                let count = chosen.map_or(0, |chosen| chosen.iter().count());
+                sender.try_send(count).unwrap();
+                menu.item(PopupMenuItem::new("Something"))
+            });
+        });
+    });
+    // The menu is part of the view only after the next frame.
+    screen
+        .cx
+        .update(|cx| screen.view.update(cx, |_, cx| cx.notify()));
+    screen.cx.run_until_parked();
+
+    let none = Modifiers::default();
+    screen.click("b", MouseButton::Right, none, 1);
+    assert_eq!(menus.try_recv(), Ok(1));
+    assert_eq!(screen.read(cursor).as_deref(), Some("b"));
+    screen.keys("escape");
+    screen.keys(main_key!("a"));
+    screen.click("c", MouseButton::Right, none, 1);
+    assert_eq!(menus.try_recv(), Ok(3));
 }

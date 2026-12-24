@@ -1,7 +1,7 @@
 //! What rows and tiles have in common: their id, and what the mouse does.
 
 use gpui_kit::prelude::*;
-use gpui_kit::{ClickEvent, Context, SharedString};
+use gpui_kit::{ClickEvent, Context, MouseButton, SharedString};
 use onyx_browse::Row;
 
 use crate::{BrowseEvent, BrowseView};
@@ -23,6 +23,10 @@ pub(crate) fn with_handlers<E: StatefulInteractiveElement>(
     let folder = row.kind.opens_as_folder();
     let path = view.folder().join(&row.name);
     element
+        .on_mouse_down(
+            MouseButton::Right,
+            cx.listener(move |view, _, window, cx| view.press_for_menu(position, window, cx)),
+        )
         .on_click(cx.listener(move |view, event: &ClickEvent, _, cx| {
             view.click_row(position, event.modifiers(), event.click_count(), cx);
         }))
