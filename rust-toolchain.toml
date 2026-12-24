@@ -1,0 +1,6 @@
+# One toolchain for everyone, so formatting and lints agree with CI.
+# Raise it soon after each stable release; GPUI follows the latest one.
+[toolchain]
+channel = "1.100.1"
+components = ["rustfmt", "clippy"]
+profile = "minimal"

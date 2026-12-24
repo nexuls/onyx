@@ -1,0 +1,20 @@
+# Tests may fail loudly; that is their job.
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-panic-in-tests = true
+
+# Changing files belongs to onyx-fs, which holds the safety rules.
+# See .agents/architecture/data-safety.md.
+disallowed-methods = [
+    { path = "std::fs::copy", reason = "use onyx-fs: it never overwrites silently" },
+    { path = "std::fs::create_dir", reason = "use onyx-fs" },
+    { path = "std::fs::create_dir_all", reason = "use onyx-fs" },
+    { path = "std::fs::hard_link", reason = "use onyx-fs" },
+    { path = "std::fs::remove_dir", reason = "use onyx-fs: deleting means trash" },
+    { path = "std::fs::remove_dir_all", reason = "use onyx-fs: deleting means trash" },
+    { path = "std::fs::remove_file", reason = "use onyx-fs: deleting means trash" },
+    { path = "std::fs::rename", reason = "use onyx-fs: std replaces the target silently" },
+    { path = "std::fs::set_permissions", reason = "use onyx-fs" },
+    { path = "std::fs::write", reason = "use onyx-fs: std truncates the target" },
+    { path = "std::fs::File::create", reason = "use onyx-fs: std truncates the target" },
+]
