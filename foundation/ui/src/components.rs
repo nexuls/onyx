@@ -10,6 +10,7 @@ mod entry_tile;
 mod file_icon;
 mod resize_handle;
 mod vein_band;
+mod window_controls;
 
 pub use capacity_bar::CapacityBar;
 pub use entry_row::EntryRow;
@@ -17,3 +18,4 @@ pub use entry_tile::EntryTile;
 pub use file_icon::FileIcon;
 pub use resize_handle::ResizeHandle;
 pub use vein_band::VeinBand;
+pub use window_controls::{WindowControls, WindowEdge};
