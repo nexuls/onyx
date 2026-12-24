@@ -1,0 +1,23 @@
+[package]
+name = "onyx-appearance-ui"
+description = "The page where the user picks a theme and icons"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+gpui-kit.workspace = true
+log.workspace = true
+onyx-appearance.workspace = true
+onyx-core.workspace = true
+onyx-theme.workspace = true
+onyx-ui.workspace = true
+
+[dev-dependencies]
+gpui-kit = { workspace = true, features = ["test-support"] }
+tempfile.workspace = true

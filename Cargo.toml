@@ -14,10 +14,12 @@ publish = false
 
 [workspace.dependencies]
 # Our crates
+onyx-appearance = { path = "slices/appearance/logic" }
 onyx-core = { path = "foundation/core" }
 onyx-fs = { path = "foundation/fs" }
 onyx-platform = { path = "foundation/platform" }
 onyx-theme = { path = "foundation/theme" }
+onyx-ui = { path = "foundation/ui" }
 
 # User interface. `gpui-pre` is the feature that selects the official GPUI.
 gpui-kit = { version = "1.1.0", default-features = false, features = ["gpui-pre", "component", "assets", "x11"] }
