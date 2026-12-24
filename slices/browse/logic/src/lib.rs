@@ -8,12 +8,15 @@
 //! by name and never by position, because positions change under them.
 
 mod contents;
+mod feed;
 mod name_key;
 mod order;
 mod row;
 mod rows;
 
 pub use contents::{Filter, Options};
+pub use feed::{Feed, Listing, Snapshot};
+pub use onyx_fs::FolderError;
 pub use order::{Direction, Order, SortBy};
 pub use row::Row;
 pub use rows::Rows;
