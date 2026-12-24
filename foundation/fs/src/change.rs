@@ -7,12 +7,14 @@
 mod attributes;
 mod copy;
 mod create;
+mod delete;
 mod error;
 mod rename;
 mod stamp;
 
 pub use copy::{Copied, Copying, copy_file, copy_link, finish_folder};
 pub use create::{create_file, create_folder};
+pub use delete::{ConfirmedDelete, Deleted, delete, remove_empty_folder, remove_moved_file};
 pub use error::ChangeError;
 pub use rename::rename;
 pub use stamp::{Stamp, is_inside};
