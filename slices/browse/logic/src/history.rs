@@ -62,6 +62,12 @@ impl History {
         self.forward.clear();
     }
 
+    /// Goes elsewhere without keeping the current folder, for one that turned
+    /// out to be the wrong place.
+    pub fn replace(&mut self, visit: Visit) {
+        self.now = visit;
+    }
+
     /// Goes one step back. Returns `false` at the start.
     pub fn back(&mut self) -> bool {
         Self::step(&mut self.back, &mut self.now, &mut self.forward)
