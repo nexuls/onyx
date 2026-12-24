@@ -2,6 +2,7 @@
 
 use std::str::FromStr;
 
+use onyx_fs::Stored;
 use serde_json::{Value, json};
 
 use crate::{IconChoice, ThemeChoice};
@@ -18,11 +19,11 @@ pub struct Settings {
     pub icons: IconChoice,
 }
 
-impl Settings {
-    /// Reads the text of a settings file. The second value tells whether all of
-    /// it was understood. What was not gets its default, so one bad value does
-    /// not lose the other.
-    pub(crate) fn parse(text: &str) -> (Self, bool) {
+impl Stored for Settings {
+    const FILE_NAME: &'static str = "appearance.json";
+    const TITLE: &'static str = "The appearance settings";
+
+    fn parse(text: &str) -> (Self, bool) {
         let json: Value = serde_json::from_str(text).unwrap_or_default();
         let theme = read(&json, "theme");
         let icons = read(&json, "icons");
@@ -34,7 +35,7 @@ impl Settings {
         (settings, understood)
     }
 
-    pub(crate) fn to_json(&self) -> String {
+    fn to_text(&self) -> String {
         let json = json!({
             "version": VERSION,
             "theme": self.theme.to_string(),
@@ -65,7 +66,7 @@ mod tests {
             theme: ThemeChoice::BuiltIn(BuiltIn::Marble),
             icons: "pack:Papirus".parse().unwrap(),
         };
-        assert_eq!(Settings::parse(&settings.to_json()), (settings, true));
+        assert_eq!(Settings::parse(&settings.to_text()), (settings, true));
     }
 
     #[test]

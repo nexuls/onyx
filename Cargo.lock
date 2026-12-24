@@ -5080,7 +5080,6 @@ dependencies = [
  "onyx-platform",
  "onyx-theme",
  "serde_json",
- "tempfile",
  "thiserror 2.0.24",
 ]
 

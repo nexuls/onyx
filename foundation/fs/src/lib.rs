@@ -7,7 +7,9 @@
 mod category;
 pub mod own_file;
 mod read;
+mod settings_file;
 mod watch;
 
 pub use read::{FolderError, read_entry, read_folder};
+pub use settings_file::{SettingsFile, SettingsProblem, Stored};
 pub use watch::{FolderWatch, Hint, WatchError};

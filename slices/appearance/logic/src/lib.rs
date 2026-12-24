@@ -12,7 +12,6 @@ mod catalogue;
 mod choice;
 mod resolve;
 mod settings;
-mod store;
 
 pub use catalogue::{Catalogue, IconOption, ThemeGroup, ThemeOption};
 pub use choice::{ChoiceError, IconChoice, ThemeChoice};
@@ -20,4 +19,6 @@ pub use choice::{ChoiceError, IconChoice, ThemeChoice};
 pub use onyx_platform::themes::{IconPack, InstalledTheme, NoThemes, ThemeError, ThemeService};
 pub use resolve::{Resolved, resolve};
 pub use settings::Settings;
-pub use store::{SettingsProblem, Store};
+
+/// The settings file of this slice.
+pub type Store = onyx_fs::SettingsFile<Settings>;
