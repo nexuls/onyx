@@ -6,9 +6,9 @@
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    App, Div, ElementId, InteractiveElement, Interactivity, IntoElement, ParentElement as _,
-    Pixels, RenderOnce, Role, SharedString, Stateful, StatefulInteractiveElement, Styled as _,
-    Window, div, px, transparent_black,
+    AnyElement, App, Div, ElementId, InteractiveElement, Interactivity, IntoElement,
+    ParentElement as _, Pixels, RenderOnce, Role, SharedString, Stateful,
+    StatefulInteractiveElement, Styled as _, Window, div, px, transparent_black,
 };
 use onyx_core::Category;
 
@@ -31,6 +31,7 @@ pub struct EntryTile {
     selected: bool,
     cursor: bool,
     faint: bool,
+    editor: Option<AnyElement>,
 }
 
 impl EntryTile {
@@ -50,6 +51,7 @@ impl EntryTile {
             selected: false,
             cursor: false,
             faint: false,
+            editor: None,
         }
     }
 
@@ -90,6 +92,13 @@ impl EntryTile {
     #[must_use]
     pub fn faint(mut self, faint: bool) -> Self {
         self.faint = faint;
+        self
+    }
+
+    /// Puts something in the place of the name, such as a field to change it.
+    #[must_use]
+    pub fn editor(mut self, editor: impl IntoElement) -> Self {
+        self.editor = Some(editor.into_any_element());
         self
     }
 }
@@ -145,7 +154,10 @@ impl RenderOnce for EntryTile {
                     .overflow_hidden()
                     .text_ellipsis()
                     .line_clamp(2)
-                    .child(self.name),
+                    .map(|name| match self.editor {
+                        Some(editor) => name.child(editor),
+                        None => name.child(self.name),
+                    }),
             )
             .test_support()
     }

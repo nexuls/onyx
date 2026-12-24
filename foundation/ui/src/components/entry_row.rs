@@ -7,9 +7,9 @@
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    App, Div, ElementId, InteractiveElement, Interactivity, IntoElement, ParentElement as _,
-    Pixels, RenderOnce, Role, SharedString, Stateful, StatefulInteractiveElement, Styled as _,
-    Window, div, px, transparent_black,
+    AnyElement, App, Div, ElementId, InteractiveElement, Interactivity, IntoElement,
+    ParentElement as _, Pixels, RenderOnce, Role, SharedString, Stateful,
+    StatefulInteractiveElement, Styled as _, Window, div, px, transparent_black,
 };
 use onyx_core::Category;
 
@@ -33,6 +33,7 @@ pub struct EntryRow {
     selected: bool,
     cursor: bool,
     faint: bool,
+    editor: Option<AnyElement>,
 }
 
 impl EntryRow {
@@ -57,6 +58,7 @@ impl EntryRow {
             selected: false,
             cursor: false,
             faint: false,
+            editor: None,
         }
     }
 
@@ -94,6 +96,13 @@ impl EntryRow {
         self.faint = faint;
         self
     }
+
+    /// Puts something in the place of the name, such as a field to change it.
+    #[must_use]
+    pub fn editor(mut self, editor: impl IntoElement) -> Self {
+        self.editor = Some(editor.into_any_element());
+        self
+    }
 }
 
 impl InteractiveElement for EntryRow {
@@ -115,9 +124,25 @@ impl RenderOnce for EntryRow {
             transparent_black()
         };
 
+        // The place of the name, a little wider for the frame of a field.
+        let start = space::SMALL * 2.0 + strata.density.icon_size() - space::TIGHT;
+        let columns = [
+            self.size.as_ref().map(|_| Self::SIZE_WIDTH),
+            self.modified.as_ref().map(|_| Self::DATE_WIDTH),
+        ];
+        let taken = columns.into_iter().flatten();
+        let end = taken.fold(space::SMALL, |end, width| end + width + space::SMALL);
+        let editor = self.editor.map(|editor| {
+            let place = div().absolute().top_0().bottom_0().left(start).right(end);
+            place.flex().items_center().child(editor)
+        });
+        let name = match &editor {
+            Some(_) => SharedString::default(),
+            None => self.name.clone(),
+        };
         let cells = Cells {
             category: self.category,
-            name: self.name.clone(),
+            name,
             size: self.size,
             modified: self.modified,
         };
@@ -126,6 +151,7 @@ impl RenderOnce for EntryRow {
             .role(Role::Row)
             .aria_label(self.name)
             .aria_selected(self.selected)
+            .relative()
             .h(strata.density.row_height())
             .w_full()
             .px(space::SMALL)
@@ -143,6 +169,7 @@ impl RenderOnce for EntryRow {
                 }
             })
             .child(cells.draw())
+            .children(editor)
             .test_support()
     }
 }
