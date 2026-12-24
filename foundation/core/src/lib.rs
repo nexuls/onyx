@@ -13,6 +13,7 @@ mod entry;
 mod entry_name;
 mod new_name;
 mod non_empty;
+mod percent;
 mod place;
 
 pub use abs_path::{AbsPath, AbsPathError};
@@ -23,4 +24,5 @@ pub use entry::{Entry, EntryKind, LinkTarget};
 pub use entry_name::{DisplayName, EntryName, EntryNameError};
 pub use new_name::{NameRules, NewName, NewNameError};
 pub use non_empty::NonEmpty;
+pub use percent::{percent_decode, percent_encode};
 pub use place::{StandardFolder, Volume, VolumeKind};
