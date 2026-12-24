@@ -2,10 +2,7 @@
 
 use std::path::PathBuf;
 
-use gpui_kit::{
-    Keystroke, MouseButton, MouseDownEvent, MouseMoveEvent, Pixels, PlatformInput, Point, point,
-    px, size,
-};
+use gpui_kit::{Keystroke, Pixels, Size, px, size};
 use onyx_browse_ui::BrowseView;
 use onyx_core::{ByteSize, Capacity, EntryName, Volume, VolumeKind};
 use onyx_theme::Look;
@@ -13,6 +10,9 @@ use onyx_ui::testing::save_screenshot_after;
 use onyx_workbench::Side;
 
 use super::*;
+
+mod dragging;
+mod settings;
 
 const FILES: &[&str] = &[
     "Documents/",
@@ -80,11 +80,23 @@ fn save_after(
     prepare: impl FnOnce(&mut Shell, &mut Window, &mut Context<Shell>),
     act: impl FnOnce(&mut Window, &mut App),
 ) {
+    let usual = size(px(1200.0), px(720.0));
+    save_sized(name, usual, appearance, folder, prepare, act);
+}
+
+fn save_sized(
+    name: &str,
+    window: Size<Pixels>,
+    appearance: Appearance,
+    folder: &AbsPath,
+    prepare: impl FnOnce(&mut Shell, &mut Window, &mut Context<Shell>),
+    act: impl FnOnce(&mut Window, &mut App),
+) {
     let file = PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../.screenshots"));
     let look = Look::strata(appearance);
     save_screenshot_after(
         &file.join(format!("{name}.png")),
-        size(px(1200.0), px(720.0)),
+        window,
         look.clone(),
         |window, cx| {
             let service = onyx_platform::themes::service().into();
@@ -114,35 +126,6 @@ fn three_panes(shell: &mut Shell, window: &mut Window, cx: &mut Context<Shell>) 
         view.update(cx, BrowseView::show_grid);
         files.split(Side::Bottom, window, cx);
     });
-}
-
-/// Takes the first tab of the left pane and does not let go.
-fn hold_tab(target: Point<Pixels>, window: &mut Window, cx: &mut App) {
-    hold(point(px(320.0), px(28.0)), target, window, cx);
-}
-
-/// Pulls from one point to another and does not let go.
-fn hold(start: Point<Pixels>, target: Point<Pixels>, window: &mut Window, cx: &mut App) {
-    window.dispatch_event(
-        PlatformInput::MouseDown(MouseDownEvent {
-            position: start,
-            button: MouseButton::Left,
-            click_count: 1,
-            ..MouseDownEvent::default()
-        }),
-        cx,
-    );
-    for position in [start + point(px(8.0), px(0.0)), target, target] {
-        window.dispatch_event(
-            PlatformInput::MouseMove(MouseMoveEvent {
-                position,
-                pressed_button: Some(MouseButton::Left),
-                ..MouseMoveEvent::default()
-            }),
-            cx,
-        );
-        window.draw(cx).clear(cx);
-    }
 }
 
 // Several tests, because each picture takes more than a second and they can be
@@ -179,40 +162,12 @@ fn save_screenshots_of_panes() {
 
 #[test]
 #[ignore = "writes files, and needs a graphics driver"]
-fn save_screenshots_of_dragging() {
-    let tree = Tree::new(FILES);
-    let edge = point(px(1180.0), px(200.0));
-    let strip = point(px(800.0), px(28.0));
-    let (dark, light) = (Appearance::Dark, Appearance::Light);
-    save_after(
-        "drag-edge",
-        dark,
-        &tree.path(),
-        three_panes,
-        |window, cx| {
-            hold_tab(edge, window, cx);
-        },
-    );
-    save_after(
-        "drag-strip",
-        light,
-        &tree.path(),
-        three_panes,
-        |window, cx| {
-            hold_tab(strip, window, cx);
-        },
-    );
-}
-
-#[test]
-#[ignore = "writes files, and needs a graphics driver"]
 fn save_screenshots_of_the_frame() {
     let tree = Tree::new(FILES);
     let dark = Appearance::Dark;
     save("sidebar-closed", dark, &tree.path(), |shell, _, cx| {
         shell.toggle_sidebar(cx);
     });
-    save("appearance", dark, &tree.path(), Shell::toggle_appearance);
 }
 
 #[test]
@@ -243,35 +198,6 @@ fn save_screenshots_of_the_keyboard_focus() {
             window.dispatch_keystroke(Keystroke::parse("down").unwrap(), cx);
             // Tab belongs to the root of a real window, which is missing here.
             window.focus_next(cx);
-        },
-    );
-}
-
-#[test]
-#[ignore = "writes files, and needs a graphics driver"]
-fn save_screenshots_of_a_rubber_band() {
-    let tree = Tree::new(FILES);
-    save_after(
-        "band-list",
-        Appearance::Dark,
-        &tree.path(),
-        |_, _, _| {},
-        |window, cx| {
-            let start = point(px(700.0), px(620.0));
-            hold(start, point(px(420.0), px(340.0)), window, cx);
-        },
-    );
-    save_after(
-        "band-grid",
-        Appearance::Light,
-        &tree.path(),
-        |shell, _, cx| {
-            let view = shell.files.read(cx).view(cx).clone();
-            view.update(cx, BrowseView::show_grid);
-        },
-        |window, cx| {
-            let start = point(px(420.0), px(180.0));
-            hold(start, point(px(700.0), px(330.0)), window, cx);
         },
     );
 }

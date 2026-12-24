@@ -14,6 +14,7 @@ use onyx_workbench_ui::{
 
 use super::Shell;
 use crate::files::Files;
+use crate::settings::{OpenSettings, Page, ShowShortcuts};
 
 type Folders = Workspace<Entity<BrowseView>>;
 
@@ -78,6 +79,12 @@ impl Shell {
                 shell.with_files(window, cx, |files, window, cx| {
                     files.split(Side::Bottom, window, cx);
                 });
+            }))
+            .on_action(cx.listener(|shell, _: &OpenSettings, window, cx| {
+                shell.open_settings(None, window, cx);
+            }))
+            .on_action(cx.listener(|shell, _: &ShowShortcuts, window, cx| {
+                shell.open_settings(Some(Page::Shortcuts), window, cx);
             }))
             .on_action(cx.listener(|shell, _: &ToggleSidebar, _, cx| shell.toggle_sidebar(cx)))
             .on_action(cx.listener(|shell, _: &FocusSidebar, window, cx| {

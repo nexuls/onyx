@@ -116,12 +116,12 @@ impl Shell {
     fn foot(window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement + use<> {
         let palette = cx.strata().palette();
         let accent = palette.accent.hsla();
-        let hover = Hover::new("appearance-row", window, cx);
+        let hover = Hover::new("settings-row", window, cx);
         div().flex_none().px(space::SMALL).child(
             div()
-                .id("appearance-row")
+                .id("settings-row")
                 .role(Role::Button)
-                .aria_label("Appearance")
+                .aria_label("Settings")
                 .tab_index(0)
                 .h(px(32.0))
                 .px(space::SMALL - px(1.0))
@@ -136,9 +136,9 @@ impl Shell {
                 .text_sm()
                 .text_color(palette.muted.hsla())
                 .on_hover(hover.listener())
-                .on_click(cx.listener(|shell, _, window, cx| shell.toggle_appearance(window, cx)))
-                .child(Icon::new(IconName::Palette).with_size(px(16.0)))
-                .child("Appearance")
+                .on_click(cx.listener(|shell, _, window, cx| shell.toggle_settings(window, cx)))
+                .child(Icon::new(IconName::Settings).with_size(px(16.0)))
+                .child("Settings")
                 .test_support(),
         )
     }

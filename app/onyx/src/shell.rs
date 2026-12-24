@@ -14,6 +14,7 @@ use onyx_workbench::Sidebar;
 use self::dialog::Dialog;
 use crate::files::Files;
 use crate::memory::Memory;
+use crate::settings::Page;
 
 mod chrome;
 mod commands;
@@ -32,6 +33,8 @@ pub(crate) struct Shell {
     sidebar_shown: f32,
     /// Lies over everything else.
     dialog: Option<Dialog>,
+    /// Where the settings were left.
+    settings_page: Page,
     _subscriptions: [Subscription; 4],
 }
 
@@ -65,7 +68,7 @@ impl Shell {
         // Whatever had the keys may vanish: a closed sidebar, or the header of a
         // folder that became empty. Without this no key would work any more.
         let focus_lost = cx.on_focus_lost(window, |shell, window, cx| {
-            if !shell.has_dialog() {
+            if !shell.focus_dialog(window, cx) {
                 shell.files.update(cx, |files, cx| files.focus(window, cx));
             }
         });
@@ -84,6 +87,7 @@ impl Shell {
             sidebar,
             memory,
             dialog: None,
+            settings_page: Page::default(),
         }
     }
 

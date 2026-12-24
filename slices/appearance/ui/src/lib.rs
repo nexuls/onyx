@@ -1,13 +1,13 @@
-//! The page where the user picks a theme and icons, and the model behind it.
+//! The pages where the user picks a theme and icons, and the model behind them.
 //!
 //! [`AppearanceModel`] lives as long as the app. It draws the chosen look, saves
-//! choices, and follows the system when it changes. [`AppearanceView`] is the
-//! page, and exists only while it is open.
+//! choices, and follows the system when it changes. [`theme_page`] and
+//! [`icon_page`] are pages for a settings dialog.
 
 mod card;
 mod model;
+mod pages;
 mod preview;
-mod view;
 
 pub use model::{AppearanceModel, Loaded};
-pub use view::{AppearanceView, Closed, init};
+pub use pages::{icon_page, theme_page};

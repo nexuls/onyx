@@ -16,6 +16,7 @@ use onyx_ui::main_key;
 use super::*;
 
 mod screenshots;
+mod settings;
 
 /// The model without a settings file, so that nothing of the user is touched.
 fn model(service: Arc<dyn ThemeService>, cx: &mut App) -> Entity<AppearanceModel> {
@@ -27,6 +28,7 @@ fn bind_keys(cx: &mut App) {
     onyx_browse_ui::init(cx);
     onyx_places_ui::init(cx);
     onyx_workbench_ui::init(cx);
+    crate::settings::init(cx);
 }
 
 fn shell(

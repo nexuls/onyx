@@ -5,6 +5,7 @@
 
 mod files;
 mod memory;
+mod settings;
 mod shell;
 mod start;
 
@@ -35,10 +36,10 @@ fn main() {
         .run(|cx| {
             gpui_kit::init(cx);
             onyx_ui::init(cx);
-            onyx_appearance_ui::init(cx);
             onyx_browse_ui::init(cx);
             onyx_places_ui::init(cx);
             onyx_workbench_ui::init(cx);
+            settings::init(cx);
 
             // One window for now, so closing it ends the app.
             cx.on_window_closed(|cx, _| {

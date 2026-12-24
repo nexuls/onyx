@@ -1,0 +1,61 @@
+//! The commands of the settings, their keys, and the list of all shortcuts.
+
+use gpui_kit::{App, KeyBinding, actions};
+use onyx_ui::{Shortcut, ShortcutGroup, main_key};
+
+/// Everywhere in the dialog.
+pub(super) const CONTEXT: &str = "Settings";
+/// Only in the list of pages.
+pub(super) const PAGES_CONTEXT: &str = "SettingsPages";
+
+actions!(
+    settings,
+    [
+        /// Opens the settings where they were left.
+        OpenSettings,
+        /// Opens the list of keyboard shortcuts.
+        ShowShortcuts,
+        /// Closes the settings.
+        CloseSettings,
+        /// Moves the focus to the search field.
+        SearchSettings,
+        /// Shows the page above.
+        PreviousPage,
+        /// Shows the page below.
+        NextPage
+    ]
+);
+
+/// Binds the keys. Call once at the start.
+pub(crate) fn init(cx: &mut App) {
+    let (dialog, pages) = (Some(CONTEXT), Some(PAGES_CONTEXT));
+    cx.bind_keys([
+        KeyBinding::new(main_key!(","), OpenSettings, None),
+        KeyBinding::new("f1", ShowShortcuts, None),
+        KeyBinding::new("escape", CloseSettings, dialog),
+        KeyBinding::new(main_key!("f"), SearchSettings, dialog),
+        KeyBinding::new("up", PreviousPage, pages),
+        KeyBinding::new("down", NextPage, pages),
+        // The pages are beside each other in a narrow window.
+        KeyBinding::new("left", PreviousPage, pages),
+        KeyBinding::new("right", NextPage, pages),
+    ]);
+}
+
+/// What every slice says about its keys, most useful first.
+pub(super) fn all_shortcuts() -> Vec<ShortcutGroup> {
+    let mut groups = onyx_browse_ui::shortcuts();
+    groups.extend(onyx_workbench_ui::shortcuts());
+    groups.extend(onyx_places_ui::shortcuts());
+    groups.push(ShortcutGroup {
+        title: "Settings and help",
+        shortcuts: vec![
+            Shortcut::new("Open the settings", OpenSettings),
+            Shortcut::new("Show this list", ShowShortcuts),
+            Shortcut::new("Search the settings", SearchSettings),
+            Shortcut::new("Previous or next page", PreviousPage).and(NextPage),
+            Shortcut::new("Close the settings", CloseSettings),
+        ],
+    });
+    groups
+}

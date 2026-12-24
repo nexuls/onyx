@@ -20,6 +20,12 @@ const BUTTON: Pixels = px(36.0);
 /// Where macOS draws its own window buttons.
 pub(super) const TRAFFIC_LIGHTS: Pixels = px(if cfg!(target_os = "macos") { 72.0 } else { 0.0 });
 
+const SETTINGS_TIP: &str = if cfg!(target_os = "macos") {
+    "Settings (⌘,)"
+} else {
+    "Settings (Ctrl+,)"
+};
+
 /// The pieces for the panes, which are made before the shell is ready.
 pub(super) fn chrome(shell: &WeakEntity<Shell>) -> Chrome {
     let leading = shell.clone();
@@ -55,9 +61,9 @@ fn leading_part(shell: &WeakEntity<Shell>, cx: &App) -> impl IntoElement + use<>
 fn trailing_part(shell: &WeakEntity<Shell>, cx: &App) -> impl IntoElement + use<> {
     let hidden = hidden(shell, cx);
     let shell = shell.clone();
-    let button = icon_button("open-appearance", IconName::Palette, "Appearance").on_click(
+    let button = icon_button("open-settings", IconName::Settings, SETTINGS_TIP).on_click(
         move |_, window, cx| {
-            let _ = shell.update(cx, |shell, cx| shell.toggle_appearance(window, cx));
+            let _ = shell.update(cx, |shell, cx| shell.toggle_settings(window, cx));
         },
     );
     div()

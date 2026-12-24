@@ -9,6 +9,7 @@ use gpui_kit::assets::IconName;
 use gpui_kit::{
     App, AppContext as _, Context, Entity, EntityId, SharedString, Subscription, Window,
 };
+use onyx_browse::ViewSettings;
 use onyx_browse_ui::{BrowseEvent, BrowseView};
 use onyx_core::AbsPath;
 use onyx_workbench::{ClosedTabs, PaneId, Side, Workspace};
@@ -146,6 +147,27 @@ impl Files {
     pub(crate) fn focus(&self, window: &mut Window, cx: &mut Context<Self>) {
         self.workspace
             .update(cx, |workspace, cx| workspace.focus(window, cx));
+    }
+
+    /// Changes how every open folder is shown, and those opened later.
+    pub(crate) fn change_settings(
+        &mut self,
+        cx: &mut Context<Self>,
+        change: impl Fn(&mut ViewSettings),
+    ) {
+        let panes = self.workspace.read(cx).workspace().panes();
+        let views: Vec<_> = panes.flat_map(|pane| pane.tabs.iter()).cloned().collect();
+        for view in views {
+            view.update(cx, |view, cx| {
+                let mut settings = view.settings();
+                change(&mut settings);
+                view.show_as(settings, cx);
+            });
+        }
+        let settings = self.view(cx).read(cx).settings();
+        self.memory
+            .update(cx, |memory, cx| memory.remember_view(settings, cx));
+        cx.notify();
     }
 
     /// Rearranges panes and tabs.

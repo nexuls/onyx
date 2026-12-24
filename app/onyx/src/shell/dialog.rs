@@ -4,38 +4,72 @@
 //! to real files.
 
 use gpui_kit::prelude::*;
-use gpui_kit::{Context, Entity, Focusable as _, MouseButton, Subscription, Window, div, px};
-use onyx_appearance_ui::{AppearanceView, Closed};
+use gpui_kit::{Context, Entity, MouseButton, Subscription, Window, div, px};
 use onyx_ui::tokens::{motion, radius, space};
 use onyx_ui::{ActiveStrata as _, Glide, ToHsla as _};
 
 use super::Shell;
+use crate::settings::{Page, SettingsEvent, SettingsView};
 
 /// The settings on screen, or on their way out.
 pub(super) struct Dialog {
-    view: Entity<AppearanceView>,
+    view: Entity<SettingsView>,
     leaving: bool,
     strength: Glide<f32>,
-    _closed: Subscription,
+    _events: Subscription,
 }
 
 impl Shell {
-    pub(crate) fn toggle_appearance(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    pub(super) fn toggle_settings(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.has_dialog() {
-            return self.close_dialog(window, cx);
+            self.close_dialog(window, cx);
+        } else {
+            self.open_settings(None, window, cx);
         }
-        let view = cx.new(|cx| AppearanceView::new(self.appearance.clone(), cx));
-        window.focus(&view.focus_handle(cx), cx);
-        let closed = cx.subscribe_in(&view, window, |shell, _, _: &Closed, window, cx| {
-            shell.close_dialog(window, cx);
+    }
+
+    /// Opens the settings at a page, or where they were left.
+    pub(super) fn open_settings(
+        &mut self,
+        page: Option<Page>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if let Some(dialog) = self.dialog.as_ref().filter(|dialog| !dialog.leaving) {
+            dialog.view.update(cx, |view, cx| {
+                if let Some(page) = page {
+                    view.show(page, window, cx);
+                }
+                view.focus_search(window, cx);
+            });
+            return;
+        }
+        let page = page.unwrap_or(self.settings_page);
+        let view = cx.new(|cx| {
+            let (appearance, files) = (self.appearance.clone(), self.files.clone());
+            SettingsView::new(page, appearance, files, self.memory.clone(), window, cx)
+        });
+        view.update(cx, |view, cx| view.focus_search(window, cx));
+        let events = cx.subscribe_in(&view, window, |shell, _, event, window, cx| match event {
+            SettingsEvent::Closed => shell.close_dialog(window, cx),
+            SettingsEvent::SidebarToggled => shell.toggle_sidebar(cx),
         });
         self.dialog = Some(Dialog {
             view,
             leaving: false,
             strength: Glide::from(0.0, window, cx),
-            _closed: closed,
+            _events: events,
         });
         cx.notify();
+    }
+
+    /// Gives the keys to the dialog, if there is one.
+    pub(super) fn focus_dialog(&self, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        let dialog = self.dialog.as_ref().filter(|dialog| !dialog.leaving);
+        if let Some(dialog) = dialog {
+            dialog.view.update(cx, |view, cx| view.focus(window, cx));
+        }
+        dialog.is_some()
     }
 
     /// Whether something covers the files. One that fades out no longer does.
@@ -47,6 +81,7 @@ impl Shell {
         if self.has_dialog() {
             if let Some(dialog) = &mut self.dialog {
                 dialog.leaving = true;
+                self.settings_page = dialog.view.read(cx).chosen();
             }
             self.files.update(cx, |files, cx| files.focus(window, cx));
             cx.notify();
@@ -72,8 +107,8 @@ impl Shell {
             // Comes up a little while it appears.
             .top(px(12.0) * (1.0 - strength))
             .size_full()
-            .max_w(px(860.0))
-            .max_h(px(680.0))
+            .max_w(px(800.0))
+            .max_h(px(640.0))
             .overflow_hidden()
             .rounded(radius::CARD)
             .border_1()
@@ -90,7 +125,7 @@ impl Shell {
             .flex()
             .items_center()
             .justify_center()
-            .p(space::LARGE * 2.0)
+            .p(space::LARGE)
             .bg(gpui_kit::black().opacity(0.4))
             .opacity(strength)
             .when(!leaving, |shade| {

@@ -12,33 +12,24 @@ use gpui_kit::{
 };
 use onyx_theme::Palette;
 use onyx_ui::ToHsla as _;
+use onyx_ui::components::SettingsGroup;
 use onyx_ui::tokens::{radius, space};
 
-const WIDTH: Pixels = px(164.0);
 const BORDER: Pixels = px(2.0);
 
-/// The groups of the page that hold cards.
-pub(crate) fn group(title: &'static str, cards: Vec<AnyElement>, palette: &Palette) -> Div {
-    div()
-        .flex()
-        .flex_col()
-        .gap(space::SMALL)
-        .child(
-            div()
-                .text_sm()
-                .text_color(palette.muted.hsla())
-                .child(title),
-        )
-        .child(
-            div()
-                .id(title)
-                .role(Role::RadioGroup)
-                .aria_label(title)
-                .flex()
-                .flex_wrap()
-                .gap(space::MEDIUM)
-                .children(cards),
-        )
+/// Cards that belong together, `columns` of them beside each other.
+pub(crate) fn group(title: &'static str, columns: u16, cards: Vec<AnyElement>) -> SettingsGroup {
+    SettingsGroup::new(title).child(
+        div()
+            .id(title)
+            .role(Role::RadioGroup)
+            .aria_label(title)
+            .mt(space::TIGHT)
+            .grid()
+            .grid_cols(columns)
+            .gap(space::MEDIUM)
+            .children(cards),
+    )
 }
 
 /// One choice. `picture` fills the top of the card.
@@ -66,7 +57,7 @@ pub(crate) fn card(
         })
         .test_support()
         .tab_index(0)
-        .w(WIDTH)
+        .min_w_0()
         .rounded(radius::PANEL)
         .border(BORDER)
         .border_color(border.hsla())

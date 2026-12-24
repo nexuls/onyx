@@ -109,12 +109,14 @@ impl Memory {
         self.sidebar.now
     }
 
-    pub(crate) fn remember_view(&mut self, settings: ViewSettings, cx: &Context<Self>) {
+    pub(crate) fn remember_view(&mut self, settings: ViewSettings, cx: &mut Context<Self>) {
         self.view.change(settings, cx);
+        cx.notify();
     }
 
-    pub(crate) fn remember_sidebar(&mut self, sidebar: Sidebar, cx: &Context<Self>) {
+    pub(crate) fn remember_sidebar(&mut self, sidebar: Sidebar, cx: &mut Context<Self>) {
         self.sidebar.change(sidebar, cx);
+        cx.notify();
     }
 
     /// Writes at once what still waits, because Onyx is about to end.
