@@ -1,0 +1,20 @@
+[package]
+name = "onyx-ui"
+description = "The Strata design system: theme tokens and shared components"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+gpui-kit.workspace = true
+onyx-core.workspace = true
+onyx-theme.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+gpui-kit = { workspace = true, features = ["test-support"] }

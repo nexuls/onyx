@@ -1,0 +1,122 @@
+//! Translates a [`Palette`] into the theme format of GPUI Kit.
+//!
+//! The Kit derives any colour we leave out from the ones we give, so only the
+//! colours that carry our look are listed. The values pass through JSON because
+//! the Kit's theme types cannot be built directly from outside its crate.
+
+use std::rc::Rc;
+
+use gpui_kit::Pixels;
+use gpui_kit::component::ThemeConfig;
+use serde_json::{Value, json};
+
+use crate::tokens::{Appearance, Palette, Vein, radius};
+
+/// The Kit theme for a palette.
+pub(crate) fn config(palette: &Palette) -> Rc<ThemeConfig> {
+    let config = serde_json::from_value(describe(palette));
+    // Only the colour values differ between palettes, and all have one format.
+    Rc::new(config.expect("a unit test parses both kinds of theme"))
+}
+
+fn describe(palette: &Palette) -> Value {
+    let mode = match palette.appearance {
+        Appearance::Light => "light",
+        Appearance::Dark => "dark",
+    };
+    json!({
+        "name": "Onyx",
+        "mode": mode,
+        "radius": whole_pixels(radius::CONTROL),
+        "radius.lg": whole_pixels(radius::PANEL),
+        "colors": colors(palette),
+    })
+}
+
+/// The Kit reads radii as whole numbers and refuses a decimal point.
+#[allow(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    reason = "radii are small positive constants"
+)]
+fn whole_pixels(length: Pixels) -> u32 {
+    f32::from(length).round() as u32
+}
+
+/// Every Kit colour that carries our look, by its name in Kit theme files.
+fn colors(palette: &Palette) -> Value {
+    let colors = [
+        ("background", palette.sheet),
+        ("foreground", palette.text),
+        ("border", palette.hairline),
+        ("input.border", palette.hairline),
+        ("muted.background", palette.raised),
+        ("muted.foreground", palette.muted),
+        ("accent.background", palette.hover),
+        ("accent.foreground", palette.text),
+        ("secondary.background", palette.raised),
+        ("secondary.foreground", palette.text),
+        ("primary.background", palette.accent),
+        ("primary.foreground", palette.on_accent),
+        ("ring", palette.accent),
+        ("link", palette.accent),
+        ("caret", palette.accent),
+        ("selection.background", palette.selection),
+        ("danger.background", palette.danger),
+        ("danger.foreground", palette.base),
+        ("warning.background", palette.vein(Vein::Amber)),
+        ("info.background", palette.vein(Vein::Azure)),
+        ("success.background", palette.accent),
+        ("popover.background", palette.float),
+        ("popover.foreground", palette.text),
+        ("progress.bar.background", palette.accent),
+        ("drag.border", palette.accent),
+        ("drop_target.background", palette.selection),
+        ("sidebar.background", palette.base),
+        ("sidebar.foreground", palette.text),
+        ("sidebar.border", palette.hairline),
+        ("title_bar.background", palette.base),
+        ("title_bar.border", palette.base),
+        ("tab_bar.background", palette.base),
+        ("tab.background", palette.base),
+        ("tab.active.background", palette.sheet),
+        ("status_bar.background", palette.base),
+        ("status_bar.border", palette.hairline),
+        ("list.background", palette.sheet),
+        ("list.hover.background", palette.hover),
+        ("list.active.background", palette.selection),
+        ("list.active.border", palette.accent),
+        ("table.background", palette.sheet),
+        ("table.hover.background", palette.hover),
+        ("table.active.background", palette.selection),
+        ("table.active.border", palette.accent),
+        ("table.head.background", palette.sheet),
+        ("table.head.foreground", palette.muted),
+        ("table.row.border", palette.sheet),
+        ("window.border", palette.hairline),
+    ];
+    colors
+        .into_iter()
+        .map(|(name, color)| (name.to_owned(), Value::from(color.to_css())))
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The Kit ignores keys it does not know, so a typo would silently lose a
+    /// colour. Writing the parsed theme back shows which keys it understood.
+    #[test]
+    fn the_kit_understands_every_key() {
+        for appearance in [Appearance::Light, Appearance::Dark] {
+            let palette = Palette::strata(appearance);
+            let ours = describe(palette);
+            let understood = serde_json::to_value(&*config(palette)).unwrap();
+            for (key, value) in ours["colors"].as_object().unwrap() {
+                assert_eq!(&understood["colors"][key], value, "{key}");
+            }
+            assert_eq!(understood["mode"], ours["mode"]);
+        }
+    }
+}

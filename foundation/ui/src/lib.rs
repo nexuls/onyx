@@ -1,0 +1,19 @@
+//! Strata, the Onyx design system: theme tokens and shared components.
+//!
+//! Views take every colour, size and duration from here, so the look of the app
+//! can change in one crate. The ideas behind it are in
+//! `.agents/architecture/design-system.md`.
+//!
+//! Call [`init`] once after `gpui_kit::init`, then read the theme anywhere with
+//! `cx.strata()`. [`set_look`] changes the colours and icons of the whole app.
+
+mod kit_theme;
+mod theme;
+pub mod tokens;
+
+/// Icons for the app: pass it to `with_assets`.
+///
+/// The Kit's smaller default set holds only the icons its own components use,
+/// and a missing icon is drawn as blank space without an error.
+pub use gpui_kit::assets::AllAssets as Assets;
+pub use theme::{ActiveStrata, Strata, ToHsla, appearance_of, init, set_density, set_look, shows};
