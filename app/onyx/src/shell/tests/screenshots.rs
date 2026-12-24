@@ -13,6 +13,7 @@ use super::*;
 
 mod dragging;
 mod settings;
+mod transfers;
 
 const FILES: &[&str] = &[
     "Documents/",
@@ -92,6 +93,19 @@ fn save_sized(
     prepare: impl FnOnce(&mut Shell, &mut Window, &mut Context<Shell>),
     act: impl FnOnce(&mut Window, &mut App),
 ) {
+    save_when(name, window, appearance, folder, prepare, |_, _| true, act);
+}
+
+/// Waits for `ready` before it acts, and for the folders in any case.
+fn save_when(
+    name: &str,
+    window: Size<Pixels>,
+    appearance: Appearance,
+    folder: &AbsPath,
+    prepare: impl FnOnce(&mut Shell, &mut Window, &mut Context<Shell>),
+    ready: impl Fn(&Shell, &App) -> bool,
+    act: impl FnOnce(&mut Window, &mut App),
+) {
     let file = PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../.screenshots"));
     let look = Look::strata(appearance);
     save_screenshot_after(
@@ -110,7 +124,7 @@ fn save_sized(
         |shell, cx| {
             let folders = shell.files.read(cx).workspace().read(cx).workspace();
             let views = folders.panes().map(|pane| pane.tabs.current());
-            views.into_iter().all(|view| view.read(cx).is_settled())
+            views.into_iter().all(|view| view.read(cx).is_settled()) && ready(shell, cx)
         },
         act,
     )

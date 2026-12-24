@@ -10,6 +10,8 @@ use onyx_transfer::Request;
 use super::*;
 use crate::model::tests::Desk;
 
+mod screenshots;
+
 async fn open(desk: &mut Desk<'_>) -> (AnyWindowHandle, Entity<TransferView>) {
     let model = desk.model.clone();
     let opening = desk.cx.update(|cx| {

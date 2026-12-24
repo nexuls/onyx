@@ -217,7 +217,7 @@ impl TransferModel {
     }
 
     /// Shows a notice.
-    pub(super) fn notify(&mut self, notice: Notice, cx: &mut Context<Self>) {
+    pub(crate) fn notify(&mut self, notice: Notice, cx: &mut Context<Self>) {
         let id = self.next();
         let end = (!notice.trouble).then(|| {
             let reading = cx.background_executor().timer(READING);

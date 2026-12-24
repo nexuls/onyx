@@ -5280,6 +5280,7 @@ dependencies = [
  "log",
  "onyx-core",
  "onyx-testkit",
+ "onyx-theme",
  "onyx-transfer",
  "onyx-ui",
 ]
