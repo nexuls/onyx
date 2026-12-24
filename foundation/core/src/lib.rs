@@ -1,0 +1,14 @@
+//! Domain types shared by every part of Onyx.
+//!
+//! Each type here is a parsed value: holding one proves that its rules were
+//! checked, so no later code needs to check again. The crate is pure. It does
+//! no I/O and knows nothing about the user interface or the operating system's
+//! services, which keeps it quick to build and easy to test.
+
+mod abs_path;
+mod entry_name;
+mod new_name;
+
+pub use abs_path::{AbsPath, AbsPathError};
+pub use entry_name::{DisplayName, EntryName, EntryNameError};
+pub use new_name::{NameRules, NewName, NewNameError};
