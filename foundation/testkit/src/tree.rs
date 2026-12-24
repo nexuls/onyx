@@ -33,6 +33,45 @@ impl Tree {
         tree
     }
 
+    /// An empty folder on another volume than the others, where the system has
+    /// one that everybody may use.
+    #[must_use]
+    pub fn on_another_volume() -> Option<Self> {
+        let other = Self(tempfile::tempdir_in("/dev/shm").ok()?);
+        let usual = Self::new(&["file"]);
+        // Linking works only within a volume.
+        let linked = fs::hard_link(usual.at("file"), other.at("link"));
+        if linked.is_ok() {
+            return None;
+        }
+        Some(other)
+    }
+
+    /// Everything inside, sorted, as `a/b = content`, `folder/` or `link -> to`.
+    #[must_use]
+    pub fn list(&self) -> Vec<String> {
+        fn walk(folder: &std::path::Path, before: &str, found: &mut Vec<String>) {
+            for entry in fs::read_dir(folder).expect("a folder").flatten() {
+                let name = format!("{before}{}", entry.file_name().to_string_lossy());
+                let kind = entry.file_type().expect("a type");
+                if kind.is_symlink() {
+                    let to = fs::read_link(entry.path()).expect("a link");
+                    found.push(format!("{name} -> {}", to.display()));
+                } else if kind.is_dir() {
+                    found.push(format!("{name}/"));
+                    walk(&entry.path(), &format!("{name}/"), found);
+                } else {
+                    let content = fs::read(entry.path()).unwrap_or_default();
+                    found.push(format!("{name} = {}", String::from_utf8_lossy(&content)));
+                }
+            }
+        }
+        let mut found = Vec::new();
+        walk(self.0.path(), "", &mut found);
+        found.sort();
+        found
+    }
+
     /// The folder itself.
     #[must_use]
     pub fn path(&self) -> AbsPath {
