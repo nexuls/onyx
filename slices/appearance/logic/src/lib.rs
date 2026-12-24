@@ -1,0 +1,19 @@
+//! Which theme and icons to use, and remembering the choice.
+//!
+//! The user picks from the built-in themes, the themes installed for GTK, KDE
+//! and Qt, or "whatever the system uses". This crate turns that choice into a
+//! [`onyx_theme::Look`] and keeps it in a settings file. A choice that cannot be
+//! met now, such as a theme on another computer, is reported and replaced on
+//! screen, but stays in the settings.
+//!
+//! Most functions read files, so call them off the UI thread.
+
+mod choice;
+mod settings;
+mod store;
+
+pub use choice::{ChoiceError, IconChoice, ThemeChoice};
+/// What the app must supply: access to the themes of the system.
+pub use onyx_platform::themes::{IconPack, InstalledTheme, NoThemes, ThemeError, ThemeService};
+pub use settings::Settings;
+pub use store::{SettingsProblem, Store};

@@ -3,7 +3,7 @@
 
 [workspace]
 resolver = "3"
-members = ["foundation/*", "xtask"]
+members = ["foundation/*", "slices/*/*", "xtask"]
 
 [workspace.package]
 version = "0.1.0"
@@ -15,6 +15,8 @@ publish = false
 [workspace.dependencies]
 # Our crates
 onyx-core = { path = "foundation/core" }
+onyx-fs = { path = "foundation/fs" }
+onyx-platform = { path = "foundation/platform" }
 onyx-theme = { path = "foundation/theme" }
 
 # User interface. `gpui-pre` is the feature that selects the official GPUI.
