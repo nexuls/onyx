@@ -8,6 +8,7 @@
 //! `cx.strata()`. [`set_look`] changes the colours and icons of the whole app.
 
 pub mod components;
+mod keys;
 mod kit_theme;
 #[cfg(feature = "test-support")]
 pub mod testing;
