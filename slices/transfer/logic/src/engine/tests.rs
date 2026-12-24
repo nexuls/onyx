@@ -10,6 +10,8 @@ use super::*;
 use crate::{Choice, Problem, Reason};
 
 mod conflicts;
+#[cfg(unix)]
+mod denied;
 mod undo;
 
 fn path(tree: &Tree, name: &str) -> AbsPath {
