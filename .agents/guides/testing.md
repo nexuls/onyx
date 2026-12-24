@@ -51,4 +51,4 @@ Always point the app at a throwaway folder when a script performs file operation
 
 ## Performance
 
-Benchmarks use `criterion` in the crate they measure. Record results that inform a decision in `state/progress.md`, with the machine and date. Do not fail CI on timing.
+Benchmarks use `criterion` in the crate they measure. Two that need more than one function are examples: `measure` in `onyx-browse` for reading a folder, and `draw` in `onyx-browse-ui` for drawing one. Record results that inform a decision in `state/progress.md`, with the machine and date. Do not fail CI on timing.

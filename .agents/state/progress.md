@@ -8,6 +8,13 @@ Newest entry first. Each entry says what changed, how it was checked, and what w
 
 ## Log
 
+### 2026-12-25: Cheaper rows
+
+- A row was nine nested boxes, and laying them out took most of a frame while the sidebar moved. It now places its icon and texts itself, in one element (`entry_row/cells.rs`). Pictures of the gallery are identical to the pixel.
+- **Measured** in release builds on the 144 Hz screen, two panes of 200 files, 27 movements each: 1.0 missed refreshes for a movement before, 0.1 after. Four panes: 0.3. The build from `cargo run` varies more, usually 0 to 1, but one of its three runs missed up to 12.
+- Repeat the drawing part with `cargo run -p onyx-browse-ui --example draw`: 1.5 ms before and 0.9 ms after, for one folder that changes its width.
+- **Left open:** the tiles of the grid still use nested boxes. The toolbar and the header are now about half of the time.
+
 ### 2026-12-25: Smooth motion
 
 - The user found the animations janky. Measured on the 144 Hz screen: the build from `cargo run` drew 7 frames for a movement, 30 to 75 ms apart, and panes jumped by up to 120 px. A release build missed every other refresh for part of the way.

@@ -29,7 +29,7 @@ onyx/
 | `onyx-appearance` | `slices/appearance/logic` | Choice of theme and icons, settings file | `resolve.rs` (choice to look), `store.rs`, `catalogue.rs` |
 | `onyx-appearance-ui` | `slices/appearance/ui` | The page to pick them | `model.rs` (keeps the look current), `view.rs`, `card.rs`, `preview.rs` |
 | `onyx-browse` | `slices/browse/logic` | One folder: rows, order, selection, history | `feed.rs` and `feed/worker.rs` (the thread that lists and watches), `rows.rs`, `selection.rs`, `history.rs`, `examples/measure.rs` |
-| `onyx-browse-ui` | `slices/browse/ui` | The view of a folder | `browse_view.rs` (state), its folder (`commands.rs`, `render.rs`, `arrangement.rs`, `scrolling.rs`), `list.rs`, `grid.rs`, `path_bar.rs`, `actions.rs` (keys) |
+| `onyx-browse-ui` | `slices/browse/ui` | The view of a folder | `browse_view.rs` (state), its folder (`commands.rs`, `render.rs`, `arrangement.rs`, `scrolling.rs`), `list.rs`, `grid.rs`, `path_bar.rs`, `actions.rs` (keys), `examples/draw.rs` (frame time) |
 | `onyx-core` | `foundation/core` | Domain types, one per file | `abs_path.rs`, `entry_name.rs`, `entry.rs`, `place.rs` |
 | `onyx-fs` | `foundation/fs` | Reading and watching folders; writing, so far only files of Onyx itself | `read.rs`, `watch.rs`, `category.rs`, `own_file.rs` |
 | `onyx-places` | `slices/places/logic` | Standard folders and volumes, kept current | `follow.rs`, `places.rs` |

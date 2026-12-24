@@ -21,7 +21,7 @@ The working queue, in order. Take from the top. Details are in the linked plan.
 - [ ] 5. Path completion
 - [ ] 6. Choose another app
 - [ ] 7. Icons per file type
-- [ ] 8. Frame rate while scrolling and dragging, and cheaper rows while the sidebar moves
+- [ ] 8. Frame rate while scrolling and dragging, and tiles as cheap as rows
 
 ## Then: M2, changing files
 

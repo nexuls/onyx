@@ -89,7 +89,7 @@ In use: tabs making room, panes opening and closing, the preview of a drop, the 
 - What follows the pointer, such as an edge being dragged, does not glide. It would lag behind the hand.
 - Movements gather speed. A curve that starts at full speed looks like a jump.
 - What appears has its final size and slides or fades in. Growing it squeezes text and unfolds columns on the way.
-- A frame has about 3.5 ms for layout and painting, because the screen may refresh 144 times a second. Embed what does not change with `.cached(…)`, and never call `notify` for a new width alone.
+- A frame has about 3.5 ms for layout and painting, because the screen may refresh 144 times a second. Embed what does not change with `.cached(…)`, and never call `notify` for a new width alone. What repeats many times, such as a row, places its content by hand instead of nesting boxes.
 
 - Never delay input for an animation. Any new input finishes the current one at once.
 - Do not animate rows during scrolling or first load.
