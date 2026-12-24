@@ -8,6 +8,7 @@
 //! `cx.strata()`. [`set_look`] changes the colours and icons of the whole app.
 
 pub mod components;
+mod glide;
 mod hover;
 mod keys;
 mod kit_theme;
@@ -16,6 +17,7 @@ pub mod testing;
 mod theme;
 pub mod tokens;
 
+pub use glide::Glide;
 /// Icons for the app: pass it to `with_assets`.
 ///
 /// The Kit's smaller default set holds only the icons its own components use,
