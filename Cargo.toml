@@ -13,6 +13,8 @@ license = "MIT"
 publish = false
 
 [workspace.dependencies]
+# Our crates
+onyx-core = { path = "foundation/core" }
 
 # Libraries
 anyhow = "1.0.105"

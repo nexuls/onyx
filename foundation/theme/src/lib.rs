@@ -1,0 +1,16 @@
+//! Colours, palettes, and the theme formats of other desktops.
+//!
+//! Onyx draws its own widgets, so a GTK or Qt theme cannot be applied as it is.
+//! What can be taken from it are its colours: each parser here turns one format
+//! into [`SystemColors`], and [`Palette::derive`] builds a complete, readable
+//! palette from those few. Built-in themes are palettes too, so the rest of the
+//! app cannot tell where a theme came from.
+//!
+//! The crate is pure. Finding and reading the files is the job of
+//! `onyx-platform`.
+
+mod color;
+mod palette;
+
+pub use color::Color;
+pub use palette::{Appearance, Palette, Vein};
