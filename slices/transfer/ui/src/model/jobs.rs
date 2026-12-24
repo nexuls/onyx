@@ -206,7 +206,8 @@ impl TransferModel {
             self.forget_cut(clip.clone(), cx);
         }
         self.remember(&job.purpose, &job.title.name, report.journal, report.rest);
-        if !report.results.is_empty() {
+        cx.emit(TransferEvent::Finished);
+        if !report.results.is_empty() && !job.visible {
             cx.emit(TransferEvent::Arrived {
                 paths: report.results,
                 made: makes,

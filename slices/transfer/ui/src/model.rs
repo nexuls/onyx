@@ -26,7 +26,10 @@ pub(crate) mod tests;
 /// Something the rest of the app may act on.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum TransferEvent {
-    /// Files are now where the user wanted them.
+    /// A job is over, and files may have changed.
+    Finished,
+    /// Files are now where the user wanted them. Only said after a quick job:
+    /// during a long one the user has turned to something else.
     Arrived {
         /// Their new paths.
         paths: Vec<AbsPath>,

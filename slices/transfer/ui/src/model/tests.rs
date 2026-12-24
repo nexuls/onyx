@@ -33,7 +33,9 @@ impl<'a> Desk<'a> {
         });
         cx.update(|cx| {
             cx.subscribe(&model, move |_, event: &TransferEvent, _| {
-                sender.try_send(event.clone()).unwrap();
+                if *event != TransferEvent::Finished {
+                    sender.try_send(event.clone()).unwrap();
+                }
             })
             .detach();
         });
