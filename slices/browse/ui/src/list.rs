@@ -21,14 +21,14 @@ use crate::{BrowseView, words};
 
 /// The columns there is room for. The name is always shown.
 #[derive(Clone, Copy, PartialEq, Eq)]
-struct Columns {
+pub(crate) struct Columns {
     size: bool,
     modified: bool,
 }
 
 impl Columns {
     /// Narrow panes give up the date first, as it takes the most.
-    fn for_width(width: Pixels) -> Self {
+    pub(crate) fn for_width(width: Pixels) -> Self {
         Self {
             size: width >= px(300.0),
             modified: width >= px(440.0),

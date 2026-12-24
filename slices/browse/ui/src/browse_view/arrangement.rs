@@ -9,6 +9,7 @@ use onyx_ui::components::EntryTile;
 use onyx_ui::tokens::space;
 
 use super::BrowseView;
+use crate::list::Columns;
 
 /// The layout the user chose.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -95,7 +96,13 @@ impl BrowseView {
 
     /// Takes the width of the list, which is known only after layout.
     pub(crate) fn set_width(&mut self, width: Pixels, cx: &mut Context<Self>) {
-        if self.width != width {
+        let before = (self.columns(), Columns::for_width(self.width));
+        let after = (self.arrangement.columns(width), Columns::for_width(width));
+        // While a pane moves the width differs in every frame, but rarely
+        // enough to show anything else.
+        if before == after {
+            self.width = width;
+        } else {
             self.arrange(cx, |view| view.width = width);
         }
     }
