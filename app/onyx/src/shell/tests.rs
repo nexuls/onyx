@@ -167,6 +167,17 @@ async fn the_sidebar_works_with_keys_alone(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
+async fn keys_go_to_the_files_when_what_had_them_is_gone(cx: &mut TestAppContext) {
+    let tree = Tree::new(&["a = 1", "b = 1"]);
+    let (window, shell) = open(tree.path(), cx).await;
+    wait_for_status(&shell, "2 items", cx);
+    cx.simulate_keystrokes(window, "shift-f9 f9");
+    cx.run_until_parked();
+    cx.simulate_keystrokes(window, "down");
+    wait_for_status(&shell, "1 item selected, 1 byte", cx);
+}
+
+#[gpui_kit::test]
 async fn panes_show_two_folders_at_once(cx: &mut TestAppContext) {
     let tree = Tree::new(&["docs/", "docs/a = 1", "x = 1", "y = 1"]);
     let (window, shell) = open(tree.path(), cx).await;

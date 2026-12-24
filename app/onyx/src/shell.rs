@@ -30,7 +30,7 @@ pub(crate) struct Shell {
     sidebar_shown: f32,
     /// Lies over everything else.
     dialog: Option<Dialog>,
-    _subscriptions: [Subscription; 3],
+    _subscriptions: [Subscription; 4],
 }
 
 impl Shell {
@@ -59,10 +59,18 @@ impl Shell {
             places.update(cx, |places, cx| places.set_folder(&folder, cx));
             cx.notify();
         });
+        // Whatever had the keys may vanish: a closed sidebar, or the header of a
+        // folder that became empty. Without this no key would work any more.
+        let focus_lost = cx.on_focus_lost(window, |shell, window, cx| {
+            if !shell.has_dialog() {
+                shell.files.update(cx, |files, cx| files.focus(window, cx));
+            }
+        });
         Self {
             _subscriptions: [
                 place_events,
                 file_changes,
+                focus_lost,
                 cx.observe(&appearance, |_, _, cx| cx.notify()),
             ],
             files,
