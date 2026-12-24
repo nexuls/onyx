@@ -9,7 +9,8 @@ use std::sync::Arc;
 use gpui_kit::assets::IconName;
 use gpui_kit::component::{Icon, Sizable as _};
 use gpui_kit::{
-    AnyElement, App, IntoElement, Pixels, RenderOnce, Styled as _, StyledImage as _, Window, img,
+    AnyElement, App, Hsla, IntoElement, Pixels, RenderOnce, SharedString, Styled as _,
+    StyledImage as _, Window, img,
 };
 use onyx_core::Category;
 use onyx_theme::CategoryIcons;
@@ -50,6 +51,16 @@ impl FileIcon {
     pub fn from_pack(mut self, pack: Arc<CategoryIcons>) -> Self {
         self.pack = Some(pack);
         self
+    }
+
+    /// The drawing and its colour if it is one of ours, for places that draw it
+    /// without an element.
+    pub(super) fn outline(&self, cx: &App) -> Option<(SharedString, Hsla)> {
+        let strata = cx.strata();
+        let pack = self.pack.as_ref().unwrap_or(strata.icons());
+        let color = strata.palette().category(self.category).hsla();
+        let ours = || (icon(self.category).path(), color);
+        pack.get(self.category).is_none().then(ours)
     }
 }
 

@@ -4,20 +4,20 @@
 //! a click means, and supplies text that is ready to show. Handlers can be added
 //! as on any other element.
 
-use std::sync::Arc;
-
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    App, Div, ElementId, FontFeatures, InteractiveElement, Interactivity, IntoElement,
-    ParentElement as _, Pixels, RenderOnce, Role, SharedString, Stateful,
-    StatefulInteractiveElement, Styled as _, Window, div, px, transparent_black,
+    App, Div, ElementId, InteractiveElement, Interactivity, IntoElement, ParentElement as _,
+    Pixels, RenderOnce, Role, SharedString, Stateful, StatefulInteractiveElement, Styled as _,
+    Window, div, px, transparent_black,
 };
 use onyx_core::Category;
 
-use super::FileIcon;
+use self::cells::Cells;
 use crate::tokens::{radius, space};
 use crate::{ActiveStrata as _, ToHsla as _};
+
+mod cells;
 
 /// Hidden entries stay readable, but step back.
 const FAINT: f32 = 0.6;
@@ -108,18 +108,6 @@ impl RenderOnce for EntryRow {
     fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
         let strata = cx.strata();
         let palette = strata.palette();
-        // Figures of equal width keep the columns straight.
-        let muted = palette.muted.hsla();
-        let figures = FontFeatures(Arc::new(vec![("tnum".into(), 1)]));
-        let column = |width, text| {
-            div()
-                .w(width)
-                .flex_none()
-                .text_right()
-                .text_color(muted)
-                .font_features(figures.clone())
-                .child(text)
-        };
         let outline = if self.cursor {
             palette.accent.hsla()
         } else {
@@ -127,16 +115,20 @@ impl RenderOnce for EntryRow {
             transparent_black()
         };
 
+        let cells = Cells {
+            category: self.category,
+            name: self.name.clone(),
+            size: self.size,
+            modified: self.modified,
+        };
+
         self.base
             .role(Role::Row)
-            .aria_label(self.name.clone())
+            .aria_label(self.name)
             .aria_selected(self.selected)
             .h(strata.density.row_height())
             .w_full()
             .px(space::SMALL)
-            .flex()
-            .items_center()
-            .gap(space::SMALL)
             .rounded(radius::CONTROL)
             .border_1()
             .border_color(outline)
@@ -150,17 +142,7 @@ impl RenderOnce for EntryRow {
                     row.hover(|row| row.bg(palette.hover.hsla()))
                 }
             })
-            .child(FileIcon::new(self.category))
-            // Shorten the middle, because the end of a name holds the extension.
-            .child(
-                div()
-                    .flex_1()
-                    .min_w_0()
-                    .text_ellipsis_middle()
-                    .child(self.name),
-            )
-            .children(self.size.map(|size| column(Self::SIZE_WIDTH, size)))
-            .children(self.modified.map(|date| column(Self::DATE_WIDTH, date)))
+            .child(cells.draw())
             .test_support()
     }
 }

@@ -1,0 +1,176 @@
+//! What a row shows, placed by hand in one element.
+//!
+//! A row used to be nine nested boxes, and laying them out took most of a frame
+//! while a pane or the sidebar moved. Yet only one thing in a row depends on its
+//! width: the room for the name.
+
+use std::sync::{Arc, LazyLock};
+
+use gpui_kit::prelude::*;
+use gpui_kit::{
+    AnyElement, App, AvailableSpace, Bounds, FontFeatures, Hsla, Pixels, ShapedLine, SharedString,
+    TextAlign, TextStyle, TransformationMatrix, TruncateFrom, Window, canvas, div, point, px, size,
+};
+use onyx_core::Category;
+
+use super::EntryRow;
+use crate::components::FileIcon;
+use crate::tokens::space;
+use crate::{ActiveStrata as _, ToHsla as _};
+
+/// Figures of equal width keep the columns straight.
+static FIGURES: LazyLock<FontFeatures> =
+    LazyLock::new(|| FontFeatures(Arc::new(vec![("tnum".into(), 1)])));
+
+/// The texts and the icon of a row.
+pub(super) struct Cells {
+    pub(super) category: Category,
+    pub(super) name: SharedString,
+    pub(super) size: Option<SharedString>,
+    pub(super) modified: Option<SharedString>,
+}
+
+/// Where everything goes, and what it looks like.
+struct Placed {
+    icon: Mark,
+    lines: Vec<(Pixels, ShapedLine)>,
+    line_height: Pixels,
+}
+
+enum Mark {
+    /// One of our outlines, which is cheap to draw directly.
+    Outline(Bounds<Pixels>, SharedString, Hsla),
+    /// A picture of an icon pack, which may still be loading.
+    Picture(AnyElement),
+}
+
+impl Cells {
+    /// Fills the row.
+    pub(super) fn draw(self) -> impl IntoElement {
+        canvas(
+            move |bounds, window, cx| self.place(bounds, window, cx),
+            |bounds, placed, window, cx| placed.paint(bounds, window, cx),
+        )
+        .size_full()
+    }
+
+    fn place(self, bounds: Bounds<Pixels>, window: &mut Window, cx: &mut App) -> Placed {
+        let style = window.text_style();
+        let mut lines = Vec::with_capacity(3);
+
+        // The columns take their room from the right, and the name gets the rest.
+        let mut end = bounds.right();
+        let muted = cx.strata().palette().muted.hsla();
+        let columns = [
+            (self.modified, EntryRow::DATE_WIDTH),
+            (self.size, EntryRow::SIZE_WIDTH),
+        ];
+        for (text, width) in columns {
+            let Some(text) = text else { continue };
+            let mut style = style.clone();
+            style.color = muted;
+            style.font_features = FIGURES.clone();
+            let line = shape(text, &style, window);
+            lines.push((end - line.width(), line));
+            end -= width + space::SMALL;
+        }
+
+        let icon = cx.strata().density.icon_size();
+        let start = bounds.left() + icon + space::SMALL;
+        lines.push((start, name(&self.name, end - start, &style, window, cx)));
+
+        let top = bounds.top() + (bounds.size.height - icon) / 2.0;
+        let square = Bounds::new(point(bounds.left(), top), size(icon, icon));
+        Placed {
+            icon: mark(self.category, square, window, cx),
+            lines,
+            line_height: style.line_height_in_pixels(window.rem_size()),
+        }
+    }
+}
+
+impl Placed {
+    fn paint(self, bounds: Bounds<Pixels>, window: &mut Window, cx: &mut App) {
+        match self.icon {
+            Mark::Outline(square, path, color) => {
+                let upright = TransformationMatrix::default();
+                if let Err(error) = window.paint_svg(square, path, None, upright, color, cx) {
+                    log::debug!("could not draw an icon: {error:#}");
+                }
+            }
+            Mark::Picture(mut picture) => picture.paint(window, cx),
+        }
+        let top = bounds.top() + (bounds.size.height - self.line_height) / 2.0;
+        for (left, line) in self.lines {
+            let origin = point(left, top);
+            let painted = line.paint(origin, self.line_height, TextAlign::Left, None, window, cx);
+            if let Err(error) = painted {
+                log::debug!("could not draw a text: {error:#}");
+            }
+        }
+    }
+}
+
+fn mark(category: Category, square: Bounds<Pixels>, window: &mut Window, cx: &mut App) -> Mark {
+    let icon = FileIcon::new(category);
+    if let Some((path, color)) = icon.outline(cx) {
+        return Mark::Outline(square, path, color);
+    }
+    let mut picture = div()
+        .size(square.size.width)
+        .flex()
+        .child(icon)
+        .into_any_element();
+    let room = square.size.map(AvailableSpace::Definite);
+    picture.prepaint_as_root(square.origin, room, window, cx);
+    Mark::Picture(picture)
+}
+
+/// Shortens the middle of a name that is too long, because its end holds the
+/// extension.
+fn name(
+    name: &SharedString,
+    room: Pixels,
+    style: &TextStyle,
+    window: &Window,
+    cx: &App,
+) -> ShapedLine {
+    let name = one_line(name);
+    let whole = shape(name.clone(), style, window);
+    if whole.width() <= room {
+        return whole;
+    }
+    let size = style.font_size.to_pixels(window.rem_size());
+    let mut wrapper = cx.text_system().line_wrapper(style.font(), size);
+    let room = room.max(px(0.0));
+    let (short, _) = wrapper.truncate_line(name, room, "…", &[], TruncateFrom::Middle);
+    shape(short, style, window)
+}
+
+/// File names may contain line breaks, but a line of text must not.
+fn one_line(name: &SharedString) -> SharedString {
+    if name.contains(['\n', '\r']) {
+        name.replace(['\n', '\r'], "↵").into()
+    } else {
+        name.clone()
+    }
+}
+
+/// GPUI remembers shaped lines from one frame to the next, so this is cheap for
+/// a text that was there before.
+fn shape(text: SharedString, style: &TextStyle, window: &Window) -> ShapedLine {
+    let run = style.to_run(text.len());
+    let size = style.font_size.to_pixels(window.rem_size());
+    window.text_system().shape_line(text, size, &[run], None)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_name_with_line_breaks_stays_on_one_line() {
+        assert_eq!(one_line(&"two\nlines\r".into()), "two↵lines↵");
+        assert_eq!(one_line(&"plain.txt".into()), "plain.txt");
+    }
+}

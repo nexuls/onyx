@@ -5198,6 +5198,7 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "gpui-kit",
+ "log",
  "onyx-core",
  "onyx-theme",
  "serde_json",
