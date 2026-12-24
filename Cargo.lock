@@ -5092,8 +5092,12 @@ dependencies = [
 name = "onyx-fs"
 version = "0.1.0"
 dependencies = [
+ "log",
+ "notify",
  "onyx-core",
+ "onyx-testkit",
  "tempfile",
+ "thiserror 2.0.24",
 ]
 
 [[package]]
@@ -5105,6 +5109,14 @@ dependencies = [
  "onyx-theme",
  "tempfile",
  "thiserror 2.0.24",
+]
+
+[[package]]
+name = "onyx-testkit"
+version = "0.1.0"
+dependencies = [
+ "onyx-core",
+ "tempfile",
 ]
 
 [[package]]

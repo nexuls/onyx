@@ -19,6 +19,7 @@ onyx-appearance-ui = { path = "slices/appearance/ui" }
 onyx-core = { path = "foundation/core" }
 onyx-fs = { path = "foundation/fs" }
 onyx-platform = { path = "foundation/platform" }
+onyx-testkit = { path = "foundation/testkit" }
 onyx-theme = { path = "foundation/theme" }
 onyx-ui = { path = "foundation/ui" }
 
