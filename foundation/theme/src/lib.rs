@@ -19,9 +19,11 @@ mod ini;
 pub mod kde;
 mod palette;
 pub mod qt;
+mod theme_id;
 
 pub use built_in::BuiltIn;
 pub use color::Color;
 pub use derive::SystemColors;
 pub use icons::{CategoryIcons, icon_names};
 pub use palette::{Appearance, Palette, Vein};
+pub use theme_id::{PackName, ThemeId, ThemeIdError, ThemeKind};
