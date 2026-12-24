@@ -6,7 +6,7 @@ use gpui_kit::component::{Icon, Sizable as _, TitleBar};
 use gpui_kit::prelude::*;
 use gpui_kit::{
     Axis, ClickEvent, Context, DragMoveEvent, FontWeight, IntoElement, MouseButton, Pixels, Render,
-    Role, Window, div, px, transparent_black,
+    Role, StyleRefinement, Window, div, px, transparent_black,
 };
 use onyx_ui::components::{ResizeHandle, WindowControls, WindowEdge};
 use onyx_ui::tokens::{bar, radius, space};
@@ -35,6 +35,10 @@ impl Shell {
         cx: &mut Context<Self>,
     ) -> impl IntoElement + use<> {
         let width = px(self.sidebar.width());
+        // Drawn again only when a place changes, not in each frame of a movement
+        // elsewhere.
+        let places = self.places.clone();
+        let places = places.cached(StyleRefinement::default().size_full());
         let inside = div()
             .absolute()
             .top_0()
@@ -45,7 +49,7 @@ impl Shell {
             .flex()
             .flex_col()
             .child(Self::head(cx))
-            .child(div().flex_1().min_h_0().child(self.places.clone()))
+            .child(div().flex_1().min_h_0().child(places))
             .child(Self::foot(window, cx));
         div()
             .id("sidebar")
