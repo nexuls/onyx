@@ -14,8 +14,11 @@ use onyx_core::{AbsPath, NonEmpty};
 #[cfg(target_os = "linux")]
 mod format;
 mod native;
+mod service;
 #[cfg(target_os = "linux")]
 mod wayland;
+
+pub use service::{ClipboardService, PrivateClipboard};
 
 /// What pasting does with the files.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
