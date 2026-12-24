@@ -11,9 +11,10 @@ use gpui_kit::prelude::*;
 use gpui_kit::{Context, Entity, MouseButton, SharedString, Subscription, Window, div};
 use onyx_browse::Row;
 use onyx_core::{EntryName, NameRules, NewName};
+use onyx_ui::tokens::{RowSizes as _, space};
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
 
-use super::BrowseView;
+use super::{Arrangement, BrowseView};
 use crate::BrowseEvent;
 
 /// The entry that gets a new name, and the field for it.
@@ -168,11 +169,24 @@ impl BrowseView {
             .naming
             .as_ref()
             .filter(|naming| naming.entry == row.name)?;
-        let danger = cx.strata().palette().danger.hsla();
+        let strata = cx.strata();
+        let palette = strata.palette();
+        let frame = if naming.problem.is_some() {
+            palette.danger
+        } else {
+            palette.accent
+        };
         let input = Input::new(&naming.input)
-            .xsmall()
             .aria_label("New name")
-            .when(naming.problem.is_some(), |input| input.border_color(danger));
+            // The usual ring around a field would touch the icon.
+            .focus_bordered(false)
+            .border_color(frame.hsla())
+            .px(space::TIGHT)
+            // The letters are as large as those of the name.
+            .map(|input| match self.arrangement {
+                Arrangement::List => input.small().h(strata.density.row_height() - space::TIGHT),
+                Arrangement::Grid(_) => input.xsmall(),
+            });
         // The mouse works in the text, not on the entry below it.
         let field = div()
             .w_full()
