@@ -36,7 +36,7 @@ fn save(folder: &Path) {
         let file = folder.join(name);
         let result = save_screenshot(
             &file,
-            size(px(1080.0), px(760.0)),
+            size(px(1080.0), px(960.0)),
             Look::strata(appearance),
             |_, _| Gallery,
         );
@@ -56,7 +56,7 @@ fn open_window() {
             let options = WindowOptions {
                 window_bounds: Some(WindowBounds::centered(
                     None,
-                    size(px(1080.0), px(760.0)),
+                    size(px(1080.0), px(960.0)),
                     cx,
                 )),
                 ..WindowOptions::default()

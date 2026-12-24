@@ -2,9 +2,12 @@
 
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::prelude::*;
-use gpui_kit::{Axis, Context, SharedString, Window, div, px};
+use gpui_kit::{Axis, Context, KeyBinding, NoAction, SharedString, Window, div, px};
 use onyx_core::{ByteSize, Capacity, Category};
-use onyx_ui::components::{CapacityBar, EntryRow, FileIcon, ResizeHandle, VeinBand};
+use onyx_ui::components::{
+    CapacityBar, EntryRow, FileIcon, KeyCaps, ResizeHandle, Segments, SettingsGroup, SettingsRow,
+    VeinBand,
+};
 use onyx_ui::tokens::{Color, Density, Palette, RowSizes as _, Vein, radius, space};
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
 
@@ -27,6 +30,11 @@ impl Render for Gallery {
             .child(layers(&palette))
             .child(columns().child(veins(&palette)).child(categories(&palette)))
             .child(columns().child(rows(&palette)).child(controls(&palette)))
+            .child(
+                section("Settings", &palette)
+                    .flex_none()
+                    .child(settings(&palette)),
+            )
     }
 }
 
@@ -205,6 +213,31 @@ fn controls(palette: &Palette) -> impl IntoElement {
                             .bg(palette.selection.hsla())
                             .child(SharedString::from(format!("{density:?}")))
                     })),
+            ),
+    )
+}
+
+fn settings(palette: &Palette) -> impl IntoElement {
+    let sizes = Density::ALL.map(|density| (density, density.title()));
+    let key = |keys: &'static str| KeyCaps::of(&KeyBinding::new(keys, NoAction, None));
+    sheet(palette).child(
+        SettingsGroup::new("A group")
+            .about("What its settings have in common.")
+            .child(
+                SettingsRow::new("Height of rows")
+                    .about("One of a few options.")
+                    .child(Segments::new(
+                        "Height of rows",
+                        Density::Regular,
+                        sizes,
+                        |_, _, _| {},
+                    )),
+            )
+            .child(
+                SettingsRow::new("New tab")
+                    .child(key("ctrl-shift-t"))
+                    .child(key("f5"))
+                    .child(key("up")),
             ),
     )
 }

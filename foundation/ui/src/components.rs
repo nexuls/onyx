@@ -10,6 +10,8 @@ mod entry_tile;
 mod file_icon;
 mod key_caps;
 mod resize_handle;
+mod segments;
+mod settings_group;
 mod vein_band;
 mod window_controls;
 
@@ -19,5 +21,7 @@ pub use entry_tile::EntryTile;
 pub use file_icon::FileIcon;
 pub use key_caps::KeyCaps;
 pub use resize_handle::ResizeHandle;
+pub use segments::Segments;
+pub use settings_group::{SettingsGroup, SettingsRow};
 pub use vein_band::VeinBand;
 pub use window_controls::{WindowControls, WindowEdge};
