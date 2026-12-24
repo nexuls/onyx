@@ -131,7 +131,9 @@ impl TransferView {
             }));
         let newer = conflict.source.modified > conflict.target.modified;
         let older = conflict.source.modified < conflict.target.modified;
-        let mark = |marked: bool| if marked { ", newer" } else { "" };
+        // Folders change with everything inside, so their dates say little.
+        let files = !conflict.source.folder && !conflict.target.folder;
+        let mark = |newer: bool| if newer && files { ", newer" } else { "" };
         body()
             .child(
                 div()
