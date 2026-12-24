@@ -18,6 +18,12 @@ pub fn settings_folder() -> Option<AbsPath> {
     below(&base, &["onyx"])
 }
 
+/// The home folder of the user, if the system knows it.
+#[must_use]
+pub fn home_folder() -> Option<AbsPath> {
+    AbsPath::parse(env::home_dir()?).ok()
+}
+
 /// `$XDG_CONFIG_HOME`, or its default.
 pub(crate) fn config_folder() -> Option<AbsPath> {
     from_env("XDG_CONFIG_HOME").or_else(|| below(&from_env("HOME")?, &[".config"]))
