@@ -1,0 +1,71 @@
+# Everything here can be run locally with `cargo xtask check`.
+# The table in .agents/guides/maintenance.md says what runs where, and why.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  # Fails within a minute, before the long builds matter.
+  quick:
+    name: Format and rules
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # commit messages need the history
+      - run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt --all --check
+      - run: cargo xtask rules
+      - name: Commit messages
+        run: cargo xtask commits "$RANGE"
+        env:
+          # A pull request checks its own commits; a push checks all history.
+          RANGE: ${{ github.event_name == 'pull_request' && format('origin/{0}..{1}', github.base_ref, github.event.pull_request.head.sha) || 'HEAD' }}
+
+  dependencies:
+    name: Licenses and advisories
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: EmbarkStudios/cargo-deny-action@v2
+
+  build:
+    name: Build and test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      - name: Install Linux libraries
+        if: runner.os == 'Linux'
+        run: >
+          sudo apt-get update && sudo apt-get install -y
+          libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libxcb1-dev
+          libfontconfig-dev libvulkan-dev
+      - run: cargo clippy --workspace --all-targets -- -D warnings
+      - run: cargo build -p onyx
+      # The interface is tested on Linux only until M7.
+      - name: Test everything
+        if: runner.os == 'Linux'
+        run: cargo test --workspace
+      - name: Test without the interface
+        if: runner.os != 'Linux'
+        run: cargo test --workspace --exclude onyx --exclude onyx-ui --exclude onyx-appearance-ui
