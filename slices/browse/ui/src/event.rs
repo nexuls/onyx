@@ -7,6 +7,8 @@ use onyx_core::AbsPath;
 pub enum BrowseEvent {
     /// The view shows another folder now.
     FolderChanged,
+    /// The user changed how folders are shown.
+    SettingsChanged,
     /// The user opened a file.
     FileOpened(AbsPath),
     /// The user wants a folder in a new tab.

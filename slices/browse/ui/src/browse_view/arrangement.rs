@@ -4,65 +4,46 @@
 //! share a line and how high a line is. A list is the case with one.
 
 use gpui_kit::{App, Context, Pixels, px};
+use onyx_browse::{Layout, TileSize, ViewSettings};
 use onyx_ui::ActiveStrata as _;
 use onyx_ui::components::EntryTile;
 use onyx_ui::tokens::space;
 
 use super::BrowseView;
+use crate::BrowseEvent;
 use crate::list::Columns;
 
 /// The layout the user chose.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Arrangement {
     /// Rows with details.
-    #[default]
     List,
     /// Tiles with large icons.
     Grid(TileSize),
 }
 
-/// How large the icons of a grid are.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub(crate) enum TileSize {
-    Small,
-    #[default]
-    Medium,
-    Large,
-    Huge,
-}
-
-impl TileSize {
-    pub(crate) fn icon(self) -> Pixels {
-        px(match self {
-            Self::Small => 32.0,
-            Self::Medium => 48.0,
-            Self::Large => 72.0,
-            Self::Huge => 112.0,
-        })
-    }
-
-    fn larger(self) -> Self {
-        match self {
-            Self::Small => Self::Medium,
-            Self::Medium => Self::Large,
-            Self::Large | Self::Huge => Self::Huge,
-        }
-    }
-
-    fn smaller(self) -> Self {
-        match self {
-            Self::Small | Self::Medium => Self::Small,
-            Self::Large => Self::Medium,
-            Self::Huge => Self::Large,
-        }
-    }
+/// The side of the icons in tiles of a size.
+pub(crate) fn icon_side(size: TileSize) -> Pixels {
+    px(match size {
+        TileSize::Small => 32.0,
+        TileSize::Medium => 48.0,
+        TileSize::Large => 72.0,
+        TileSize::Huge => 112.0,
+    })
 }
 
 impl Arrangement {
+    pub(super) fn new(settings: ViewSettings) -> Self {
+        match settings.layout {
+            Layout::List => Self::List,
+            Layout::Grid => Self::Grid(settings.tile_size),
+        }
+    }
+
     pub(crate) fn line_height(self, cx: &App) -> Pixels {
         match self {
             Self::List => cx.strata().density.row_height(),
-            Self::Grid(size) => EntryTile::height(size.icon()) + space::TIGHT,
+            Self::Grid(size) => EntryTile::height(icon_side(size)) + space::TIGHT,
         }
     }
 
@@ -71,7 +52,7 @@ impl Arrangement {
         match self {
             Self::List => 1,
             Self::Grid(size) => {
-                let tile = EntryTile::least_width(size.icon()) + space::TIGHT;
+                let tile = EntryTile::least_width(icon_side(size)) + space::TIGHT;
                 #[allow(
                     clippy::cast_possible_truncation,
                     clippy::cast_sign_loss,
@@ -85,6 +66,20 @@ impl Arrangement {
 }
 
 impl BrowseView {
+    /// How this view shows folders, to open another in the same way.
+    #[must_use]
+    pub fn settings(&self) -> ViewSettings {
+        ViewSettings {
+            layout: match self.arrangement {
+                Arrangement::List => Layout::List,
+                Arrangement::Grid(_) => Layout::Grid,
+            },
+            tile_size: self.tile_size,
+            order: self.options.order,
+            show_hidden: self.options.show_hidden,
+        }
+    }
+
     pub(crate) fn columns(&self) -> usize {
         self.arrangement.columns(self.width)
     }
@@ -110,6 +105,7 @@ impl BrowseView {
     /// Shows rows with details.
     pub fn show_list(&mut self, cx: &mut Context<Self>) {
         self.arrange(cx, |view| view.arrangement = Arrangement::List);
+        cx.emit(BrowseEvent::SettingsChanged);
     }
 
     /// Shows tiles with large icons.
@@ -117,6 +113,7 @@ impl BrowseView {
         self.arrange(cx, |view| {
             view.arrangement = Arrangement::Grid(view.tile_size);
         });
+        cx.emit(BrowseEvent::SettingsChanged);
     }
 
     pub(super) fn enlarge(&mut self, cx: &mut Context<Self>) {
@@ -133,6 +130,7 @@ impl BrowseView {
                 view.tile_size = change(size);
                 view.arrangement = Arrangement::Grid(view.tile_size);
             });
+            cx.emit(BrowseEvent::SettingsChanged);
         }
     }
 

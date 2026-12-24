@@ -14,6 +14,8 @@ use onyx_core::AbsPath;
 use onyx_workbench::{ClosedTabs, PaneId, Side, Workspace};
 use onyx_workbench_ui::{Chrome, TabLabel, WorkspaceEvent, WorkspaceView};
 
+use crate::memory::Memory;
+
 /// The folders of a window.
 pub(crate) type Folders = WorkspaceView<BrowseView>;
 
@@ -22,6 +24,7 @@ pub(crate) struct Files {
     workspace: Entity<Folders>,
     closed: ClosedTabs<(PaneId, AbsPath)>,
     home: Option<AbsPath>,
+    memory: Entity<Memory>,
     /// What each open view reports. An entry goes with its tab.
     events: HashMap<EntityId, Subscription>,
     _workspace_events: [Subscription; 2],
@@ -32,11 +35,13 @@ impl Files {
     pub(crate) fn new(
         folder: AbsPath,
         home: Option<AbsPath>,
+        memory: Entity<Memory>,
         chrome: Chrome,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let first = cx.new(|cx| BrowseView::new(folder, home.clone(), window, cx));
+        let settings = memory.read(cx).view();
+        let first = cx.new(|cx| BrowseView::new(folder, home.clone(), settings, window, cx));
         let label_home = home.clone();
         let workspace = cx.new(|_| {
             let describe = move |view: &BrowseView, _: &App| label(view, label_home.as_ref());
@@ -61,6 +66,7 @@ impl Files {
             workspace,
             closed: ClosedTabs::default(),
             home,
+            memory,
             events: HashMap::new(),
             _workspace_events: events,
             _activation: activation,
@@ -69,14 +75,17 @@ impl Files {
         files
     }
 
-    /// Makes the view for a tab.
+    /// Makes the view for a tab. It looks like the one in front, which may not be
+    /// the one that was changed last.
     fn open(
         &mut self,
         folder: AbsPath,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Entity<BrowseView> {
-        let view = cx.new(|cx| BrowseView::new(folder, self.home.clone(), window, cx));
+        let settings = self.view(cx).read(cx).settings();
+        let home = self.home.clone();
+        let view = cx.new(|cx| BrowseView::new(folder, home, settings, window, cx));
         self.listen(&view, window, cx);
         view
     }
@@ -88,7 +97,7 @@ impl Files {
 
     fn on_browse_event(
         &mut self,
-        _: &Entity<BrowseView>,
+        view: &Entity<BrowseView>,
         event: &BrowseEvent,
         window: &mut Window,
         cx: &mut Context<Self>,
@@ -96,6 +105,11 @@ impl Files {
         match event {
             // The tab says something else now.
             BrowseEvent::FolderChanged => self.workspace.update(cx, |_, cx| cx.notify()),
+            BrowseEvent::SettingsChanged => {
+                let settings = view.read(cx).settings();
+                self.memory
+                    .update(cx, |memory, cx| memory.remember_view(settings, cx));
+            }
             BrowseEvent::FileOpened(file) => cx.open_with_system(file.as_path()),
             BrowseEvent::NewTabWanted(folder) => self.open_behind(folder.clone(), window, cx),
         }

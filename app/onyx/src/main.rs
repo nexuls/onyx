@@ -4,6 +4,7 @@
 //! each other. Rules about files belong in the slices, not here.
 
 mod files;
+mod memory;
 mod shell;
 mod start;
 
@@ -17,6 +18,7 @@ use onyx_appearance_ui::AppearanceModel;
 use onyx_core::AbsPath;
 use onyx_places_ui::PlacesView;
 
+use memory::Memory;
 use shell::Shell;
 
 // The driver lets any program of the same user control the app, so a build meant
@@ -52,10 +54,22 @@ fn main() {
                 log::error!("there is no home folder, and no other to show");
                 return cx.quit();
             };
+            let memory = cx.background_spawn({
+                let settings = settings.clone();
+                async move { Memory::read(settings.as_ref()) }
+            });
             let appearance = AppearanceModel::start(service, settings, cx);
             cx.spawn(async move |cx| {
                 let appearance = appearance.await;
-                let window = cx.update(|cx| open_window(appearance, folder, cx));
+                // Read before the window opens, so that it never jumps.
+                let memory = memory.await;
+                let window = cx.update(|cx| {
+                    let memory = cx.new(|_| memory);
+                    let remembered = memory.clone();
+                    cx.on_app_quit(move |cx| remembered.read(cx).write_now(cx))
+                        .detach();
+                    open_window(appearance, memory, folder, cx)
+                });
                 // Without a window the app would keep running with nothing to show.
                 if let Err(error) = window.await {
                     log::error!("could not open a window: {error:#}");
@@ -68,6 +82,7 @@ fn main() {
 
 fn open_window(
     appearance: Entity<AppearanceModel>,
+    memory: Entity<Memory>,
     folder: AbsPath,
     cx: &mut App,
 ) -> Task<Result<(AnyWindowHandle, Entity<Shell>)>> {
@@ -89,6 +104,6 @@ fn open_window(
             places.follow(cx);
             places
         });
-        cx.new(|cx| Shell::new(appearance, folder, home, places, window, cx))
+        cx.new(|cx| Shell::new(appearance, folder, home, places, memory, window, cx))
     })
 }

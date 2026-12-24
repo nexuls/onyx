@@ -30,7 +30,8 @@ impl<'a> Screen<'a> {
             onyx_ui::init(cx);
             crate::init(cx);
             gpui_kit::open_window(WindowOptions::default(), cx, |window, cx| {
-                let view = cx.new(|cx| BrowseView::new(folder, None, window, cx));
+                let view =
+                    cx.new(|cx| BrowseView::new(folder, None, ViewSettings::default(), window, cx));
                 window.focus(&view.focus_handle(cx), cx);
                 view
             })
@@ -284,5 +285,8 @@ async fn the_header_sorts_with_keys_alone(cx: &mut TestAppContext) {
     // Back in the list, the arrows move the cursor again.
     screen.keys("down down");
     assert_eq!(screen.read(cursor).as_deref(), Some("b"));
-    assert!(events.is_empty(), "enter in the header opened a file");
+    // Enter in the header sorted, and did not open a file.
+    while let Ok(event) = events.try_recv() {
+        assert_eq!(event, BrowseEvent::SettingsChanged);
+    }
 }

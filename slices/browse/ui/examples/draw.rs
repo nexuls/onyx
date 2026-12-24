@@ -14,6 +14,7 @@ use gpui_kit::prelude::*;
 use gpui_kit::{
     App, Context, Entity, HeadlessAppContext, Pixels, Result, Window, WindowHandle, div, px, size,
 };
+use onyx_browse::ViewSettings;
 use onyx_browse_ui::BrowseView;
 use onyx_testkit::Tree;
 
@@ -46,7 +47,8 @@ fn main() -> Result<()> {
         onyx_browse_ui::init(cx);
     });
     let window = cx.open_window(size(px(900.0), px(1000.0)), |window, cx| {
-        let view = cx.new(|cx| BrowseView::new(tree.path(), None, window, cx));
+        let view =
+            cx.new(|cx| BrowseView::new(tree.path(), None, ViewSettings::default(), window, cx));
         let width = px(600.0);
         cx.new(|_| Pane { view, width })
     })?;

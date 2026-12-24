@@ -11,6 +11,7 @@ use gpui_kit::{
 use onyx_ui::components::{ResizeHandle, WindowControls, WindowEdge};
 use onyx_ui::tokens::{bar, radius, space};
 use onyx_ui::{ActiveStrata as _, Hover, ToHsla as _};
+use onyx_workbench::Sidebar;
 
 use super::Shell;
 use super::chrome::{TRAFFIC_LIGHTS, icon_button};
@@ -152,8 +153,7 @@ impl Shell {
             .on_drag(DraggedEdge, |_, _, _, cx| cx.new(|_| DraggedEdge))
             .on_click(cx.listener(|shell, event: &ClickEvent, _, cx| {
                 if event.click_count() == 2 {
-                    shell.sidebar.reset();
-                    cx.notify();
+                    shell.change_sidebar(cx, Sidebar::reset);
                 }
             }))
     }
@@ -163,8 +163,8 @@ impl Shell {
         frame.on_drag_move(
             cx.listener(|shell, event: &DragMoveEvent<DraggedEdge>, _, cx| {
                 let left = event.event.position.x - event.bounds.left();
-                shell.sidebar.drag_to((left - space::GAP / 2.0).into());
-                cx.notify();
+                let width = (left - space::GAP / 2.0).into();
+                shell.change_sidebar(cx, |sidebar| sidebar.drag_to(width));
             }),
         )
     }

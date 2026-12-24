@@ -7,12 +7,12 @@ use gpui_kit::{
     Pixels, ScrollStrategy, SharedString, Subscription, Task, UniformListScrollHandle, Window, px,
 };
 use onyx_browse::{
-    Feed, Filter, FolderError, History, Listing, Options, Selection, Snapshot, SortBy, Visit,
+    Feed, Filter, FolderError, History, Listing, Options, Selection, Snapshot, TileSize,
+    ViewSettings, Visit,
 };
 use onyx_core::{AbsPath, EntryName};
 
-pub(crate) use self::arrangement::Arrangement;
-use self::arrangement::TileSize;
+pub(crate) use self::arrangement::{Arrangement, icon_side};
 use self::band::Band;
 use self::filter::FilterField;
 use crate::path_bar::{PathBar, PathBarEvent};
@@ -80,10 +80,11 @@ impl Focusable for BrowseView {
 }
 
 impl BrowseView {
-    /// Opens a folder. `home` is where `~` leads.
+    /// Opens a folder and shows it as `settings` say. `home` is where `~` leads.
     pub fn new(
         folder: AbsPath,
         home: Option<AbsPath>,
+        settings: ViewSettings,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
@@ -95,7 +96,11 @@ impl BrowseView {
             }
             window.focus(&view.focus, cx);
         });
-        let options = Options::default();
+        let options = Options {
+            order: settings.order,
+            show_hidden: settings.show_hidden,
+            filter: Filter::default(),
+        };
         let (feed, updates) = Self::open(folder.clone(), options.clone(), cx);
         Self {
             history: History::new(folder),
@@ -108,8 +113,8 @@ impl BrowseView {
             typing: Typing::default(),
             pressed: MouseDownEvent::default(),
             band: None,
-            arrangement: Arrangement::default(),
-            tile_size: TileSize::default(),
+            arrangement: Arrangement::new(settings),
+            tile_size: settings.tile_size,
             // Until the first layout, as in a usual window.
             width: px(800.0),
             scroll: UniformListScrollHandle::new(),
@@ -160,11 +165,6 @@ impl BrowseView {
         {
             self.refresh();
         }
-    }
-
-    pub(crate) fn sort(&mut self, by: SortBy) {
-        self.options.order = self.options.order.after_click(by);
-        self.feed.set_options(self.options.clone());
     }
 
     fn visit(&mut self, visit: Visit, cx: &mut Context<Self>) {

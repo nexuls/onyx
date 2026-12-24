@@ -18,7 +18,7 @@ use onyx_ui::tokens::{radius, space};
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
 
 use crate::actions::{HEADER, LeaveHeader, NextColumn, PreviousColumn};
-use crate::browse_view::Arrangement;
+use crate::browse_view::{Arrangement, icon_side};
 use crate::entries::{entry_id, with_handlers};
 use crate::grid::grid;
 use crate::{BrowseView, words};
@@ -58,7 +58,7 @@ pub(crate) fn list(
         .track_scroll(&view.scroll)
         .size_full()
         .into_any_element(),
-        Arrangement::Grid(size) => grid(view, count, size.icon(), focused, cx),
+        Arrangement::Grid(size) => grid(view, count, icon_side(size), focused, cx),
     };
     let scroll = view.scroll.0.borrow().base_handle.clone();
     // A grid needs its width before it knows how many tiles fit.
@@ -153,7 +153,7 @@ fn header(
             .gap(space::TIGHT)
             .cursor_pointer()
             .hover(|column| column.text_color(text))
-            .on_click(cx.listener(move |view, _, _, _| view.sort(by)))
+            .on_click(cx.listener(move |view, _, _, cx| view.sort(by, cx)))
             .child(title)
             .when(order.by == by, |column| {
                 column

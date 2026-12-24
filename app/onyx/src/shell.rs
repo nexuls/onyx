@@ -13,6 +13,7 @@ use onyx_workbench::Sidebar;
 
 use self::dialog::Dialog;
 use crate::files::Files;
+use crate::memory::Memory;
 
 mod chrome;
 mod commands;
@@ -26,6 +27,7 @@ pub(crate) struct Shell {
     files: Entity<Files>,
     places: Entity<PlacesView>,
     sidebar: Sidebar,
+    memory: Entity<Memory>,
     /// How far the sidebar is open at the moment, from 0 to 1.
     sidebar_shown: f32,
     /// Lies over everything else.
@@ -40,11 +42,12 @@ impl Shell {
         folder: AbsPath,
         home: Option<AbsPath>,
         places: Entity<PlacesView>,
+        memory: Entity<Memory>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
         let chrome = chrome::chrome(&cx.weak_entity());
-        let files = cx.new(|cx| Files::new(folder, home, chrome, window, cx));
+        let files = cx.new(|cx| Files::new(folder, home, memory.clone(), chrome, window, cx));
         files.update(cx, |files, cx| files.focus(window, cx));
         let place_events = cx.subscribe_in(&places, window, |shell, _, event, window, cx| {
             shell.with_files(window, cx, |files, window, cx| match event {
@@ -66,6 +69,7 @@ impl Shell {
                 shell.files.update(cx, |files, cx| files.focus(window, cx));
             }
         });
+        let sidebar = memory.read(cx).sidebar();
         Self {
             _subscriptions: [
                 place_events,
@@ -76,8 +80,9 @@ impl Shell {
             files,
             places,
             appearance,
-            sidebar: Sidebar::default(),
-            sidebar_shown: 1.0,
+            sidebar_shown: if sidebar.is_open() { 1.0 } else { 0.0 },
+            sidebar,
+            memory,
             dialog: None,
         }
     }
@@ -94,7 +99,15 @@ impl Shell {
     }
 
     pub(crate) fn toggle_sidebar(&mut self, cx: &mut Context<Self>) {
-        self.sidebar.toggle();
+        self.change_sidebar(cx, Sidebar::toggle);
+    }
+
+    /// Changes the sidebar, now and at the next start.
+    fn change_sidebar(&mut self, cx: &mut Context<Self>, change: impl FnOnce(&mut Sidebar)) {
+        change(&mut self.sidebar);
+        let sidebar = self.sidebar;
+        self.memory
+            .update(cx, |memory, cx| memory.remember_sidebar(sidebar, cx));
         cx.notify();
     }
 

@@ -3,7 +3,7 @@
 use std::time::Instant;
 
 use gpui_kit::{Context, KeyDownEvent, Modifiers, ScrollStrategy, Window};
-use onyx_browse::{Click, Step, Visit};
+use onyx_browse::{Click, SortBy, Step, Visit};
 
 use super::BrowseView;
 use super::band::how;
@@ -116,9 +116,17 @@ impl BrowseView {
         }
     }
 
+    /// Sorts by a column, or turns the order around.
+    pub(crate) fn sort(&mut self, by: SortBy, cx: &mut Context<Self>) {
+        self.options.order = self.options.order.after_click(by);
+        self.feed.set_options(self.options.clone());
+        cx.emit(BrowseEvent::SettingsChanged);
+    }
+
     pub(crate) fn toggle_hidden(&mut self, cx: &mut Context<Self>) {
         self.options.show_hidden = !self.options.show_hidden;
         self.feed.set_options(self.options.clone());
+        cx.emit(BrowseEvent::SettingsChanged);
         cx.notify();
     }
 

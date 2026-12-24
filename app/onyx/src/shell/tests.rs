@@ -37,7 +37,8 @@ fn shell(
 ) -> Shell {
     let model = model(service, cx);
     let places = cx.new(|cx| PlacesView::new(folder.clone(), cx));
-    Shell::new(model, folder.clone(), None, places, window, cx)
+    let memory = cx.new(|_| Memory::read(None));
+    Shell::new(model, folder.clone(), None, places, memory, window, cx)
 }
 
 async fn open(folder: AbsPath, cx: &mut TestAppContext) -> (AnyWindowHandle, Entity<Shell>) {
@@ -175,6 +176,34 @@ async fn keys_go_to_the_files_when_what_had_them_is_gone(cx: &mut TestAppContext
     cx.run_until_parked();
     cx.simulate_keystrokes(window, "down");
     wait_for_status(&shell, "1 item selected, 1 byte", cx);
+}
+
+#[gpui_kit::test]
+async fn new_tabs_look_like_the_current_one_and_so_does_the_next_start(cx: &mut TestAppContext) {
+    let tree = Tree::new(&["a = 1", ".b = 1"]);
+    let (window, shell) = open(tree.path(), cx).await;
+    wait_for_status(&shell, "1 item, 1 hidden", cx);
+    let settings = |cx: &mut TestAppContext| {
+        cx.update(|cx| {
+            let shell = shell.read(cx);
+            let view = shell.files.read(cx).view(cx).read(cx).settings();
+            (view, shell.memory.read(cx).view())
+        })
+    };
+    let first = settings(cx).0;
+    cx.simulate_keystrokes(window, "alt-2");
+    cx.simulate_keystrokes(window, main_key!("h"));
+    wait_for_status(&shell, "2 items", cx);
+    let (changed, remembered) = settings(cx);
+    assert_ne!(changed, first);
+    assert_eq!(remembered, changed);
+    cx.simulate_keystrokes(window, main_key!("t"));
+    wait_for_status(&shell, "2 items", cx);
+    assert_eq!(settings(cx).0, changed);
+
+    cx.simulate_keystrokes(window, "f9");
+    let open = cx.update(|cx| shell.read(cx).memory.read(cx).sidebar().is_open());
+    assert!(!open);
 }
 
 #[gpui_kit::test]
