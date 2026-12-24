@@ -2,9 +2,9 @@
 
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::prelude::*;
-use gpui_kit::{Context, SharedString, Window, div, px};
+use gpui_kit::{Axis, Context, SharedString, Window, div, px};
 use onyx_core::{ByteSize, Capacity, Category};
-use onyx_ui::components::{CapacityBar, EntryRow, FileIcon, VeinBand};
+use onyx_ui::components::{CapacityBar, EntryRow, FileIcon, ResizeHandle, VeinBand};
 use onyx_ui::tokens::{Color, Density, Palette, Vein, radius, space};
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
 
@@ -183,6 +183,12 @@ fn controls(palette: &Palette) -> impl IntoElement {
                     .child(Button::new("open").primary().label("Open"))
                     .child(Button::new("rename").label("Rename"))
                     .child(Button::new("trash").danger().label("Move to trash")),
+            )
+            .child(
+                // Shows its line only under the pointer.
+                ResizeHandle::new("handle", "Resize", Axis::Vertical)
+                    .w_full()
+                    .h(space::GAP),
             )
             .child(
                 div()
