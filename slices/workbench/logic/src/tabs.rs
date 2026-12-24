@@ -39,6 +39,16 @@ impl<T> Tabs<T> {
         &self.current
     }
 
+    /// The tab on screen, to change it.
+    pub const fn current_mut(&mut self) -> &mut T {
+        &mut self.current
+    }
+
+    /// Gives up the list for the tab on screen.
+    pub fn into_current(self) -> T {
+        self.current
+    }
+
     /// The position of the tab on screen.
     pub const fn position(&self) -> usize {
         self.before.len()
@@ -53,6 +63,12 @@ impl<T> Tabs<T> {
     pub fn iter(&self) -> impl Iterator<Item = &T> {
         let current = std::iter::once(&self.current);
         self.before.iter().chain(current).chain(&self.after)
+    }
+
+    /// All tabs from left to right, to change them.
+    pub fn iter_mut(&mut self) -> impl Iterator<Item = &mut T> {
+        let current = std::iter::once(&mut self.current);
+        self.before.iter_mut().chain(current).chain(&mut self.after)
     }
 
     /// Adds a tab to the right of the current one and shows it.

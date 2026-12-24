@@ -1,6 +1,6 @@
 [package]
 name = "onyx-workbench"
-description = "The tabs of a window"
+description = "The panes and tabs of a window"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
