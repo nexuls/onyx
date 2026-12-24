@@ -27,6 +27,10 @@ Things that surprised us and would cost time again. One short entry each: the fa
 - **Pictures show the first frame of a transition** unless motion is reduced. `save_screenshot_*` in `onyx_ui::testing` does that.
 - **The driver's window may be smaller than `GPUI_KIT_DRIVER_SIZE`,** because niri decides the size. Ask for positions with `find` first.
 
+- **Judge motion only in an optimised build.** Without optimisation GPUI drew 7 frames for a movement that has room for 40. `Cargo.toml` therefore optimises dependencies in the dev profile too. The first build for each set of features takes several minutes. (Measured 2026-12-25)
+- **A frame that is a little too slow halves the frame rate,** because it waits for the next refresh. At 144 Hz that happened as soon as render and layout took more than about 3.7 ms.
+- **`perf` is not allowed for normal users** on the development machine. Print times from `render` and from a `canvas` instead.
+
 ## Themes
 
 - **`adw-gtk3-dark` on the development machine is not the original.** DankMaterialShell writes wallpaper colours into it, so it looks like the system theme. That is correct.

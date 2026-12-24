@@ -82,11 +82,14 @@ For a view this means:
 
 ## Motion
 
-Use the tokens in `onyx_ui::tokens::motion` (fast 120 ms, normal 180 ms, slow 280 ms), never a literal duration. `onyx_ui::Glide` moves a value to a target, also when the target changes halfway, and `onyx_ui::Hover` fades a highlight.
+Use the tokens in `onyx_ui::tokens::motion` (fast 120 ms, normal 200 ms, slow 300 ms), never a literal duration. `onyx_ui::Glide` moves a value to a target, also when the target changes halfway, and `onyx_ui::Hover` fades a highlight.
 
 In use: tabs making room, panes opening and closing, the preview of a drop, the sidebar, and dialogs. Planned: the preview opening from the selected item, and a drag stack collecting several files.
 
 - What follows the pointer, such as an edge being dragged, does not glide. It would lag behind the hand.
+- Movements gather speed. A curve that starts at full speed looks like a jump.
+- What appears has its final size and slides or fades in. Growing it squeezes text and unfolds columns on the way.
+- A frame has about 3.5 ms for layout and painting, because the screen may refresh 144 times a second. Embed what does not change with `.cached(…)`, and never call `notify` for a new width alone.
 
 - Never delay input for an animation. Any new input finishes the current one at once.
 - Do not animate rows during scrolling or first load.

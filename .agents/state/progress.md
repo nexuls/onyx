@@ -8,6 +8,13 @@ Newest entry first. Each entry says what changed, how it was checked, and what w
 
 ## Log
 
+### 2026-12-25: Smooth motion
+
+- The user found the animations janky. Measured on the 144 Hz screen: the build from `cargo run` drew 7 frames for a movement, 30 to 75 ms apart, and panes jumped by up to 120 px. A release build missed every other refresh for part of the way.
+- Dependencies are now optimised in the dev profile, and the release profile uses thin link-time optimisation. New panes slide in at their final size, movements gather speed instead of starting at full speed, the places in the sidebar are drawn again only when they change, and a new width alone does not draw a folder twice.
+- **Measured** in a release build with two panes of 200 files, four runs each, missed refreshes for a split: 17 before, 1 after. For opening and closing the sidebar: 30 before, 15 after.
+- **Left open:** the sidebar still misses one or two refreshes, because every row is laid out again in each frame. Larger windows and more panes will miss more.
+
 ### 2026-12-25: A workspace of panes
 
 - The user asked for split views, draggable tabs, smooth motion, a sidebar that can be resized and closed, and the layout of another project of theirs ([0008](../decisions/0008-panes-as-cards.md), WRK-03 and WRK-05).
