@@ -1,5 +1,11 @@
 //! [`Sidebar`]: how wide the sidebar is, and whether it is open.
 
+use onyx_fs::Stored;
+use serde_json::{Value, json};
+
+/// The version this build writes. Raise it when the meaning of a key changes.
+const VERSION: u64 = 1;
+
 /// The width in pixels, kept while the sidebar is closed.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Sidebar {
@@ -58,9 +64,59 @@ impl Sidebar {
     }
 }
 
+impl Stored for Sidebar {
+    const FILE_NAME: &'static str = "workbench.json";
+    const TITLE: &'static str = "The settings of the window";
+
+    fn parse(text: &str) -> (Self, bool) {
+        let json: Value = serde_json::from_str(text).unwrap_or_default();
+        let sidebar = &json["sidebar"];
+        let (width, open) = (sidebar.get("width"), sidebar.get("open"));
+        let known_width = width.map_or(Some(f64::from(Self::USUAL)), Value::as_f64);
+        let known_open = open.map_or(Some(true), Value::as_bool);
+        let understood =
+            json["version"] == VERSION && known_width.is_some() && known_open.is_some();
+        #[allow(clippy::cast_possible_truncation, reason = "pixels need no more")]
+        let width = known_width.map_or(Self::USUAL, |width| width as f32);
+        let sidebar = Self {
+            // A width from another version may no longer be allowed.
+            width: width.clamp(Self::LEAST, Self::MOST),
+            open: known_open.unwrap_or(true),
+        };
+        (sidebar, understood)
+    }
+
+    fn to_text(&self) -> String {
+        let json = json!({
+            "version": VERSION,
+            // Fractions of a pixel mean nothing and are ugly to read.
+            "sidebar": { "width": self.width.round(), "open": self.open },
+        });
+        format!("{json:#}\n")
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn it_comes_back_as_it_was_but_within_limits() {
+        let mut sidebar = Sidebar::default();
+        sidebar.drag_to(300.4);
+        sidebar.toggle();
+        let (read, understood) = Sidebar::parse(&sidebar.to_text());
+        assert!(understood);
+        assert_eq!((read.width(), read.is_open()), (300.0, false));
+
+        let read = |sidebar: &str| Sidebar::parse(&format!(r#"{{"version": 1, {sidebar}}}"#));
+        let (wide, understood) = read(r#""sidebar": {"width": 1e99}"#);
+        assert_eq!((wide.width(), understood), (Sidebar::MOST, true));
+        let (odd, understood) = read(r#""sidebar": {"width": "wide", "open": false}"#);
+        assert_eq!((odd.width(), odd.is_open()), (Sidebar::USUAL, false));
+        assert!(!understood);
+        assert!(!Sidebar::parse("{").1);
+    }
 
     #[test]
     fn dragging_stays_within_limits_and_closes_far_in() {

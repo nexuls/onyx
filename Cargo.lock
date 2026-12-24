@@ -5059,8 +5059,10 @@ dependencies = [
  "log",
  "onyx-appearance",
  "onyx-appearance-ui",
+ "onyx-browse",
  "onyx-browse-ui",
  "onyx-core",
+ "onyx-fs",
  "onyx-places",
  "onyx-places-ui",
  "onyx-platform",
@@ -5105,6 +5107,7 @@ dependencies = [
  "onyx-fs",
  "onyx-testkit",
  "proptest",
+ "serde_json",
 ]
 
 [[package]]
@@ -5207,7 +5210,9 @@ dependencies = [
 name = "onyx-workbench"
 version = "0.1.0"
 dependencies = [
+ "onyx-fs",
  "proptest",
+ "serde_json",
 ]
 
 [[package]]
