@@ -1,0 +1,62 @@
+# Data safety
+
+Read this before touching any code that creates, changes, moves or removes files. These rules outrank every other goal.
+
+## Rules
+
+1. **Never overwrite silently.** A name collision becomes a question to the user, or an explicit policy they chose earlier.
+2. **Delete means trash.** Permanent deletion is a separate command that needs `ConfirmedDelete`. If a volume has no trash, ask; do not fall back to permanent deletion.
+3. **No half-written files under the final name.** Write to a temporary sibling, then rename into place.
+4. **Let the OS decide, not a prior check.** Use exclusive operations. "Check that it is absent, then write" is a race.
+5. **A move across volumes is copy, verify, then remove the source.** Any failure leaves the source untouched.
+6. **Never follow symlinks when deleting or changing permissions recursively.** Remove the link, not its target.
+7. **Cancel is safe at any point.** Remove the temporary file in progress, keep completed files, and report both.
+8. **Nothing is hidden.** Skipped or failed items appear in the job summary by name.
+
+## Primitives
+
+All destructive work goes through these `onyx-fs` functions. Slices do not call `std::fs` write functions; clippy's `disallowed-methods` enforces that.
+
+| Primitive | Linux | macOS | Windows |
+| --- | --- | --- | --- |
+| Rename, fail if the target exists | `renameat2` + `RENAME_NOREPLACE` | `renamex_np` + `RENAME_EXCL` | `MoveFileExW` without replace |
+| Create, fail if it exists | `O_CREAT` + `O_EXCL` | same | `CREATE_NEW` |
+| Fast copy | reflink, then `copy_file_range`, then a loop | `clonefile` | `CopyFileExW` |
+| Atomic save | temporary sibling, sync, rename | same | `ReplaceFileW` |
+
+Some file systems do not support the exclusive rename flag. The fallback must keep rule 1: for files, hard-link then unlink where possible; otherwise tell the user that the volume cannot guarantee it. Test this on FAT and network mounts.
+
+## Copying
+
+- Refuse to copy or move a folder into itself or its descendants. Compare file identity (device and inode, or the Windows file ID), not only path text, because of bind mounts and links.
+- Copying a file onto itself is a no-op or a duplicate, never a truncation.
+- Keep modification time, permissions and extended attributes where the target supports them. Report what could not be kept.
+- Copy symlinks as symlinks by default.
+- Check free space first as a courtesy. Still handle "disk full" at any write.
+- Names differing only by case collide on some volumes. Treat the OS's answer as final.
+
+## Replace
+
+When the user chooses "replace", the old item goes to the trash first and the new one is then renamed in without overwriting. A crash between those steps leaves the old file in the trash and the new one under its temporary name, so nothing is lost. If the volume has no trash, say in the dialog that replacing is permanent.
+
+"Merge" applies to folders only and asks again for each colliding file, unless the user picked "apply to all".
+
+## Undo
+
+- Each finished job records its inverse in a journal: what moved from where to where.
+- Undo parses the journal entry into a new plan against the current disk. If a file changed since, undo stops and explains.
+- Undoing a copy moves the copies to the trash. Undo never deletes permanently.
+- Permanent deletion has no undo, and its dialog says so.
+
+## Tests required for any new write path
+
+- [ ] Target already exists, as a file and as a folder
+- [ ] Source disappears midway
+- [ ] Permission denied on the source, on the target, and on one item among many
+- [ ] Cancelled midway: no temporary files left, source intact
+- [ ] Symlink to a file, to a folder, broken, and in a loop
+- [ ] Name that is not UTF-8 (Linux), and one that is 255 bytes long
+- [ ] Source and target on different volumes
+- [ ] Disk full, through a fault-injecting fake
+
+Tests work only inside `tempfile::TempDir`. A test must never use the real home folder or trash.

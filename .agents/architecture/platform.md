@@ -1,0 +1,70 @@
+# Platform support
+
+Linux is where we develop and polish first. Windows and macOS compile and pass tests from M0, so portability never becomes a rewrite.
+
+| Platform | Role | Until M7 | From M7 |
+| --- | --- | --- | --- |
+| Linux, Wayland and X11 | primary | every feature | every feature |
+| Windows 10 and 11 | supported | builds, core tests pass | parity except where noted |
+| macOS | supported | builds, core tests pass | parity except where noted |
+
+## Structure
+
+`onyx-platform` defines one small trait per service. Each OS implements it in its own folder.
+
+```text
+foundation/platform/src/
+├── lib.rs
+├── volumes.rs          trait VolumeService, plus shared types
+├── volumes/linux.rs    UDisks2
+├── volumes/macos.rs
+├── volumes/windows.rs
+├── clipboard.rs …
+```
+
+- `cfg(target_os)` appears only in `onyx-platform` and `onyx-fs`. Elsewhere, ask the platform for a capability.
+- A service that may be missing says so in its type, for example `Capability::Unavailable(Reason)`. The UI then hides or explains the action.
+- Slices receive services from the app crate, so tests can pass fakes from `onyx-testkit`.
+
+## Services
+
+| Service | Linux | macOS | Windows |
+| --- | --- | --- | --- |
+| Volumes | UDisks2 over D-Bus; `/proc/self/mountinfo` without it | DiskArbitration | volume APIs |
+| Trash | FreeDesktop trash spec | Finder trash | Recycle Bin |
+| Open with | desktop entries, `mimeapps.list` | Launch Services | shell associations |
+| File type | shared MIME database, then content | uniform type identifiers | extension registry, then content |
+| Standard folders | XDG user dirs | system folders | Known Folders |
+| File clipboard | own adapter, see below | pasteboard file URLs | `CF_HDROP` |
+| Permissions | mode bits, owner, group | mode bits, owner, group | attributes, ACLs |
+
+## Known limits of GPUI
+
+Found by reading the 0.3.0 sources on 2026-12-24. Check again after each upgrade.
+
+| Area | Finding | Consequence |
+| --- | --- | --- |
+| File clipboard, Wayland | Reads text and images only; sends only text | We need our own adapter, [0004](../decisions/0004-file-clipboard.md) |
+| File clipboard, X11 | `text/uri-list` is commented out | Same |
+| Drag files out, Wayland | Supported (`external_drag_payload`) | Use it |
+| Drag files out, X11 | Not implemented; the default returns `false` | Dragging out is unavailable on X11 until fixed upstream |
+| Screenshot of a live window | Fails on both Wayland and X11 (run, not only read) | Use off-screen rendering, [testing](../guides/testing.md#seeing-the-ui) |
+| Video surface | The `surface` element accepts frames only on Apple systems | Linux and Windows video must upload frames as images, or needs upstream work |
+
+## Linux notes
+
+- Desktops differ. Test on at least GNOME, KDE and one tiling compositor. Do not assume a system tray, server-side decorations or a portal.
+- Cut and paste between file managers uses more than `text/uri-list`: GNOME-family apps use `x-special/gnome-copied-files`, and KDE marks cuts with `application/x-kde-cutselection`. Support reading and writing all of them.
+- Flatpak limits file access and system services. Native packages come first.
+
+## Windows notes
+
+- Support paths longer than 260 characters, drive letters and UNC paths.
+- Reserved names (`CON`, `NUL`, and so on) and trailing dots or spaces are illegal for new names.
+- Files in use often cannot be deleted. Show that as its own error.
+- Git needs symlink support enabled for `CLAUDE.md` to check out as a link. Without it, it is a text file containing `AGENTS.md`.
+
+## macOS notes
+
+- Folders such as Documents need user consent. Treat a refusal as `Denied`, with guidance on where to grant access.
+- Bundles such as `.app` are folders that behave like files. Show them as one item, with "Show contents".

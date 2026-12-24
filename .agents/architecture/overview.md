@@ -1,0 +1,79 @@
+# Architecture overview
+
+Onyx is a Cargo workspace of small crates in three layers, plus tooling. Features are vertical slices. Each slice splits into a logic crate and a UI crate.
+
+```text
+            ┌───────────────────────────────────────────────┐
+ app/       │ onyx   the binary: wires slices, owns windows │
+            └───────────────┬───────────────────────────────┘
+                            ▼
+            ┌───────────────────────────────────────────────┐
+ slices/    │ browse  workbench  places  transfer  preview … │
+            │   ui ──► logic      (no slice ──► other slice) │
+            └───────┬───────────────────┬───────────────────┘
+                    ▼                   ▼
+            ┌──────────────┐  ┌───────────────────────────────┐
+foundation/ │ ui (GPUI)    │  │ core ◄── fs, jobs, platform    │
+            └──────────────┘  └───────────────────────────────┘
+```
+
+Dependencies point down only. `cargo xtask check` enforces this from `cargo metadata`, so it does not rely on review.
+
+## Folders
+
+```text
+onyx/
+├── app/onyx/                 binary, composition root
+├── foundation/
+│   ├── core/                 onyx-core: domain types; pure, no I/O
+│   ├── fs/                   onyx-fs: read and write the file system safely
+│   ├── jobs/                 onyx-jobs: long work, progress, cancel
+│   ├── platform/             onyx-platform: OS services behind traits
+│   ├── ui/                   onyx-ui: theme tokens and shared components
+│   └── testkit/              onyx-testkit: fixtures and fakes (dev only)
+├── slices/<name>/logic/      onyx-<name>
+├── slices/<name>/ui/         onyx-<name>-ui
+└── xtask/                    repo automation
+```
+
+## What each layer may do
+
+| Crate | May depend on | Must not |
+| --- | --- | --- |
+| `onyx-core` | small pure crates | do I/O, know GPUI or the OS |
+| `onyx-fs`, `onyx-jobs`, `onyx-platform` | `core` | know GPUI or any slice |
+| `onyx-ui` | `core`, GPUI Kit | know any slice, do I/O |
+| `onyx-<slice>` (logic) | foundation except `ui` | depend on GPUI or another slice |
+| `onyx-<slice>-ui` | its own logic, `ui`, `core` | do I/O directly, depend on another slice |
+| `onyx` (app) | everything | hold business rules |
+
+The foundation crates have one internal rule: `fs`, `jobs` and `platform` depend on `core`, not on each other. `onyx-fs` functions take a cancel and progress handle whose trait is defined in `core`.
+
+## How a user action flows
+
+Example: the user drops three files on a folder.
+
+1. `onyx-browse-ui` receives the drop and emits `BrowseEvent::Dropped { sources, target, intent }`.
+2. The app crate translates that into a `TransferRequest` for the transfer slice.
+3. `onyx-transfer` parses the request into a `TransferPlan`, or returns a typed error such as "a folder cannot be copied into itself".
+4. The plan runs as a job on an I/O thread through `onyx-fs`, sending progress and conflict questions over channels.
+5. `onyx-transfer-ui` shows progress. The file watcher tells `browse` that the folder changed.
+
+`browse` never learns that `transfer` exists. That is what lets either be replaced.
+
+## Technology
+
+| Need | Choice | Status |
+| --- | --- | --- |
+| UI framework | GPUI through `gpui-kit` | decided, [0001](../decisions/0001-gpui-kit.md) |
+| Errors | `thiserror` in libraries, `anyhow` only in `app` and `xtask` | decided |
+| Trash | `trash` | planned, check restore support per OS in M2 |
+| File watching | `notify` | planned |
+| Volumes on Linux | UDisks2 over D-Bus (`zbus`) | planned |
+| Archives | `zip`, `tar` with codecs, `sevenz-rust2` | planned |
+| PDF | `hayro` (pure Rust), with `pdfium-render` as fallback | compare in M4 |
+| Audio and video | undecided | [prototype in M4](../plans/roadmap.md#m4-preview) |
+| Fuzzy matching | `nucleo-matcher` | planned |
+| Dates | `jiff` | planned |
+
+Versions live in the root `Cargo.toml`. A planned entry becomes a decision when it is first added.

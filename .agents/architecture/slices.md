@@ -1,0 +1,71 @@
+# Vertical slices
+
+A slice is one user-facing capability with everything it needs: types, rules, side effects and views. To change a feature you should open one folder.
+
+## Slice list
+
+| Slice | Owns | First milestone |
+| --- | --- | --- |
+| `browse` | One folder view: listing, sort, filter, selection, history, path bar | M1 |
+| `workbench` | Tabs, panes, windows, session restore | M1 |
+| `places` | Sidebar, pinned folders, volumes, trash entry point | M1 |
+| `transfer` | Create, rename, copy, move, trash, delete, clipboard, undo | M2 |
+| `properties` | Metadata, permissions, ownership, checksums | M3 |
+| `preview` | Preview panel, quick look, viewers, thumbnails | M4 |
+| `editor` | Text editing and saving | M5 |
+| `archive` | Create, extract and browse archives | M5 |
+| `search` | Recursive name and content search | M6 |
+| `palette` | Command palette | M6 |
+| `settings` | Preferences, themes, key bindings | M6 |
+
+## Inside a slice
+
+```text
+slices/browse/
+├── logic/                     onyx-browse (no GPUI)
+│   ├── Cargo.toml
+│   └── src/
+│       ├── lib.rs             module docs and the public surface only
+│       ├── listing.rs         one concept per file
+│       ├── sort.rs
+│       ├── selection.rs
+│       └── history.rs
+└── ui/                        onyx-browse-ui
+    ├── Cargo.toml
+    └── src/
+        ├── lib.rs
+        ├── browse_view.rs     the GPUI entity: holds logic state, emits events
+        ├── list_view.rs
+        ├── path_bar.rs
+        └── event.rs           BrowseEvent: everything the slice tells the app
+```
+
+Name files after the concept they hold. Do not create `utils.rs`, `helpers.rs`, `types.rs` or `common.rs`.
+
+## Logic or UI?
+
+| Logic crate | UI crate |
+| --- | --- |
+| State types and transitions | Layout, colour, animation |
+| Decisions ("can this be pasted here?") | Turning keys and clicks into calls on logic |
+| Parsing and errors | Turning errors into words and layout |
+| Calls to `onyx-fs`, `onyx-platform` | Spawning tasks and calling `cx.notify()` |
+
+A quick test: if a rule could be wrong and you would want a unit test for it, it belongs in logic. Logic state is plain Rust that a test can build and call without a window.
+
+## How slices talk
+
+Slices do not import each other. They have two ways out:
+
+1. **Events up.** A view emits a typed event (`EventEmitter<BrowseEvent>`). The app crate subscribes and calls the other slice.
+2. **Shared vocabulary down.** Types that several slices speak, such as `AbsPath` or `Entry`, live in `onyx-core`.
+
+If two slices need the same behaviour, move that behaviour to `foundation/`. If one slice needs to show another's view, such as the preview panel beside the browser, the app places both.
+
+Keep the wiring thin. When `app/onyx` gains an `if` about business rules, that rule belongs in a slice.
+
+## When to share
+
+- **Used once or twice:** write it in place. Duplicating a small piece is cheaper than a wrong abstraction.
+- **Third use, or large and stable:** move it to `foundation/ui` or another foundation crate.
+- **Anything that affects data safety** is shared from the first use. There is one copy routine and one delete routine in the whole project.

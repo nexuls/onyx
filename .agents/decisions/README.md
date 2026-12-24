@@ -1,0 +1,27 @@
+# Decision log
+
+One file per decision that would be costly to reverse. Copy [the template](../templates/decision.md) and take the next number.
+
+Do not rewrite an accepted decision. Write a new one, and mark the old one `Superseded by NNNN`.
+
+| No. | Decision | Status | Made by |
+| --- | --- | --- | --- |
+| [0001](0001-gpui-kit.md) | Use GPUI through `gpui-kit` | Accepted | GPUI: user; `gpui-kit`: agent |
+| [0002](0002-slices-as-crate-pairs.md) | Each slice is a logic crate and a UI crate | Accepted | Slices and separation: user; crate split: agent |
+| [0003](0003-parsed-domain-types.md) | Parsed domain types at every boundary | Accepted | user |
+| [0004](0004-file-clipboard.md) | Our own file clipboard on Linux | Proposed, needs a prototype | agent |
+| [0005](0005-blocking-io-threads.md) | Blocking I/O on our own threads, no Tokio | Accepted | agent |
+
+"Agent" marks a default the user has not reviewed in detail. Raise it again if it causes friction.
+
+## Settled by the user
+
+| Question | Answer | Date |
+| --- | --- | --- |
+| License | MIT. Dependencies must be permissive, or the user is asked first | 2026-12-24 |
+| Hosting and CI | GitHub, with GitHub Actions | 2026-12-24 |
+| Visual direction | Strata is fine for now, and may change at any time once work starts. Keep every visual choice in the `onyx-ui` tokens so that a change stays cheap | 2026-12-24 |
+
+## Open questions for the user
+
+None.
