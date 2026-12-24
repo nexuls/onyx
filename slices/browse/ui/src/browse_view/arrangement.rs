@@ -102,6 +102,21 @@ impl BrowseView {
         }
     }
 
+    /// Shows the folder as `settings` say. Unlike the commands below this is not
+    /// reported, since whoever calls it knows.
+    pub fn show_as(&mut self, settings: ViewSettings, cx: &mut Context<Self>) {
+        if self.settings() == settings {
+            return;
+        }
+        self.options.order = settings.order;
+        self.options.show_hidden = settings.show_hidden;
+        self.feed.set_options(self.options.clone());
+        self.arrange(cx, |view| {
+            view.tile_size = settings.tile_size;
+            view.arrangement = Arrangement::new(settings);
+        });
+    }
+
     /// Shows rows with details.
     pub fn show_list(&mut self, cx: &mut Context<Self>) {
         self.arrange(cx, |view| view.arrangement = Arrangement::List);
