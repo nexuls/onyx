@@ -68,4 +68,4 @@ jobs:
         run: cargo test --workspace
       - name: Test without the interface
         if: runner.os != 'Linux'
-        run: cargo test --workspace --exclude onyx --exclude onyx-ui --exclude onyx-appearance-ui
+        run: cargo test --workspace --exclude onyx --exclude onyx-ui --exclude onyx-appearance-ui --exclude onyx-browse-ui --exclude onyx-workbench-ui
