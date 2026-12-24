@@ -6,9 +6,13 @@
 //! services, which keeps it quick to build and easy to test.
 
 mod abs_path;
+mod byte_size;
+mod capacity;
 mod entry_name;
 mod new_name;
 
 pub use abs_path::{AbsPath, AbsPathError};
+pub use byte_size::ByteSize;
+pub use capacity::{Capacity, CapacityError};
 pub use entry_name::{DisplayName, EntryName, EntryNameError};
 pub use new_name::{NameRules, NewName, NewNameError};
