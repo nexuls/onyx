@@ -11,6 +11,8 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+log.workspace = true
+notify.workspace = true
 onyx-core.workspace = true
 tempfile.workspace = true
 thiserror.workspace = true

@@ -7,5 +7,7 @@
 mod category;
 pub mod own_file;
 mod read;
+mod watch;
 
 pub use read::{FolderError, read_entry, read_folder};
+pub use watch::{FolderWatch, Hint, WatchError};
