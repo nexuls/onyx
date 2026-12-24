@@ -13,6 +13,7 @@ mod built_in;
 mod color;
 mod derive;
 pub mod gtk;
+pub mod icon_theme;
 mod ini;
 pub mod kde;
 mod palette;
