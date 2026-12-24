@@ -11,6 +11,8 @@ use crate::titles::Title;
 
 /// Shorter jobs never show up, which would only flicker.
 const PATIENCE: Duration = Duration::from_millis(500);
+/// After this long the user has turned to something else.
+const ATTENTION: Duration = Duration::from_secs(2);
 /// How long a notice stays that needs no answer.
 const READING: Duration = Duration::from_secs(8);
 
@@ -24,6 +26,8 @@ pub(crate) struct Running {
     /// Whether it has taken long enough to be worth showing.
     pub(crate) visible: bool,
     pub(crate) purpose: Purpose,
+    /// When the user last had to do with it: at the start, or with an answer.
+    pub(super) touched: Instant,
     /// Dropping this ends the listening.
     _follow: Task<()>,
 }
@@ -126,6 +130,7 @@ impl TransferModel {
             pace: Pace::default(),
             visible: false,
             purpose,
+            touched: Instant::now(),
             _follow: follow,
         });
         cx.notify();
@@ -169,7 +174,7 @@ impl TransferModel {
         }
     }
 
-    fn job(&mut self, id: u64) -> Option<&mut Running> {
+    pub(super) fn job(&mut self, id: u64) -> Option<&mut Running> {
         self.jobs.iter_mut().find(|job| job.id == id)
     }
 
@@ -187,8 +192,11 @@ impl TransferModel {
             let title = format!("Something went wrong: {}", job.title.name);
             let line = "The job ended unexpectedly. Please look at the files before going on.";
             self.notify(Notice::trouble(title, line), cx);
+            self.asks
+                .retain(|ask| !matches!(ask.subject, Subject::Leave));
             return self.leave_if_ready(cx);
         };
+        let trouble = !report.problems.is_empty();
         if !report.journal.is_empty() {
             self.withdraw_undo();
         }
@@ -207,12 +215,13 @@ impl TransferModel {
         }
         self.remember(&job.purpose, &job.title.name, report.journal, report.rest);
         cx.emit(TransferEvent::Finished);
-        if !report.results.is_empty() && !job.visible {
+        if !report.results.is_empty() && job.touched.elapsed() < ATTENTION {
             cx.emit(TransferEvent::Arrived {
                 paths: report.results,
                 made: makes,
             });
         }
+        self.settle_leaving(trouble, cx);
         self.leave_if_ready(cx);
     }
 

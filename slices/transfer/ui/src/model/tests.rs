@@ -227,3 +227,30 @@ fn the_window_closes_after_the_last_job(cx: &mut TestAppContext) {
     assert_eq!(desk.events.try_recv(), Ok(TransferEvent::ReadyToClose));
     assert_eq!(desk.list(), ["a = 1", "docs/", "docs/a = 2"]);
 }
+
+#[gpui_kit::test]
+fn nobody_is_asked_about_jobs_that_are_over(cx: &mut TestAppContext) {
+    let mut desk = Desk::new(&["a = 1", "docs/"], cx);
+    let (items, into) = (desk.items(&["a"]), desk.path("docs"));
+    // Both at once, before the job can end.
+    desk.act(|model, cx| {
+        model.run(Request::Copy { items, into }, cx);
+        model.leave(cx);
+    });
+    desk.finish();
+    assert!(desk.cx.update(|cx| desk.model.read(cx).asked().is_none()));
+    let paths = vec![desk.path("docs/a")];
+    let arrived = TransferEvent::Arrived { paths, made: false };
+    assert_eq!(desk.events.try_recv(), Ok(arrived));
+    assert_eq!(desk.events.try_recv(), Ok(TransferEvent::ReadyToClose));
+
+    // What went wrong has to be read first.
+    let missing = desk.items(&["missing"]);
+    desk.act(|model, cx| {
+        model.run(Request::Trash(missing), cx);
+        model.leave(cx);
+    });
+    desk.finish();
+    assert!(desk.events.try_recv().is_err());
+    assert_eq!(desk.titles().len(), 1);
+}

@@ -6,6 +6,7 @@
 
 use std::collections::VecDeque;
 use std::sync::Arc;
+use std::time::Instant;
 
 use gpui_kit::{Context, EventEmitter, Task};
 use onyx_core::{AbsPath, NonEmpty};
@@ -28,8 +29,8 @@ pub(crate) mod tests;
 pub enum TransferEvent {
     /// A job is over, and files may have changed.
     Finished,
-    /// Files are now where the user wanted them. Only said after a quick job:
-    /// during a long one the user has turned to something else.
+    /// Files are now where the user wanted them. Only said while the user is
+    /// likely to wait for them, not at the end of a long job.
     Arrived {
         /// Their new paths.
         paths: Vec<AbsPath>,
@@ -189,10 +190,13 @@ impl TransferModel {
     /// Answers the question about a name that is taken.
     pub(crate) fn answer(&mut self, answer: Answer, cx: &mut Context<Self>) {
         let conflict = |ask: &mut Ask| matches!(ask.subject, Subject::Conflict { .. });
-        if let Some(Subject::Conflict { question, .. }) =
+        if let Some(Subject::Conflict { job, question }) =
             self.asks.pop_front_if(conflict).map(|ask| ask.subject)
         {
             question.answer(answer);
+            if let Some(job) = self.job(job) {
+                job.touched = Instant::now();
+            }
         }
         cx.notify();
     }
@@ -225,6 +229,20 @@ impl TransferModel {
         }) = self.asks.pop_front()
         {
             self.stop(job, cx);
+        }
+        cx.notify();
+    }
+
+    /// The jobs may end while the user is still asked whether to stop them. Then
+    /// the window closes, unless there is something to read.
+    fn settle_leaving(&mut self, trouble: bool, cx: &mut Context<Self>) {
+        let before = self.asks.len();
+        if self.jobs.is_empty() {
+            self.asks
+                .retain(|ask| !matches!(ask.subject, Subject::Leave));
+        }
+        if self.asks.len() < before && !trouble {
+            self.leaving = true;
         }
         cx.notify();
     }
