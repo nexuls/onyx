@@ -21,7 +21,7 @@ type Folders = Workspace<Entity<BrowseView>>;
 impl Shell {
     fn close_tab(&mut self, _: &CloseTab, window: &mut Window, cx: &mut Context<Self>) {
         // Closes what is on top, not a tab hidden behind it.
-        if self.has_dialog() {
+        if self.has_dialog() && !self.questions.read(cx).asks() {
             self.close_dialog(window, cx);
         } else {
             self.with_files(window, cx, Files::close_current_tab);

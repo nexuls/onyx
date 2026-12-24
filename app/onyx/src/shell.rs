@@ -9,6 +9,7 @@ use gpui_kit::{Context, Entity, Focusable as _, Subscription, Window};
 use onyx_appearance_ui::AppearanceModel;
 use onyx_core::AbsPath;
 use onyx_places_ui::{PlaceEvent, PlacesView};
+use onyx_transfer_ui::{Settled, TransferModel, TransferView};
 use onyx_workbench::Sidebar;
 
 use self::dialog::Dialog;
@@ -21,12 +22,24 @@ mod commands;
 mod dialog;
 mod render;
 mod sidebar;
+mod transfers;
+
+/// What the slices keep in memory, made before the window.
+pub(crate) struct Models {
+    pub(crate) appearance: Entity<AppearanceModel>,
+    pub(crate) places: Entity<PlacesView>,
+    pub(crate) memory: Entity<Memory>,
+    pub(crate) transfers: Entity<TransferModel>,
+}
 
 /// The root view of a window.
 pub(crate) struct Shell {
     appearance: Entity<AppearanceModel>,
     files: Entity<Files>,
     places: Entity<PlacesView>,
+    transfers: Entity<TransferModel>,
+    /// Shows the jobs above everything else, and asks about them.
+    questions: Entity<TransferView>,
     sidebar: Sidebar,
     memory: Entity<Memory>,
     /// How far the sidebar is open at the moment, from 0 to 1.
@@ -35,20 +48,33 @@ pub(crate) struct Shell {
     dialog: Option<Dialog>,
     /// Where the settings were left.
     settings_page: Page,
-    _subscriptions: [Subscription; 4],
+    _subscriptions: [Subscription; 7],
 }
 
 impl Shell {
     /// A window with one tab. `home` is where `~` leads.
     pub(crate) fn new(
-        appearance: Entity<AppearanceModel>,
+        models: Models,
         folder: AbsPath,
         home: Option<AbsPath>,
-        places: Entity<PlacesView>,
-        memory: Entity<Memory>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
+        let Models {
+            appearance,
+            places,
+            memory,
+            transfers,
+        } = models;
+        let questions = cx.new(|cx| TransferView::new(transfers.clone(), window, cx));
+        // Whatever had the keys before the question may be gone.
+        let settled = cx.subscribe_in(&questions, window, |shell, _, _: &Settled, window, cx| {
+            shell.focus_top(window, cx);
+        });
+        let shell = cx.weak_entity();
+        window.on_window_should_close(cx, move |_, cx| {
+            shell.update(cx, Self::may_close).unwrap_or(true)
+        });
         let chrome = chrome::chrome(&cx.weak_entity());
         let files = cx.new(|cx| Files::new(folder, home, memory.clone(), chrome, window, cx));
         files.update(cx, |files, cx| files.focus(window, cx));
@@ -68,9 +94,7 @@ impl Shell {
         // Whatever had the keys may vanish: a closed sidebar, or the header of a
         // folder that became empty. Without this no key would work any more.
         let focus_lost = cx.on_focus_lost(window, |shell, window, cx| {
-            if !shell.focus_dialog(window, cx) {
-                shell.files.update(cx, |files, cx| files.focus(window, cx));
-            }
+            shell.focus_top(window, cx);
         });
         let sidebar = memory.read(cx).sidebar();
         Self {
@@ -78,10 +102,15 @@ impl Shell {
                 place_events,
                 file_changes,
                 focus_lost,
+                settled,
+                cx.subscribe_in(&transfers, window, Self::on_transfer_event),
+                cx.subscribe_in(&files, window, Self::on_files_event),
                 cx.observe(&appearance, |_, _, cx| cx.notify()),
             ],
             files,
             places,
+            transfers,
+            questions,
             appearance,
             sidebar_shown: if sidebar.is_open() { 1.0 } else { 0.0 },
             sidebar,
@@ -91,13 +120,26 @@ impl Shell {
         }
     }
 
-    /// Runs a command for the files, and shows them if they were covered.
+    /// Gives the keys to what lies on top.
+    fn focus_top(&self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.questions.read(cx).asks() {
+            window.focus(&self.questions.focus_handle(cx), cx);
+        } else if !self.focus_dialog(window, cx) {
+            self.files.update(cx, |files, cx| files.focus(window, cx));
+        }
+    }
+
+    /// Runs a command for the files, and shows them if they were covered. A
+    /// question has to be answered first.
     fn with_files(
         &mut self,
         window: &mut Window,
         cx: &mut Context<Self>,
         run: impl FnOnce(&mut Files, &mut Window, &mut Context<Files>),
     ) {
+        if self.questions.read(cx).asks() {
+            return;
+        }
         self.close_dialog(window, cx);
         self.files.update(cx, |files, cx| run(files, window, cx));
     }
@@ -116,6 +158,9 @@ impl Shell {
     }
 
     pub(crate) fn focus_sidebar(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.questions.read(cx).asks() {
+            return;
+        }
         self.close_dialog(window, cx);
         if !self.sidebar.is_open() {
             self.toggle_sidebar(cx);

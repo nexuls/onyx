@@ -38,11 +38,11 @@ pub(super) fn chrome(shell: &WeakEntity<Shell>) -> Chrome {
 
 fn leading_part(shell: &WeakEntity<Shell>, cx: &App) -> impl IntoElement + use<> {
     let hidden = hidden(shell, cx);
-    let shell = shell.clone();
+    let (toggled, shell) = (shell.clone(), shell.clone());
     let button = icon_button("open-sidebar", IconName::PanelLeft, "Show sidebar (F9)").on_click(
         move |_, _, cx| {
             // Fails only while the window closes.
-            let _ = shell.update(cx, Shell::toggle_sidebar);
+            let _ = toggled.update(cx, Shell::toggle_sidebar);
         },
     );
     div()
@@ -50,16 +50,19 @@ fn leading_part(shell: &WeakEntity<Shell>, cx: &App) -> impl IntoElement + use<>
         .flex()
         .items_center()
         .when(hidden > 0.0, |leading| {
-            leading.child(WindowControls::new(WindowEdge::Left)).child(
-                part(hidden, BUTTON + TRAFFIC_LIGHTS)
-                    .justify_end()
-                    .child(button),
-            )
+            leading
+                .child(window_controls(WindowEdge::Left, &shell))
+                .child(
+                    part(hidden, BUTTON + TRAFFIC_LIGHTS)
+                        .justify_end()
+                        .child(button),
+                )
         })
 }
 
 fn trailing_part(shell: &WeakEntity<Shell>, cx: &App) -> impl IntoElement + use<> {
     let hidden = hidden(shell, cx);
+    let controls = window_controls(WindowEdge::Right, shell);
     let shell = shell.clone();
     let button = icon_button("open-settings", IconName::Settings, SETTINGS_TIP).on_click(
         move |_, window, cx| {
@@ -74,7 +77,15 @@ fn trailing_part(shell: &WeakEntity<Shell>, cx: &App) -> impl IntoElement + use<
         .when(hidden > 0.0, |trailing| {
             trailing.child(part(hidden, BUTTON).child(button))
         })
-        .child(WindowControls::new(WindowEdge::Right))
+        .child(controls)
+}
+
+/// The window buttons. Closing has to wait for running jobs.
+pub(super) fn window_controls(edge: WindowEdge, shell: &WeakEntity<Shell>) -> WindowControls {
+    let shell = shell.clone();
+    WindowControls::new(edge).on_close(move |window, cx| {
+        let _ = shell.update(cx, |shell, cx| shell.close(window, cx));
+    })
 }
 
 /// How far the sidebar is closed at the moment.

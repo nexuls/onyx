@@ -7,16 +7,18 @@ use gpui_kit::test::TestQueryExt as _;
 use gpui_kit::{AnyWindowHandle, App, SharedString, TestAppContext, WindowOptions};
 use onyx_appearance::{NoThemes, ThemeService};
 use onyx_appearance_ui::Loaded;
-use onyx_core::{AbsPath, StandardFolder};
+use onyx_core::{AbsPath, EntryName, StandardFolder};
 use onyx_places::Places;
 use onyx_testkit::Tree;
 use onyx_theme::Appearance;
+use onyx_transfer::{PrivateClipboard, Trash};
 use onyx_ui::main_key;
 
 use super::*;
 
 mod screenshots;
 mod settings;
+mod transfers;
 
 /// The model without a settings file, so that nothing of the user is touched.
 fn model(service: Arc<dyn ThemeService>, cx: &mut App) -> Entity<AppearanceModel> {
@@ -26,6 +28,7 @@ fn model(service: Arc<dyn ThemeService>, cx: &mut App) -> Entity<AppearanceModel
 
 fn bind_keys(cx: &mut App) {
     onyx_browse_ui::init(cx);
+    onyx_transfer_ui::init(onyx_browse_ui::LIST_KEYS, onyx_browse_ui::VIEW_KEYS, cx);
     onyx_places_ui::init(cx);
     onyx_workbench_ui::init(cx);
     crate::settings::init(cx);
@@ -40,7 +43,21 @@ fn shell(
     let model = model(service, cx);
     let places = cx.new(|cx| PlacesView::new(folder.clone(), cx));
     let memory = cx.new(|_| Memory::read(None));
-    Shell::new(model, folder.clone(), None, places, memory, window, cx)
+    // Neither the trash nor the clipboard of whoever runs the tests.
+    let trash = folder.join(&EntryName::parse(".trash").unwrap());
+    let transfers = cx.new(|_| {
+        TransferModel::new(
+            Arc::new(PrivateClipboard::default()),
+            Trash::new(Some(trash)),
+        )
+    });
+    let models = Models {
+        appearance: model,
+        places,
+        memory,
+        transfers,
+    };
+    Shell::new(models, folder.clone(), None, window, cx)
 }
 
 async fn open(folder: AbsPath, cx: &mut TestAppContext) -> (AnyWindowHandle, Entity<Shell>) {

@@ -4,7 +4,7 @@ use std::path::PathBuf;
 
 use gpui_kit::{Keystroke, Pixels, Size, px, size};
 use onyx_browse_ui::BrowseView;
-use onyx_core::{ByteSize, Capacity, EntryName, Volume, VolumeKind};
+use onyx_core::{ByteSize, Capacity, Volume, VolumeKind};
 use onyx_theme::Look;
 use onyx_ui::testing::save_screenshot_after;
 use onyx_workbench::Side;

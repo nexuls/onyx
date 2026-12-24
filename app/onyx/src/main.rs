@@ -5,9 +5,12 @@
 
 mod files;
 mod memory;
+mod menu;
 mod settings;
 mod shell;
 mod start;
+
+use std::sync::Arc;
 
 use gpui_kit::component::TitleBar;
 use gpui_kit::{
@@ -18,9 +21,11 @@ use gpui_kit::{
 use onyx_appearance_ui::AppearanceModel;
 use onyx_core::AbsPath;
 use onyx_places_ui::PlacesView;
+use onyx_transfer::{FileClipboard, Trash};
+use onyx_transfer_ui::TransferModel;
 
 use memory::Memory;
-use shell::Shell;
+use shell::{Models, Shell};
 
 // The driver lets any program of the same user control the app, so a build meant
 // for people must never contain it.
@@ -37,6 +42,7 @@ fn main() {
             gpui_kit::init(cx);
             onyx_ui::init(cx);
             onyx_browse_ui::init(cx);
+            onyx_transfer_ui::init(onyx_browse_ui::LIST_KEYS, onyx_browse_ui::VIEW_KEYS, cx);
             onyx_places_ui::init(cx);
             onyx_workbench_ui::init(cx);
             settings::init(cx);
@@ -105,6 +111,14 @@ fn open_window(
             places.follow(cx);
             places
         });
-        cx.new(|cx| Shell::new(appearance, folder, home, places, memory, window, cx))
+        let trash = Trash::new(onyx_platform::trash_folder());
+        let transfers = cx.new(|_| TransferModel::new(Arc::new(FileClipboard::default()), trash));
+        let models = Models {
+            appearance,
+            places,
+            memory,
+            transfers,
+        };
+        cx.new(|cx| Shell::new(models, folder, home, window, cx))
     })
 }

@@ -7,15 +7,17 @@ use std::collections::HashMap;
 
 use gpui_kit::assets::IconName;
 use gpui_kit::{
-    App, AppContext as _, Context, Entity, EntityId, SharedString, Subscription, Window,
+    App, AppContext as _, Context, Entity, EntityId, EventEmitter, SharedString, Subscription,
+    Window,
 };
 use onyx_browse::ViewSettings;
 use onyx_browse_ui::{BrowseEvent, BrowseView};
-use onyx_core::AbsPath;
+use onyx_core::{AbsPath, NewName};
 use onyx_workbench::{ClosedTabs, PaneId, Side, Workspace};
 use onyx_workbench_ui::{Chrome, TabLabel, WorkspaceEvent, WorkspaceView};
 
 use crate::memory::Memory;
+use crate::menu;
 
 /// The folders of a window.
 pub(crate) type Folders = WorkspaceView<BrowseView>;
@@ -31,6 +33,17 @@ pub(crate) struct Files {
     _workspace_events: [Subscription; 2],
     _activation: Subscription,
 }
+
+/// What this part of the app cannot do on its own.
+#[derive(Clone, Debug)]
+pub(crate) enum FilesEvent {
+    /// The user typed a new name for a file.
+    RenameWanted { item: AbsPath, name: NewName },
+    /// The user closed the last tab.
+    CloseWanted,
+}
+
+impl EventEmitter<FilesEvent> for Files {}
 
 impl Files {
     pub(crate) fn new(
@@ -55,12 +68,7 @@ impl Files {
         ];
         let activation = cx.observe_window_activation(window, |files, window, cx| {
             if window.is_window_active() {
-                // Every pane may show a folder, not only the focused one.
-                let panes = files.workspace.read(cx).workspace().panes();
-                let views: Vec<_> = panes.map(|pane| pane.tabs.current().clone()).collect();
-                for view in views {
-                    view.update(cx, |view, _| view.refresh_if_not_live());
-                }
+                files.refresh_if_not_live(cx);
             }
         });
         let mut files = Self {
@@ -94,6 +102,7 @@ impl Files {
     fn listen(&mut self, view: &Entity<BrowseView>, window: &Window, cx: &mut Context<Self>) {
         let events = cx.subscribe_in(view, window, Self::on_browse_event);
         self.events.insert(view.entity_id(), events);
+        view.update(cx, |view, cx| view.set_menu(menu::fill(cx.weak_entity())));
     }
 
     fn on_browse_event(
@@ -112,6 +121,10 @@ impl Files {
                     .update(cx, |memory, cx| memory.remember_view(settings, cx));
             }
             BrowseEvent::FileOpened(file) => cx.open_with_system(file.as_path()),
+            BrowseEvent::RenameWanted { item, name } => cx.emit(FilesEvent::RenameWanted {
+                item: item.clone(),
+                name: name.clone(),
+            }),
             BrowseEvent::NewTabWanted(folder) => self.open_behind(folder.clone(), window, cx),
         }
     }
@@ -131,7 +144,7 @@ impl Files {
                 self.closed.push(spot.position, (spot.pane, folder));
             }
             // As in a web browser.
-            WorkspaceEvent::LastTabCloseWanted => window.remove_window(),
+            WorkspaceEvent::LastTabCloseWanted => cx.emit(FilesEvent::CloseWanted),
         }
     }
 
@@ -147,6 +160,33 @@ impl Files {
     pub(crate) fn focus(&self, window: &mut Window, cx: &mut Context<Self>) {
         self.workspace
             .update(cx, |workspace, cx| workspace.focus(window, cx));
+    }
+
+    /// Lists folders again whose changes nobody would notice, as on some network
+    /// drives.
+    pub(crate) fn refresh_if_not_live(&mut self, cx: &mut Context<Self>) {
+        // Every pane may show a folder, not only the focused one.
+        let panes = self.workspace.read(cx).workspace().panes();
+        let views: Vec<_> = panes.map(|pane| pane.tabs.current().clone()).collect();
+        for view in views {
+            view.update(cx, |view, _| view.refresh_if_not_live());
+        }
+    }
+
+    /// Chooses files that have just arrived, if they are in the folder on screen.
+    /// Something the user made anew gets its name now.
+    pub(crate) fn choose(&mut self, paths: &[AbsPath], made: bool, cx: &mut Context<Self>) {
+        let view = self.view(cx).clone();
+        let folder = view.read(cx).folder().clone();
+        let here = paths
+            .iter()
+            .filter(|path| path.parent().as_ref() == Some(&folder));
+        let mut names: Vec<_> = here.filter_map(AbsPath::name).collect();
+        view.update(cx, |view, cx| match names.pop() {
+            Some(name) if made => view.rename_when_there(name, cx),
+            Some(last) => view.choose(names.into_iter().chain([last]), cx),
+            None => {}
+        });
     }
 
     /// Changes how every open folder is shown, and those opened later.

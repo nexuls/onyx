@@ -11,6 +11,7 @@ use super::*;
 fn bind_keys(cx: &mut TestAppContext) {
     cx.update(|cx| {
         onyx_browse_ui::init(cx);
+        onyx_transfer_ui::init(onyx_browse_ui::LIST_KEYS, onyx_browse_ui::VIEW_KEYS, cx);
         onyx_places_ui::init(cx);
         onyx_workbench_ui::init(cx);
         init(cx);

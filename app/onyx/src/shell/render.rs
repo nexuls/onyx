@@ -41,11 +41,13 @@ impl Render for Shell {
             .bg(palette.base.hsla())
             .text_color(palette.text.hsla());
         let frame = Self::with_commands(frame, cx);
+        let frame = Self::with_transfers(frame, cx);
         Self::follow_edge(frame, cx)
             .child(self.sidebar(shown, window, cx))
             .child(Self::sidebar_edge(cx))
             .child(content)
             .children(self.dialog(window, cx))
+            .child(self.questions.clone())
     }
 }
 

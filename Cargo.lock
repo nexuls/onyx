@@ -5115,6 +5115,8 @@ dependencies = [
  "onyx-platform",
  "onyx-testkit",
  "onyx-theme",
+ "onyx-transfer",
+ "onyx-transfer-ui",
  "onyx-ui",
  "onyx-workbench",
  "onyx-workbench-ui",

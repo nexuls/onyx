@@ -35,6 +35,9 @@ impl Shell {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        if self.questions.read(cx).asks() {
+            return;
+        }
         if let Some(dialog) = self.dialog.as_ref().filter(|dialog| !dialog.leaving) {
             dialog.view.update(cx, |view, cx| {
                 if let Some(page) = page {

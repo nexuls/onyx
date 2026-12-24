@@ -8,13 +8,13 @@ use gpui_kit::{
     Axis, ClickEvent, Context, DragMoveEvent, FontWeight, IntoElement, MouseButton, Pixels, Render,
     Role, StyleRefinement, Window, div, px, transparent_black,
 };
-use onyx_ui::components::{ResizeHandle, WindowControls, WindowEdge};
+use onyx_ui::components::{ResizeHandle, WindowEdge};
 use onyx_ui::tokens::{bar, radius, space};
 use onyx_ui::{ActiveStrata as _, Hover, ToHsla as _};
 use onyx_workbench::Sidebar;
 
 use super::Shell;
-use super::chrome::{TRAFFIC_LIGHTS, icon_button};
+use super::chrome::{TRAFFIC_LIGHTS, icon_button, window_controls};
 
 /// The edge of the sidebar on its way. Nothing follows the pointer but the
 /// sidebar itself.
@@ -99,7 +99,7 @@ impl Shell {
                     .flex()
                     .items_center()
                     .gap(space::SMALL)
-                    .child(WindowControls::new(WindowEdge::Left))
+                    .child(window_controls(WindowEdge::Left, &cx.weak_entity()))
                     .child(name)
                     .child(
                         div()
