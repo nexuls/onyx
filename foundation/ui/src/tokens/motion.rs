@@ -5,24 +5,24 @@
 
 use std::time::Duration;
 
-use gpui_kit::base::motion::Transition;
+use gpui_kit::base::motion::{Easing, Transition};
 
 /// Hover, press and small fades.
 #[must_use]
 pub fn fast() -> Transition {
-    lasting(120)
+    lasting(120).easing(Easing::EaseOut)
 }
 
 /// Things that change place within an area, such as tabs.
 #[must_use]
 pub fn normal() -> Transition {
-    lasting(180)
+    lasting(200)
 }
 
 /// Whole areas, such as panes and the sidebar.
 #[must_use]
 pub fn slow() -> Transition {
-    lasting(280)
+    lasting(300)
 }
 
 /// No motion, for things that follow the pointer.
@@ -31,7 +31,15 @@ pub fn none() -> Transition {
     lasting(0)
 }
 
-/// Starts at full speed and settles gently, so a change is felt at once.
+/// Gathers speed within a few frames and settles gently.
+///
+/// A curve that starts at full speed moves an area by a tenth of the window in
+/// its first frame, which looks like a jump and not like a movement.
 fn lasting(milliseconds: u64) -> Transition {
-    Transition::new(Duration::from_millis(milliseconds)).ease(|time| 1.0 - (1.0 - time).powi(4))
+    Transition::new(Duration::from_millis(milliseconds)).easing(Easing::CubicBezier {
+        x1: 0.3,
+        y1: 0.0,
+        x2: 0.15,
+        y2: 1.0,
+    })
 }
