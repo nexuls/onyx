@@ -113,6 +113,15 @@ impl BrowseView {
         self.status.clone()
     }
 
+    /// Whether the folder is fully listed, or known to be unreadable.
+    #[must_use]
+    pub fn is_settled(&self) -> bool {
+        match &self.screen {
+            Screen::Opening { .. } => false,
+            Screen::Showing(snapshot) => !matches!(snapshot.listing, Listing::Loading(_)),
+        }
+    }
+
     /// Shows another folder. The current one stays in the history.
     pub fn go_to(&mut self, folder: AbsPath, cx: &mut Context<Self>) {
         self.visit(Visit::new(folder), cx);
@@ -243,7 +252,14 @@ impl BrowseView {
 
     fn update_status(&mut self) {
         let status = self.rows().map(|rows| words::status(rows, &self.selection));
-        self.status = status.unwrap_or_default().into();
+        let live = !matches!(&self.screen, Screen::Showing(snapshot) if !snapshot.live);
+        self.status = match status {
+            // Better to say so than to show old files as if they were current.
+            Some(status) if !live => {
+                format!("{status} (changes do not appear here by themselves, F5 updates)").into()
+            }
+            status => status.unwrap_or_default().into(),
+        };
     }
 
     pub(crate) fn rows(&self) -> Option<&onyx_browse::Rows> {
