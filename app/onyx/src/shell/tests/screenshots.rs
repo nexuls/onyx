@@ -118,7 +118,11 @@ fn three_panes(shell: &mut Shell, window: &mut Window, cx: &mut Context<Shell>) 
 
 /// Takes the first tab of the left pane and does not let go.
 fn hold_tab(target: Point<Pixels>, window: &mut Window, cx: &mut App) {
-    let start = point(px(320.0), px(28.0));
+    hold(point(px(320.0), px(28.0)), target, window, cx);
+}
+
+/// Pulls from one point to another and does not let go.
+fn hold(start: Point<Pixels>, target: Point<Pixels>, window: &mut Window, cx: &mut App) {
     window.dispatch_event(
         PlatformInput::MouseDown(MouseDownEvent {
             position: start,
@@ -239,6 +243,35 @@ fn save_screenshots_of_the_keyboard_focus() {
             window.dispatch_keystroke(Keystroke::parse("down").unwrap(), cx);
             // Tab belongs to the root of a real window, which is missing here.
             window.focus_next(cx);
+        },
+    );
+}
+
+#[test]
+#[ignore = "writes files, and needs a graphics driver"]
+fn save_screenshots_of_a_rubber_band() {
+    let tree = Tree::new(FILES);
+    save_after(
+        "band-list",
+        Appearance::Dark,
+        &tree.path(),
+        |_, _, _| {},
+        |window, cx| {
+            let start = point(px(700.0), px(620.0));
+            hold(start, point(px(420.0), px(340.0)), window, cx);
+        },
+    );
+    save_after(
+        "band-grid",
+        Appearance::Light,
+        &tree.path(),
+        |shell, _, cx| {
+            let view = shell.files.read(cx).view(cx).clone();
+            view.update(cx, BrowseView::show_grid);
+        },
+        |window, cx| {
+            let start = point(px(420.0), px(180.0));
+            hold(start, point(px(700.0), px(330.0)), window, cx);
         },
     );
 }

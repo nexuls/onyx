@@ -1,7 +1,7 @@
 //! What rows and tiles have in common: their id, and what the mouse does.
 
 use gpui_kit::prelude::*;
-use gpui_kit::{ClickEvent, Context, MouseButton, SharedString};
+use gpui_kit::{ClickEvent, Context, SharedString};
 use onyx_browse::Row;
 
 use crate::{BrowseEvent, BrowseView};
@@ -11,7 +11,8 @@ pub(crate) fn entry_id(row: &Row) -> SharedString {
     row.name.display().to_string().into()
 }
 
-/// Selects, opens and focuses with the mouse.
+/// Selects and opens with the mouse. A press is left to the list, which takes the
+/// focus and may begin a rubber band.
 pub(crate) fn with_handlers<E: StatefulInteractiveElement>(
     element: E,
     view: &BrowseView,
@@ -22,15 +23,8 @@ pub(crate) fn with_handlers<E: StatefulInteractiveElement>(
     let folder = row.kind.opens_as_folder();
     let path = view.folder().join(&row.name);
     element
-        .on_mouse_down(
-            MouseButton::Left,
-            cx.listener(|view, _, window, cx| {
-                window.focus(&view.focus, cx);
-                cx.stop_propagation();
-            }),
-        )
         .on_click(cx.listener(move |view, event: &ClickEvent, _, cx| {
-            view.click_row(position, event, cx);
+            view.click_row(position, event.modifiers(), event.click_count(), cx);
         }))
         .on_aux_click(cx.listener(move |_, event: &ClickEvent, _, cx| {
             if folder && event.is_middle_click() {

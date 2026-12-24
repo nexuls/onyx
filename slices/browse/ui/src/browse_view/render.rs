@@ -57,15 +57,8 @@ impl Render for BrowseView {
             .flex()
             .flex_col()
             .on_key_down(cx.listener(Self::type_to_find))
-            .on_mouse_down(
-                MouseButton::Left,
-                // Rows stop this event, so it means the empty space around them.
-                cx.listener(|view, _, window, cx| {
-                    window.focus(&view.focus, cx);
-                    view.clear_selection(cx);
-                }),
-            )
-            .child(body);
+            .on_mouse_down(MouseButton::Left, cx.listener(Self::press));
+        let list = Self::with_band(list, cx).child(body);
         let view = div()
             .key_context(VIEW)
             .size_full()

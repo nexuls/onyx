@@ -12,6 +12,8 @@ use onyx_ui::main_key;
 
 use super::*;
 
+mod band;
+
 /// A view in a window. The folder is read on a real thread, so tests wait.
 struct Screen<'a> {
     cx: &'a mut TestAppContext,

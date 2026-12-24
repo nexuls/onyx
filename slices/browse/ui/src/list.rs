@@ -8,7 +8,8 @@ use gpui_kit::component::scroll::ScrollableElement as _;
 use gpui_kit::component::{Icon, Sizable as _};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, Context, Pixels, Role, Window, canvas, div, px, transparent_black, uniform_list,
+    AnyElement, Context, MouseButton, Pixels, Role, Window, canvas, div, px, transparent_black,
+    uniform_list,
 };
 use jiff::ZonedDateTime;
 use onyx_browse::{Direction, Order, SortBy};
@@ -80,6 +81,7 @@ pub(crate) fn list(
                 .px(space::SMALL)
                 .child(measure.w_full().h_0())
                 .child(entries)
+                .children(view.band(cx))
                 .vertical_scrollbar(&scroll),
         )
         .into_any_element()
@@ -161,6 +163,16 @@ fn header(
     };
     div()
         .key_context(HEADER)
+        // A click sorts and does nothing else: it leaves the selection, starts
+        // no rubber band, and the keys stay in the list.
+        .on_mouse_down(
+            MouseButton::Left,
+            cx.listener(|view, _, window, cx| {
+                window.focus(&view.focus, cx);
+                window.prevent_default();
+                cx.stop_propagation();
+            }),
+        )
         .on_action(|_: &PreviousColumn, window, cx| window.focus_prev(cx))
         .on_action(|_: &NextColumn, window, cx| window.focus_next(cx))
         .on_action(cx.listener(|view, _: &LeaveHeader, window, cx| {

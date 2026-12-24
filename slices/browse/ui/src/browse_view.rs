@@ -3,8 +3,8 @@
 use std::time::Duration;
 
 use gpui_kit::{
-    App, AppContext as _, Context, Entity, EventEmitter, FocusHandle, Focusable, Pixels,
-    ScrollStrategy, SharedString, Subscription, Task, UniformListScrollHandle, Window, px,
+    App, AppContext as _, Context, Entity, EventEmitter, FocusHandle, Focusable, MouseDownEvent,
+    Pixels, ScrollStrategy, SharedString, Subscription, Task, UniformListScrollHandle, Window, px,
 };
 use onyx_browse::{
     Feed, Filter, FolderError, History, Listing, Options, Selection, Snapshot, SortBy, Visit,
@@ -13,12 +13,14 @@ use onyx_core::{AbsPath, EntryName};
 
 pub(crate) use self::arrangement::Arrangement;
 use self::arrangement::TileSize;
+use self::band::Band;
 use self::filter::FilterField;
 use crate::path_bar::{PathBar, PathBarEvent};
 use crate::typing::Typing;
 use crate::{BrowseEvent, words};
 
 mod arrangement;
+mod band;
 mod commands;
 mod filter;
 mod render;
@@ -41,6 +43,10 @@ pub struct BrowseView {
     awaited_top: Option<EntryName>,
     status: SharedString,
     typing: Typing,
+    /// Where the mouse was pressed last.
+    pressed: MouseDownEvent,
+    /// The box drawn with the mouse, while it is.
+    band: Option<Band>,
     pub(crate) arrangement: Arrangement,
     /// Kept while the list is shown, for the way back.
     tile_size: TileSize,
@@ -100,6 +106,8 @@ impl BrowseView {
             awaited_top: None,
             status: SharedString::default(),
             typing: Typing::default(),
+            pressed: MouseDownEvent::default(),
+            band: None,
             arrangement: Arrangement::default(),
             tile_size: TileSize::default(),
             // Until the first layout, as in a usual window.
@@ -184,6 +192,7 @@ impl BrowseView {
         self.screen = Screen::Opening { long: false };
         self.selection = Selection::starting_at(visit.cursor);
         self.awaited_top = visit.top;
+        self.band = None;
         self.status = SharedString::default();
         self.scroll = UniformListScrollHandle::new();
         let folder = visit.folder;
@@ -242,6 +251,9 @@ impl BrowseView {
         let top = self.top_row(cx);
         if let Some(rows) = snapshot.listing.rows() {
             let appeared = self.selection.follow(rows);
+            if let Some(band) = &mut self.band {
+                band.follow(rows);
+            }
             let anchor = self.awaited_top.as_ref();
             if let Some(position) = anchor.and_then(|name| rows.position(name)) {
                 self.awaited_top = None;

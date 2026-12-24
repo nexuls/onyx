@@ -2,10 +2,11 @@
 
 use std::time::Instant;
 
-use gpui_kit::{ClickEvent, Context, KeyDownEvent, ScrollStrategy, Window};
+use gpui_kit::{Context, KeyDownEvent, Modifiers, ScrollStrategy, Window};
 use onyx_browse::{Click, Step, Visit};
 
 use super::BrowseView;
+use super::band::how;
 use crate::BrowseEvent;
 use crate::typing::Find;
 
@@ -51,19 +52,13 @@ impl BrowseView {
     pub(crate) fn click_row(
         &mut self,
         position: usize,
-        event: &ClickEvent,
+        held: Modifiers,
+        count: usize,
         cx: &mut Context<Self>,
     ) {
-        let held = event.modifiers();
-        let click = if held.shift {
-            Click::Range
-        } else if held.secondary(cx) {
-            Click::Toggle
-        } else {
-            Click::Only
-        };
+        let click = how(held, cx);
         self.with_rows(cx, |view, rows| view.selection.click(rows, position, click));
-        if event.click_count() == 2 && click == Click::Only {
+        if count == 2 && click == Click::Only {
             self.open_cursor(cx);
         }
     }
@@ -183,7 +178,7 @@ impl BrowseView {
     }
 
     /// Changes the selection, which needs the rows of the same view.
-    fn with_rows(
+    pub(super) fn with_rows(
         &mut self,
         cx: &mut Context<Self>,
         change: impl FnOnce(&mut Self, &onyx_browse::Rows),
