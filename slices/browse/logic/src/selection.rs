@@ -1,0 +1,175 @@
+//! [`Selection`]: which entries are chosen, and where the keyboard is.
+//!
+//! Entries are remembered by name. When rows move, appear or vanish, the
+//! selection stays on the same files, so a command can never hit a file that
+//! merely took the place of the chosen one.
+
+use std::collections::HashSet;
+use std::sync::Arc;
+
+use onyx_core::{EntryName, NonEmpty};
+
+use crate::{Row, Rows};
+
+/// The chosen entries of one folder.
+#[derive(Clone, Debug, Default)]
+pub struct Selection {
+    chosen: HashSet<EntryName>,
+    /// Where the keyboard is. Arrow keys start here.
+    cursor: Option<Arc<Row>>,
+    /// The fixed end of a range.
+    anchor: Option<Arc<Row>>,
+    /// An entry to put the cursor on as soon as it appears.
+    awaited: Option<EntryName>,
+}
+
+/// What a click or key does with the entries that were chosen before.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Click {
+    /// Chooses only this one.
+    Only,
+    /// Adds this one, or takes it out.
+    Toggle,
+    /// Chooses everything between the last single choice and this one.
+    Range,
+}
+
+/// A way to move the cursor.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Step {
+    /// Some rows down, or up when negative.
+    By(isize),
+    /// To the first row.
+    First,
+    /// To the last row.
+    Last,
+}
+
+impl Selection {
+    /// Nothing chosen. The cursor goes to the named entry when it appears.
+    #[must_use]
+    pub fn starting_at(awaited: Option<EntryName>) -> Self {
+        Self {
+            awaited,
+            ..Self::default()
+        }
+    }
+
+    /// Whether an entry is chosen.
+    #[must_use]
+    pub fn contains(&self, name: &EntryName) -> bool {
+        self.chosen.contains(name)
+    }
+
+    /// How many entries are chosen.
+    #[must_use]
+    pub fn count(&self) -> usize {
+        self.chosen.len()
+    }
+
+    /// The row the keyboard is on.
+    #[must_use]
+    pub fn cursor(&self) -> Option<&Arc<Row>> {
+        self.cursor.as_ref()
+    }
+
+    /// The chosen rows in their order, or `None` when nothing is chosen.
+    #[must_use]
+    pub fn rows(&self, rows: &Rows) -> Option<NonEmpty<Arc<Row>>> {
+        let chosen = rows.iter().filter(|row| self.contains(&row.name));
+        NonEmpty::from_items(chosen.cloned())
+    }
+
+    /// Acts on the row at a position. Positions outside are ignored, since the
+    /// rows may have changed between drawing and clicking.
+    pub fn click(&mut self, rows: &Rows, position: usize, click: Click) {
+        let Some(row) = rows.get(position) else {
+            return;
+        };
+        self.awaited = None;
+        match click {
+            Click::Only => {
+                self.chosen = HashSet::from([row.name.clone()]);
+                self.anchor = Some(Arc::clone(row));
+            }
+            Click::Toggle => {
+                if !self.chosen.remove(&row.name) {
+                    self.chosen.insert(row.name.clone());
+                }
+                self.anchor = Some(Arc::clone(row));
+            }
+            Click::Range => {
+                let anchor = self.anchor.as_ref();
+                let start = anchor.map_or(0, |anchor| nearest(rows, anchor));
+                let (first, last) = (start.min(position), start.max(position));
+                let range = rows.iter().skip(first).take(last - first + 1);
+                self.chosen = range.map(|row| row.name.clone()).collect();
+            }
+        }
+        self.cursor = Some(Arc::clone(row));
+    }
+
+    /// Moves the cursor and chooses there. Returns the new position, or `None`
+    /// when there are no rows.
+    pub fn step(&mut self, rows: &Rows, step: Step, click: Click) -> Option<usize> {
+        let last = rows.count().checked_sub(1)?;
+        let position = match (step, self.cursor.as_ref()) {
+            (Step::First, _) => 0,
+            (Step::Last, _) => last,
+            (Step::By(by), Some(cursor)) => {
+                nearest(rows, cursor).saturating_add_signed(by).min(last)
+            }
+            // The first key press only shows where the cursor is.
+            (Step::By(by), None) => {
+                if by < 0 {
+                    last
+                } else {
+                    0
+                }
+            }
+        };
+        self.click(rows, position, click);
+        Some(position)
+    }
+
+    /// Chooses everything.
+    pub fn all(&mut self, rows: &Rows) {
+        self.chosen = rows.iter().map(|row| row.name.clone()).collect();
+    }
+
+    /// Chooses nothing. The cursor stays.
+    pub fn clear(&mut self) {
+        self.chosen.clear();
+    }
+
+    /// Adapts to new rows: entries that vanished are no longer chosen, and the
+    /// cursor moves to a neighbour if its own row is gone. Returns the position
+    /// of an awaited entry when it has just appeared.
+    pub fn follow(&mut self, rows: &Rows) -> Option<usize> {
+        if !self.chosen.is_empty() {
+            let names = rows.iter().map(|row| &row.name);
+            let mut still = HashSet::with_capacity(self.chosen.len());
+            still.extend(names.filter(|name| self.chosen.contains(*name)).cloned());
+            self.chosen = still;
+        }
+        for place in [&mut self.cursor, &mut self.anchor] {
+            if let Some(row) = place {
+                *place = rows.get(nearest(rows, row)).cloned();
+            }
+        }
+        let position = rows.position(self.awaited.as_ref()?)?;
+        self.click(rows, position, Click::Only);
+        Some(position)
+    }
+}
+
+/// The position of a row, or of the one that took its place.
+fn nearest(rows: &Rows, row: &Row) -> usize {
+    match rows.locate(row) {
+        Ok(position) => position,
+        Err(expected) => expected.min(rows.count().saturating_sub(1)),
+    }
+}
+
+#[cfg(test)]
+mod tests;

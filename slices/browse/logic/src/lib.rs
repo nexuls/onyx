@@ -13,6 +13,7 @@ mod name_key;
 mod order;
 mod row;
 mod rows;
+mod selection;
 
 pub use contents::{Filter, Options};
 pub use feed::{Feed, Listing, Snapshot};
@@ -20,3 +21,4 @@ pub use onyx_fs::FolderError;
 pub use order::{Direction, Order, SortBy};
 pub use row::Row;
 pub use rows::Rows;
+pub use selection::{Click, Selection, Step};

@@ -1,0 +1,101 @@
+//! Tests of choosing entries while the rows change.
+
+use onyx_core::{Category, Entry, EntryKind};
+use proptest::prelude::*;
+
+use super::*;
+use crate::Options;
+use crate::contents::Contents;
+
+fn rows<S: AsRef<str>>(names: impl IntoIterator<Item = S>) -> Rows {
+    let mut contents = Contents::new(Options::default());
+    contents.add(names.into_iter().map(|name| Entry {
+        name: self::name(name.as_ref()),
+        kind: EntryKind::Special,
+        category: Category::Other,
+        modified: None,
+        hidden: false,
+    }));
+    contents.rows()
+}
+
+fn name(name: &str) -> EntryName {
+    EntryName::parse(name).unwrap()
+}
+
+fn chosen(selection: &Selection, rows: &Rows) -> String {
+    let chosen = rows.iter().filter(|row| selection.contains(&row.name));
+    chosen.map(|row| row.name.display().to_string()).collect()
+}
+
+#[test]
+fn clicks_choose_one_toggle_and_range() {
+    let rows = rows(["a", "b", "c", "d", "e"]);
+    let mut selection = Selection::default();
+    selection.click(&rows, 1, Click::Only);
+    selection.click(&rows, 3, Click::Toggle);
+    assert_eq!(chosen(&selection, &rows), "bd");
+    // The range starts at the last single choice, and can turn around.
+    selection.click(&rows, 4, Click::Range);
+    assert_eq!(chosen(&selection, &rows), "de");
+    selection.click(&rows, 0, Click::Range);
+    assert_eq!(chosen(&selection, &rows), "abcd");
+    selection.click(&rows, 99, Click::Only);
+    assert_eq!(chosen(&selection, &rows), "abcd");
+}
+
+#[test]
+fn keys_move_the_cursor_and_stop_at_the_ends() {
+    let rows = rows(["a", "b", "c"]);
+    let mut selection = Selection::default();
+    let mut step = |step| selection.step(&rows, step, Click::Only);
+    assert_eq!(step(Step::By(1)), Some(0));
+    assert_eq!(step(Step::By(1)), Some(1));
+    assert_eq!(step(Step::By(10)), Some(2));
+    assert_eq!(step(Step::By(-10)), Some(0));
+    assert_eq!(step(Step::Last), Some(2));
+    let empty = self::rows::<&str>([]);
+    assert_eq!(selection.step(&empty, Step::First, Click::Only), None);
+}
+
+#[test]
+fn when_the_cursor_row_vanishes_its_neighbour_takes_over() {
+    let mut selection = Selection::default();
+    selection.click(&rows(["a", "b", "c"]), 1, Click::Only);
+    let after = rows(["a", "c", "d"]);
+    selection.follow(&after);
+    assert_eq!(selection.count(), 0);
+    assert_eq!(selection.cursor().unwrap().name, name("c"));
+    selection.follow(&rows::<&str>([]));
+    assert!(selection.cursor().is_none());
+}
+
+#[test]
+fn an_awaited_entry_is_chosen_once_when_it_appears() {
+    let mut selection = Selection::starting_at(Some(name("c")));
+    assert_eq!(selection.follow(&rows(["a"])), None);
+    let all = rows(["a", "b", "c"]);
+    assert_eq!(selection.follow(&all), Some(2));
+    assert_eq!(chosen(&selection, &all), "c");
+    assert_eq!(selection.follow(&all), None);
+}
+
+proptest! {
+    #[test]
+    fn a_new_order_or_list_never_changes_which_files_are_chosen(
+        before in prop::collection::btree_set("[a-d][0-9]{0,2}", 1..12),
+        after in prop::collection::btree_set("[a-d][0-9]{0,2}", 0..12),
+        clicks in prop::collection::vec(0..12_usize, 1..6),
+    ) {
+        let old = rows(&before);
+        let mut selection = Selection::default();
+        for click in clicks {
+            selection.click(&old, click, Click::Toggle);
+        }
+        let was: HashSet<_> = selection.chosen.clone();
+        selection.follow(&rows(&after));
+        let expected: HashSet<_> =
+            after.iter().map(|text| name(text)).filter(|name| was.contains(name)).collect();
+        prop_assert_eq!(selection.chosen, expected);
+    }
+}
