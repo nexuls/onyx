@@ -11,6 +11,7 @@ mod capacity;
 mod category;
 mod entry_name;
 mod new_name;
+mod non_empty;
 
 pub use abs_path::{AbsPath, AbsPathError};
 pub use byte_size::ByteSize;
@@ -18,3 +19,4 @@ pub use capacity::{Capacity, CapacityError};
 pub use category::Category;
 pub use entry_name::{DisplayName, EntryName, EntryNameError};
 pub use new_name::{NameRules, NewName, NewNameError};
+pub use non_empty::NonEmpty;
