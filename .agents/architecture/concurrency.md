@@ -8,8 +8,8 @@ The UI thread draws and reacts. Everything that can wait on a disk, network or l
 | --- | --- | --- |
 | Short, CPU only | GPUI background executor | highlighting |
 | An open folder | its own thread, a `Feed` ([0007](../decisions/0007-one-thread-per-open-folder.md)) | list, watch, sort and filter |
-| Blocking I/O, short | shared I/O pool in `onyx-jobs` (from M2) | read properties, load a preview |
-| Blocking I/O, long | a job, with its own thread | copy, delete, checksum, extract, search |
+| Blocking I/O, short | shared I/O pool (not built yet, planned with M3) | read properties, load a preview |
+| Blocking I/O, long | a job from `onyx-jobs`, with its own thread | copy, delete, checksum, extract, search |
 
 Blocking calls stay off GPUI's background executor. A few calls stuck on a dead network mount would otherwise starve every other task. For the same reason the I/O pool limits concurrent work per volume, so one bad mount cannot use every thread.
 

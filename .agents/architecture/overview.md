@@ -53,16 +53,16 @@ onyx/
 | `onyx-<slice>-ui` | its own logic, `ui`, `theme`, `core` | do I/O directly, depend on another slice |
 | `onyx` (app) | everything | hold business rules |
 
-The foundation crates have one internal rule: `fs`, `jobs` and `platform` depend on `core` and `theme`, not on each other. `onyx-fs` functions take a cancel and progress handle whose trait is defined in `core`.
+The foundation crates have one internal rule: `fs`, `jobs` and `platform` depend on `core` and `theme`, not on each other. Long `onyx-fs` functions take a closure that hears about progress and may stop them, so they need not know about jobs.
 
 ## How a user action flows
 
 Example: the user drops three files on a folder.
 
 1. `onyx-browse-ui` receives the drop and emits `BrowseEvent::Dropped { sources, target, intent }`.
-2. The app crate translates that into a `TransferRequest` for the transfer slice.
-3. `onyx-transfer` parses the request into a `TransferPlan`, or returns a typed error such as "a folder cannot be copied into itself".
-4. The plan runs as a job on an I/O thread through `onyx-fs`, sending progress and conflict questions over channels.
+2. The app crate translates that into a `Request` for the transfer slice.
+3. `onyx-transfer` starts it as a job on its own thread. What cannot be done, such as copying a folder into itself, is reported by name and does not stop the rest.
+4. The job works through `onyx-fs`. Progress and questions arrive over channels; of the progress only the latest is kept.
 5. `onyx-transfer-ui` shows progress. The file watcher tells `browse` that the folder changed.
 
 `browse` never learns that `transfer` exists. That is what lets either be replaced.

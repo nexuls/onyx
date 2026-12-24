@@ -8,7 +8,7 @@ Read this before touching any code that creates, changes, moves or removes files
 2. **Delete means trash.** Permanent deletion is a separate command that needs `ConfirmedDelete`. If a volume has no trash, ask; do not fall back to permanent deletion.
 3. **No half-written files under the final name.** Write to a temporary sibling, then rename into place.
 4. **Let the OS decide, not a prior check.** Use exclusive operations. "Check that it is absent, then write" is a race.
-5. **A move across volumes is copy, verify, then remove the source.** Any failure leaves the source untouched.
+5. **A move across volumes is copy, verify, then remove the source,** file by file. A file is removed only after its copy is complete and only if it did not change meanwhile. Whatever fails stays at its source.
 6. **Never follow symlinks when deleting or changing permissions recursively.** Remove the link, not its target.
 7. **Cancel is safe at any point.** Remove the temporary file in progress, keep completed files, and report both.
 8. **Nothing is hidden.** Skipped or failed items appear in the job summary by name.
@@ -37,18 +37,21 @@ Some file systems do not support the exclusive rename flag. The fallback must ke
 
 ## Replace
 
-When the user chooses "replace", the old item goes to the trash first and the new one is then renamed in without overwriting. A crash between those steps leaves the old file in the trash and the new one under its temporary name, so nothing is lost. If the volume has no trash, say in the dialog that replacing is permanent.
+When the user chooses "replace", the old item goes to the trash first and the new one is then renamed in without overwriting. A crash between those steps leaves the old file in the trash and the new one under its temporary name, so nothing is lost. If the volume has no trash, nothing is replaced and the job reports it.
 
 "Merge" applies to folders only and asks again for each colliding file, unless the user picked "apply to all".
 
 ## Undo
 
 - Each finished job records its inverse in a journal: what moved from where to where.
-- Undo parses the journal entry into a new plan against the current disk. If a file changed since, undo stops and explains.
+- Undo compares the disk with what the job left. A file that changed since stays as it is now and is reported by name; the others are taken back. This is safe because no step ever replaces anything.
+- Undo writes a journal too, and undoing that is redo. What a cancelled undo did not reach can still be undone.
 - Undoing a copy moves the copies to the trash. Undo never deletes permanently.
 - Permanent deletion has no undo, and its dialog says so.
 
 ## Tests required for any new write path
+
+M2 has a test for each line. They are in `foundation/fs/src/change/`, `foundation/fs/tests/volume.rs` and `slices/transfer/logic/src/engine/tests/`. Repeat the list for every new write path.
 
 - [ ] Target already exists, as a file and as a folder
 - [ ] Source disappears midway
@@ -57,6 +60,8 @@ When the user chooses "replace", the old item goes to the trash first and the ne
 - [ ] Symlink to a file, to a folder, broken, and in a loop
 - [ ] Name that is not UTF-8 (Linux), and one that is 255 bytes long
 - [ ] Source and target on different volumes
-- [ ] Disk full, through a fault-injecting fake
+- [ ] Disk full, on a real volume of 1 MB
+
+The tests on a small volume are ignored by default, because they need a mount. The command, which needs no root, is at the top of `volume.rs`. Run them after changing `onyx-fs`; CI does not. Run them on FAT too when you can.
 
 Tests work only inside `tempfile::TempDir`. A test must never use the real home folder or trash.

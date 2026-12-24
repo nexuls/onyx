@@ -21,3 +21,7 @@ GPUI has its own foreground and background executors. File system calls block, a
 
 - **GPUI's background executor for everything:** simplest, but stuck calls occupy its threads.
 - **Tokio:** its file API uses a blocking thread pool underneath, so it adds a second runtime without solving the problem.
+
+## Update, 2026-12-25
+
+Long jobs have their threads in `onyx-jobs`. The pool for short work is not built, because nothing needed it yet: folders have their own threads ([0007](0007-one-thread-per-open-folder.md)).
