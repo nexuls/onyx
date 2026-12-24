@@ -15,6 +15,7 @@ mod derive;
 mod ini;
 pub mod kde;
 mod palette;
+pub mod qt;
 
 pub use built_in::BuiltIn;
 pub use color::Color;
