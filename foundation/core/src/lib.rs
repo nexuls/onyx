@@ -13,6 +13,7 @@ mod entry;
 mod entry_name;
 mod new_name;
 mod non_empty;
+mod place;
 
 pub use abs_path::{AbsPath, AbsPathError};
 pub use byte_size::ByteSize;
@@ -22,3 +23,4 @@ pub use entry::{Entry, EntryKind, LinkTarget};
 pub use entry_name::{DisplayName, EntryName, EntryNameError};
 pub use new_name::{NameRules, NewName, NewNameError};
 pub use non_empty::NonEmpty;
+pub use place::{StandardFolder, Volume, VolumeKind};
