@@ -6,10 +6,14 @@
 
 use std::path::Path;
 use std::sync::Arc;
+use std::time::{Duration, Instant};
 
-use anyhow::Result;
+use anyhow::{Result, ensure};
 use gpui_kit::{App, AppContext as _, Context, HeadlessAppContext, Pixels, Render, Size, Window};
 use onyx_theme::Look;
+
+/// Views that wait for a disk or a thread are given this long.
+const PATIENCE: Duration = Duration::from_secs(10);
 
 /// Builds a view, draws it once in the given look and saves a PNG.
 ///
@@ -22,6 +26,21 @@ pub fn save_screenshot<V: Render + 'static>(
     look: Look,
     build: impl FnOnce(&mut Window, &mut Context<V>) -> V,
 ) -> Result<()> {
+    save_screenshot_when(file, size, look, build, |_, _| true)
+}
+
+/// Like [`save_screenshot`], for views that need a moment until they are ready.
+///
+/// # Errors
+///
+/// Fails also when the view does not get ready.
+pub fn save_screenshot_when<V: Render + 'static>(
+    file: &Path,
+    size: Size<Pixels>,
+    look: Look,
+    build: impl FnOnce(&mut Window, &mut Context<V>) -> V,
+    ready: impl Fn(&V, &App) -> bool,
+) -> Result<()> {
     let mut cx = HeadlessAppContext::with_platform(
         gpui_kit::platform::current_platform(true).text_system(),
         Arc::new(crate::Assets),
@@ -33,7 +52,17 @@ pub fn save_screenshot<V: Render + 'static>(
         crate::set_look(look, cx);
     });
     let window = cx.open_window(size, |window, cx| cx.new(|cx| build(window, cx)))?;
-    cx.run_until_parked();
+    // Threads may wake the view.
+    cx.allow_parking();
+    let start = Instant::now();
+    loop {
+        cx.run_until_parked();
+        if window.read_with(&cx, |view, cx| ready(view, cx))? {
+            break;
+        }
+        ensure!(start.elapsed() < PATIENCE, "the view did not get ready");
+        std::thread::sleep(Duration::from_millis(5));
+    }
     cx.capture_screenshot(window.into())?.save(file)?;
     Ok(())
 }
