@@ -1,0 +1,141 @@
+//! Draws a folder view and connects its commands.
+
+use gpui_kit::base::TestSupportExt as _;
+use gpui_kit::component::Sizable as _;
+use gpui_kit::component::input::Input;
+use gpui_kit::prelude::*;
+use gpui_kit::{Context, MouseButton, NavigationDirection, Role, Window, div};
+use onyx_browse::{Click, Listing, Step};
+use onyx_ui::tokens::space;
+
+use super::{BrowseView, Screen};
+use crate::actions::{self, LIST, VIEW};
+use crate::toolbar::{self, Toolbar};
+use crate::{list, status};
+
+impl Render for BrowseView {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let toolbar = Toolbar {
+            can_go_back: self.history.can_go_back(),
+            can_go_forward: self.history.can_go_forward(),
+            can_go_up: self.folder().parent().is_some(),
+            shows_hidden: self.options.show_hidden,
+            filters: self.filter.is_some(),
+        };
+        let body = match &self.screen {
+            Screen::Opening { long: false } => div().flex_1().into_any_element(),
+            Screen::Opening { long: true } => status::loading(cx),
+            Screen::Showing(snapshot) => match &snapshot.listing {
+                Listing::Failed(error) => status::failed(error, cx),
+                Listing::Ready(rows) if rows.is_empty() => {
+                    status::empty(!self.options.filter.is_empty(), rows.hidden, cx)
+                }
+                Listing::Loading(rows) | Listing::Ready(rows) => {
+                    list::list(self, rows.count(), rows.order(), window, cx)
+                }
+            },
+        };
+        let field = self.filter.as_ref().map(|field| {
+            div()
+                .px(space::SMALL)
+                .pb(space::SMALL)
+                .child(Input::new(&field.input).small().aria_label("Filter"))
+        });
+        let list = div()
+            .id("file-list")
+            .role(Role::Table)
+            .aria_label("Files")
+            .key_context(LIST)
+            .track_focus(&self.focus)
+            .test_support()
+            .flex_1()
+            .min_h_0()
+            .flex()
+            .flex_col()
+            .on_key_down(cx.listener(Self::type_to_find))
+            .on_mouse_down(
+                MouseButton::Left,
+                // Rows stop this event, so it means the empty space around them.
+                cx.listener(|view, _, window, cx| {
+                    window.focus(&view.focus, cx);
+                    view.clear_selection(cx);
+                }),
+            )
+            .child(body);
+        let view = div()
+            .key_context(VIEW)
+            .size_full()
+            .flex()
+            .flex_col()
+            .on_mouse_down(
+                MouseButton::Navigate(NavigationDirection::Back),
+                cx.listener(|view, _, _, cx| view.go_back(cx)),
+            )
+            .on_mouse_down(
+                MouseButton::Navigate(NavigationDirection::Forward),
+                cx.listener(|view, _, _, cx| view.go_forward(cx)),
+            );
+        with_commands(view, cx)
+            .child(toolbar::toolbar(&toolbar, self.path_bar.clone(), cx))
+            .children(field)
+            .child(list)
+    }
+}
+
+/// Connects every action of the view.
+fn with_commands<E: InteractiveElement>(element: E, cx: &mut Context<BrowseView>) -> E {
+    /// An action that moves the cursor.
+    macro_rules! steps {
+        ($element:expr, $($action:ident => $click:ident, $step:expr;)*) => {
+            $element$(.on_action(cx.listener(|view, _: &actions::$action, _, cx| {
+                #[allow(clippy::redundant_closure_call, reason = "gives every step the page size")]
+                let step = ($step)(view.page(cx));
+                view.step(step, Click::$click, cx);
+            })))*
+        };
+    }
+    /// An action that calls one method.
+    macro_rules! calls {
+        ($element:expr, $($action:ident => $method:ident;)*) => {
+            $element$(.on_action(cx.listener(|view, _: &actions::$action, _, cx| {
+                view.$method(cx);
+            })))*
+        };
+    }
+    let element = steps!(element,
+        CursorUp => Only, |_| Step::By(-1);
+        CursorDown => Only, |_| Step::By(1);
+        CursorPageUp => Only, |page: isize| Step::By(-page);
+        CursorPageDown => Only, Step::By;
+        CursorFirst => Only, |_| Step::First;
+        CursorLast => Only, |_| Step::Last;
+        ExtendUp => Range, |_| Step::By(-1);
+        ExtendDown => Range, |_| Step::By(1);
+        ExtendPageUp => Range, |page: isize| Step::By(-page);
+        ExtendPageDown => Range, Step::By;
+        ExtendFirst => Range, |_| Step::First;
+        ExtendLast => Range, |_| Step::Last;
+    );
+    let element = calls!(element,
+        SelectAll => select_all;
+        ClearSelection => step_out;
+        Open => open_cursor;
+        OpenInNewTab => open_cursor_in_new_tab;
+        GoBack => go_back;
+        GoForward => go_forward;
+        GoUp => go_up;
+        ToggleHidden => toggle_hidden;
+    );
+    element
+        .on_action(cx.listener(|view, _: &actions::Refresh, _, _| view.refresh()))
+        .on_action(cx.listener(|view, _: &actions::EditPath, window, cx| {
+            view.path_bar.update(cx, |bar, cx| bar.edit(window, cx));
+        }))
+        .on_action(cx.listener(|view, _: &actions::FilterEntries, window, cx| {
+            view.open_filter(window, cx);
+        }))
+        .on_action(cx.listener(|view, _: &actions::CloseField, window, cx| {
+            view.close_filter(cx);
+            window.focus(&view.focus, cx);
+        }))
+}

@@ -1,0 +1,14 @@
+//! What a browse view tells the rest of the app.
+
+use onyx_core::AbsPath;
+
+/// Something happened that the view does not handle itself.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum BrowseEvent {
+    /// The view shows another folder now.
+    FolderChanged,
+    /// The user opened a file.
+    FileOpened(AbsPath),
+    /// The user wants a folder in a new tab.
+    NewTabWanted(AbsPath),
+}

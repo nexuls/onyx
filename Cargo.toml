@@ -29,8 +29,10 @@ gpui-kit = { version = "1.1.0", default-features = false, features = ["gpui-pre"
 
 # Libraries
 anyhow = "1.0.105"
+async-channel = "2.5.0"
 cargo_metadata = "0.23.1"
 env_logger = "0.11.13"
+jiff = "1.1.1"
 log = "0.4.35"
 notify = "9.0.1"
 proptest = "1.12.0"
