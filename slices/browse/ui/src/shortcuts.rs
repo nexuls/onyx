@@ -6,7 +6,7 @@ use crate::actions::{
     ClearSelection, CloseField, CursorDown, CursorFirst, CursorLast, CursorLeft, CursorPageDown,
     CursorPageUp, CursorRight, CursorUp, EditPath, Enlarge, ExtendDown, ExtendFirst, ExtendLast,
     ExtendLeft, ExtendPageDown, ExtendPageUp, ExtendRight, ExtendUp, FilterEntries, GoBack,
-    GoForward, GoUp, LeaveHeader, NextColumn, Open, OpenInNewTab, PreviousColumn, Refresh,
+    GoForward, GoUp, LeaveHeader, NextColumn, Open, OpenInNewTab, PreviousColumn, Refresh, Rename,
     SelectAll, ShowGrid, ShowList, Shrink, ToggleHidden,
 };
 
@@ -23,6 +23,7 @@ pub fn shortcuts() -> Vec<ShortcutGroup> {
         Shortcut::new("Filter this folder", FilterEntries),
         Shortcut::new("Close the filter", CloseField),
         Shortcut::words("Jump to a name", "Type its first letters"),
+        Shortcut::new("Rename", Rename),
         Shortcut::new("Refresh", Refresh),
     ];
     let selection = vec![

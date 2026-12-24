@@ -92,11 +92,14 @@ fn with_commands<E: InteractiveElement>(element: E, cx: &mut Context<BrowseView>
             })))*
         };
     }
-    /// An action that calls one method.
+    /// An action that calls one method. A field for a name lies in the list and
+    /// lets some keys through, such as Enter, which must not open the file.
     macro_rules! calls {
         ($element:expr, $($action:ident => $method:ident;)*) => {
             $element$(.on_action(cx.listener(|view, _: &actions::$action, _, cx| {
-                view.$method(cx);
+                if view.naming.is_none() {
+                    view.$method(cx);
+                }
             })))*
         };
     }
@@ -120,7 +123,6 @@ fn with_commands<E: InteractiveElement>(element: E, cx: &mut Context<BrowseView>
     );
     let element = calls!(element,
         SelectAll => select_all;
-        ClearSelection => step_out;
         Open => open_cursor;
         OpenInNewTab => open_cursor_in_new_tab;
         GoBack => go_back;
@@ -134,6 +136,12 @@ fn with_commands<E: InteractiveElement>(element: E, cx: &mut Context<BrowseView>
     );
     element
         .on_action(cx.listener(|view, _: &actions::Refresh, _, _| view.refresh()))
+        .on_action(
+            cx.listener(|view, _: &actions::ClearSelection, window, cx| {
+                view.step_out(window, cx);
+            }),
+        )
+        .on_action(cx.listener(|view, _: &actions::Rename, window, cx| view.rename(window, cx)))
         .on_action(cx.listener(|view, _: &actions::EditPath, window, cx| {
             view.path_bar.update(cx, |bar, cx| bar.edit(window, cx));
         }))

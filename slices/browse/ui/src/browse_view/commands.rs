@@ -14,6 +14,10 @@ use crate::typing::Find;
 impl BrowseView {
     /// Moves the cursor and keeps it in sight.
     pub(super) fn step(&mut self, step: Step, click: Click, cx: &mut Context<Self>) {
+        // Keys that the field for a name has no use for.
+        if self.naming.is_some() {
+            return;
+        }
         self.with_rows(cx, |view, rows| {
             if let Some(position) = view.selection.step(rows, step, click) {
                 view.reveal(position, ScrollStrategy::Top);
@@ -42,8 +46,11 @@ impl BrowseView {
         self.with_rows(cx, |view, _| view.selection.clear());
     }
 
-    /// Escape: first drops the selection, then the filter.
-    pub(super) fn step_out(&mut self, cx: &mut Context<Self>) {
+    /// Escape: first gives up a new name, then the selection, then the filter.
+    pub(super) fn step_out(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.cancel_naming(window, cx) {
+            return;
+        }
         if self.selection.count() == 0 {
             self.close_filter(cx);
         }
@@ -58,6 +65,7 @@ impl BrowseView {
                 view.reveal(position, ScrollStrategy::Center);
             }
         });
+        self.rename_awaited(cx);
     }
 
     /// The chosen files and folders, in the order on screen.

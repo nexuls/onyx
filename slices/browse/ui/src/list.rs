@@ -112,7 +112,8 @@ fn rows(
                 })
                 .selected(view.selection.contains(&row.name))
                 .cursor(focused && cursor == Some(&row.name))
-                .faint(row.hidden);
+                .faint(row.hidden)
+                .when_some(view.name_field(row, cx), EntryRow::editor);
             with_handlers(element, view, position, row, cx).into_any_element()
         })
         .collect()

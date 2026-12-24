@@ -24,6 +24,19 @@ pub enum NameRules {
     Windows,
 }
 
+impl NameRules {
+    /// The rules of the volumes that this system usually has. Another volume may
+    /// still refuse a name.
+    #[must_use]
+    pub const fn of_this_system() -> Self {
+        if cfg!(windows) {
+            Self::Windows
+        } else {
+            Self::Unix
+        }
+    }
+}
+
 /// A name that may be created on a volume with the rules it was parsed for.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct NewName(EntryName);

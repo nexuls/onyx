@@ -1,7 +1,7 @@
 //! [`BrowseView`]: shows one folder at a time and walks between folders.
 
 use gpui_kit::{
-    App, AppContext as _, Context, Entity, EventEmitter, FocusHandle, Focusable,
+    AnyWindowHandle, App, AppContext as _, Context, Entity, EventEmitter, FocusHandle, Focusable,
     MouseDownEvent, Pixels, SharedString, Subscription, Task, UniformListScrollHandle, Window, px,
 };
 use onyx_browse::{
@@ -12,6 +12,7 @@ use onyx_core::{AbsPath, EntryName};
 pub(crate) use self::arrangement::{Arrangement, icon_side};
 use self::band::Band;
 use self::filter::FilterField;
+use self::naming::Naming;
 use crate::path_bar::{PathBar, PathBarEvent};
 use crate::typing::Typing;
 use crate::{BrowseEvent, words};
@@ -20,6 +21,7 @@ mod arrangement;
 mod band;
 mod commands;
 mod filter;
+mod naming;
 mod render;
 mod scrolling;
 #[cfg(test)]
@@ -51,6 +53,10 @@ pub struct BrowseView {
     pub(crate) focus: FocusHandle,
     path_bar: Entity<PathBar>,
     filter: Option<FilterField>,
+    naming: Option<Naming>,
+    /// A new entry that the user should name as soon as it appears.
+    naming_next: Option<EntryName>,
+    window: AnyWindowHandle,
     /// Brings the snapshots of the current feed. Replacing it drops the old
     /// one, so a slow folder can never show up in place of a later one.
     #[allow(dead_code, reason = "kept because dropping it ends the task")]
@@ -116,6 +122,9 @@ impl BrowseView {
             focus: cx.focus_handle().tab_stop(true),
             path_bar,
             filter: None,
+            naming: None,
+            naming_next: None,
+            window: window.window_handle(),
             updates,
             _path_bar_events: events,
         }
@@ -183,6 +192,8 @@ impl BrowseView {
         let visit = self.history.now().clone();
         self.options.filter = Filter::default();
         self.filter = None;
+        self.naming = None;
+        self.naming_next = None;
         (self.feed, self.updates) = Self::open(visit.folder.clone(), self.options.clone(), cx);
         self.screen = Screen::Opening { long: false };
         self.selection = Selection::starting_at(visit.cursor);
@@ -200,6 +211,7 @@ impl BrowseView {
         let status = self.rows().map(|rows| words::status(rows, &self.selection));
         let live = !matches!(&self.screen, Screen::Showing(snapshot) if !snapshot.live);
         self.status = match status {
+            _ if self.name_problem().is_some() => self.name_problem().unwrap_or_default(),
             // Better to say so than to show old files as if they were current.
             Some(status) if !live => {
                 format!("{status} (changes do not appear here by themselves, F5 updates)").into()

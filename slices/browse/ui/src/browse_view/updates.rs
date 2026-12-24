@@ -80,6 +80,7 @@ impl BrowseView {
             }
         }
         self.screen = Screen::Showing(snapshot);
+        self.rename_awaited(cx);
         self.update_status();
         cx.notify();
     }
