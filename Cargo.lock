@@ -5164,6 +5164,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "onyx-workbench"
+version = "0.1.0"
+dependencies = [
+ "proptest",
+]
+
+[[package]]
 name = "oo7"
 version = "0.7.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
