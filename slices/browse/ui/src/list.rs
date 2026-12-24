@@ -7,13 +7,16 @@ use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::scroll::ScrollableElement as _;
 use gpui_kit::component::{Icon, Sizable as _};
 use gpui_kit::prelude::*;
-use gpui_kit::{AnyElement, Context, Pixels, Role, Window, canvas, div, px, uniform_list};
+use gpui_kit::{
+    AnyElement, Context, Pixels, Role, Window, canvas, div, px, transparent_black, uniform_list,
+};
 use jiff::ZonedDateTime;
 use onyx_browse::{Direction, Order, SortBy};
 use onyx_ui::components::EntryRow;
-use onyx_ui::tokens::space;
+use onyx_ui::tokens::{radius, space};
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
 
+use crate::actions::{HEADER, LeaveHeader, NextColumn, PreviousColumn};
 use crate::browse_view::Arrangement;
 use crate::entries::{entry_id, with_handlers};
 use crate::grid::grid;
@@ -113,6 +116,10 @@ fn rows(
         .collect()
 }
 
+/// How far the frame of a focused column reaches beyond its title: padding and
+/// border.
+const OVERHANG: Pixels = px(5.0);
+
 fn header(
     order: Order,
     columns: Columns,
@@ -124,12 +131,21 @@ fn header(
             Direction::Ascending => IconName::ChevronUp,
             Direction::Descending => IconName::ChevronDown,
         };
-        let text = palette.text.hsla();
+        let (text, accent) = (palette.text.hsla(), palette.accent.hsla());
         div()
             .id(title)
             .role(Role::ColumnHeader)
             .aria_label(title)
             .test_support()
+            .tab_index(0)
+            // The border shows the focus. It takes no room, so that the titles
+            // stay in line with the rows.
+            .border_1()
+            .px(space::TIGHT)
+            .mx(-OVERHANG)
+            .border_color(transparent_black())
+            .rounded(radius::CONTROL)
+            .focus_visible(|column| column.border_color(accent).text_color(text))
             .flex()
             .items_center()
             .gap(space::TIGHT)
@@ -144,6 +160,12 @@ fn header(
             })
     };
     div()
+        .key_context(HEADER)
+        .on_action(|_: &PreviousColumn, window, cx| window.focus_prev(cx))
+        .on_action(|_: &NextColumn, window, cx| window.focus_next(cx))
+        .on_action(cx.listener(|view, _: &LeaveHeader, window, cx| {
+            window.focus(&view.focus, cx);
+        }))
         .flex_none()
         .h(px(28.0))
         // The padding of the list, of a row, and the border of a row.
@@ -156,11 +178,15 @@ fn header(
         .child(column("Name", SortBy::Name).flex_1())
         .when(columns.size, |header| {
             let size = column("Size", SortBy::Size);
-            header.child(size.w(EntryRow::SIZE_WIDTH).justify_end())
+            header.child(size.w(EntryRow::SIZE_WIDTH + OVERHANG * 2.0).justify_end())
         })
         .when(columns.modified, |header| {
             let modified = column("Modified", SortBy::Modified);
-            header.child(modified.w(EntryRow::DATE_WIDTH).justify_end())
+            header.child(
+                modified
+                    .w(EntryRow::DATE_WIDTH + OVERHANG * 2.0)
+                    .justify_end(),
+            )
         })
 }
 

@@ -146,9 +146,13 @@ impl BrowseView {
     pub(super) fn type_to_find(
         &mut self,
         event: &KeyDownEvent,
-        _: &mut Window,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        // The header lies in the list, but its keys are its own.
+        if !self.focus.is_focused(window) {
+            return;
+        }
         let Self {
             typing,
             screen,

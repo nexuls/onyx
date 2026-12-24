@@ -105,7 +105,7 @@ impl BrowseView {
             // Until the first layout, as in a usual window.
             width: px(800.0),
             scroll: UniformListScrollHandle::new(),
-            focus: cx.focus_handle(),
+            focus: cx.focus_handle().tab_stop(true),
             path_bar,
             filter: None,
             updates,

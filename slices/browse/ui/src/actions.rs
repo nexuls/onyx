@@ -1,12 +1,14 @@
 //! The commands of a folder view and their keys.
 
-use gpui_kit::{App, KeyBinding, actions};
+use gpui_kit::{App, KeyBinding, NoAction, actions};
 use onyx_ui::main_key;
 
 /// Set on the list, where letters search and arrows move.
 pub(crate) const LIST: &str = "FileList";
 /// The same for a grid, where the left and right arrows move as well.
 pub(crate) const GRID: &str = "FileList FileGrid";
+/// Set on the header of the list, whose columns take Enter and the arrows.
+pub(crate) const HEADER: &str = "FileHeader";
 /// Set around everything in the view, also the text fields.
 pub(crate) const VIEW: &str = "Browse";
 
@@ -41,6 +43,9 @@ actions!(
         EditPath,
         FilterEntries,
         CloseField,
+        PreviousColumn,
+        NextColumn,
+        LeaveHeader,
         ShowList,
         ShowGrid,
         Enlarge,
@@ -52,6 +57,7 @@ actions!(
 pub fn init(cx: &mut App) {
     let list = Some(LIST);
     let grid = Some("FileGrid");
+    let header = Some(HEADER);
     let view = Some(VIEW);
     cx.bind_keys([
         KeyBinding::new("up", CursorUp, list),
@@ -84,6 +90,13 @@ pub fn init(cx: &mut App) {
         KeyBinding::new("right", CursorRight, grid),
         KeyBinding::new("shift-left", ExtendLeft, grid),
         KeyBinding::new("shift-right", ExtendRight, grid),
+        // Enter has to reach the column. The header lies in the list, where it
+        // would open a file.
+        KeyBinding::new("enter", NoAction, header),
+        KeyBinding::new("left", PreviousColumn, header),
+        KeyBinding::new("right", NextColumn, header),
+        KeyBinding::new("down", LeaveHeader, header),
+        KeyBinding::new("escape", LeaveHeader, header),
         KeyBinding::new("alt-1", ShowList, view),
         KeyBinding::new("alt-2", ShowGrid, view),
         KeyBinding::new(main_key!("="), Enlarge, view),

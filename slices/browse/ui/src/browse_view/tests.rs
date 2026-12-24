@@ -4,8 +4,8 @@ use std::time::Instant;
 
 use gpui_kit::test::TestQueryExt as _;
 use gpui_kit::{
-    AnyWindowHandle, InputEvent as _, Modifiers, MouseButton, MouseDownEvent, MouseUpEvent,
-    TestAppContext, WindowOptions,
+    AnyWindowHandle, InputEvent as _, KeyUpEvent, Keystroke, Modifiers, MouseButton,
+    MouseDownEvent, MouseUpEvent, TestAppContext, WindowOptions,
 };
 use onyx_testkit::Tree;
 use onyx_ui::main_key;
@@ -61,6 +61,17 @@ impl<'a> Screen<'a> {
     fn keys(&mut self, keys: &str) {
         self.cx.simulate_keystrokes(self.window, keys);
         self.cx.run_until_parked();
+    }
+
+    /// Presses a key and lets it go, which is what makes a button act.
+    fn press(&mut self, key: &'static str) {
+        self.keys(key);
+        let keystroke = Keystroke::parse(key).unwrap();
+        let up = KeyUpEvent { keystroke }.to_platform_input();
+        let sent = self.cx.update_window(self.window, |_, window, cx| {
+            window.dispatch_event(up, cx);
+        });
+        sent.unwrap();
     }
 
     fn click(&mut self, label: &str, button: MouseButton, modifiers: Modifiers, count: usize) {
@@ -252,4 +263,24 @@ async fn a_grid_moves_in_both_directions(cx: &mut TestAppContext) {
     // Every tile can be found, so none is drawn on top of another.
     screen.click("11", MouseButton::Left, Modifiers::none(), 1);
     assert_eq!(screen.read(cursor).as_deref(), Some("11"));
+}
+
+#[gpui_kit::test]
+async fn the_header_sorts_with_keys_alone(cx: &mut TestAppContext) {
+    let tree = Tree::new(&["a = 1", "b = 333", "c = 22"]);
+    let mut screen = Screen::open(tree.path(), cx).await;
+    screen.wait_for_names(&["a", "b", "c"]);
+    let events = screen.events();
+    // From the list to its header.
+    screen.keys("tab");
+    screen.press("enter");
+    screen.wait_for_names(&["c", "b", "a"]);
+    screen.keys("right");
+    screen.press("space");
+    screen.wait_for_names(&["b", "c", "a"]);
+    assert_eq!(screen.read(cursor), None);
+    // Back in the list, the arrows move the cursor again.
+    screen.keys("down down");
+    assert_eq!(screen.read(cursor).as_deref(), Some("b"));
+    assert!(events.is_empty(), "enter in the header opened a file");
 }
