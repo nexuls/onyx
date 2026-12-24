@@ -1,12 +1,13 @@
 //! Tests of a folder view, with real folders and simulated keys and clicks.
 
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use gpui_kit::test::TestQueryExt as _;
 use gpui_kit::{
     AnyWindowHandle, InputEvent as _, KeyUpEvent, Keystroke, Modifiers, MouseButton,
     MouseDownEvent, MouseUpEvent, TestAppContext, WindowOptions,
 };
+use onyx_browse::FolderError;
 use onyx_testkit::Tree;
 use onyx_ui::main_key;
 
