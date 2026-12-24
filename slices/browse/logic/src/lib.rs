@@ -9,6 +9,7 @@
 
 mod contents;
 mod feed;
+mod history;
 mod name_key;
 mod order;
 mod row;
@@ -17,6 +18,7 @@ mod selection;
 
 pub use contents::{Filter, Options};
 pub use feed::{Feed, Listing, Snapshot};
+pub use history::{History, Visit};
 pub use onyx_fs::FolderError;
 pub use order::{Direction, Order, SortBy};
 pub use row::Row;
