@@ -13,6 +13,7 @@ Do not rewrite an accepted decision. Write a new one, and mark the old one `Supe
 | [0005](0005-blocking-io-threads.md) | Blocking I/O on our own threads, no Tokio | Accepted | agent |
 | [0006](0006-system-themes.md) | Take colours and icons from system themes, not widgets | Accepted | System themes: user; how: agent |
 | [0007](0007-one-thread-per-open-folder.md) | One thread for each open folder, which lists, watches and sorts | Accepted | Live updates: user; how: agent |
+| [0008](0008-panes-as-cards.md) | Panes as cards in a binary tree, without a title bar | Accepted | Layout and panes: user; how: agent |
 
 "Agent" marks a default the user has not reviewed in detail. Raise it again if it causes friction.
 
@@ -23,6 +24,7 @@ Do not rewrite an accepted decision. Write a new one, and mark the old one `Supe
 | License | MIT. Dependencies must be permissive, or the user is asked first | 2026-12-24 |
 | Hosting and CI | GitHub, with GitHub Actions | 2026-12-24 |
 | Visual direction | Strata is fine for now, and may change at any time once work starts. Keep every visual choice in the `onyx-theme` and `onyx-ui` tokens so that a change stays cheap | 2026-12-24 |
+| Layout | A workspace of panes with draggable tabs, content on cards, and a sidebar that can be resized and closed | 2026-12-24 |
 
 ## Open questions for the user
 

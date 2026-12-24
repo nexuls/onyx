@@ -21,6 +21,12 @@ Things that surprised us and would cost time again. One short entry each: the fa
 - **`text_ellipsis_middle` allows only one line.** With `line_clamp`, use `text_ellipsis`.
 - **`jiff` 1.x calls its main type `ZonedDateTime`,** not `Zoned` as in 0.2 and most examples.
 
+- **Corners are never rounder than half the box.** GPUI limits the radius without a word. The curves beside the current tab are therefore a larger piece, clipped to the part that is needed. (Seen 2026-12-25)
+- **`TitleBar` of the Kit draws square window buttons** to the edge of the window, which cut the corner of a card. Use `onyx_ui::components::WindowControls`.
+- **Update dragged state before asking where it lands.** The handler for a strip once used the previous position of the pointer, which only a test with a single long move showed.
+- **Pictures show the first frame of a transition** unless motion is reduced. `save_screenshot_*` in `onyx_ui::testing` does that.
+- **The driver's window may be smaller than `GPUI_KIT_DRIVER_SIZE`,** because niri decides the size. Ask for positions with `find` first.
+
 ## Themes
 
 - **`adw-gtk3-dark` on the development machine is not the original.** DankMaterialShell writes wallpaper colours into it, so it looks like the system theme. That is correct.

@@ -16,12 +16,12 @@ The working queue, in order. Take from the top. Details are in the linked plan.
 
 - [ ] 1. Keyboard access to the sidebar and the header
 - [ ] 2. Rubber band selection
-- [ ] 3. Remember view settings between starts
+- [ ] 3. Remember view settings, the width of the sidebar and whether it is closed
 - [ ] 4. Resizable columns
 - [ ] 5. Path completion
 - [ ] 6. Choose another app
 - [ ] 7. Icons per file type
-- [ ] 8. Motion and frame rate
+- [ ] 8. Frame rate while scrolling and dragging
 
 ## Then: M2, changing files
 

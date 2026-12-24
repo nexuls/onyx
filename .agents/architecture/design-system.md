@@ -15,28 +15,34 @@ This direction may change. Colours are in `foundation/theme/src/palette.rs`, siz
 ## Layout
 
 ```text
-┌────────────┬──────────────────────────────────────────┬──────────────┐
-│ ◆ Onyx     │ ▔▔ Projects ▔▔ │ Downloads  │  +          │  ─  □  ×     │
-│            ├──────────────────────────────────────────┴──────────────┤
-│ PLACES     │ ‹ › ↑   Home / projects / onyx            ⌕   ▤ ▦       │
-│  Home      ├──────────────────────────────────────────┬──────────────┤
-│ ▎Projects  │ Name               Size      Modified    │              │
-│  Downloads │ ▸ foundation         —       Today       │   preview    │
-│            │ ▸ slices             —       Today       │              │
-│ VOLUMES    │   Cargo.toml       2.1 KB    Yesterday   │ ──────────── │
-│  System    │   AGENTS.md        4.0 KB    Today       │ Cargo.toml   │
-│  ▓▓▓▓▓░ 82%│                                          │ TOML, 2.1 KB │
-│  USB drive │                                          │              │
-│            ├──────────────────────────────────────────┴──────────────┤
-│            │ 4 items, 1 selected          Copying 3 of 12   ▓▓▓░ 61% │
-└────────────┴─────────────────────────────────────────────────────────┘
+◆ Onyx       ⇤  ╭──────────╮───────────────────────╮ ╭──────────╮──────────────╮
+                │ Projects ╰ Downloads   +         │ │ Pictures ╰ +  ─ □ ×     │
+▌Home           │ ‹ › ↑  / home / projects    ⌕ ▦  │ │ ‹ › ↑  / … / Pictures   │
+ Projects       │ Name             Size   Modified │ │ Name             Size   │
+ Downloads      │ ▸ foundation            Today    │ │   beach.jpg      2.1 MB │
+                │ ▸ slices                Today    │ │ 2 items                 │
+ Drives         │   Cargo.toml     2.1 KB Today    │ ╰─────────────────────────╯
+ System         │   AGENTS.md      4.0 KB Today    │ ╭───────╮─────────────────╮
+ ▓▓▓▓▓░         │                                  │ │ Music ╰ +               │
+ USB drive      │                                  │ │ ‹ › ↑  / … / Music      │
+                │                                  │ │                         │
+ Appearance     │ 4 items, 1 selected              │ │ 12 items                │
+                ╰──────────────────────────────────╯ ╰─────────────────────────╯
 ```
+
+- **One base layer.** The sidebar lies directly on it, without a border. There is no title bar and no status bar.
+- **Panes are cards** on the base, with 14 px corners, a hairline and gaps of 8 px. The gap between two areas is also the handle that resizes them.
+- **Each card has a header and a footer:** a strip of tabs above, and one line about its folder below. The current tab is joined to the content under it. The strip is also where the window is dragged, and the outermost strips hold the window buttons.
+- **The focused pane** has a coloured outline, but only when there are several.
+- **Settings** open as a card over the dimmed window.
+
+Why it is built this way is in [0008](../decisions/0008-panes-as-cards.md).
 
 ## Layers
 
 | Token | Holds |
 | --- | --- |
-| `layer.base` | window, sidebar |
+| `layer.base` | window, sidebar, strips of tabs |
 | `layer.sheet` | file area, preview |
 | `layer.raised` | cards, toolbars, inline rename |
 | `layer.float` | menus, popovers, palette, dialogs |
@@ -47,18 +53,18 @@ Dark theme layers get lighter as they rise. Light theme layers stay near white a
 
 A vein is a 2 to 3 px band of saturated colour. It appears in exactly four roles:
 
-- the active tab and the current place, in the colour of that place
+- the current place in the sidebar
 - volume capacity
 - job progress
 - the edge of a drop target
 
-Pinned places have their own colour, which users can change. Following it from the sidebar to the tab makes it easy to tell several open tabs apart.
+Planned: pinned places have their own colour, which also marks their tabs, so that several open tabs are easy to tell apart.
 
 File kinds use a separate, calmer set of hues on their icons: folder, image, audio, video, document, code, archive, other.
 
 ## Themes
 
-Strata is the look of Onyx, but the user may choose another. The page behind the palette button offers the system's colours, the built-in themes, and every installed GTK, KDE and Qt theme. Icons are chosen separately. How this works is in [0006](../decisions/0006-system-themes.md).
+Strata is the look of Onyx, but the user may choose another. The Appearance button in the sidebar offers the system's colours, the built-in themes, and every installed GTK, KDE and Qt theme. Icons are chosen separately. How this works is in [0006](../decisions/0006-system-themes.md).
 
 For a view this means:
 
@@ -71,12 +77,16 @@ For a view this means:
 
 - Interface text uses the system font. Sizes and dates use tabular figures so columns line up. Code uses a monospace font.
 - Spacing follows a 4 px grid. Row heights are 24 (compact), 32 (default) and 40 px (comfortable).
-- Corners: 6 px for controls, 10 px for panels, 14 px for floating surfaces. Nested corners are smaller than their parent's.
+- Corners: 6 px for controls, 10 px for panels, 14 px for cards and dialogs. Nested corners are smaller than their parent's.
 - Icons come from one set at one stroke weight.
 
 ## Motion
 
-Use the GPUI Kit motion tokens (fast 120 ms, normal 180 ms, slow 280 ms) and springs. Good places for motion are tabs reordering, the preview opening from the selected item, items settling after a sort, and a drag stack collecting several files.
+Use the tokens in `onyx_ui::tokens::motion` (fast 120 ms, normal 180 ms, slow 280 ms), never a literal duration. `onyx_ui::Glide` moves a value to a target, also when the target changes halfway, and `onyx_ui::Hover` fades a highlight.
+
+In use: tabs making room, panes opening and closing, the preview of a drop, the sidebar, and dialogs. Planned: the preview opening from the selected item, and a drag stack collecting several files.
+
+- What follows the pointer, such as an edge being dragged, does not glide. It would lag behind the hand.
 
 - Never delay input for an animation. Any new input finishes the current one at once.
 - Do not animate rows during scrolling or first load.

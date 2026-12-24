@@ -1,12 +1,20 @@
 # Progress
 
-**Now:** Onyx browses files: tabs, list and grid, sidebar with drives, live updates. It cannot change files yet.
+**Now:** Onyx browses files: panes with draggable tabs, list and grid, sidebar with drives, live updates. It cannot change files yet.
 **Milestone:** [M1](../plans/m1-browse.md), usable but not finished. CI from M0 still waits for a GitHub remote.
 **Next step:** the rest of M1, see [upcoming](upcoming.md).
 
 Newest entry first. Each entry says what changed, how it was checked, and what was left open.
 
 ## Log
+
+### 2026-12-25: A workspace of panes
+
+- The user asked for split views, draggable tabs, smooth motion, a sidebar that can be resized and closed, and the layout of another project of theirs ([0008](../decisions/0008-panes-as-cards.md), WRK-03 and WRK-05).
+- The title and status bars are gone. Panes are cards with their own tabs and status line, and the settings are a dialog.
+- **Checked** in the running app with the driver: splitting by key and by dragging a tab to an edge, resizing panes and the sidebar, closing the sidebar by dragging and by key, closing the last tab of a pane, the settings dialog. An idle window uses no CPU time. Looked at pictures in both themes.
+- **Not checked:** how the motion feels to a person, the frame rate of a release build while dragging, X11 with the new window buttons, Windows and macOS.
+- **Left open:** panes and sidebar are not remembered between starts (WRK-02).
 
 ### 2026-12-24: M1, browsing with live updates
 

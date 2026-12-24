@@ -25,7 +25,7 @@ onyx/
 
 | Crate | Path | Holds | Key files |
 | --- | --- | --- | --- |
-| `onyx` | `app/onyx` | Startup, the window frame, and what connects the slices | `main.rs`, `shell.rs` (frame), `files.rs` (a folder view in each tab), `start.rs` (first folder) |
+| `onyx` | `app/onyx` | Startup, the window frame, and what connects the slices | `main.rs`, `shell.rs` and its folder (frame, sidebar, settings dialog, commands), `files.rs` (a folder view in each tab), `start.rs` (first folder) |
 | `onyx-appearance` | `slices/appearance/logic` | Choice of theme and icons, settings file | `resolve.rs` (choice to look), `store.rs`, `catalogue.rs` |
 | `onyx-appearance-ui` | `slices/appearance/ui` | The page to pick them | `model.rs` (keeps the look current), `view.rs`, `card.rs`, `preview.rs` |
 | `onyx-browse` | `slices/browse/logic` | One folder: rows, order, selection, history | `feed.rs` and `feed/worker.rs` (the thread that lists and watches), `rows.rs`, `selection.rs`, `history.rs`, `examples/measure.rs` |
@@ -37,9 +37,9 @@ onyx/
 | `onyx-platform` | `foundation/platform` | OS services: themes, folders, volumes | `themes.rs` (the trait), `themes/freedesktop.rs`, `user_folders.rs`, `volumes.rs` and its folder |
 | `onyx-testkit` | `foundation/testkit` | Folder trees for tests, always in a temporary folder | `lib.rs` |
 | `onyx-theme` | `foundation/theme` | Colours, and readers for theme formats | `palette.rs` (Strata), `derive.rs`, `built_in.rs`, `gtk.rs`, `kde.rs`, `qt.rs`, `icon_theme.rs` |
-| `onyx-ui` | `foundation/ui` | Design system on GPUI | `tokens/metrics.rs` (sizes), `theme.rs` (the active look), `kit_theme.rs` (maps onto the Kit), `components/`, `testing.rs`, `examples/gallery/` |
-| `onyx-workbench` | `slices/workbench/logic` | Tabs, never empty | `tabs.rs`, `closed_tabs.rs` |
-| `onyx-workbench-ui` | `slices/workbench/ui` | The tab strip and its keys | `tab_strip.rs`, `actions.rs` |
+| `onyx-ui` | `foundation/ui` | Design system on GPUI | `tokens/metrics.rs` (sizes), `tokens/motion.rs`, `glide.rs`, `hover.rs`, `theme.rs` (the active look), `kit_theme.rs` (maps onto the Kit), `components/`, `testing.rs`, `examples/gallery/` |
+| `onyx-workbench` | `slices/workbench/logic` | Panes and their tabs, never empty; the width of the sidebar | `workspace.rs`, `layout.rs` (the tree of panes), `area.rs`, `landing.rs` (where a dragged tab goes), `tabs.rs`, `closed_tabs.rs`, `sidebar.rs` |
+| `onyx-workbench-ui` | `slices/workbench/ui` | Draws the panes and their tabs, dragging, the keys | `workspace_view.rs` and its folder (`stage.rs` places the panes, `pane.rs`, `strip.rs`, `dragging.rs`, `overlay.rs`), `tab.rs`, `actions.rs` |
 | `xtask` | `xtask` | Repository checks | `check.rs`, `commits.rs`, `rules/` (one file per rule) |
 
 ## Finding things

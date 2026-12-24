@@ -11,7 +11,7 @@ Milestones are ordered so the app is usable as early as possible and data safety
 | **Checkpoint** | **Two weeks of daily use on Linux** | |
 | M4 Preview | See any common file without opening it | below |
 | M5 Edit and archive | Change text files, work with archives | below |
-| M6 Find and customise | Search, palette, split view, settings | below |
+| M6 Find and customise | Search, palette, settings | below |
 | M7 Release | Windows and macOS parity, packages, translations | below |
 
 ## M2: Transfer
@@ -58,7 +58,7 @@ Pause features for two weeks of real use. Fix what annoys, measure against the [
 
 ## M6: Find and customise
 
-**Exit:** find a file anywhere under home quickly, run any command by name, and work in two panes.
+**Exit:** find a file anywhere under home quickly and run any command by name.
 
 - Every user command is already an action, so the palette and key bindings mostly list what exists.
 - Bulk rename needs a full plan before starting, including swaps and chains (`a → b`, `b → a`).

@@ -29,9 +29,10 @@ Milestones are described in the [roadmap](../plans/roadmap.md).
 | ID | Feature | Milestone | Status |
 | --- | --- | --- | --- |
 | WRK-01 | Multiple tabs: open, close, reorder, reopen closed | M1 | done |
-| WRK-02 | Restore tabs and window layout on start | M2 | planned |
-| WRK-03 | Split view with two panes | M6 | planned |
+| WRK-02 | Restore tabs, panes, sidebar and window size on start | M2 | planned |
+| WRK-03 | Split view: any number of panes, side by side or stacked; drag tabs between them | M1 | done |
 | WRK-04 | Multiple windows; move a tab between windows | M6 | planned |
+| WRK-05 | Sidebar that can be resized and closed | M1 | done |
 
 ## Places: sidebar and volumes (`places`)
 

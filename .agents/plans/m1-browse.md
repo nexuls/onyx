@@ -1,7 +1,7 @@
 # M1: Browse
 
 **Goal:** explore local files quickly and pleasantly. Nothing in this milestone can change a file.
-**Features:** BRW-01 to BRW-10, WRK-01, PLC-01, PLC-03, APP-01, APP-06
+**Features:** BRW-01 to BRW-10, WRK-01, WRK-03, WRK-05, PLC-01, PLC-03, APP-01, APP-06
 
 **Status:** usable. What is left is under [Still open](#still-open).
 
@@ -21,8 +21,8 @@
 - [ ] Choose another app to open a file (APP-06)
 - [ ] Icons per file type (APP-16)
 - [ ] Keyboard access to the sidebar and the header
-- [ ] Remember grid or list, sorting and hidden files between starts
-- [ ] Motion, and the frame rate while scrolling 100,000 files
+- [ ] Remember grid or list, sorting, hidden files and the sidebar between starts
+- [ ] Frame rate while scrolling 100,000 files, and while dragging
 
 ## Tasks
 
@@ -48,18 +48,20 @@ As planned at the start. Tasks 1, 2, 5, 6 and 7 are done, with one change: a thr
 
 ### 4. Navigation
 
-- Path bar with breadcrumbs, editing and completion. Back, forward and up, including mouse buttons. Status bar.
+- Path bar with breadcrumbs, editing and completion. Back, forward and up, including mouse buttons. A status line in each folder.
 - Open files with the default app, or choose one.
 - **Done when:** going back restores the selection and scroll position.
 
 ### 5. Tabs
 
 - `workbench` slice: open, close, reorder, reopen closed. Each tab owns a browse view.
+- Panes: split by key, menu or by dragging a tab to an edge (added at the user's request, moved here from M6, see [0008](../decisions/0008-panes-as-cards.md)).
 - "At least one tab" is part of the type, so closing the last one is an explicit decision.
 - **Done when:** the exit criterion on switching tabs passes in a UI test.
 
 ### 6. Sidebar
 
+- Resizable and closable (added at the user's request).
 - Standard folders, and volumes with capacity that update when a drive is plugged in.
 - **Done when:** plugging in a USB drive shows it within two seconds, and the app still works without UDisks2.
 
