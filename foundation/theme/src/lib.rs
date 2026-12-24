@@ -9,10 +9,12 @@
 //! The crate is pure. Finding and reading the files is the job of
 //! `onyx-platform`.
 
+mod built_in;
 mod color;
 mod derive;
 mod palette;
 
+pub use built_in::BuiltIn;
 pub use color::Color;
 pub use derive::SystemColors;
 pub use palette::{Appearance, Palette, Vein};
