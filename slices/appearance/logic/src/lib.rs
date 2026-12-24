@@ -8,11 +8,13 @@
 //!
 //! Most functions read files, so call them off the UI thread.
 
+mod catalogue;
 mod choice;
 mod resolve;
 mod settings;
 mod store;
 
+pub use catalogue::{Catalogue, IconOption, ThemeGroup, ThemeOption};
 pub use choice::{ChoiceError, IconChoice, ThemeChoice};
 /// What the app must supply: access to the themes of the system.
 pub use onyx_platform::themes::{IconPack, InstalledTheme, NoThemes, ThemeError, ThemeService};
