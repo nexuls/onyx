@@ -7,7 +7,7 @@
 
 ## Exit criteria
 
-- [ ] Browse the whole home folder by mouse alone, and by keyboard alone (the sidebar and the header cannot be reached by keyboard yet)
+- [x] Browse the whole home folder by mouse alone, and by keyboard alone
 - [ ] A folder of 100,000 files opens (done) and scrolls (not measured) within the [targets](../product/vision.md#performance-targets), with measurements recorded
 - [x] Creating, renaming and deleting files in a terminal shows up without a manual refresh
 - [x] Denied, missing, empty and slow folders each show a clear state
@@ -15,13 +15,10 @@
 
 ## Still open
 
-- [ ] Rubber band selection (BRW-06)
 - [ ] Resizable columns (BRW-02)
 - [ ] Completion while typing a path (BRW-05)
 - [ ] Choose another app to open a file (APP-06)
 - [ ] Icons per file type (APP-16)
-- [ ] Keyboard access to the sidebar and the header
-- [ ] Remember grid or list, sorting, hidden files and the sidebar between starts
 - [ ] Frame rate while scrolling 100,000 files, and while dragging
 
 ## Tasks

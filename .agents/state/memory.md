@@ -31,6 +31,10 @@ Things that surprised us and would cost time again. One short entry each: the fa
 - **A frame that is a little too slow halves the frame rate,** because it waits for the next refresh. At 144 Hz that happened as soon as render and layout took more than about 3.7 ms.
 - **`perf` is not allowed for normal users** on the development machine. The crate `pprof`, added for a moment to a benchmark, samples without it.
 
+- **A button acts when the key is let go.** `simulate_keystrokes` only presses, so Enter on a focused `on_click` element does nothing in a test. Send a `KeyUpEvent` too, as `Screen::press` in the tests of `onyx-browse-ui` does. (Seen 2026-12-25)
+- **GPUI drops the click once a drag begins,** and a drag begins after 2 px. An element inside one with `on_drag` therefore loses clicks of an unsteady hand. `browse_view/band.rs` clicks by itself after a short drag.
+- **Nothing has the focus when the focused element disappears,** and then no key binding works. `Shell` listens with `on_focus_lost` and gives the focus to the files.
+
 - **`shape_line` panics on a line break in debug builds,** and file names may contain one. Replace it first, as `entry_row/cells.rs` does.
 
 ## Themes

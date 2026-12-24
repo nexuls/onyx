@@ -15,7 +15,7 @@ Milestones are described in the [roadmap](../plans/roadmap.md).
 | BRW-03 | Grid view with adjustable icon size | M1 | done |
 | BRW-04 | Back, forward, up; history kept per tab | M1 | done |
 | BRW-05 | Path bar: breadcrumbs that turn into a text field with completion | M1 | building |
-| BRW-06 | Selection by mouse, keyboard and rubber band | M1 | building |
+| BRW-06 | Selection by mouse, keyboard and rubber band | M1 | done |
 | BRW-07 | Natural sort, folders first, hidden files toggle | M1 | done |
 | BRW-08 | Live updates when files change on disk | M1 | done |
 | BRW-09 | Type-to-find and quick filter in the current folder | M1 | done |

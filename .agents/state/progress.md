@@ -8,6 +8,15 @@ Newest entry first. Each entry says what changed, how it was checked, and what w
 
 ## Log
 
+### 2026-12-25: Keyboard, rubber band, and a memory
+
+- **Keyboard:** Shift+F9 goes to the sidebar, where arrows, Enter, Ctrl+Enter and Escape work. Tab reaches the column headers, and Enter sorts. When something focused disappears, the files get the keys.
+- **Rubber band** (BRW-06) in the list and the grid. Shift adds, Ctrl inverts, and the page scrolls while the pointer rests at an end. It may start on an entry, because rows leave no empty space. That has to be decided again when files can be dragged.
+- **Remembered between starts:** rows or tiles, tile size, sorting, hidden files, and the sidebar, in `browse.json` and `workbench.json` beside `appearance.json`. New tabs look like the one in front. The careful reading and writing is shared in `onyx-fs` (`settings_file.rs`).
+- **Checked** in the running app with the driver: all of the above, two starts in a row, and a change made just before closing. Looked at pictures of the focus and of the box.
+- **Not checked:** a real screen reader, selecting in a folder of 100,000 files with a box, Windows and macOS.
+- **Left open:** open tabs and panes are not remembered (WRK-02). A sidebar closed by dragging opens again at its smallest width.
+
 ### 2026-12-25: Cheaper rows
 
 - A row was nine nested boxes, and laying them out took most of a frame while the sidebar moved. It now places its icon and texts itself, in one element (`entry_row/cells.rs`). Pictures of the gallery are identical to the pixel.
