@@ -65,3 +65,14 @@ module_name_repetitions = "allow"
 
 [profile.dev]
 debug = "line-tables-only" # full debug info makes GPUI builds much larger
+# Without this GPUI draws about 20 frames a second, so that motion cannot be
+# judged in the build that everybody runs. Dependencies are built only once.
+opt-level = 1
+
+[profile.dev.package."*"]
+opt-level = 3
+debug = false
+
+# Run only while compiling.
+[profile.dev.build-override]
+opt-level = 0
