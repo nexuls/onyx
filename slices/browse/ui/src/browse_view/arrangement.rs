@@ -88,6 +88,11 @@ impl BrowseView {
         self.arrangement.columns(self.width)
     }
 
+    /// The width of the list at the last layout.
+    pub(crate) const fn width(&self) -> Pixels {
+        self.width
+    }
+
     /// Takes the width of the list, which is known only after layout.
     pub(crate) fn set_width(&mut self, width: Pixels, cx: &mut Context<Self>) {
         if self.width != width {

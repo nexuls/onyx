@@ -7,7 +7,7 @@ use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::scroll::ScrollableElement as _;
 use gpui_kit::component::{Icon, Sizable as _};
 use gpui_kit::prelude::*;
-use gpui_kit::{AnyElement, Context, Role, Window, canvas, div, px, uniform_list};
+use gpui_kit::{AnyElement, Context, Pixels, Role, Window, canvas, div, px, uniform_list};
 use jiff::ZonedDateTime;
 use onyx_browse::{Direction, Order, SortBy};
 use onyx_ui::components::EntryRow;
@@ -18,6 +18,23 @@ use crate::browse_view::Arrangement;
 use crate::entries::{entry_id, with_handlers};
 use crate::grid::grid;
 use crate::{BrowseView, words};
+
+/// The columns there is room for. The name is always shown.
+#[derive(Clone, Copy, PartialEq, Eq)]
+struct Columns {
+    size: bool,
+    modified: bool,
+}
+
+impl Columns {
+    /// Narrow panes give up the date first, as it takes the most.
+    fn for_width(width: Pixels) -> Self {
+        Self {
+            size: width >= px(300.0),
+            modified: width >= px(440.0),
+        }
+    }
+}
 
 /// The entries in the chosen arrangement, below the header.
 pub(crate) fn list(
@@ -51,7 +68,7 @@ pub(crate) fn list(
         .min_h_0()
         .flex()
         .flex_col()
-        .child(header(order, cx))
+        .child(header(order, Columns::for_width(view.width()), cx))
         .child(
             div()
                 .relative()
@@ -74,6 +91,7 @@ fn rows(
     let Some(rows) = view.rows() else {
         return Vec::new();
     };
+    let columns = Columns::for_width(view.width());
     let now = ZonedDateTime::now();
     let cursor = view.selection.cursor().map(|row| &row.name);
     // The rows may have changed since the list was measured.
@@ -83,8 +101,10 @@ fn rows(
             let modified = row.modified.map(|time| words::date(time, &now));
             let name = entry_id(row);
             let element = EntryRow::new(name.clone(), row.category, name)
-                .size(words::size(row))
-                .modified(modified.unwrap_or_default())
+                .when(columns.size, |line| line.size(words::size(row)))
+                .when(columns.modified, |line| {
+                    line.modified(modified.unwrap_or_default())
+                })
                 .selected(view.selection.contains(&row.name))
                 .cursor(focused && cursor == Some(&row.name))
                 .faint(row.hidden);
@@ -93,7 +113,11 @@ fn rows(
         .collect()
 }
 
-fn header(order: Order, cx: &mut Context<BrowseView>) -> impl IntoElement + use<> {
+fn header(
+    order: Order,
+    columns: Columns,
+    cx: &mut Context<BrowseView>,
+) -> impl IntoElement + use<> {
     let palette = cx.strata().palette();
     let column = |title: &'static str, by: SortBy| {
         let icon = match order.direction {
@@ -130,14 +154,28 @@ fn header(order: Order, cx: &mut Context<BrowseView>) -> impl IntoElement + use<
         .text_xs()
         .text_color(palette.muted.hsla())
         .child(column("Name", SortBy::Name).flex_1())
-        .child(
-            column("Size", SortBy::Size)
-                .w(EntryRow::SIZE_WIDTH)
-                .justify_end(),
-        )
-        .child(
-            column("Modified", SortBy::Modified)
-                .w(EntryRow::DATE_WIDTH)
-                .justify_end(),
-        )
+        .when(columns.size, |header| {
+            let size = column("Size", SortBy::Size);
+            header.child(size.w(EntryRow::SIZE_WIDTH).justify_end())
+        })
+        .when(columns.modified, |header| {
+            let modified = column("Modified", SortBy::Modified);
+            header.child(modified.w(EntryRow::DATE_WIDTH).justify_end())
+        })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn narrow_panes_keep_the_most_useful_columns() {
+        let shown = |width: f32| {
+            let columns = Columns::for_width(px(width));
+            (columns.size, columns.modified)
+        };
+        assert_eq!(shown(800.0), (true, true));
+        assert_eq!(shown(400.0), (true, false));
+        assert_eq!(shown(250.0), (false, false));
+    }
 }

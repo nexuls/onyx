@@ -28,8 +28,8 @@ pub struct EntryRow {
     base: Stateful<Div>,
     category: Category,
     name: SharedString,
-    size: SharedString,
-    modified: SharedString,
+    size: Option<SharedString>,
+    modified: Option<SharedString>,
     selected: bool,
     cursor: bool,
     faint: bool,
@@ -52,25 +52,25 @@ impl EntryRow {
             base: div().id(id),
             category,
             name: name.into(),
-            size: SharedString::default(),
-            modified: SharedString::default(),
+            size: None,
+            modified: None,
             selected: false,
             cursor: false,
             faint: false,
         }
     }
 
-    /// The text of the size column. Leave it out for folders.
+    /// The text of the size column. Leave it out where there is no such column.
     #[must_use]
     pub fn size(mut self, size: impl Into<SharedString>) -> Self {
-        self.size = size.into();
+        self.size = Some(size.into());
         self
     }
 
-    /// The text of the date column.
+    /// The text of the date column. Leave it out where there is no such column.
     #[must_use]
     pub fn modified(mut self, modified: impl Into<SharedString>) -> Self {
-        self.modified = modified.into();
+        self.modified = Some(modified.into());
         self
     }
 
@@ -111,7 +111,7 @@ impl RenderOnce for EntryRow {
         // Figures of equal width keep the columns straight.
         let muted = palette.muted.hsla();
         let figures = FontFeatures(Arc::new(vec![("tnum".into(), 1)]));
-        let column = move |width, text| {
+        let column = |width, text| {
             div()
                 .w(width)
                 .flex_none()
@@ -159,8 +159,8 @@ impl RenderOnce for EntryRow {
                     .text_ellipsis_middle()
                     .child(self.name),
             )
-            .child(column(Self::SIZE_WIDTH, self.size))
-            .child(column(Self::DATE_WIDTH, self.modified))
+            .children(self.size.map(|size| column(Self::SIZE_WIDTH, size)))
+            .children(self.modified.map(|date| column(Self::DATE_WIDTH, date)))
             .test_support()
     }
 }

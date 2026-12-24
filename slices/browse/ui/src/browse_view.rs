@@ -102,7 +102,8 @@ impl BrowseView {
             typing: Typing::default(),
             arrangement: Arrangement::default(),
             tile_size: TileSize::default(),
-            width: px(0.0),
+            // Until the first layout, as in a usual window.
+            width: px(800.0),
             scroll: UniformListScrollHandle::new(),
             focus: cx.focus_handle(),
             path_bar,
