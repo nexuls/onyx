@@ -244,6 +244,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "onyx-fs"
+version = "0.1.0"
+dependencies = [
+ "onyx-core",
+ "tempfile",
+]
+
+[[package]]
 name = "onyx-theme"
 version = "0.1.0"
 dependencies = [
