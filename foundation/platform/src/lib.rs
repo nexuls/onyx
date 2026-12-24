@@ -5,5 +5,6 @@
 //! block, so they must not run on the UI thread.
 
 mod folders;
+pub mod themes;
 
 pub use folders::settings_folder;
