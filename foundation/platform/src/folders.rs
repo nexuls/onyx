@@ -29,6 +29,19 @@ pub(crate) fn config_folder() -> Option<AbsPath> {
     from_env("XDG_CONFIG_HOME").or_else(|| below(&from_env("HOME")?, &[".config"]))
 }
 
+/// The folder in which the desktop keeps the trash of the home drive.
+///
+/// `None` where the system has calls for the trash, and none are needed.
+#[must_use]
+pub fn trash_folder() -> Option<AbsPath> {
+    if !cfg!(target_os = "linux") {
+        return None;
+    }
+    let data = from_env("XDG_DATA_HOME");
+    let data = data.or_else(|| below(&home_folder()?, &[".local", "share"]))?;
+    below(&data, &["Trash"])
+}
+
 /// The value of a variable as a path. The XDG specification says to ignore
 /// relative paths, which parsing does.
 pub(crate) fn from_env(name: &str) -> Option<AbsPath> {
