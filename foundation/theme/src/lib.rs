@@ -10,7 +10,9 @@
 //! `onyx-platform`.
 
 mod color;
+mod derive;
 mod palette;
 
 pub use color::Color;
+pub use derive::SystemColors;
 pub use palette::{Appearance, Palette, Vein};
