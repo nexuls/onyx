@@ -1,0 +1,162 @@
+//! The sidebar: the name of the app, the places, and the way to the settings.
+
+use gpui_kit::assets::IconName;
+use gpui_kit::base::TestSupportExt as _;
+use gpui_kit::component::{Icon, Sizable as _, TitleBar};
+use gpui_kit::prelude::*;
+use gpui_kit::{
+    Axis, ClickEvent, Context, DragMoveEvent, FontWeight, IntoElement, MouseButton, Pixels, Render,
+    Role, Window, div, px, transparent_black,
+};
+use onyx_ui::components::{ResizeHandle, WindowControls, WindowEdge};
+use onyx_ui::tokens::{bar, radius, space};
+use onyx_ui::{ActiveStrata as _, Hover, ToHsla as _};
+
+use super::Shell;
+use super::chrome::{TRAFFIC_LIGHTS, icon_button};
+
+/// The edge of the sidebar on its way. Nothing follows the pointer but the
+/// sidebar itself.
+struct DraggedEdge;
+
+impl Render for DraggedEdge {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        div().size(px(0.0))
+    }
+}
+
+impl Shell {
+    /// The sidebar, `shown` pixels of it. It keeps its width while it slides
+    /// out, so nothing in it is squeezed.
+    pub(super) fn sidebar(
+        &self,
+        shown: Pixels,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement + use<> {
+        let width = px(self.sidebar.width());
+        let inside = div()
+            .absolute()
+            .top_0()
+            .bottom_0()
+            .right_0()
+            .w(width)
+            .py(space::GAP)
+            .flex()
+            .flex_col()
+            .child(Self::head(cx))
+            .child(div().flex_1().min_h_0().child(self.places.clone()))
+            .child(Self::foot(window, cx));
+        div()
+            .id("sidebar")
+            .role(Role::Navigation)
+            .aria_label("Sidebar")
+            .test_support()
+            .relative()
+            .flex_none()
+            .h_full()
+            .w(shown)
+            .overflow_hidden()
+            .when(shown > px(0.0), |sidebar| sidebar.child(inside))
+    }
+
+    /// In line with the tabs beside it. It moves the window, as they do.
+    fn head(cx: &mut Context<Self>) -> impl IntoElement + use<> {
+        let palette = cx.strata().palette();
+        let name = div()
+            .flex()
+            .flex_1()
+            .min_w_0()
+            .items_center()
+            .gap(space::SMALL)
+            .child(
+                Icon::new(IconName::Gem)
+                    .with_size(px(16.0))
+                    .text_color(palette.accent.hsla()),
+            )
+            .child(div().font_weight(FontWeight::MEDIUM).child("Onyx"));
+        let close = icon_button(
+            "close-sidebar",
+            IconName::PanelLeftClose,
+            "Hide sidebar (F9)",
+        );
+        TitleBar::new()
+            .window_controls(false)
+            .h(bar::HEADER)
+            // With the gap below, in line with the icons of the places.
+            .pl(space::SMALL + TRAFFIC_LIGHTS)
+            .border_b_0()
+            .bg(transparent_black())
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .flex()
+                    .items_center()
+                    .gap(space::SMALL)
+                    .child(WindowControls::new(WindowEdge::Left))
+                    .child(name)
+                    .child(
+                        div()
+                            .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+                            .child(
+                                close.on_click(
+                                    cx.listener(|shell, _, _, cx| shell.toggle_sidebar(cx)),
+                                ),
+                            ),
+                    ),
+            )
+    }
+
+    fn foot(window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+        let palette = cx.strata().palette();
+        let hover = Hover::new("appearance-row", window, cx);
+        div().flex_none().px(space::SMALL).child(
+            div()
+                .id("appearance-row")
+                .role(Role::Button)
+                .aria_label("Appearance")
+                .h(px(32.0))
+                .px(space::SMALL)
+                .flex()
+                .items_center()
+                .gap(space::SMALL)
+                .rounded(radius::CONTROL)
+                .bg(palette.hover.hsla().opacity(hover.amount()))
+                .text_sm()
+                .text_color(palette.muted.hsla())
+                .on_hover(hover.listener())
+                .on_click(cx.listener(|shell, _, window, cx| shell.toggle_appearance(window, cx)))
+                .child(Icon::new(IconName::Palette).with_size(px(16.0)))
+                .child("Appearance")
+                .test_support(),
+        )
+    }
+
+    /// The gap beside the sidebar. It can be dragged, also to pull a closed
+    /// sidebar out again.
+    pub(super) fn sidebar_edge(cx: &mut Context<Self>) -> impl IntoElement + use<> {
+        ResizeHandle::new("sidebar-edge", "Resize sidebar", Axis::Horizontal)
+            .flex_none()
+            .h_full()
+            .w(space::GAP)
+            .on_drag(DraggedEdge, |_, _, _, cx| cx.new(|_| DraggedEdge))
+            .on_click(cx.listener(|shell, event: &ClickEvent, _, cx| {
+                if event.click_count() == 2 {
+                    shell.sidebar.reset();
+                    cx.notify();
+                }
+            }))
+    }
+
+    /// Lets the sidebar follow its dragged edge.
+    pub(super) fn follow_edge<E: InteractiveElement>(frame: E, cx: &mut Context<Self>) -> E {
+        frame.on_drag_move(
+            cx.listener(|shell, event: &DragMoveEvent<DraggedEdge>, _, cx| {
+                let left = event.event.position.x - event.bounds.left();
+                shell.sidebar.drag_to((left - space::GAP / 2.0).into());
+                cx.notify();
+            }),
+        )
+    }
+}

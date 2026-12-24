@@ -2,12 +2,15 @@
 
 use std::path::PathBuf;
 
-use gpui_kit::{px, size};
+use gpui_kit::{
+    MouseButton, MouseDownEvent, MouseMoveEvent, Pixels, PlatformInput, Point, point, px, size,
+};
 use onyx_browse_ui::BrowseView;
 use onyx_core::{ByteSize, Capacity, EntryName, StandardFolder, Volume, VolumeKind};
 use onyx_places::Places;
 use onyx_theme::Look;
-use onyx_ui::testing::save_screenshot_when;
+use onyx_ui::testing::save_screenshot_after;
+use onyx_workbench::Side;
 
 use super::*;
 
@@ -67,11 +70,21 @@ fn save(
     folder: &AbsPath,
     prepare: impl FnOnce(&mut Shell, &mut Window, &mut Context<Shell>),
 ) {
+    save_after(name, appearance, folder, prepare, |_, _| {});
+}
+
+fn save_after(
+    name: &str,
+    appearance: Appearance,
+    folder: &AbsPath,
+    prepare: impl FnOnce(&mut Shell, &mut Window, &mut Context<Shell>),
+    act: impl FnOnce(&mut Window, &mut App),
+) {
     let file = PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../.screenshots"));
     let look = Look::strata(appearance);
-    save_screenshot_when(
+    save_screenshot_after(
         &file.join(format!("{name}.png")),
-        size(px(1000.0), px(640.0)),
+        size(px(1200.0), px(720.0)),
         look.clone(),
         |window, cx| {
             let service = onyx_platform::themes::service().into();
@@ -82,31 +95,134 @@ fn save(
             prepare(&mut shell, window, cx);
             shell
         },
-        |shell, cx| shell.files.read(cx).view().read(cx).is_settled(),
+        |shell, cx| {
+            let folders = shell.files.read(cx).workspace().read(cx).workspace();
+            let views = folders.panes().map(|pane| pane.tabs.current());
+            views.into_iter().all(|view| view.read(cx).is_settled())
+        },
+        act,
     )
     .unwrap();
 }
 
+/// Two tabs on the left, a grid at the top right, a list below it.
+fn three_panes(shell: &mut Shell, window: &mut Window, cx: &mut Context<Shell>) {
+    shell.with_files(window, cx, |files, window, cx| {
+        files.new_tab(window, cx);
+        files.split(Side::Right, window, cx);
+        let view = files.view(cx).clone();
+        view.update(cx, BrowseView::show_grid);
+        files.split(Side::Bottom, window, cx);
+    });
+}
+
+/// Takes the first tab of the left pane and does not let go.
+fn hold_tab(target: Point<Pixels>, window: &mut Window, cx: &mut App) {
+    let start = point(px(320.0), px(28.0));
+    window.dispatch_event(
+        PlatformInput::MouseDown(MouseDownEvent {
+            position: start,
+            button: MouseButton::Left,
+            click_count: 1,
+            ..MouseDownEvent::default()
+        }),
+        cx,
+    );
+    for position in [start + point(px(8.0), px(0.0)), target, target] {
+        window.dispatch_event(
+            PlatformInput::MouseMove(MouseMoveEvent {
+                position,
+                pressed_button: Some(MouseButton::Left),
+                ..MouseMoveEvent::default()
+            }),
+            cx,
+        );
+        window.draw(cx).clear(cx);
+    }
+}
+
+// Several tests, because each picture takes more than a second and they can be
+// drawn at the same time.
+
 #[test]
 #[ignore = "writes files, and needs a graphics driver"]
-fn save_screenshots() {
+fn save_screenshots_of_one_pane() {
     let tree = Tree::new(FILES);
-    let empty = Tree::new(&[]);
-    let hidden = Tree::new(&[".secret = 1"]);
-    let (dark, light) = (Appearance::Dark, Appearance::Light);
-    save("shell-dark", dark, &tree.path(), |shell, window, cx| {
-        for _ in 0..2 {
-            shell.with_files(window, cx, Files::new_tab);
-        }
-    });
-    save("shell-light", light, &tree.path(), |_, _, _| {});
-    save("grid", light, &tree.path(), |shell, _, cx| {
-        let view = shell.files.read(cx).view().clone();
+    save(
+        "shell-dark",
+        Appearance::Dark,
+        &tree.path(),
+        |shell, window, cx| {
+            for _ in 0..2 {
+                shell.with_files(window, cx, Files::new_tab);
+            }
+        },
+    );
+    save("shell-light", Appearance::Light, &tree.path(), |_, _, _| {});
+    save("grid", Appearance::Light, &tree.path(), |shell, _, cx| {
+        let view = shell.files.read(cx).view(cx).clone();
         view.update(cx, BrowseView::show_grid);
     });
-    save("folder-empty", dark, &empty.path(), |_, _, _| {});
-    save("folder-hidden", light, &hidden.path(), |_, _, _| {});
-    let missing = AbsPath::parse(tree.at("missing")).unwrap();
-    save("folder-missing", dark, &missing, |_, _, _| {});
+}
+
+#[test]
+#[ignore = "writes files, and needs a graphics driver"]
+fn save_screenshots_of_panes() {
+    let tree = Tree::new(FILES);
+    save("panes-dark", Appearance::Dark, &tree.path(), three_panes);
+    save("panes-light", Appearance::Light, &tree.path(), three_panes);
+}
+
+#[test]
+#[ignore = "writes files, and needs a graphics driver"]
+fn save_screenshots_of_dragging() {
+    let tree = Tree::new(FILES);
+    let edge = point(px(1180.0), px(200.0));
+    let strip = point(px(800.0), px(28.0));
+    let (dark, light) = (Appearance::Dark, Appearance::Light);
+    save_after(
+        "drag-edge",
+        dark,
+        &tree.path(),
+        three_panes,
+        |window, cx| {
+            hold_tab(edge, window, cx);
+        },
+    );
+    save_after(
+        "drag-strip",
+        light,
+        &tree.path(),
+        three_panes,
+        |window, cx| {
+            hold_tab(strip, window, cx);
+        },
+    );
+}
+
+#[test]
+#[ignore = "writes files, and needs a graphics driver"]
+fn save_screenshots_of_the_frame() {
+    let tree = Tree::new(FILES);
+    let dark = Appearance::Dark;
+    save("sidebar-closed", dark, &tree.path(), |shell, _, cx| {
+        shell.toggle_sidebar(cx);
+    });
     save("appearance", dark, &tree.path(), Shell::toggle_appearance);
+}
+
+#[test]
+#[ignore = "writes files, and needs a graphics driver"]
+fn save_screenshots_of_folders_without_a_list() {
+    let tree = Tree::new(&[]);
+    let hidden = Tree::new(&[".secret = 1"]);
+    let missing = AbsPath::parse(tree.at("missing")).unwrap();
+    save("folder-empty", Appearance::Dark, &tree.path(), |_, _, _| {});
+    save(
+        "folder-hidden",
+        Appearance::Light,
+        &hidden.path(),
+        |_, _, _| {},
+    );
+    save("folder-missing", Appearance::Dark, &missing, |_, _, _| {});
 }

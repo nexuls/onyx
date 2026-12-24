@@ -1,0 +1,84 @@
+//! Connects the commands for tabs, panes and the sidebar.
+//!
+//! They work wherever the focus is, so they are handled at the root of the
+//! window.
+
+use gpui_kit::prelude::*;
+use gpui_kit::{Context, Entity, Window};
+use onyx_browse_ui::BrowseView;
+use onyx_workbench::{Side, Workspace};
+use onyx_workbench_ui::{
+    CloseTab, MoveTabBack, MoveTabForward, NewTab, NextPane, NextTab, PreviousPane, PreviousTab,
+    ReopenTab, SelectTab, SplitDown, SplitRight, ToggleSidebar,
+};
+
+use super::Shell;
+use crate::files::Files;
+
+type Folders = Workspace<Entity<BrowseView>>;
+
+impl Shell {
+    fn close_tab(&mut self, _: &CloseTab, window: &mut Window, cx: &mut Context<Self>) {
+        // Closes what is on top, not a tab hidden behind it.
+        if self.has_dialog() {
+            self.close_dialog(window, cx);
+        } else {
+            self.with_files(window, cx, Files::close_current_tab);
+        }
+    }
+
+    fn arrange(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+        change: impl FnOnce(&mut Folders),
+    ) {
+        self.with_files(window, cx, |files, window, cx| {
+            files.change(window, cx, change);
+        });
+    }
+
+    pub(super) fn with_commands<E: InteractiveElement>(frame: E, cx: &mut Context<Self>) -> E {
+        /// Commands that only rearrange what is open.
+        macro_rules! arranges {
+            ($frame:expr, $($action:ident => $change:expr;)*) => {
+                $frame$(.on_action(cx.listener(|shell, _: &$action, window, cx| {
+                    shell.arrange(window, cx, $change);
+                })))*
+            };
+        }
+        let frame = arranges!(frame,
+            NextTab => |folders| folders.focused_mut().tabs.select_next();
+            PreviousTab => |folders| folders.focused_mut().tabs.select_previous();
+            MoveTabForward => |folders| folders.move_current(true);
+            MoveTabBack => |folders| folders.move_current(false);
+            NextPane => |folders| folders.focus_step(1);
+            PreviousPane => |folders| folders.focus_step(-1);
+        );
+        frame
+            .on_action(cx.listener(Self::close_tab))
+            .on_action(cx.listener(|shell, tab: &SelectTab, window, cx| {
+                shell.arrange(window, cx, |folders| {
+                    let tabs = &mut folders.focused_mut().tabs;
+                    tabs.select(tab.0.unwrap_or(tabs.count() - 1));
+                });
+            }))
+            .on_action(cx.listener(|shell, _: &NewTab, window, cx| {
+                shell.with_files(window, cx, Files::new_tab);
+            }))
+            .on_action(cx.listener(|shell, _: &ReopenTab, window, cx| {
+                shell.with_files(window, cx, Files::reopen_tab);
+            }))
+            .on_action(cx.listener(|shell, _: &SplitRight, window, cx| {
+                shell.with_files(window, cx, |files, window, cx| {
+                    files.split(Side::Right, window, cx);
+                });
+            }))
+            .on_action(cx.listener(|shell, _: &SplitDown, window, cx| {
+                shell.with_files(window, cx, |files, window, cx| {
+                    files.split(Side::Bottom, window, cx);
+                });
+            }))
+            .on_action(cx.listener(|shell, _: &ToggleSidebar, _, cx| shell.toggle_sidebar(cx)))
+    }
+}

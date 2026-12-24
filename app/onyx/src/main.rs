@@ -17,7 +17,6 @@ use onyx_appearance_ui::AppearanceModel;
 use onyx_core::AbsPath;
 use onyx_places_ui::PlacesView;
 
-use files::Files;
 use shell::Shell;
 
 // The driver lets any program of the same user control the app, so a build meant
@@ -89,8 +88,6 @@ fn open_window(
             places.follow(cx);
             places
         });
-        let files = cx.new(|cx| Files::new(folder, home, window, cx));
-        files.update(cx, |files, cx| files.focus(window, cx));
-        cx.new(|cx| Shell::new(appearance, files, places, window, cx))
+        cx.new(|cx| Shell::new(appearance, folder, home, places, window, cx))
     })
 }

@@ -1,65 +1,89 @@
 //! [`Files`]: the folder views of a window, one in each tab.
 //!
-//! This is where the `workbench` slice, which knows only tabs, meets the
-//! `browse` slice, which knows only one folder.
+//! This is where the `workbench` slice, which knows only panes and tabs, meets
+//! the `browse` slice, which knows only one folder.
 
+use std::collections::HashMap;
+
+use gpui_kit::assets::IconName;
 use gpui_kit::{
-    App, AppContext as _, Context, Entity, Focusable as _, IntoElement, Render, SharedString,
-    Subscription, Window,
+    App, AppContext as _, Context, Entity, EntityId, SharedString, Subscription, Window,
 };
 use onyx_browse_ui::{BrowseEvent, BrowseView};
 use onyx_core::AbsPath;
-use onyx_workbench::{ClosedTabs, Closing, Tabs};
-use onyx_workbench_ui::TabEvent;
+use onyx_workbench::{ClosedTabs, PaneId, Side, Workspace};
+use onyx_workbench_ui::{Chrome, TabLabel, WorkspaceEvent, WorkspaceView};
 
-/// All tabs of a window.
+/// The folders of a window.
+pub(crate) type Folders = WorkspaceView<BrowseView>;
+
+/// Opens, closes and finds the folder views of a window.
 pub(crate) struct Files {
-    tabs: Tabs<Tab>,
-    closed: ClosedTabs<AbsPath>,
+    workspace: Entity<Folders>,
+    closed: ClosedTabs<(PaneId, AbsPath)>,
     home: Option<AbsPath>,
+    /// What each open view reports. An entry goes with its tab.
+    events: HashMap<EntityId, Subscription>,
+    _workspace_events: [Subscription; 2],
     _activation: Subscription,
-}
-
-pub(crate) struct Tab {
-    view: Entity<BrowseView>,
-    _events: Subscription,
-    _changes: Subscription,
 }
 
 impl Files {
     pub(crate) fn new(
         folder: AbsPath,
         home: Option<AbsPath>,
+        chrome: Chrome,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let tab = Self::tab(folder, home.clone(), window, cx);
+        let first = cx.new(|cx| BrowseView::new(folder, home.clone(), window, cx));
+        let label_home = home.clone();
+        let workspace = cx.new(|_| {
+            let describe = move |view: &BrowseView, _: &App| label(view, label_home.as_ref());
+            WorkspaceView::new(first.clone(), describe, chrome)
+        });
+        let events = [
+            cx.subscribe_in(&workspace, window, Self::on_workspace_event),
+            // The current tab may be another one now.
+            cx.observe(&workspace, |_, _, cx| cx.notify()),
+        ];
         let activation = cx.observe_window_activation(window, |files, window, cx| {
             if window.is_window_active() {
-                let view = &files.tabs.current().view;
-                view.update(cx, |view, _| view.refresh_if_not_live());
+                // Every pane may show a folder, not only the focused one.
+                let panes = files.workspace.read(cx).workspace().panes();
+                let views: Vec<_> = panes.map(|pane| pane.tabs.current().clone()).collect();
+                for view in views {
+                    view.update(cx, |view, _| view.refresh_if_not_live());
+                }
             }
         });
-        Self {
-            tabs: Tabs::new(tab),
+        let mut files = Self {
+            workspace,
             closed: ClosedTabs::default(),
             home,
+            events: HashMap::new(),
+            _workspace_events: events,
             _activation: activation,
-        }
+        };
+        files.listen(&first, window, cx);
+        files
     }
 
-    fn tab(
+    /// Makes the view for a tab.
+    fn open(
+        &mut self,
         folder: AbsPath,
-        home: Option<AbsPath>,
         window: &mut Window,
         cx: &mut Context<Self>,
-    ) -> Tab {
-        let view = cx.new(|cx| BrowseView::new(folder, home, window, cx));
-        Tab {
-            _events: cx.subscribe_in(&view, window, Self::on_browse_event),
-            _changes: cx.observe(&view, |_, _, cx| cx.notify()),
-            view,
-        }
+    ) -> Entity<BrowseView> {
+        let view = cx.new(|cx| BrowseView::new(folder, self.home.clone(), window, cx));
+        self.listen(&view, window, cx);
+        view
+    }
+
+    fn listen(&mut self, view: &Entity<BrowseView>, window: &Window, cx: &mut Context<Self>) {
+        let events = cx.subscribe_in(view, window, Self::on_browse_event);
+        self.events.insert(view.entity_id(), events);
     }
 
     fn on_browse_event(
@@ -70,15 +94,61 @@ impl Files {
         cx: &mut Context<Self>,
     ) {
         match event {
-            BrowseEvent::FolderChanged => cx.notify(),
+            // The tab says something else now.
+            BrowseEvent::FolderChanged => self.workspace.update(cx, |_, cx| cx.notify()),
             BrowseEvent::FileOpened(file) => cx.open_with_system(file.as_path()),
             BrowseEvent::NewTabWanted(folder) => self.open_behind(folder.clone(), window, cx),
         }
     }
 
+    fn on_workspace_event(
+        &mut self,
+        _: &Entity<Folders>,
+        event: &WorkspaceEvent<BrowseView>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        match event {
+            WorkspaceEvent::NewTabWanted => self.new_tab(window, cx),
+            WorkspaceEvent::Closed(spot, view) => {
+                self.events.remove(&view.entity_id());
+                let folder = view.read(cx).folder().clone();
+                self.closed.push(spot.position, (spot.pane, folder));
+            }
+            // As in a web browser.
+            WorkspaceEvent::LastTabCloseWanted => window.remove_window(),
+        }
+    }
+
+    pub(crate) const fn workspace(&self) -> &Entity<Folders> {
+        &self.workspace
+    }
+
+    /// The view that commands act on.
+    pub(crate) fn view<'a>(&self, cx: &'a App) -> &'a Entity<BrowseView> {
+        self.workspace.read(cx).current()
+    }
+
+    pub(crate) fn focus(&self, window: &mut Window, cx: &mut Context<Self>) {
+        self.workspace
+            .update(cx, |workspace, cx| workspace.focus(window, cx));
+    }
+
+    /// Rearranges panes and tabs.
+    pub(crate) fn change(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+        change: impl FnOnce(&mut Workspace<Entity<BrowseView>>),
+    ) {
+        self.workspace
+            .update(cx, |workspace, cx| workspace.change(window, cx, change));
+    }
+
     /// Shows a folder in the current tab.
     pub(crate) fn go_to(&mut self, folder: AbsPath, window: &mut Window, cx: &mut Context<Self>) {
-        self.view().update(cx, |view, cx| view.go_to(folder, cx));
+        let view = self.view(cx).clone();
+        view.update(cx, |view, cx| view.go_to(folder, cx));
         self.focus(window, cx);
     }
 
@@ -89,113 +159,65 @@ impl Files {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let tab = Self::tab(folder, self.home.clone(), window, cx);
-        self.tabs.open_behind(tab);
-        cx.notify();
-    }
-
-    /// The view on screen.
-    pub(crate) fn view(&self) -> &Entity<BrowseView> {
-        &self.tabs.current().view
-    }
-
-    pub(crate) fn status(&self, cx: &App) -> SharedString {
-        self.view().read(cx).status()
-    }
-
-    pub(crate) fn titles(&self, cx: &App) -> Vec<SharedString> {
-        let title = |tab: &Tab| {
-            let view = tab.view.read(cx);
-            let folder = view.folder();
-            if self.home.as_ref() == Some(folder) {
-                return "Home".into();
-            }
-            match folder.name() {
-                Some(name) => name.display().to_string().into(),
-                None => folder.as_path().display().to_string().into(),
-            }
-        };
-        self.tabs.iter().map(title).collect()
-    }
-
-    pub(crate) fn position(&self) -> usize {
-        self.tabs.position()
-    }
-
-    pub(crate) fn focus(&self, window: &mut Window, cx: &mut Context<Self>) {
-        window.focus(&self.view().focus_handle(cx), cx);
-    }
-
-    /// Shows another tab. `choose` picks it.
-    pub(crate) fn switch(
-        &mut self,
-        choose: impl FnOnce(&mut Tabs<Tab>),
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        choose(&mut self.tabs);
-        self.focus(window, cx);
-        cx.notify();
+        let view = self.open(folder, window, cx);
+        self.change(window, cx, |workspace| {
+            workspace.focused_mut().tabs.open_behind(view);
+        });
     }
 
     /// Opens a second tab with the current folder, to go two ways from it.
     pub(crate) fn new_tab(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let folder = self.view().read(cx).folder().clone();
-        let tab = Self::tab(folder, self.home.clone(), window, cx);
-        self.tabs.open(tab);
-        self.focus(window, cx);
-        cx.notify();
+        let view = self.open_same(window, cx);
+        self.change(window, cx, |workspace| {
+            workspace.focused_mut().tabs.open(view);
+        });
+    }
+
+    /// Opens a pane with the current folder beside the focused one.
+    pub(crate) fn split(&mut self, side: Side, window: &mut Window, cx: &mut Context<Self>) {
+        let view = self.open_same(window, cx);
+        self.change(window, cx, |workspace| {
+            workspace.split(workspace.focused().id(), side, view);
+        });
+    }
+
+    fn open_same(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Entity<BrowseView> {
+        let folder = self.view(cx).read(cx).folder().clone();
+        self.open(folder, window, cx)
     }
 
     pub(crate) fn reopen_tab(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if let Some((position, folder)) = self.closed.pop() {
-            let tab = Self::tab(folder, self.home.clone(), window, cx);
-            self.tabs.open_at(position, tab);
-            self.focus(window, cx);
-            cx.notify();
-        }
+        let Some((position, (pane, folder))) = self.closed.pop() else {
+            return;
+        };
+        let view = self.open(folder, window, cx);
+        self.change(window, cx, |workspace| {
+            // Its pane may be gone, and then the focused one takes it.
+            workspace.focus(pane);
+            workspace.focused_mut().tabs.open_at(position, view);
+        });
     }
 
     pub(crate) fn close_current_tab(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.close_tab(self.tabs.position(), window, cx);
-    }
-
-    /// Closing the only tab closes the window, as in a web browser.
-    fn close_tab(&mut self, position: usize, window: &mut Window, cx: &mut Context<Self>) {
-        match self.tabs.close(position) {
-            Closing::Closed(tab) => {
-                let folder = tab.view.read(cx).folder().clone();
-                self.closed.push(position, folder);
-                self.focus(window, cx);
-                cx.notify();
-            }
-            Closing::OnlyTab => window.remove_window(),
-            Closing::NoSuchTab => {}
-        }
-    }
-
-    pub(crate) fn on_tab_event(
-        &mut self,
-        event: TabEvent,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        match event {
-            TabEvent::Selected(position) => {
-                self.switch(|tabs| tabs.select(position), window, cx);
-            }
-            TabEvent::CloseWanted(position) => self.close_tab(position, window, cx),
-            TabEvent::NewWanted => self.new_tab(window, cx),
-            TabEvent::Moved { from, to } => {
-                self.tabs.move_tab(from, to);
-                cx.notify();
-            }
-        }
+        self.workspace.update(cx, |workspace, cx| {
+            let spot = workspace.workspace().current();
+            workspace.close(spot, window, cx);
+        });
     }
 }
 
-impl Render for Files {
-    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
-        self.view().clone()
-    }
+fn label(view: &BrowseView, home: Option<&AbsPath>) -> TabLabel {
+    let folder = view.folder();
+    let is_home = home == Some(folder);
+    let title: SharedString = match folder.name() {
+        _ if is_home => "Home".into(),
+        Some(name) => name.display().to_string().into(),
+        None => folder.as_path().display().to_string().into(),
+    };
+    let icon = if is_home {
+        IconName::House
+    } else {
+        IconName::Folder
+    };
+    TabLabel { title, icon }
 }

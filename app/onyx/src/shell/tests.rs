@@ -4,7 +4,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use gpui_kit::test::TestQueryExt as _;
-use gpui_kit::{AnyWindowHandle, App, TestAppContext, WindowOptions};
+use gpui_kit::{AnyWindowHandle, App, SharedString, TestAppContext, WindowOptions};
 use onyx_appearance::{NoThemes, ThemeService};
 use onyx_appearance_ui::Loaded;
 use onyx_core::AbsPath;
@@ -29,10 +29,8 @@ fn shell(
     cx: &mut Context<Shell>,
 ) -> Shell {
     let model = model(service, cx);
-    let files = cx.new(|cx| Files::new(folder.clone(), None, window, cx));
-    files.update(cx, |files, cx| files.focus(window, cx));
     let places = cx.new(|_| PlacesView::new(folder.clone()));
-    Shell::new(model, files, places, window, cx)
+    Shell::new(model, folder.clone(), None, places, window, cx)
 }
 
 async fn open(folder: AbsPath, cx: &mut TestAppContext) -> (AnyWindowHandle, Entity<Shell>) {
@@ -55,7 +53,7 @@ fn wait_for_status(shell: &Entity<Shell>, wanted: &str, cx: &mut TestAppContext)
     let start = Instant::now();
     loop {
         cx.run_until_parked();
-        let status = cx.update(|cx| shell.read(cx).files.read(cx).status(cx));
+        let status = cx.update(|cx| shell.read(cx).files.read(cx).view(cx).read(cx).status());
         if status == wanted {
             return;
         }
@@ -68,10 +66,13 @@ fn wait_for_status(shell: &Entity<Shell>, wanted: &str, cx: &mut TestAppContext)
     }
 }
 
+/// The titles in the focused pane, and the position of the current one.
 fn tabs(shell: &Entity<Shell>, cx: &mut TestAppContext) -> (Vec<SharedString>, usize) {
     cx.update(|cx| {
-        let files = shell.read(cx).files.read(cx);
-        (files.titles(cx), files.position())
+        let folders = shell.read(cx).files.read(cx).workspace().read(cx);
+        let tabs = &folders.workspace().focused().tabs;
+        let titles = tabs.iter().map(|view| folders.label(view, cx).title);
+        (titles.collect(), tabs.position())
     })
 }
 
@@ -129,4 +130,27 @@ async fn a_place_in_the_sidebar_opens_in_the_current_tab(cx: &mut TestAppContext
     });
     wait_for_status(&shell, "1 item", cx);
     assert_eq!(tabs(&shell, cx), (vec!["docs".into()], 0));
+}
+
+#[gpui_kit::test]
+async fn panes_show_two_folders_at_once(cx: &mut TestAppContext) {
+    let tree = Tree::new(&["docs/", "docs/a = 1", "x = 1", "y = 1"]);
+    let (window, shell) = open(tree.path(), cx).await;
+    wait_for_status(&shell, "3 items", cx);
+    cx.simulate_keystrokes(window, "f3");
+    wait_for_status(&shell, "3 items", cx);
+    cx.simulate_keystrokes(window, "down enter");
+    wait_for_status(&shell, "1 item", cx);
+    assert_eq!(tabs(&shell, cx), (vec!["docs".into()], 0));
+
+    // Keys act on the focused pane only.
+    cx.simulate_keystrokes(window, "f6");
+    wait_for_status(&shell, "3 items", cx);
+    cx.simulate_keystrokes(window, "ctrl-shift-pagedown");
+    assert_eq!(tabs(&shell, cx).0.len(), 2);
+    let panes = cx.update(|cx| {
+        let files = shell.read(cx).files.read(cx);
+        files.workspace().read(cx).workspace().count()
+    });
+    assert_eq!(panes, 1, "a pane goes with its last tab");
 }

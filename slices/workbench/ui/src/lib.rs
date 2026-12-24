@@ -9,7 +9,6 @@ mod actions;
 mod dragged;
 mod glide;
 mod tab;
-mod tab_strip;
 mod workspace_view;
 
 pub use actions::{
@@ -17,5 +16,4 @@ pub use actions::{
     ReopenTab, SelectTab, SplitDown, SplitRight, ToggleSidebar, init,
 };
 pub use tab::TabLabel;
-pub use tab_strip::{TabEvent, TabStrip};
 pub use workspace_view::{Chrome, WorkspaceEvent, WorkspaceView};
