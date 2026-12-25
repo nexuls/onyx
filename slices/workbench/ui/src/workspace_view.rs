@@ -17,8 +17,8 @@ use self::dragging::Drag;
 use self::overlay::Overlay;
 use self::stage::Place;
 use self::strip::StripMotion;
+use crate::TabLabel;
 use crate::dragged::{DraggedDivider, DraggedTab};
-use crate::{TabLabel, TabState};
 
 mod dragging;
 mod files;
@@ -59,6 +59,8 @@ pub enum WorkspaceEvent<V> {
     NewTabWanted,
     /// A tab was closed. This was its place.
     Closed(Spot, Entity<V>),
+    /// The user pressed a tab twice.
+    PressedTwice(Entity<V>),
     /// Files were dropped on the tab of a view.
     FilesDropped {
         /// What was dropped.
@@ -168,7 +170,7 @@ impl<V: Content> WorkspaceView<V> {
         let view = pane.and_then(|pane| pane.tabs.iter().nth(spot.position));
         let several = self.workspace.count() > 1 || pane.is_some_and(|pane| pane.tabs.count() > 1);
         if let Some(view) = view.filter(|_| several).cloned()
-            && self.label(&view, cx).state != TabState::Idle
+            && self.label(&view, cx).state.is_precious()
         {
             cx.emit(WorkspaceEvent::CloseDoubted(view));
             return;

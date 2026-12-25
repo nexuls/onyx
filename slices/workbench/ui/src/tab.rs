@@ -38,10 +38,24 @@ pub enum TabState {
     /// Nothing would be lost.
     #[default]
     Idle,
+    /// Nothing would be lost, and the next content may take its place. Its title is
+    /// slanted.
+    Passing,
     /// It holds something that is not saved, and has a dot to say so.
     Unsaved,
     /// Something in it is still running.
     Running,
+}
+
+impl TabState {
+    /// Whether closing the tab would lose something.
+    #[must_use]
+    pub const fn is_precious(self) -> bool {
+        match self {
+            Self::Idle | Self::Passing => false,
+            Self::Unsaved | Self::Running => true,
+        }
+    }
 }
 
 /// Icon and title.
@@ -58,7 +72,16 @@ pub(crate) fn face(label: &TabLabel, icon: Hsla) -> Div {
                 .flex_none()
                 .text_color(icon),
         )
-        .child(div().min_w_0().truncate().child(label.title.clone()))
+        .child(
+            div()
+                .min_w_0()
+                .truncate()
+                // Not every font has slanted letters, so they are also paler.
+                .when(label.state == TabState::Passing, |title| {
+                    title.italic().opacity(0.6)
+                })
+                .child(label.title.clone()),
+        )
 }
 
 /// The surface of the tab on screen, for the whole height of the strip.

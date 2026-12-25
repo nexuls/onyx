@@ -11,7 +11,6 @@ use onyx_transfer::Request;
 
 use super::Shell;
 use super::transfers::{make_file, make_folder};
-use crate::files::Files;
 
 impl Shell {
     pub(super) fn on_tree_event(
@@ -22,8 +21,11 @@ impl Shell {
         cx: &mut Context<Self>,
     ) {
         match event {
-            TreeEvent::FileOpened(file) => self.with_files(window, cx, |_, window, cx| {
-                Files::open_file(file.clone(), window, cx);
+            TreeEvent::FilePeeked(file) => self.with_files(window, cx, |files, window, cx| {
+                files.peek(file.clone(), window, cx);
+            }),
+            TreeEvent::FileOpened(file) => self.with_files(window, cx, |files, window, cx| {
+                files.open_file(file.clone(), window, cx);
             }),
             TreeEvent::NewFileWanted(folder) => {
                 let folder = folder.clone();

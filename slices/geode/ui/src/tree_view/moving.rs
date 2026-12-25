@@ -104,6 +104,14 @@ impl TreeView {
         cx.notify();
     }
 
+    /// Shows a file without leaving the tree, or unfolds a folder.
+    pub(super) fn peek_chosen(&mut self, cx: &mut Context<Self>) {
+        match self.chosen_file() {
+            Some(file) => cx.emit(TreeEvent::FilePeeked(file)),
+            None => self.open_chosen(cx),
+        }
+    }
+
     /// Opens a file, or unfolds a folder.
     pub(super) fn open_chosen(&mut self, cx: &mut Context<Self>) {
         let Some(line) = self.line() else {
@@ -116,10 +124,22 @@ impl TreeView {
         }
     }
 
-    pub(super) fn click(&mut self, path: AbsPath, window: &mut Window, cx: &mut Context<Self>) {
+    /// One click shows a file, and a second one opens it. For a folder the second
+    /// one does nothing, or it would undo the first.
+    pub(super) fn click(
+        &mut self,
+        path: AbsPath,
+        count: usize,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         window.focus(&self.focus, cx);
         self.chosen = Some(path);
-        self.open_chosen(cx);
+        match count {
+            0 | 1 => self.peek_chosen(cx),
+            2 if self.chosen_file().is_some() => self.open_chosen(cx),
+            _ => {}
+        }
         cx.notify();
     }
 

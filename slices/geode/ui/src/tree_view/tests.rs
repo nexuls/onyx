@@ -1,10 +1,15 @@
 //! Tests of the tree with simulated keys, on temporary folders.
 
 use std::cell::RefCell;
+use std::slice;
 use std::time::{Duration, Instant};
 
 use gpui_kit::prelude::*;
-use gpui_kit::{Entity, TestAppContext, WindowOptions};
+use gpui_kit::test::TestQueryExt as _;
+use gpui_kit::{
+    Entity, Modifiers, MouseButton, MouseDownEvent, MouseUpEvent, TestAppContext,
+    VisualTestContext, WindowOptions,
+};
 use onyx_testkit::Tree as Disk;
 
 use super::*;
@@ -97,6 +102,33 @@ async fn the_tree_works_with_keys_alone(cx: &mut TestAppContext) {
     setup.keys("enter", cx);
     let opened = TreeEvent::FileOpened(setup.path("docs/b"));
     assert_eq!(setup.events.take(), [opened]);
+    // Space only looks, and so does one click. The second one opens.
+    setup.keys("space", cx);
+    let peeked = TreeEvent::FilePeeked(setup.path("docs/b"));
+    assert_eq!(setup.events.take(), slice::from_ref(&peeked));
+    let mut mouse = VisualTestContext::from_window(setup.window, cx);
+    let place = mouse.update(|window, cx| {
+        window.draw(cx).clear(cx);
+        window.find_by_label("b").bounds().center()
+    });
+    for count in [1, 2] {
+        let (position, modifiers) = (place, Modifiers::default());
+        mouse.simulate_event(MouseDownEvent {
+            button: MouseButton::Left,
+            position,
+            modifiers,
+            click_count: count,
+            first_mouse: false,
+        });
+        mouse.simulate_event(MouseUpEvent {
+            button: MouseButton::Left,
+            position,
+            modifiers,
+            click_count: count,
+        });
+    }
+    let opened = TreeEvent::FileOpened(setup.path("docs/b"));
+    assert_eq!(setup.events.take(), [peeked, opened]);
     setup.keys("left", cx);
     assert_eq!(setup.chosen(cx), Some(setup.path("docs")));
     setup.keys("left", cx);

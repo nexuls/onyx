@@ -1,15 +1,17 @@
 //! Tests with a real mouse path through a window.
 
+use std::cell::Cell;
 use std::time::Duration;
 
 use gpui_kit::test::{TestQueryExt as _, TestWindowExt as _};
 use gpui_kit::{
-    FocusHandle, Modifiers, MouseButton, MouseMoveEvent, MouseUpEvent, Point, TestAppContext,
-    VisualTestContext, WindowOptions, point, px,
+    FocusHandle, Modifiers, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Point,
+    TestAppContext, VisualTestContext, WindowOptions, point, px,
 };
 use onyx_workbench::Side;
 
 use super::*;
+use crate::TabState;
 
 mod closing;
 
@@ -267,4 +269,28 @@ async fn a_middle_click_closes_a_tab(cx: &mut TestAppContext) {
     screen.cx.simulate_mouse_up(at, MouseButton::Middle, none);
     screen.draw();
     assert_eq!(screen.panes(), [vec!["b"]]);
+}
+
+#[gpui_kit::test]
+async fn pressing_a_tab_twice_is_told(cx: &mut TestAppContext) {
+    let mut screen = Screen::open(false, cx).await;
+    let told = Rc::new(Cell::new(0));
+    let count = Rc::clone(&told);
+    let view = screen.view.clone();
+    let _listening = screen.cx.update(|_, cx| {
+        cx.subscribe(&view, move |_, event, _| {
+            if matches!(event, WorkspaceEvent::PressedTwice(_)) {
+                count.set(count.get() + 1);
+            }
+        })
+    });
+    let position = screen.center("a");
+    for click_count in [1, 2] {
+        screen.cx.simulate_event(MouseDownEvent {
+            position,
+            click_count,
+            ..MouseDownEvent::default()
+        });
+        assert_eq!(told.get(), click_count - 1);
+    }
 }

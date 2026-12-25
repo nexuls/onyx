@@ -51,7 +51,7 @@ impl Files {
                 });
                 cx.subscribe_in(&view, window, Self::on_browse_event)
             }
-            TabView::File(view) => {
+            TabView::File { view, .. } => {
                 let view = view.clone();
                 let start = match &self.place {
                     Place::Explorer => self.home.clone().map(|home| (home, "Home".into())),
@@ -100,8 +100,18 @@ impl Files {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let before = self.current(cx).clone();
         let tab = self.open(content, window, cx);
+        self.show_new(tab, window, cx);
+    }
+
+    /// Puts a tab that is new to the front.
+    pub(super) fn show_new(
+        &mut self,
+        tab: Entity<TabView>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let before = self.current(cx).clone();
         self.change(window, cx, |workspace| {
             workspace.focused_mut().tabs.open(tab);
         });

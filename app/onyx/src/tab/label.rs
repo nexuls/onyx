@@ -21,17 +21,13 @@ pub(super) fn of_folder(folder: &AbsPath, home: Option<&AbsPath>) -> TabLabel {
     }
 }
 
-/// The name of the file, marked if closing it would lose something.
-pub(super) fn of_file(file: &AbsPath, unsaved: bool) -> TabLabel {
+/// The name of the file.
+pub(super) fn of_file(file: &AbsPath, state: TabState) -> TabLabel {
     TabLabel {
         title: name(file),
         icon: IconName::FileText,
         folder: None,
-        state: if unsaved {
-            TabState::Unsaved
-        } else {
-            TabState::Idle
-        },
+        state,
     }
 }
 

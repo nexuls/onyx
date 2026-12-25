@@ -26,7 +26,10 @@ mod tests;
 /// What the app has to do.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum TreeEvent {
-    /// The user opened a file.
+    /// The user wants to look at a file, maybe only for a moment. The keys stay in
+    /// the tree.
+    FilePeeked(AbsPath),
+    /// The user opened a file to work with it.
     FileOpened(AbsPath),
     /// The user wants a new file in a folder.
     NewFileWanted(AbsPath),

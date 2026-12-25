@@ -1,6 +1,6 @@
 //! Opens files as text, and knows what would be lost with a tab.
 
-use gpui_kit::{App, AppContext as _, Context, Entity, Window};
+use gpui_kit::{App, AppContext as _, Context, Entity, Task, Window};
 use onyx_browse_ui::BrowseView;
 use onyx_core::AbsPath;
 use onyx_editor::opens_as_text;
@@ -15,7 +15,9 @@ use crate::tab::TabView;
 impl Files {
     /// Opens a file as people expect: a text here, and anything else with its
     /// usual app. Which of them it is only the disk knows.
-    pub(crate) fn open_file(file: AbsPath, window: &Window, cx: &mut Context<Self>) {
+    pub(crate) fn open_file(&mut self, file: AbsPath, window: &Window, cx: &mut Context<Self>) {
+        // The first of two clicks only wanted to look.
+        self.peeking = Task::ready(());
         let looked = file.clone();
         let is_text = cx.background_spawn(async move { opens_as_text(&looked) });
         cx.spawn_in(window, async move |files, cx| {
@@ -32,16 +34,27 @@ impl Files {
         .detach();
     }
 
-    /// Shows a file in the editor, in the tab that has it or in a new one.
+    /// Shows a file in the editor to stay: in the tab that has it, in place of one
+    /// that only passes by, or in a new one.
     pub(crate) fn edit(&mut self, file: AbsPath, window: &mut Window, cx: &mut Context<Self>) {
         // Two editors for one file would overwrite each other.
-        let content = TabContent::File(file);
-        let mut open = self.tabs(cx).into_iter();
-        let open = open.find(|tab| tab.read(cx).content(cx) == content);
-        match open {
-            Some(tab) => self.show(&tab, window, cx),
-            None => self.open_in_front(&content, window, cx),
+        if let Some(tab) = self.tab_of(&file, cx) {
+            Self::keep(&tab, cx);
+            self.show(&tab, window, cx);
+        } else {
+            let mut content = TabView::passing(file, window, cx);
+            content.keep();
+            self.replace_passing(content, window, cx);
         }
+    }
+
+    /// The tab that has a file.
+    pub(super) fn tab_of(&self, file: &AbsPath, cx: &App) -> Option<Entity<TabView>> {
+        let has = |tab: &Entity<TabView>| {
+            let editor = tab.read(cx).editor();
+            editor.is_some_and(|editor| editor.read(cx).path() == file)
+        };
+        self.tabs(cx).into_iter().find(has)
     }
 
     /// Shows the chosen file in the editor. Nothing happens for a folder.
@@ -97,19 +110,28 @@ impl Files {
 
     pub(super) fn on_editor_event(
         &mut self,
-        _: &Entity<EditorView>,
+        view: &Entity<EditorView>,
         event: &EditorEvent,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
         match event {
+            EditorEvent::UnsavedChanged => {
+                // Whoever writes in a file wants to keep it.
+                if view.read(cx).is_unsaved(cx) {
+                    let mut tabs = self.tabs(cx).into_iter();
+                    if let Some(tab) = tabs.find(|tab| tab.read(cx).editor() == Some(view)) {
+                        Self::keep(&tab, cx);
+                    }
+                }
+                self.workspace.update(cx, |_, cx| cx.notify());
+            }
             EditorEvent::FolderWanted(folder) => match &self.place {
                 Place::Explorer => {
                     self.open_in_front(&TabContent::Folder(folder.clone()), window, cx);
                 }
                 Place::Geode(_) => cx.emit(FilesEvent::FolderWanted(folder.clone())),
             },
-            EditorEvent::UnsavedChanged => self.workspace.update(cx, |_, cx| cx.notify()),
             EditorEvent::OtherAppWanted(file) => cx.open_with_system(file.as_path()),
         }
     }
@@ -121,7 +143,7 @@ pub(crate) fn losses(tabs: &[Entity<TabView>], cx: &App) -> Losses {
     for tab in tabs {
         let label = tab.read(cx).label(None, cx);
         match label.state {
-            TabState::Idle => {}
+            TabState::Idle | TabState::Passing => {}
             TabState::Unsaved => losses.unsaved.push(label.title),
             TabState::Running => losses.running.push(label.title),
         }

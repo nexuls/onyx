@@ -7,7 +7,7 @@ use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use gpui_kit::{
-    App, AppContext as _, Context, Entity, EntityId, EventEmitter, Subscription, Window,
+    App, AppContext as _, Context, Entity, EntityId, EventEmitter, Subscription, Task, Window,
 };
 use onyx_browse_ui::BrowseView;
 use onyx_core::{AbsPath, NewName};
@@ -22,6 +22,7 @@ use crate::tab::TabView;
 mod editing;
 mod folders;
 mod opening;
+mod peeking;
 mod shells;
 
 pub(crate) use editing::losses;
@@ -46,6 +47,8 @@ pub(crate) struct Files {
     shell: Program,
     /// Files that were cut, wherever they are.
     cut: Rc<HashSet<AbsPath>>,
+    /// Finds out whether a file is text, to show it for a moment.
+    peeking: Task<()>,
     /// What each open view reports. An entry goes with its tab.
     events: HashMap<EntityId, Subscription>,
     _workspace_events: [Subscription; 2],
@@ -118,6 +121,7 @@ impl Files {
             memory,
             shell,
             cut: Rc::default(),
+            peeking: Task::ready(()),
             events: HashMap::new(),
             _workspace_events: events,
             _activation: activation,
@@ -145,6 +149,10 @@ impl Files {
                 }
             }
             WorkspaceEvent::FilesDropped { files, into } => Self::pass_on(files, into, cx),
+            WorkspaceEvent::PressedTwice(tab) => {
+                Self::keep(tab, cx);
+                self.workspace.update(cx, |_, cx| cx.notify());
+            }
             WorkspaceEvent::CloseDoubted(tab) => {
                 cx.emit(FilesEvent::TabCloseDoubted(tab.clone()));
             }

@@ -8,14 +8,16 @@ use gpui_kit::component::Sizable as _;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::menu::ContextMenuExt as _;
 use gpui_kit::prelude::*;
-use gpui_kit::{AnyElement, ClickEvent, Context, MouseButton, Pixels, Role, Window, div, px};
+use gpui_kit::{
+    AnyElement, ClickEvent, Context, MouseButton, MouseDownEvent, Pixels, Role, Window, div, px,
+};
 use onyx_ui::tokens::{radius, space};
 use onyx_ui::{ActiveStrata as _, Hover, ToHsla as _};
 use onyx_workbench::Spot;
 
 use super::dragging::Drag;
 use super::strip::Item;
-use super::{Content, WorkspaceView};
+use super::{Content, WorkspaceEvent, WorkspaceView};
 use crate::dragged::DraggedTab;
 use crate::tab::{face, hit_area, lifted, surface};
 use crate::{CloseTab, NewTab, SplitDown, SplitRight, TabState};
@@ -82,7 +84,7 @@ impl<V: Content> WorkspaceView<V> {
         };
         let has_close = !only && item.width >= ROOM_TO_CLOSE;
 
-        let this = cx.weak_entity();
+        let (this, pressed) = (cx.weak_entity(), item.view.clone());
         let dragged = DraggedTab {
             view: item.view.entity_id(),
             label: label.clone(),
@@ -113,8 +115,11 @@ impl<V: Content> WorkspaceView<V> {
             // would move the window otherwise.
             .on_mouse_down(
                 MouseButton::Left,
-                cx.listener(move |view, _, window, cx| {
+                cx.listener(move |view, event: &MouseDownEvent, window, cx| {
                     view.select(spot, window, cx);
+                    if event.click_count == 2 {
+                        cx.emit(WorkspaceEvent::PressedTwice(pressed.clone()));
+                    }
                     cx.stop_propagation();
                 }),
             )

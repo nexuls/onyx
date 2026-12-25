@@ -1,8 +1,9 @@
-//! Tests of several folders in Geode.
+//! Tests of several folders in Geode, and of tabs that only pass by.
 
 use gpui_kit::{Modifiers, VisualTestContext};
 use onyx_editor_ui::EditorEvent;
 use onyx_geode_ui::TreeView;
+use onyx_workbench_ui::WorkspaceEvent;
 
 use super::editing::{has, wait_for_text};
 use super::geode::{chosen, close, in_geode, titles, wait_for_tree};
@@ -17,6 +18,19 @@ fn click(label: &'static str, window: AnyWindowHandle, cx: &mut TestAppContext) 
         window.find_by_label(label).bounds().center()
     });
     mouse.simulate_click(place, Modifiers::default());
+}
+
+fn wait_for_titles(shell: &Entity<Shell>, wanted: &[&str], cx: &mut TestAppContext) {
+    let start = Instant::now();
+    while titles(shell, cx) != wanted {
+        let spent = start.elapsed();
+        assert!(
+            spent < Duration::from_secs(10),
+            "{:?}, not {wanted:?}",
+            titles(shell, cx)
+        );
+        std::thread::sleep(Duration::from_millis(2));
+    }
 }
 
 fn folder(shell: &Entity<Shell>, cx: &mut TestAppContext) -> Option<AbsPath> {
@@ -121,6 +135,67 @@ async fn the_window_asks_about_folders_below(cx: &mut TestAppContext) {
         std::thread::sleep(Duration::from_millis(2));
     }
     assert_eq!(titles(&shell, cx), ["a.txt"]);
+}
+
+#[gpui_kit::test]
+async fn one_click_shows_a_file_for_a_moment(cx: &mut TestAppContext) {
+    let files = Tree::new(&["a.txt = 1", "b.txt = 2", "c.txt = 3", "d.png = PNG"]);
+    let path = |name| AbsPath::parse(files.at(name)).unwrap();
+    let (window, shell) = open(files.path(), cx).await;
+    wait_for_status(&shell, "4 items", cx);
+    enter(&shell, &files.path(), window, cx);
+
+    // The next file takes the place, and the keys stay in the tree.
+    press(window, "down space", cx);
+    wait_for_titles(&shell, &["a.txt"], cx);
+    press(window, "down space", cx);
+    wait_for_titles(&shell, &["b.txt"], cx);
+    // So does one that is opened for good, however fast the clicks were.
+    press(window, "down enter", cx);
+    wait_for_titles(&shell, &["c.txt"], cx);
+    press(window, main_key!("w"), cx);
+    press(window, "shift-f9 up space", cx);
+    wait_for_titles(&shell, &["b.txt"], cx);
+    // Neither is it swapped for something that is no text.
+    press(window, "end space", cx);
+    wait_for_tree(&shell, cx, |tree| chosen(tree) == Some(path("d.png")));
+    std::thread::sleep(Duration::from_millis(50));
+    assert_eq!(titles(&shell, cx), ["b.txt"]);
+
+    // Two clicks on its tab keep it.
+    press(window, "home", cx);
+    cx.update(|cx| {
+        let files = shell.read(cx).files.read(cx);
+        let (tab, tabs) = (files.current(cx).clone(), files.workspace().clone());
+        tabs.update(cx, |_, cx| cx.emit(WorkspaceEvent::PressedTwice(tab)));
+    });
+    press(window, "home space", cx);
+    wait_for_titles(&shell, &["b.txt", "a.txt"], cx);
+    // So does changing the text.
+    wait_for_text(&shell, false, cx);
+    cx.update_window(window, |_, window, cx| {
+        let files = shell.read(cx).files.clone();
+        files.update(cx, |files, cx| files.focus(window, cx));
+    })
+    .unwrap();
+    press(window, "x", cx);
+    wait_for_text(&shell, true, cx);
+    press(window, main_key!("s"), cx);
+    wait_for_text(&shell, false, cx);
+    press(window, "shift-f9", cx);
+    press(window, "down down space", cx);
+    wait_for_titles(&shell, &["b.txt", "a.txt", "c.txt"], cx);
+    // Opening it for good does so, too.
+    press(window, "enter", cx);
+    wait_for_text(&shell, false, cx);
+    press(window, "shift-f9", cx);
+    press(window, "up space", cx);
+    let kept = cx.update(|cx| {
+        let tabs = shell.read(cx).files.read(cx).tabs(cx);
+        !tabs.iter().any(|tab| tab.read(cx).is_passing(cx))
+    });
+    assert!(kept);
+    assert_eq!(titles(&shell, cx), ["b.txt", "a.txt", "c.txt"]);
 }
 
 #[gpui_kit::test]

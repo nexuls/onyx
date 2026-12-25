@@ -32,6 +32,8 @@ actions!(
         GoOutside,
         /// Opens the file, or unfolds the folder.
         OpenLine,
+        /// Shows the file without leaving the tree, or unfolds the folder.
+        PeekLine,
         /// Gives the chosen file or folder another name.
         RenameLine,
         FoldAll,
@@ -56,7 +58,7 @@ pub fn init(cx: &mut App) {
         KeyBinding::new("right", GoInside, tree),
         KeyBinding::new("left", GoOutside, tree),
         KeyBinding::new("enter", OpenLine, tree),
-        KeyBinding::new("space", OpenLine, tree),
+        KeyBinding::new("space", PeekLine, tree),
         KeyBinding::new("f2", RenameLine, tree),
         KeyBinding::new(main_key!("left"), FoldAll, tree),
         KeyBinding::new("escape", LeaveTree, tree),
@@ -78,6 +80,7 @@ pub fn shortcuts() -> Vec<ShortcutGroup> {
             Shortcut::new("Fold a folder, or go out of it", GoOutside),
             Shortcut::new("Fold everything", FoldAll),
             Shortcut::new("Open the file, or unfold the folder", OpenLine),
+            Shortcut::new("Only look at the file", PeekLine),
             Shortcut::new("Rename", RenameLine),
             Shortcut::new("Back to the tabs", LeaveTree),
         ],

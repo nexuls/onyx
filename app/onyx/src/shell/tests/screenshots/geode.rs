@@ -24,6 +24,13 @@ fn save(name: &str, look: Appearance, file: Option<&str>, tree: &Tree, typed: &[
             shell
                 .files
                 .update(cx, |files, cx| files.edit(file, window, cx));
+            // One more, for a moment.
+            let words = AbsPath::parse(tree.at("README.md")).unwrap();
+            if typed.is_empty() {
+                shell
+                    .files
+                    .update(cx, |files, cx| files.peek(words, window, cx));
+            }
         }
     };
     let act = |window: &mut Window, cx: &mut App| {

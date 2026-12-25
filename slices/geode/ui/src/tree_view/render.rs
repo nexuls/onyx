@@ -101,6 +101,7 @@ fn with_commands<E: InteractiveElement>(tree: E, cx: &mut Context<TreeView>) -> 
         GoInside => View::go_inside;
         GoOutside => View::go_outside;
         OpenLine => View::open_chosen;
+        PeekLine => View::peek_chosen;
         FoldAll => View::fold_all;
     );
     tree.on_action(cx.listener(|view, _: &actions::RenameLine, window, cx| {

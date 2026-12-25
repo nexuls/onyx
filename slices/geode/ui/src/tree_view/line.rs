@@ -5,7 +5,8 @@ use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{Icon, Sizable as _};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, Context, MouseButton, Pixels, Role, SharedString, div, px, transparent_black,
+    AnyElement, App, ClickEvent, Context, MouseButton, Pixels, Role, SharedString, div, px,
+    transparent_black,
 };
 use onyx_core::NonEmpty;
 use onyx_geode::{Fold, Line};
@@ -87,8 +88,8 @@ impl TreeView {
             .children((0..line.depth).map(guide))
             .children(self.parts(line, name, cx));
         self.with_mouse(row, line, cx)
-            .on_click(cx.listener(move |view, _, window, cx| {
-                view.click(path.clone(), window, cx);
+            .on_click(cx.listener(move |view, event: &ClickEvent, window, cx| {
+                view.click(path.clone(), event.click_count(), window, cx);
             }))
             .on_mouse_down(
                 MouseButton::Right,

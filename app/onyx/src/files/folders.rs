@@ -27,7 +27,7 @@ impl Files {
                 self.memory
                     .update(cx, |memory, cx| memory.remember_view(settings, cx));
             }
-            BrowseEvent::FileOpened(file) => Self::open_file(file.clone(), window, cx),
+            BrowseEvent::FileOpened(file) => self.open_file(file.clone(), window, cx),
             BrowseEvent::RenameWanted { item, name } => cx.emit(FilesEvent::RenameWanted {
                 item: item.clone(),
                 name: name.clone(),
