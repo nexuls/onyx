@@ -56,6 +56,20 @@ pub mod bar {
     pub const FOOTER: Pixels = px(28.0);
 }
 
+/// The rows of menus.
+pub mod menu {
+    use gpui_kit::{Pixels, px};
+
+    /// Shorter labels do not make a menu narrower.
+    pub const NARROWEST: Pixels = px(220.0);
+    /// The height of a row.
+    pub const ROW: Pixels = px(28.0);
+    /// The size of an icon.
+    pub const ICON: Pixels = px(16.0);
+    /// Between the icon and the words.
+    pub const AFTER_ICON: Pixels = px(10.0);
+}
+
 /// Corner radii. A nested corner is smaller than the one around it.
 pub mod radius {
     use gpui_kit::{Pixels, px};

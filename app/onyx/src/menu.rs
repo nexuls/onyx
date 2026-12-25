@@ -17,6 +17,7 @@ use onyx_transfer_ui::{
     Copy, CreateLink, Cut, DeleteForGood, Duplicate, MoveToTrash, NewFile, NewFolder, Paste,
     PasteAsLinks,
 };
+use onyx_ui::MenuCommands as _;
 
 use crate::memory::Memory;
 
@@ -55,29 +56,29 @@ pub(crate) fn fill_tree(
         let tree = tree.read(cx);
         let (chosen, file) = (tree.chosen().is_some(), tree.chosen_file().is_some());
         let menu = menu.when(file, |menu| {
-            menu.menu_with_icon("Open", IconName::ExternalLink, Box::new(OpenLine))
+            menu.command("Open", IconName::SquareArrowOutUpRight, OpenLine)
                 .when(onyx_apps::CAN_BE_LISTED, with_apps)
-                .menu_with_icon("Edit as text", IconName::FilePen, Box::new(EditText))
+                .command("Edit as text", IconName::FilePen, EditText)
                 .separator()
         });
         let menu = menu
-            .menu_with_icon("New folder", IconName::FolderPlus, Box::new(NewFolder))
-            .menu_with_icon("New empty file", IconName::FilePlus, Box::new(NewFile));
+            .command("New folder", IconName::FolderPlus, NewFolder)
+            .command("New empty file", IconName::FilePlus, NewFile);
         let menu = with_terminal(menu)
             .when(chosen && !file, with_geode)
             .separator();
         let paste = IconName::ClipboardPaste;
         if chosen {
-            menu.menu_with_icon("Cut", IconName::Scissors, Box::new(Cut))
-                .menu_with_icon("Copy", IconName::Copy, Box::new(Copy))
-                .menu_with_icon("Paste", paste, Box::new(Paste))
-                .menu_with_icon("Duplicate", IconName::CopyPlus, Box::new(Duplicate))
-                .menu_with_icon("Rename", IconName::PencilLine, Box::new(RenameLine))
+            menu.command("Cut", IconName::Scissors, Cut)
+                .command("Copy", IconName::Copy, Copy)
+                .command("Paste", paste, Paste)
+                .command("Duplicate", IconName::CopyPlus, Duplicate)
+                .command("Rename", IconName::TextCursorInput, RenameLine)
                 .separator()
-                .menu_with_icon("Move to the trash", IconName::Trash, Box::new(MoveToTrash))
-                .menu_with_icon("Delete for good…", IconName::X, Box::new(DeleteForGood))
+                .command("Move to the trash", IconName::Trash, MoveToTrash)
+                .risky_command("Delete for good…", IconName::Shredder, DeleteForGood)
         } else {
-            menu.menu_with_icon("Paste", paste, Box::new(Paste))
+            menu.command("Paste", paste, Paste)
         }
     }
 }
@@ -89,37 +90,36 @@ struct Folder {
 }
 
 fn with_pin(menu: PopupMenu, pinned: bool) -> PopupMenu {
-    let label = if pinned {
-        "Unpin from the sidebar"
+    let (label, icon) = if pinned {
+        ("Unpin from the sidebar", IconName::PinOff)
     } else {
-        "Pin to the sidebar"
+        ("Pin to the sidebar", IconName::Pin)
     };
-    menu.menu_with_icon(label, IconName::PanelLeft, Box::new(TogglePin))
+    menu.command(label, icon, TogglePin)
 }
 
 fn with_geode(menu: PopupMenu) -> PopupMenu {
-    menu.menu_with_icon("Open in Geode", IconName::Gem, Box::new(OpenInGeode))
+    menu.command("Open in Geode", IconName::Gem, OpenInGeode)
 }
 
 fn with_terminal(menu: PopupMenu) -> PopupMenu {
     let icon = IconName::SquareTerminal;
-    menu.menu_with_icon("Open a terminal here", icon, Box::new(OpenShell))
+    menu.command("Open a terminal here", icon, OpenShell)
 }
 
 fn with_apps(menu: PopupMenu) -> PopupMenu {
-    menu.menu_with_icon("Open with…", IconName::AppWindow, Box::new(OpenWith))
+    menu.command("Open with…", IconName::AppWindow, OpenWith)
 }
 
 fn about_items(menu: PopupMenu, count: usize, folder: Option<Folder>, file: bool) -> PopupMenu {
     menu.when(count == 1, |menu| {
-        menu.menu_with_icon("Open", IconName::ExternalLink, Box::new(Open))
+        menu.command("Open", IconName::SquareArrowOutUpRight, Open)
             .when(onyx_apps::CAN_BE_LISTED, with_apps)
             .when(file, |menu| {
-                menu.menu_with_icon("Edit as text", IconName::FilePen, Box::new(EditText))
+                menu.command("Edit as text", IconName::FilePen, EditText)
             })
             .when_some(folder, |menu, folder| {
-                let icon = IconName::Plus;
-                let menu = menu.menu_with_icon("Open in a new tab", icon, Box::new(OpenInNewTab));
+                let menu = menu.command("Open in a new tab", IconName::SquarePlus, OpenInNewTab);
                 with_terminal(with_geode(with_pin(menu, folder.pinned)))
             })
             .separator()
@@ -127,30 +127,30 @@ fn about_items(menu: PopupMenu, count: usize, folder: Option<Folder>, file: bool
     .when(count > 1 && onyx_apps::CAN_BE_LISTED, |menu| {
         with_apps(menu).separator()
     })
-    .menu_with_icon("Cut", IconName::Scissors, Box::new(Cut))
-    .menu_with_icon("Copy", IconName::Copy, Box::new(Copy))
-    .menu_with_icon("Duplicate", IconName::CopyPlus, Box::new(Duplicate))
-    .menu_with_icon("Create a link", IconName::Link, Box::new(CreateLink))
+    .command("Cut", IconName::Scissors, Cut)
+    .command("Copy", IconName::Copy, Copy)
+    .command("Duplicate", IconName::CopyPlus, Duplicate)
+    .command("Create a link", IconName::Link, CreateLink)
     .when(count == 1, |menu| {
-        menu.menu_with_icon("Rename", IconName::PencilLine, Box::new(Rename))
+        menu.command("Rename", IconName::TextCursorInput, Rename)
     })
     .separator()
-    .menu_with_icon("Move to the trash", IconName::Trash, Box::new(MoveToTrash))
-    .menu_with_icon("Delete for good…", IconName::X, Box::new(DeleteForGood))
+    .command("Move to the trash", IconName::Trash, MoveToTrash)
+    .risky_command("Delete for good…", IconName::Shredder, DeleteForGood)
 }
 
 fn about_folder(menu: PopupMenu, pinned: bool) -> PopupMenu {
     let menu = menu
-        .menu_with_icon("New folder", IconName::FolderPlus, Box::new(NewFolder))
-        .menu_with_icon("New empty file", IconName::FilePlus, Box::new(NewFile))
+        .command("New folder", IconName::FolderPlus, NewFolder)
+        .command("New empty file", IconName::FilePlus, NewFile)
         .separator()
-        .menu_with_icon("Paste", IconName::ClipboardPaste, Box::new(Paste))
-        .menu_with_icon("Paste as links", IconName::Link, Box::new(PasteAsLinks))
-        .menu("Select everything", Box::new(SelectAll))
+        .command("Paste", IconName::ClipboardPaste, Paste)
+        .command("Paste as links", IconName::Link, PasteAsLinks)
+        .command("Select everything", IconName::ListChecks, SelectAll)
         .separator();
-    with_terminal(with_geode(with_pin(menu, pinned))).menu_with_icon(
+    with_terminal(with_geode(with_pin(menu, pinned))).command(
         "Refresh",
         IconName::RefreshCw,
-        Box::new(Refresh),
+        Refresh,
     )
 }

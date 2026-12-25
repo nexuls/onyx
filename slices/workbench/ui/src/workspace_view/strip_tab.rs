@@ -12,7 +12,7 @@ use gpui_kit::{
     AnyElement, ClickEvent, Context, MouseButton, MouseDownEvent, Pixels, Role, Window, div, px,
 };
 use onyx_ui::tokens::{radius, space};
-use onyx_ui::{ActiveStrata as _, Hover, ToHsla as _};
+use onyx_ui::{ActiveStrata as _, Hover, MenuCommands as _, ToHsla as _};
 use onyx_workbench::Spot;
 
 use super::dragging::Drag;
@@ -152,12 +152,12 @@ impl<V: Content> WorkspaceView<V> {
             .children(Self::end(spot, unsaved, close, has_close, cx))
             .test_support()
             .context_menu(|menu, _, _| {
-                menu.menu("New tab", Box::new(NewTab))
+                menu.command("New tab", IconName::Plus, NewTab)
                     .separator()
-                    .menu("Split right", Box::new(SplitRight))
-                    .menu("Split down", Box::new(SplitDown))
+                    .command("Split right", IconName::Columns2, SplitRight)
+                    .command("Split down", IconName::Rows2, SplitDown)
                     .separator()
-                    .menu("Close tab", Box::new(CloseTab))
+                    .command("Close tab", IconName::X, CloseTab)
             })
     }
 

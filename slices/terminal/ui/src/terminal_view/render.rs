@@ -14,7 +14,7 @@ use gpui_kit::{
 };
 use onyx_theme::Palette;
 use onyx_ui::tokens::space;
-use onyx_ui::{ActiveStrata as _, FileTarget as _, ToHsla as _};
+use onyx_ui::{ActiveStrata as _, FileTarget as _, MenuCommands as _, ToHsla as _};
 
 use super::grid::Grid;
 use super::paint::Paint;
@@ -83,9 +83,9 @@ impl Render for TerminalView {
             .children(ended.then(|| Self::epilogue(&palette, cx)))
             .children((self.screen.below > 0).then(|| Self::way_back(cx)))
             .context_menu(|menu, _, _| {
-                menu.menu_with_icon("Copy", IconName::Copy, Box::new(CopyText))
-                    .menu_with_icon("Paste", IconName::ClipboardPaste, Box::new(PasteText))
-                    .menu("Select everything", Box::new(SelectEverything))
+                menu.command("Copy", IconName::Copy, CopyText)
+                    .command("Paste", IconName::ClipboardPaste, PasteText)
+                    .command("Select everything", IconName::ListChecks, SelectEverything)
             })
     }
 }

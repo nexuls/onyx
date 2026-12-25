@@ -7,12 +7,12 @@ use gpui_kit::assets::IconName;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::input::{Indent, Outdent, Redo, Replace, Search, Undo};
-use gpui_kit::component::menu::{DropdownMenu as _, PopupMenu, PopupMenuItem};
+use gpui_kit::component::menu::{DropdownMenu as _, PopupMenu};
 use gpui_kit::component::{Disableable as _, Sizable as _};
 use gpui_kit::prelude::*;
 use gpui_kit::{Action, Anchor, Context, Focusable as _, Role, WeakEntity, div, px};
 use onyx_ui::tokens::space;
-use onyx_ui::{ActiveStrata as _, ToHsla as _};
+use onyx_ui::{ActiveStrata as _, MenuCommands as _, ToHsla as _, menu_row};
 
 use super::{EditorEvent, EditorView};
 use crate::actions::{CONTEXT, GoToLine, Save, ToggleWrap};
@@ -83,25 +83,30 @@ fn fill(menu: PopupMenu, view: &WeakEntity<EditorView>, cx: &mut Context<PopupMe
     };
     let editor = editor.read(cx);
     let view = view.clone();
-    let elsewhere = PopupMenuItem::new("Open with its usual app")
-        .icon(IconName::ExternalLink)
-        .on_click(move |_, _, cx| {
+    let elsewhere = menu_row("Open with its usual app", IconName::SquareArrowOutUpRight).on_click(
+        move |_, _, cx| {
             // Fails only while the tab closes.
             let _ = view.update(cx, |view, cx| {
                 cx.emit(EditorEvent::OtherAppWanted(view.path.clone()));
             });
-        });
+        },
+    );
     let (less, more) = (IconName::ListIndentDecrease, IconName::ListIndentIncrease);
     menu.action_context(editor.editor.focus_handle(cx))
-        .menu_with_icon("Undo", IconName::Undo2, Box::new(Undo))
-        .menu_with_icon("Do again", IconName::Redo2, Box::new(Redo))
+        .command("Undo", IconName::Undo2, Undo)
+        .command("Do again", IconName::Redo2, Redo)
         .separator()
-        .menu_with_icon("Replace", IconName::Replace, Box::new(Replace))
-        .menu_with_icon("Go to a line", IconName::ListOrdered, Box::new(GoToLine))
+        .command("Replace", IconName::Replace, Replace)
+        .command("Go to a line", IconName::ListOrdered, GoToLine)
         .separator()
-        .menu_with_icon("Move to the left", less, Box::new(Outdent))
-        .menu_with_icon("Move to the right", more, Box::new(Indent))
-        .menu_with_check("Break long lines", editor.wraps, Box::new(ToggleWrap))
+        .command("Move to the left", less, Outdent)
+        .command("Move to the right", more, Indent)
+        .switch(
+            "Break long lines",
+            IconName::TextWrap,
+            editor.wraps,
+            ToggleWrap,
+        )
         .separator()
-        .item(elsewhere)
+        .row(elsewhere)
 }
