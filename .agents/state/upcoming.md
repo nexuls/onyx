@@ -10,7 +10,7 @@ The working queue, in order. Take from the top. Details are in the linked plan.
 - [x] 4. First domain types
 - [x] 5. Theme and gallery
 - [x] 6. App shell
-- [ ] 7. Continuous integration: the workflow and `deny.toml` are written but have never run. Needs a push to GitHub, then fix what Windows and macOS report
+- [ ] 7. Continuous integration: runs on GitHub. A run of an M1 commit passed on Linux and failed in three places, see [bugs](#bugs). Nothing newer has run to its end
 
 ## Also now: [M1 browse](../plans/m1-browse.md#still-open)
 
@@ -30,7 +30,7 @@ The working queue, in order. Take from the top. Details are in the linked plan.
 
 ## Waiting for the user
 
-- Pushing to GitHub, which lets CI run. The remote `origin` exists and is far behind `main`.
+- Whether a crate under MPL-2.0 is allowed. CI rejects it, see [bugs](#bugs).
 
 ## To investigate
 
@@ -46,4 +46,8 @@ The working queue, in order. Take from the top. Details are in the linked plan.
 
 ## Bugs
 
-None known.
+From CI on 2026-12-24, not looked into yet:
+
+- Windows: the test `ids_survive_a_round_trip` in `onyx-theme` fails with `ThemeIdError`.
+- macOS: the test `names_that_are_not_text_are_listed` in `onyx-fs` fails while it makes such a file. Probably its file system refuses the name, and the test should be for Linux only.
+- Licenses: `cargo deny` rejects `dwrote` 0.11.5 under MPL-2.0. It comes with GPUI and reads fonts on Windows, so it cannot be avoided there.

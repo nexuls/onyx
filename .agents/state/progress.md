@@ -1,7 +1,7 @@
 # Progress
 
 **Now:** Onyx browses files: panes with draggable tabs, list and grid, sidebar with drives, live updates. It copies, moves, renames, trashes and deletes them, and takes that back.
-**Milestone:** [M2](../plans/m2-transfer.md), usable but not finished, as is [M1](../plans/m1-browse.md). CI from M0 still waits for the first push.
+**Milestone:** [M2](../plans/m2-transfer.md), usable but not finished, as is [M1](../plans/m1-browse.md). CI from M0 runs, but not all of it passes, see [bugs](upcoming.md#bugs).
 **Next step:** the trash view, see [upcoming](upcoming.md).
 
 Newest entry first. Each entry says what changed, how it was checked, and what was left open.
