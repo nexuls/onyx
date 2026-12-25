@@ -5361,6 +5361,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "onyx-git"
+version = "0.1.0"
+dependencies = [
+ "onyx-core",
+ "onyx-testkit",
+ "proptest",
+ "thiserror 2.0.24",
+]
+
+[[package]]
 name = "onyx-jobs"
 version = "0.1.0"
 dependencies = [

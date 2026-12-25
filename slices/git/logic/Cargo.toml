@@ -1,0 +1,19 @@
+[package]
+name = "onyx-git"
+description = "Reads git repositories with the installed git"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+onyx-core.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+onyx-testkit.workspace = true
+proptest.workspace = true
