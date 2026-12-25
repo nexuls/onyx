@@ -124,8 +124,9 @@ impl HistoryView {
         self.reading.is_none() && found
     }
 
-    /// So many commits are in the list.
-    fn count(&self) -> usize {
+    /// So many commits are in the list so far.
+    #[must_use]
+    pub fn count(&self) -> usize {
         match &self.finding {
             Some(finding) => finding.rows().len(),
             None => self.commits.count(),

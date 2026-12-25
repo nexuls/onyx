@@ -40,21 +40,26 @@ fn main() -> Result<()> {
         gpui_kit::init(cx);
         onyx_ui::init(cx);
     });
-    let start = Instant::now();
     let window = cx.open_window(size(px(1400.0), px(1000.0)), |window, cx| {
-        cx.new(|cx| {
-            let mut view = HistoryView::new(window, cx);
-            view.open(repository, HistoryOf::AllBranches, cx);
-            view
-        })
+        cx.new(|cx| HistoryView::new(window, cx))
     })?;
     // Git runs on a real thread.
     cx.allow_parking();
+    let start = Instant::now();
+    window.update(&mut cx, |view, _, cx| {
+        view.open(repository, HistoryOf::AllBranches, cx);
+    })?;
+    let mut is_empty = true;
     while !window.read_with(&cx, |view, _| view.is_settled())? {
         cx.run_until_parked();
+        if is_empty && window.read_with(&cx, |view, _| view.count() > 0)? {
+            cx.update_window(window.into(), |_, window, cx| window.draw(cx).clear(cx))?;
+            println!("first rows after {:.0?}", start.elapsed());
+            is_empty = false;
+        }
         std::thread::sleep(Duration::from_millis(1));
     }
-    println!("all there after {:.0?}", start.elapsed());
+    println!("all after {:.0?}", start.elapsed());
 
     println!("half of the frames, 99 of 100, and the slowest:");
     for (by, name) in [
