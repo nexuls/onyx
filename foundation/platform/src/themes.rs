@@ -4,7 +4,7 @@
 //! Windows and macOS nothing is offered yet, so Onyx uses its built-in themes
 //! there (see APP-15 in `.agents/product/features.md`).
 
-use onyx_theme::{Appearance, CategoryIcons, PackName, SystemColors, ThemeId};
+use onyx_theme::{Appearance, PackIcons, PackName, SystemColors, ThemeId};
 
 #[cfg(all(unix, not(target_os = "macos")))]
 mod freedesktop;
@@ -28,7 +28,7 @@ pub struct IconPack {
     /// The folder of the pack: what to pass to [`ThemeService::icons`].
     pub name: PackName,
     /// Its icons, for the same reason.
-    pub icons: CategoryIcons,
+    pub icons: PackIcons,
 }
 
 /// Why a theme or icon pack could not be used.
@@ -72,14 +72,14 @@ pub trait ThemeService: Send + Sync {
     /// # Errors
     ///
     /// Fails when the pack is missing or has no icons.
-    fn icons(&self, pack: &PackName) -> Result<CategoryIcons, ThemeError>;
+    fn icons(&self, pack: &PackName) -> Result<PackIcons, ThemeError>;
 
     /// The icons the desktop uses now.
     ///
     /// # Errors
     ///
     /// Fails when the desktop does not say.
-    fn system_icons(&self) -> Result<CategoryIcons, ThemeError>;
+    fn system_icons(&self) -> Result<PackIcons, ThemeError>;
 }
 
 /// The themes of the system Onyx runs on.
@@ -112,11 +112,11 @@ impl ThemeService for NoThemes {
         Err(ThemeError::NotOffered)
     }
 
-    fn icons(&self, _: &PackName) -> Result<CategoryIcons, ThemeError> {
+    fn icons(&self, _: &PackName) -> Result<PackIcons, ThemeError> {
         Err(ThemeError::NotOffered)
     }
 
-    fn system_icons(&self) -> Result<CategoryIcons, ThemeError> {
+    fn system_icons(&self) -> Result<PackIcons, ThemeError> {
         Err(ThemeError::NotOffered)
     }
 }

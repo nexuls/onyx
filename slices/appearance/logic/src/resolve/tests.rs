@@ -19,8 +19,8 @@ fn sea() -> SystemColors {
     }
 }
 
-fn reef() -> CategoryIcons {
-    CategoryIcons::find(|_| Some("/reef.svg".into()))
+fn reef() -> PackIcons {
+    PackIcons::find(|_| Some("/reef.svg".into()))
 }
 
 impl ThemeService for Sea {
@@ -41,12 +41,12 @@ impl ThemeService for Sea {
         Ok(sea())
     }
 
-    fn icons(&self, pack: &PackName) -> Result<CategoryIcons, ThemeError> {
+    fn icons(&self, pack: &PackName) -> Result<PackIcons, ThemeError> {
         let known = pack.as_str() == "Reef";
         known.then(reef).ok_or(ThemeError::Unusable)
     }
 
-    fn system_icons(&self) -> Result<CategoryIcons, ThemeError> {
+    fn system_icons(&self) -> Result<PackIcons, ThemeError> {
         Ok(reef())
     }
 }

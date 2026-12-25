@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use crate::{Appearance, CategoryIcons, Palette};
+use crate::{Appearance, PackIcons, Palette};
 
 /// The colours and icons of the app. Cheap to clone.
 #[derive(Clone, Debug, PartialEq)]
@@ -10,7 +10,7 @@ pub struct Look {
     /// The colours.
     pub palette: Arc<Palette>,
     /// The icons of files and folders.
-    pub icons: Arc<CategoryIcons>,
+    pub icons: Arc<PackIcons>,
 }
 
 impl Look {

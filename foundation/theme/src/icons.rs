@@ -11,9 +11,9 @@ use onyx_core::Category;
 /// The icon files a pack offers. A category it lacks uses the built-in icon, so
 /// the default, which has none, stands for the icons that come with Onyx.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct CategoryIcons([Option<Arc<Path>>; Category::ALL.len()]);
+pub struct PackIcons([Option<Arc<Path>>; Category::ALL.len()]);
 
-impl CategoryIcons {
+impl PackIcons {
     /// Looks up a file for every category.
     pub fn find(mut find: impl FnMut(Category) -> Option<PathBuf>) -> Self {
         Self(Category::ALL.map(|category| find(category).map(Arc::from)))
@@ -62,7 +62,7 @@ mod tests {
 
     #[test]
     fn each_category_finds_its_own_file() {
-        let icons = CategoryIcons::find(|category| Some(icon_names(category)[0].into()));
+        let icons = PackIcons::find(|category| Some(icon_names(category)[0].into()));
         for category in Category::ALL {
             assert_eq!(
                 icons.get(category).map(AsRef::as_ref),
@@ -70,6 +70,6 @@ mod tests {
             );
         }
         assert!(!icons.is_empty());
-        assert!(CategoryIcons::default().is_empty());
+        assert!(PackIcons::default().is_empty());
     }
 }

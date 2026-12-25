@@ -4,7 +4,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use gpui_kit::TestAppContext;
 use onyx_appearance::{IconPack, InstalledTheme, NoThemes, ThemeError};
-use onyx_theme::{BuiltIn, CategoryIcons, Color, PackName, Palette, SystemColors, ThemeId};
+use onyx_theme::{BuiltIn, Color, PackIcons, PackName, Palette, SystemColors, ThemeId};
 use onyx_ui::ActiveStrata as _;
 
 use super::*;
@@ -101,11 +101,11 @@ impl ThemeService for Desktop {
         NoThemes.theme(id)
     }
 
-    fn icons(&self, pack: &PackName) -> Result<CategoryIcons, ThemeError> {
+    fn icons(&self, pack: &PackName) -> Result<PackIcons, ThemeError> {
         NoThemes.icons(pack)
     }
 
-    fn system_icons(&self) -> Result<CategoryIcons, ThemeError> {
+    fn system_icons(&self) -> Result<PackIcons, ThemeError> {
         NoThemes.system_icons()
     }
 }

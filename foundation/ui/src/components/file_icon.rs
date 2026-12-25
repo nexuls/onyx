@@ -13,7 +13,7 @@ use gpui_kit::{
     StyledImage as _, Window, img,
 };
 use onyx_core::Category;
-use onyx_theme::CategoryIcons;
+use onyx_theme::PackIcons;
 
 use crate::tokens::RowSizes as _;
 use crate::{ActiveStrata as _, ToHsla as _};
@@ -26,7 +26,7 @@ const PACK_SCALE: f32 = 1.25;
 pub struct FileIcon {
     category: Category,
     size: Option<Pixels>,
-    pack: Option<Arc<CategoryIcons>>,
+    pack: Option<Arc<PackIcons>>,
 }
 
 impl FileIcon {
@@ -49,7 +49,7 @@ impl FileIcon {
 
     /// Shows the icon of another pack than the one in use, to preview it.
     #[must_use]
-    pub fn from_pack(mut self, pack: Arc<CategoryIcons>) -> Self {
+    pub fn from_pack(mut self, pack: Arc<PackIcons>) -> Self {
         self.pack = Some(pack);
         self
     }

@@ -27,7 +27,7 @@ pub use built_in::BuiltIn;
 pub use color::Color;
 pub use density::{Density, DensityError};
 pub use derive::SystemColors;
-pub use icons::{CategoryIcons, icon_names};
+pub use icons::{PackIcons, icon_names};
 pub use look::Look;
 pub use palette::{Appearance, Palette, Vein};
 pub use theme_id::{PackName, ThemeId, ThemeIdError, ThemeKind};

@@ -8,9 +8,7 @@
 use std::io::Read as _;
 use std::path::{Path, PathBuf};
 
-use onyx_theme::{
-    Appearance, CategoryIcons, PackName, SystemColors, ThemeId, ThemeKind, gtk, kde, qt,
-};
+use onyx_theme::{Appearance, PackIcons, PackName, SystemColors, ThemeId, ThemeKind, gtk, kde, qt};
 
 use super::{IconPack, InstalledTheme, ThemeError, ThemeService};
 
@@ -172,11 +170,11 @@ impl ThemeService for Themes {
             .ok_or(ThemeError::Unusable)
     }
 
-    fn icons(&self, pack: &PackName) -> Result<CategoryIcons, ThemeError> {
+    fn icons(&self, pack: &PackName) -> Result<PackIcons, ThemeError> {
         icons::find(&self.folders, pack.as_str())
     }
 
-    fn system_icons(&self) -> Result<CategoryIcons, ThemeError> {
+    fn system_icons(&self) -> Result<PackIcons, ThemeError> {
         let pack = self
             .desktop
             .icon_theme(&self.folders)

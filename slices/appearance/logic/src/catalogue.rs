@@ -3,7 +3,7 @@
 use std::sync::Arc;
 
 use onyx_platform::themes::ThemeService;
-use onyx_theme::{Appearance, BuiltIn, CategoryIcons, Palette, ThemeKind};
+use onyx_theme::{Appearance, BuiltIn, PackIcons, Palette, ThemeKind};
 
 use crate::{IconChoice, Settings, ThemeChoice, resolve};
 
@@ -44,7 +44,7 @@ pub struct IconOption {
     /// What choosing it means.
     pub choice: IconChoice,
     /// The icons it would give.
-    pub icons: Arc<CategoryIcons>,
+    pub icons: Arc<PackIcons>,
 }
 
 impl Catalogue {

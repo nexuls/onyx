@@ -8,7 +8,7 @@ use std::sync::Arc;
 
 use gpui_kit::component::{Theme as KitTheme, ThemeMode};
 use gpui_kit::{App, Global, Hsla, WindowAppearance, rgb};
-use onyx_theme::{CategoryIcons, Look};
+use onyx_theme::{Look, PackIcons};
 
 use crate::kit_theme;
 use crate::tokens::{Appearance, Color, Density, Palette};
@@ -32,7 +32,7 @@ impl Strata {
 
     /// The icon files in use. Empty for our own icons.
     #[must_use]
-    pub fn icons(&self) -> &Arc<CategoryIcons> {
+    pub fn icons(&self) -> &Arc<PackIcons> {
         &self.look.icons
     }
 }

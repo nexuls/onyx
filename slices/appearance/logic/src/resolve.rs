@@ -6,7 +6,7 @@
 use std::sync::Arc;
 
 use onyx_platform::themes::{ThemeError, ThemeService};
-use onyx_theme::{Appearance, CategoryIcons, Look, Palette};
+use onyx_theme::{Appearance, Look, PackIcons, Palette};
 
 use crate::{IconChoice, Settings, ThemeChoice};
 
@@ -59,12 +59,12 @@ fn with_icons(
     mut problems: Vec<String>,
 ) -> Resolved {
     let icons = match &settings.icons {
-        IconChoice::BuiltIn => CategoryIcons::default(),
+        IconChoice::BuiltIn => PackIcons::default(),
         IconChoice::System => service.system_icons().unwrap_or_default(),
         IconChoice::Pack(name) => service.icons(name).unwrap_or_else(|error| {
             let what = format!("icon pack “{}”", name.as_str());
             problems.push(problem(&what, error, "the Onyx icons"));
-            CategoryIcons::default()
+            PackIcons::default()
         }),
     };
     Resolved {

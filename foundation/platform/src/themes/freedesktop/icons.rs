@@ -4,7 +4,7 @@ use std::collections::HashSet;
 use std::path::PathBuf;
 
 use onyx_theme::icon_theme::IconTheme;
-use onyx_theme::{CategoryIcons, PackName, icon_names};
+use onyx_theme::{PackIcons, PackName, icon_names};
 
 use super::{Folders, names, read};
 use crate::themes::{IconPack, ThemeError};
@@ -76,12 +76,12 @@ pub(super) fn packs(folders: &Folders) -> Vec<IconPack> {
 }
 
 /// The icon file of every category, from the pack or one it inherits from.
-pub(super) fn find(folders: &Folders, name: &str) -> Result<CategoryIcons, ThemeError> {
+pub(super) fn find(folders: &Folders, name: &str) -> Result<PackIcons, ThemeError> {
     let packs = family(folders, name);
     if packs.is_empty() {
         return Err(ThemeError::NotFound);
     }
-    let icons = CategoryIcons::find(|category| {
+    let icons = PackIcons::find(|category| {
         // The best name wins, even if only an inherited pack has it.
         icon_names(category)
             .iter()

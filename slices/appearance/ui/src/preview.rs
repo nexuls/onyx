@@ -5,7 +5,7 @@ use std::sync::Arc;
 use gpui_kit::prelude::*;
 use gpui_kit::{Div, Pixels, div, px, relative};
 use onyx_core::Category;
-use onyx_theme::{CategoryIcons, Color, Palette, Vein};
+use onyx_theme::{Color, PackIcons, Palette, Vein};
 use onyx_ui::ToHsla as _;
 use onyx_ui::components::FileIcon;
 use onyx_ui::tokens::space;
@@ -61,7 +61,7 @@ pub(crate) fn theme(palette: &Palette) -> Div {
 }
 
 /// A few icons of a pack on the current background.
-pub(crate) fn icons(pack: &Arc<CategoryIcons>, palette: &Palette) -> Div {
+pub(crate) fn icons(pack: &Arc<PackIcons>, palette: &Palette) -> Div {
     div()
         .h(HEIGHT)
         .px(space::MEDIUM)
