@@ -15,7 +15,7 @@ Most tests belong at the top of this table. Test behaviour through the public AP
 
 - Name tests as statements: `moving_a_folder_into_itself_is_refused`.
 - Every bug fix starts with a test that fails.
-- Only temporary folders. `onyx-testkit` provides a fixture that builds a tree from a short description, and fakes for platform services.
+- Only temporary folders. `onyx-testkit` provides a fixture that builds a tree from a short description, another that makes git repositories, and fakes for platform services.
 - No sleeping. Wait on a channel or use GPUI's test clock.
 - Tests run in parallel and in any order: no changing the working directory or environment variables.
 - Tests that need something special (a second volume, D-Bus) are `#[ignore]` with a reason, and run by hand before a release.
