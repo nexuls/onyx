@@ -171,7 +171,7 @@ impl ThemeService for Themes {
     }
 
     fn icons(&self, pack: &PackName) -> Result<PackIcons, ThemeError> {
-        icons::find(&self.folders, pack.as_str())
+        icons::find_all(&self.folders, pack.as_str())
     }
 
     fn system_icons(&self) -> Result<PackIcons, ThemeError> {

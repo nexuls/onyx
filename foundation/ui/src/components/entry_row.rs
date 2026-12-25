@@ -14,6 +14,7 @@ use gpui_kit::{
 use onyx_core::Category;
 
 use self::cells::Cells;
+use super::FileIcon;
 use crate::tokens::{RowSizes as _, radius, space};
 use crate::{ActiveStrata as _, ToHsla as _};
 
@@ -136,7 +137,7 @@ impl RenderOnce for EntryRow {
             None => self.name.clone(),
         };
         let cells = Cells {
-            category: self.category,
+            icon: FileIcon::new(self.category).named(self.name.clone()),
             name,
             size: self.size,
             modified: self.modified,

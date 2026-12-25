@@ -1,7 +1,8 @@
-//! The icon of a file category: from the user's icon pack, or our own.
+//! The icon of a file: from the user's icon pack, or our own.
 //!
-//! Our icons take the category's colour. Shape and colour both tell the
-//! category, so it is never colour alone. Icons of a pack keep their colours.
+//! Ours show the category, and take its colour. Shape and colour both tell it, so
+//! it is never colour alone. Icons of a pack keep their colours, and may be made
+//! for one type of file.
 
 use std::path::Path;
 use std::sync::Arc;
@@ -25,6 +26,7 @@ const PACK_SCALE: f32 = 1.25;
 #[derive(IntoElement)]
 pub struct FileIcon {
     category: Category,
+    name: Option<SharedString>,
     size: Option<Pixels>,
     pack: Option<Arc<PackIcons>>,
 }
@@ -35,9 +37,17 @@ impl FileIcon {
     pub fn new(category: Category) -> Self {
         Self {
             category,
+            name: None,
             size: None,
             pack: None,
         }
+    }
+
+    /// The name of the file, for packs with icons for single types.
+    #[must_use]
+    pub fn named(mut self, name: SharedString) -> Self {
+        self.name = Some(name);
+        self
     }
 
     /// Uses a fixed size, for grids and previews.
@@ -58,10 +68,17 @@ impl FileIcon {
     /// without an element.
     pub(super) fn outline(&self, cx: &App) -> Option<(SharedString, Hsla)> {
         let strata = cx.strata();
-        let pack = self.pack.as_ref().unwrap_or(strata.icons());
         let color = strata.palette().category(self.category).hsla();
         let ours = || (icon(self.category).path(), color);
-        pack.get(self.category).is_none().then(ours)
+        self.file(strata.icons()).is_none().then(ours)
+    }
+
+    fn file<'a>(&'a self, in_use: &'a PackIcons) -> Option<&'a Arc<Path>> {
+        let pack = self.pack.as_deref().unwrap_or(in_use);
+        match &self.name {
+            Some(name) => pack.of_file(self.category, name),
+            None => pack.get(self.category),
+        }
     }
 }
 
@@ -70,12 +87,12 @@ impl RenderOnce for FileIcon {
         let strata = cx.strata();
         let size = self.size.unwrap_or(strata.density.icon_size());
         let color = strata.palette().category(self.category).hsla();
+        let category = self.category;
         let ours = move || {
-            let icon = Icon::new(icon(self.category)).with_size(size);
+            let icon = Icon::new(icon(category)).with_size(size);
             icon.text_color(color).into_any_element()
         };
-        let pack = self.pack.as_ref().unwrap_or(strata.icons());
-        match pack.get(self.category) {
+        match self.file(strata.icons()) {
             Some(file) => from_file(file, size, ours),
             None => ours(),
         }

@@ -30,8 +30,12 @@ impl Render for Hand {
         };
         let palette = cx.strata().palette();
         let first = files.first();
-        let what: SharedString = match (files.count(), first.path.name()) {
-            (1, Some(name)) => name.display().to_string().into(),
+        let name = first.path.name();
+        let name = name.map(|name| SharedString::from(name.display().to_string()));
+        let icon = FileIcon::new(first.category).size(px(16.0));
+        let icon = icon.named(name.clone().unwrap_or_default());
+        let what = match (files.count(), name) {
+            (1, Some(name)) => name,
             (count, _) => format!("{count} items").into(),
         };
         // Without a key the drives decide, which nobody has asked yet.
@@ -61,7 +65,7 @@ impl Render for Hand {
             .text_sm()
             .text_color(palette.text.hsla())
             .children(verb)
-            .child(FileIcon::new(first.category).size(px(16.0)))
+            .child(icon)
             .child(div().min_w_0().truncate().child(what));
         div()
             .pl(self.grab.x + AWAY.x)

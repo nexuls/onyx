@@ -11,7 +11,6 @@ use gpui_kit::{
     AnyElement, App, AvailableSpace, Bounds, FontFeatures, Hsla, Pixels, ShapedLine, SharedString,
     TextAlign, TextStyle, TransformationMatrix, TruncateFrom, Window, canvas, div, point, px, size,
 };
-use onyx_core::Category;
 
 use crate::components::FileIcon;
 use crate::tokens::{RowSizes as _, space};
@@ -23,7 +22,7 @@ static FIGURES: LazyLock<FontFeatures> =
 
 /// The texts and the icon of a row.
 pub(super) struct Cells {
-    pub(super) category: Category,
+    pub(super) icon: FileIcon,
     pub(super) name: SharedString,
     /// The width of the column and its text.
     pub(super) size: Option<(Pixels, SharedString)>,
@@ -81,7 +80,7 @@ impl Cells {
         let top = bounds.top() + (bounds.size.height - icon) / 2.0;
         let square = Bounds::new(point(bounds.left(), top), size(icon, icon));
         Placed {
-            icon: mark(self.category, square, window, cx),
+            icon: mark(self.icon, square, window, cx),
             lines,
             line_height: style.line_height_in_pixels(window.rem_size()),
         }
@@ -110,8 +109,7 @@ impl Placed {
     }
 }
 
-fn mark(category: Category, square: Bounds<Pixels>, window: &mut Window, cx: &mut App) -> Mark {
-    let icon = FileIcon::new(category);
+fn mark(icon: FileIcon, square: Bounds<Pixels>, window: &mut Window, cx: &mut App) -> Mark {
     if let Some((path, color)) = icon.outline(cx) {
         return Mark::Outline(square, path, color);
     }

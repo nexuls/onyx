@@ -72,7 +72,7 @@ pub(crate) fn row(
             view.focus(window, cx);
             view.click(position, event.modifiers(), cx);
         }))
-        .child(FileIcon::new(entry.entry.category))
+        .child(FileIcon::new(entry.entry.category).named(name.clone()))
         .child(div().flex_1().min_w_0().truncate().child(name))
         .when(!state.narrow, |row| {
             let column = div().flex_none().w(FOLDER_WIDTH).truncate();

@@ -1,12 +1,13 @@
-//! Finds icon packs, and the icon of each category in them.
+//! Finds icon packs, and the icons of categories and file types in them.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 
 use onyx_theme::icon_theme::IconTheme;
 use onyx_theme::{PackIcons, PackName, icon_names};
 
 use super::{Folders, names, read};
+use crate::file_types::TypeNames;
 use crate::themes::{IconPack, ThemeError};
 
 /// The size to look for. Packs draw their colourful icons from here up; the
@@ -53,6 +54,30 @@ impl Pack {
     }
 }
 
+impl Pack {
+    /// The icons of file types by name. A pack has many hundreds, and asking for
+    /// each in every folder would take far longer than reading the folders.
+    fn type_icons(&self) -> HashMap<String, PathBuf> {
+        let mut icons = HashMap::new();
+        for inner in self.theme.file_type_folders_for(SIZE) {
+            for folder in self.folders.iter().map(|folder| folder.join(inner)) {
+                let names = names(&folder);
+                for ending in ENDINGS {
+                    let icon_file = |name: &String| {
+                        let (icon, end) = name.rsplit_once('.')?;
+                        (end == ending).then(|| (icon.to_owned(), folder.join(name)))
+                    };
+                    for (icon, file) in names.iter().filter_map(icon_file) {
+                        // The first folder is the best.
+                        icons.entry(icon).or_insert(file);
+                    }
+                }
+            }
+        }
+        icons
+    }
+}
+
 /// Every pack with icons, sorted by title.
 pub(super) fn packs(folders: &Folders) -> Vec<IconPack> {
     let mut found: Vec<String> = folders.shared("icons").flat_map(|f| names(&f)).collect();
@@ -92,6 +117,23 @@ pub(super) fn find(folders: &Folders, name: &str) -> Result<PackIcons, ThemeErro
     } else {
         Ok(icons)
     }
+}
+
+/// The same with an icon for each type of file, where there is one.
+pub(super) fn find_all(folders: &Folders, name: &str) -> Result<PackIcons, ThemeError> {
+    let icons = find(folders, name)?;
+    let types = TypeNames::read(&folders.data);
+    let packs: Vec<_> = family(folders, name).iter().map(Pack::type_icons).collect();
+    let file = |kind: &str| {
+        let names = types.icons(kind);
+        // The nearest pack wins, so that a folder does not mix the styles of two.
+        let mut files = packs.iter().flat_map(|pack| {
+            let names = names.iter();
+            names.filter_map(|name| pack.get(name.as_ref()))
+        });
+        files.next().cloned()
+    };
+    Ok(icons.with_types(types.of_files.clone(), file))
 }
 
 /// The pack and everything it inherits from, nearest first, each only once.

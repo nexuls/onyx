@@ -143,7 +143,11 @@ impl RenderOnce for EntryTile {
                     tile.hover(|tile| tile.bg(palette.hover.hsla()))
                 }
             })
-            .child(FileIcon::new(self.category).size(self.icon))
+            .child(
+                FileIcon::new(self.category)
+                    .named(self.name.clone())
+                    .size(self.icon),
+            )
             .child(
                 div()
                     .h(NAME_HEIGHT)

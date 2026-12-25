@@ -25,6 +25,8 @@ struct Folder {
     path: String,
     /// The smallest and largest size the icons are meant for, in pixels.
     sizes: (u32, u32),
+    /// Whether it holds the icons of file types.
+    file_types: bool,
 }
 
 impl IconTheme {
@@ -67,7 +69,17 @@ impl IconTheme {
     /// The folders of the pack, the best for a size in pixels first.
     #[must_use]
     pub fn folders_for(&self, size: u32) -> Vec<&str> {
-        let mut folders: Vec<_> = self.folders.iter().collect();
+        self.sorted_for(size, |_| true)
+    }
+
+    /// Those of [`folders_for`](Self::folders_for) that hold icons of file types.
+    #[must_use]
+    pub fn file_type_folders_for(&self, size: u32) -> Vec<&str> {
+        self.sorted_for(size, |folder| folder.file_types)
+    }
+
+    fn sorted_for(&self, size: u32, wanted: impl Fn(&Folder) -> bool) -> Vec<&str> {
+        let mut folders: Vec<_> = self.folders.iter().filter(|f| wanted(f)).collect();
         // The sort is stable, so equally good folders keep the pack's order.
         folders.sort_by_key(|folder| {
             let (min, max) = folder.sizes;
@@ -111,6 +123,9 @@ impl Folder {
         Some(Self {
             path: path.to_owned(),
             sizes,
+            file_types: ini
+                .get(path, "Context")
+                .is_some_and(|context| context.eq_ignore_ascii_case("MimeTypes")),
         })
     }
 }
@@ -139,6 +154,7 @@ Type=Fixed
 Size=48
 Type=Fixed
 [scalable/places]
+Context=MimeTypes
 Size=64
 MinSize=56
 MaxSize=512
@@ -155,6 +171,7 @@ Size=48
         assert_eq!(theme.folders_for(200)[0], "scalable/places");
         // Between two sizes, the larger one is shrunk.
         assert_eq!(theme.folders_for(32)[0], "48x48/places");
+        assert_eq!(theme.file_type_folders_for(48), ["scalable/places"]);
     }
 
     #[test]

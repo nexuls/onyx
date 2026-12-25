@@ -170,6 +170,55 @@ fn icons_come_from_the_pack_or_the_ones_it_inherits() {
     assert_eq!(titles, ["A", "B"], "cursor themes are not offered");
 }
 
+#[test]
+fn file_types_have_icons_of_their_own() {
+    let index = |inherits| {
+        format!(
+            "[Icon Theme]\nName=P\nInherits={inherits}\nDirectories=48/m,16/m,48/p\n\
+             [48/m]\nSize=48\nContext=MimeTypes\n[16/m]\nSize=16\nContext=MimeTypes\n\
+             [48/p]\nSize=48\nContext=Places\n"
+        )
+    };
+    let home = Home::new(&[
+        ("data/icons/a/index.theme", &index("b")),
+        ("data/icons/a/48/p/folder.svg", ""),
+        ("data/icons/a/16/m/text-csv.svg", ""),
+        ("data/icons/a/48/m/text-csv.png", ""),
+        ("data/icons/a/48/m/x-office-spreadsheet.png", ""),
+        ("data/icons/a/48/m/text-x-script.svg", ""),
+        ("data/icons/b/index.theme", &index("a")),
+        ("data/icons/b/48/m/application-ods.svg", ""),
+        ("data/icons/b/48/m/application-pdf.svg", ""),
+        (
+            "system/mime/globs2",
+            "50:text/csv:*.csv\n50:application/ods:*.ods\n50:application/pdf:*.pdf\n\
+             50:text/x-own:*.own\n50:text/rust:*.rs\n",
+        ),
+        (
+            "system/mime/generic-icons",
+            "text/csv:x-office-spreadsheet\napplication/ods:x-office-spreadsheet\n\
+             text/rust:text-x-generic\n",
+        ),
+        ("data/mime/icons", "text/x-own:text-csv\n"),
+    ]);
+    let icons = home.themes(nothing, false).icons(&"a".parse().unwrap());
+    let icons = icons.unwrap();
+    for (category, name, wanted) in [
+        (Category::Document, "t.csv", "a/48/m/text-csv.png"),
+        (
+            Category::Document,
+            "t.ods",
+            "a/48/m/x-office-spreadsheet.png",
+        ),
+        (Category::Document, "t.pdf", "b/48/m/application-pdf.svg"),
+        (Category::Other, "t.own", "a/48/m/text-csv.png"),
+        (Category::Code, "t.rs", "a/48/m/text-x-script.svg"),
+    ] {
+        let icon = icons.of_file(category, name).unwrap();
+        assert!(icon.ends_with(wanted), "{name}: {}", icon.display());
+    }
+}
+
 /// Prints what this computer offers. Run by hand to check real themes.
 #[test]
 #[ignore = "depends on the computer it runs on"]
@@ -177,7 +226,10 @@ fn show_what_is_installed() {
     let start = std::time::Instant::now();
     let themes = Themes::from_env();
     println!("system: {:?}", themes.system_theme(Appearance::Dark));
-    println!("system icons: {:#?}", themes.system_icons());
+    let icons = themes.system_icons().unwrap_or_default();
+    for name in ["a.rs", "a.csv", "a.pdf", "a.png", "a.ts", "a.zip", "a.docx"] {
+        println!("{name}: {:?}", icons.of_file(Category::Other, name));
+    }
     println!("current look took {:?}", start.elapsed());
     for theme in themes.themes() {
         println!("{} = {}", theme.id, theme.title);

@@ -5,6 +5,8 @@
 //! block, so they must not run on the UI thread.
 
 pub mod clipboard;
+#[cfg(all(unix, not(target_os = "macos")))]
+mod file_types;
 mod folders;
 mod terminal;
 pub mod themes;
