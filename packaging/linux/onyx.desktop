@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Onyx
+GenericName=File Manager
+Comment=Browse, edit and organise files
+Exec=onyx %f
+TryExec=onyx
+Icon=onyx
+Terminal=false
+Categories=System;FileTools;FileManager;
+Keywords=files;folders;explorer;geode;
+MimeType=inode/directory;
+StartupWMClass=onyx
