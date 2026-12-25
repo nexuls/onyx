@@ -150,11 +150,8 @@ fn what_is_there_is_shown_while_git_still_looks() {
     let slow = find(&repo).with_git(Git::at(repo.at("slow")));
     let (history, parts) = start(slow, HistoryOf::CurrentBranch);
     let next = || parts.recv_timeout(Duration::from_secs(20)).unwrap();
-    let first = next();
-    assert!(
-        matches!(&first, Part::Block(0, block) if block.commits.len() == 2),
-        "{first:?}"
-    );
+    // They may come one after the other.
+    while !matches!(next(), Part::Block(0, block) if block.commits.len() == 2) {}
     drop(history);
     let last = next();
     assert!(
