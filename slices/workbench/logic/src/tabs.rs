@@ -5,13 +5,38 @@ use std::mem;
 /// Tabs from left to right.
 ///
 /// The current tab is stored apart from the others, so there is no index that
-/// could point at nothing.
-#[derive(Clone, Debug, PartialEq, Eq)]
+/// could point at nothing. Two lists are the same if they look the same: which tabs
+/// were on screen before does not count.
+#[derive(Clone, Debug)]
 pub struct Tabs<T> {
-    before: Vec<T>,
-    current: T,
-    after: Vec<T>,
+    before: Vec<Slot<T>>,
+    current: Slot<T>,
+    after: Vec<Slot<T>>,
+    /// Goes up whenever another tab comes on screen.
+    clock: u64,
 }
+
+/// A tab, and when it was on screen last.
+#[derive(Clone, Debug)]
+struct Slot<T> {
+    tab: T,
+    /// Zero if it never was.
+    seen: u64,
+}
+
+impl<T> Slot<T> {
+    const fn new(tab: T) -> Self {
+        Self { tab, seen: 0 }
+    }
+}
+
+impl<T: PartialEq> PartialEq for Tabs<T> {
+    fn eq(&self, other: &Self) -> bool {
+        self.position() == other.position() && self.iter().eq(other.iter())
+    }
+}
+
+impl<T: Eq> Eq for Tabs<T> {}
 
 /// What became of a request to close a tab.
 #[derive(Debug, PartialEq, Eq)]
@@ -29,33 +54,39 @@ impl<T> Tabs<T> {
     pub const fn new(tab: T) -> Self {
         Self {
             before: Vec::new(),
-            current: tab,
+            current: Slot::new(tab),
             after: Vec::new(),
+            clock: 0,
         }
     }
 
     /// The same tabs with something else in them.
     pub(crate) fn map<U>(&self, mut change: impl FnMut(&T) -> U) -> Tabs<U> {
+        let mut change = |slot: &Slot<T>| Slot {
+            tab: change(&slot.tab),
+            seen: slot.seen,
+        };
         Tabs {
             before: self.before.iter().map(&mut change).collect(),
             current: change(&self.current),
             after: self.after.iter().map(change).collect(),
+            clock: self.clock,
         }
     }
 
     /// The tab on screen.
     pub const fn current(&self) -> &T {
-        &self.current
+        &self.current.tab
     }
 
     /// The tab on screen, to change it.
     pub const fn current_mut(&mut self) -> &mut T {
-        &mut self.current
+        &mut self.current.tab
     }
 
     /// Gives up the list for the tab on screen.
     pub fn into_current(self) -> T {
-        self.current
+        self.current.tab
     }
 
     /// The position of the tab on screen.
@@ -68,32 +99,63 @@ impl<T> Tabs<T> {
         self.before.len() + 1 + self.after.len()
     }
 
-    /// All tabs from left to right.
-    pub fn iter(&self) -> impl Iterator<Item = &T> {
+    fn slots(&self) -> impl Iterator<Item = &Slot<T>> {
         let current = std::iter::once(&self.current);
         self.before.iter().chain(current).chain(&self.after)
     }
 
-    /// All tabs from left to right, to change them.
-    pub fn iter_mut(&mut self) -> impl Iterator<Item = &mut T> {
+    fn slots_mut(&mut self) -> impl Iterator<Item = &mut Slot<T>> {
         let current = std::iter::once(&mut self.current);
         self.before.iter_mut().chain(current).chain(&mut self.after)
     }
 
+    /// All tabs from left to right.
+    pub fn iter(&self) -> impl Iterator<Item = &T> {
+        self.slots().map(|slot| &slot.tab)
+    }
+
+    /// All tabs from left to right, to change them.
+    pub fn iter_mut(&mut self) -> impl Iterator<Item = &mut T> {
+        self.slots_mut().map(|slot| &mut slot.tab)
+    }
+
+    /// Forgets which tabs were on screen before, for a list that was only put together.
+    pub(crate) fn forget_order(&mut self) {
+        self.clock = 0;
+        for slot in self.slots_mut() {
+            slot.seen = 0;
+        }
+    }
+
+    /// The tab on screen leaves it, or has come.
+    const fn note(&mut self) {
+        self.clock += 1;
+        self.current.seen = self.clock;
+    }
+
     /// Adds a tab to the right of the current one and shows it.
     pub fn open(&mut self, tab: T) {
-        self.before.push(mem::replace(&mut self.current, tab));
+        self.note();
+        self.put(tab);
+        self.note();
+    }
+
+    fn put(&mut self, tab: T) {
+        let left = mem::replace(&mut self.current, Slot::new(tab));
+        self.before.push(left);
     }
 
     /// Adds a tab to the right of the current one, which stays on screen.
     pub fn open_behind(&mut self, tab: T) {
-        self.after.insert(0, tab);
+        self.after.insert(0, Slot::new(tab));
     }
 
     /// Adds a tab at a position, or at the end, and shows it.
     pub fn open_at(&mut self, position: usize, tab: T) {
-        self.select(position.saturating_sub(1).min(self.count() - 1));
-        self.open(tab);
+        self.note();
+        self.turn_to(position.saturating_sub(1).min(self.count() - 1));
+        self.put(tab);
+        self.note();
         if position == 0 {
             self.move_tab(1, 0);
         }
@@ -101,13 +163,24 @@ impl<T> Tabs<T> {
 
     /// Shows the tab at a position. Other positions change nothing.
     pub fn select(&mut self, position: usize) {
-        while position < self.position() {
-            let Some(tab) = self.before.pop() else { return };
-            self.after.insert(0, mem::replace(&mut self.current, tab));
+        if position < self.count() && position != self.position() {
+            self.note();
+            self.turn_to(position);
+            self.note();
         }
-        while position > self.position() && !self.after.is_empty() && position < self.count() {
-            let tab = self.after.remove(0);
-            self.open(tab);
+    }
+
+    /// Goes to a position. Tabs on the way are not on screen.
+    fn turn_to(&mut self, position: usize) {
+        while position < self.position() {
+            let Some(slot) = self.before.pop() else {
+                return;
+            };
+            self.after.insert(0, mem::replace(&mut self.current, slot));
+        }
+        while position > self.position() && !self.after.is_empty() {
+            let slot = self.after.remove(0);
+            self.before.push(mem::replace(&mut self.current, slot));
         }
     }
 
@@ -121,27 +194,37 @@ impl<T> Tabs<T> {
         self.select(self.position().checked_sub(1).unwrap_or(self.count() - 1));
     }
 
-    /// Takes a tab out. After the current one, its right neighbour is shown, or
-    /// the left one at the end.
+    /// Takes a tab out. After the current one, the tab that was on screen before it is
+    /// shown. If none was, its right neighbour, or the left one at the end.
     pub fn close(&mut self, position: usize) -> Closing<T> {
         if position >= self.count() {
             return Closing::NoSuchTab;
         }
         if position < self.before.len() {
-            return Closing::Closed(self.before.remove(position));
+            return Closing::Closed(self.before.remove(position).tab);
         }
         if position > self.before.len() {
-            return Closing::Closed(self.after.remove(position - self.before.len() - 1));
+            let slot = self.after.remove(position - self.before.len() - 1);
+            return Closing::Closed(slot.tab);
         }
-        let next = if self.after.is_empty() {
-            self.before.pop()
+        let others = self.slots().enumerate().filter(|(at, _)| *at != position);
+        let seen = others.filter(|(_, slot)| slot.seen > 0);
+        let before = seen.max_by_key(|(_, slot)| slot.seen).map(|(at, _)| at);
+        let beside = if self.after.is_empty() {
+            position.checked_sub(1)
         } else {
-            Some(self.after.remove(0))
+            Some(position + 1)
         };
-        match next {
-            Some(next) => Closing::Closed(mem::replace(&mut self.current, next)),
-            None => Closing::OnlyTab,
-        }
+        let Some(next) = before.or(beside) else {
+            return Closing::OnlyTab;
+        };
+        self.turn_to(next);
+        let closed = if next < position {
+            self.after.remove(position - next - 1)
+        } else {
+            self.before.remove(position)
+        };
+        Closing::Closed(closed.tab)
     }
 
     /// Puts a tab elsewhere. The same tab stays on screen.
@@ -176,65 +259,4 @@ impl<T> Tabs<T> {
 }
 
 #[cfg(test)]
-mod tests {
-    use proptest::prelude::*;
-
-    use super::*;
-
-    fn tabs(count: usize, shown: usize) -> Tabs<usize> {
-        let mut tabs = Tabs::new(0);
-        for tab in 1..count {
-            tabs.open(tab);
-        }
-        tabs.select(shown);
-        tabs
-    }
-
-    #[test]
-    fn closing_shows_a_neighbour_and_the_last_tab_stays() {
-        let mut tabs = tabs(3, 1);
-        assert_eq!(tabs.close(1), Closing::Closed(1));
-        assert_eq!(*tabs.current(), 2);
-        assert_eq!(tabs.close(1), Closing::Closed(2));
-        assert_eq!(*tabs.current(), 0);
-        assert_eq!(tabs.close(0), Closing::OnlyTab);
-        assert_eq!(tabs.close(1), Closing::NoSuchTab);
-    }
-
-    #[test]
-    fn stepping_goes_around() {
-        let mut tabs = tabs(3, 2);
-        tabs.select_next();
-        assert_eq!(tabs.position(), 0);
-        tabs.select_previous();
-        assert_eq!(tabs.position(), 2);
-    }
-
-    proptest! {
-        /// Compares each change with the same change of a plain list.
-        #[test]
-        fn tabs_behave_like_a_list(count in 1..6usize, shown in 0..6usize, a in 0..6usize, b in 0..6usize) {
-            let shown = shown % count;
-            let (from, to) = (a % count, b % count);
-            let list: Vec<_> = (0..count).collect();
-            let before = tabs(count, shown);
-            prop_assert_eq!(before.iter().copied().collect::<Vec<_>>(), list.clone());
-            prop_assert_eq!(*before.current(), shown);
-
-            let mut moved = before.clone();
-            moved.move_tab(from, to);
-            let mut wanted = list.clone();
-            let tab = wanted.remove(from);
-            wanted.insert(to, tab);
-            prop_assert_eq!(moved.iter().copied().collect::<Vec<_>>(), wanted);
-            prop_assert_eq!(*moved.current(), shown);
-
-            let mut opened = before;
-            opened.open_at(a, 9);
-            let mut wanted = list;
-            wanted.insert(a.min(count), 9);
-            prop_assert_eq!(opened.iter().copied().collect::<Vec<_>>(), wanted);
-            prop_assert_eq!(*opened.current(), 9);
-        }
-    }
-}
+mod tests;

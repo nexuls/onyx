@@ -206,6 +206,7 @@ impl Reader {
         if let Some(current) = current.and_then(|current| usize::try_from(current).ok()) {
             tabs.select(current);
         }
+        tabs.forget_order();
         if json["focused"] == true {
             self.focused = self.panes.len();
         }
