@@ -22,6 +22,12 @@ pub struct Segments<T: Copy + PartialEq + 'static> {
     chosen: T,
     options: Vec<(T, &'static str)>,
     choose: Choose<T>,
+    size: Size,
+}
+
+enum Size {
+    Usual,
+    Small,
 }
 
 impl<T: Copy + PartialEq + 'static> Segments<T> {
@@ -37,7 +43,15 @@ impl<T: Copy + PartialEq + 'static> Segments<T> {
             chosen,
             options: options.into_iter().collect(),
             choose: Rc::new(choose),
+            size: Size::Usual,
         }
+    }
+
+    /// For narrow places such as the sidebar.
+    #[must_use]
+    pub const fn small(mut self) -> Self {
+        self.size = Size::Small;
+        self
     }
 }
 
@@ -50,7 +64,12 @@ impl<T: Copy + PartialEq + 'static> RenderOnce for Segments<T> {
             chosen,
             options,
             choose,
+            size,
         } = self;
+        let (height, beside) = match size {
+            Size::Usual => (px(26.0), px(10.0)),
+            Size::Small => (px(20.0), px(7.0)),
+        };
         let segment = |(option, title): (T, &'static str)| {
             let (is_chosen, choose) = (option == chosen, Rc::clone(&choose));
             div()
@@ -64,8 +83,8 @@ impl<T: Copy + PartialEq + 'static> RenderOnce for Segments<T> {
                 })
                 .test_support()
                 .tab_index(0)
-                .h(px(26.0))
-                .px(px(10.0))
+                .h(height)
+                .px(beside)
                 .flex()
                 .items_center()
                 .rounded(radius::CONTROL - px(2.0))
@@ -97,7 +116,10 @@ impl<T: Copy + PartialEq + 'static> RenderOnce for Segments<T> {
             .bg(palette.raised.hsla())
             .border_1()
             .border_color(palette.hairline.hsla())
-            .text_sm()
+            .map(|group| match size {
+                Size::Usual => group.text_sm(),
+                Size::Small => group.text_xs(),
+            })
             .children(options.into_iter().map(segment).collect::<Vec<_>>())
             .test_support()
     }
