@@ -45,6 +45,28 @@ fn clicks_choose_one_toggle_and_range() {
 }
 
 #[test]
+fn a_few_of_very_many_come_in_their_order() {
+    let names = || (100..999).map(|number| number.to_string());
+    let before = rows(names());
+    let mut selection = Selection::default();
+    for position in [700, 3, 250] {
+        selection.click(&before, position, Click::Toggle);
+    }
+    let told = |rows: &Rows| {
+        let chosen = selection.rows(rows).unwrap();
+        let names: Vec<_> = chosen
+            .iter()
+            .map(|row| row.name.display().to_string())
+            .collect();
+        names.join(" ")
+    };
+    assert_eq!(told(&before), "103 350 800");
+    // Others have come and gone, and one of the chosen as well.
+    let after = rows(names().filter(|name| name != "350").chain(["0".into()]));
+    assert_eq!(told(&after), "103 800");
+}
+
+#[test]
 fn keys_move_the_cursor_and_stop_at_the_ends() {
     let rows = rows(["a", "b", "c"]);
     let mut selection = Selection::default();
@@ -137,10 +159,11 @@ proptest! {
         for click in clicks {
             selection.click(&old, click, Click::Toggle);
         }
-        let was: HashSet<_> = selection.chosen.clone();
+        let was: HashSet<_> = selection.chosen.keys().cloned().collect();
         selection.follow(&rows(&after));
         let expected: HashSet<_> =
             after.iter().map(|text| name(text)).filter(|name| was.contains(name)).collect();
-        prop_assert_eq!(selection.chosen, expected);
+        let still: HashSet<_> = selection.chosen.keys().cloned().collect();
+        prop_assert_eq!(still, expected);
     }
 }
