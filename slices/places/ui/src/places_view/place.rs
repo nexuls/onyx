@@ -9,12 +9,12 @@ use gpui_kit::{
     AnyElement, ClickEvent, Context, Div, DragMoveEvent, ElementId, MouseButton, Role,
     SharedString, Stateful, Window, div, px, transparent_black,
 };
-use onyx_core::{AbsPath, Volume};
+use onyx_core::AbsPath;
 use onyx_places::Spot;
-use onyx_ui::components::CapacityBar;
-use onyx_ui::tokens::{Vein, radius, space};
+use onyx_ui::tokens::{radius, space};
 use onyx_ui::{ActiveStrata as _, FileTarget as _, Held, ToHsla as _, hover_on_base};
 
+use super::drive::fill_with_drive;
 use super::{PlaceEvent, PlacesView};
 use crate::wording::{face, line_id};
 
@@ -62,21 +62,32 @@ pub(super) fn place(
     cx: &Context<PlacesView>,
 ) -> AnyElement {
     let (icon, name) = face(spot);
-    let line = line(line_id(spot), icon, &name, state, cx);
+    let frame = frame(line_id(spot), &name, state, cx);
+    let line = match spot {
+        Spot::Drive(volume) => fill_with_drive(frame, volume, icon, drive, cx),
+        Spot::Trash | Spot::Standard(..) | Spot::Pinned(_) => {
+            let icon = Icon::new(icon).with_size(px(16.0));
+            frame
+                .flex()
+                .items_center()
+                .gap(space::SMALL)
+                .child(icon.text_color(cx.strata().palette().muted.hsla()))
+                .child(div().min_w_0().truncate().child(name.clone()))
+        }
+    };
     match spot {
         Spot::Trash => trash(line, cx),
+        Spot::Drive(volume) => leads_to(line, &volume.folder, cx),
         Spot::Standard(_, folder) => leads_to(line, folder, cx),
         Spot::Pinned(folder) => pinned(leads_to(line, folder, cx), folder, name, cx),
-        Spot::Drive(volume) => leads_to(line, &volume.folder, cx).children(capacity(volume, drive)),
     }
     .test_support()
     .into_any_element()
 }
 
-/// The icon and the name, without anything to do.
-fn line(
+/// What all places have in common, without words and without anything to do.
+fn frame(
     id: ElementId,
-    icon: IconName,
     name: &SharedString,
     state: State,
     cx: &Context<PlacesView>,
@@ -88,7 +99,6 @@ fn line(
     } else {
         transparent_black()
     };
-    let icon = Icon::new(icon).with_size(px(16.0));
     div()
         .id(id)
         .role(Role::Link)
@@ -104,9 +114,6 @@ fn line(
         // Always there, so that places do not jump when the cursor moves.
         .border_1()
         .border_color(outline)
-        .flex()
-        .flex_col()
-        .gap(space::TIGHT)
         .rounded(radius::CONTROL)
         .text_sm()
         .text_color(palette.text.hsla())
@@ -117,14 +124,6 @@ fn line(
                 place.hover(|place| place.bg(hover))
             }
         })
-        .child(
-            div()
-                .flex()
-                .items_center()
-                .gap(space::SMALL)
-                .child(icon.text_color(palette.muted.hsla()))
-                .child(div().min_w_0().truncate().child(name.clone())),
-        )
 }
 
 /// Goes to a folder, and takes files for it.
@@ -212,17 +211,4 @@ fn pinned(
             }),
         )
         .child(remove)
-}
-
-/// The colours of drives. Coral is left out, because it looks like the warning
-/// of a drive that is nearly full.
-const VEINS: [Vein; 4] = [Vein::Jade, Vein::Azure, Vein::Amber, Vein::Orchid];
-
-/// Each drive keeps its colour as long as the order holds. The name beside it
-/// says the same.
-fn capacity(volume: &Volume, position: usize) -> Option<impl IntoElement + use<>> {
-    let vein = VEINS[position % VEINS.len()];
-    let bar = CapacityBar::new(format!("Space on {}", volume.name), volume.capacity?, vein);
-    // Lines up with the name, past the icon.
-    Some(div().pl(px(16.0) + space::SMALL).child(bar))
 }

@@ -183,6 +183,7 @@ fn controls(palette: &Palette) -> impl IntoElement {
             .text_sm()
             .child(name)
             .child(CapacityBar::new(name, capacity, vein))
+            .child(div().text_xs().child(format!("{} free", capacity.free())))
     };
     section("Volumes, buttons and density", palette).child(
         sheet(palette)

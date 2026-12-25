@@ -10,6 +10,7 @@ use onyx_ui::FileDrop;
 pub use self::keys::{TogglePin, init};
 pub use self::shortcuts::shortcuts;
 
+mod drive;
 mod keys;
 mod place;
 mod render;

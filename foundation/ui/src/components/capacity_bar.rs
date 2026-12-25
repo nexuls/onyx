@@ -1,21 +1,23 @@
-//! Shows how full a volume is, as a bar and in words.
+//! Shows how full a volume is, as a bar.
 //!
-//! The bar turns to the danger colour when little space is left. The text says
-//! the same in numbers, for people who cannot tell the colours apart.
+//! The bar turns to the danger colour when little space is left. Put the free space
+//! in words beside it, for people who cannot tell the colours apart.
 
 use gpui_kit::{
-    App, InteractiveElement as _, IntoElement, ParentElement as _, RenderOnce, Role, SharedString,
-    StatefulInteractiveElement as _, Styled as _, Window, div, px, relative,
+    App, InteractiveElement as _, IntoElement, ParentElement as _, Pixels, RenderOnce, Role,
+    SharedString, StatefulInteractiveElement as _, Styled as _, Window, div, px, relative,
 };
 use onyx_core::Capacity;
 
-use crate::tokens::{Vein, space};
+use crate::tokens::Vein;
 use crate::{ActiveStrata as _, ToHsla as _};
 
+const HEIGHT: Pixels = px(4.0);
 /// From this share on, the volume counts as nearly full.
 const NEARLY_FULL_PERCENT: u8 = 90;
 
-/// A capacity bar with a line of text below it.
+/// A bar that fills up with the volume. Programs that read the screen aloud get the
+/// numbers from it.
 #[derive(IntoElement)]
 pub struct CapacityBar {
     label: SharedString,
@@ -45,33 +47,24 @@ impl RenderOnce for CapacityBar {
         };
         let words = format!("{} free of {}", self.capacity.free(), self.capacity.total());
 
+        // Round at both ends, so a volume that is nearly empty shows as a dot.
+        let least = if percent == 0 { px(0.0) } else { HEIGHT };
         div()
             .id(self.label.clone())
             .role(Role::Meter)
             .aria_label(self.label)
-            .aria_value(words.clone())
-            .flex()
-            .flex_col()
-            .gap(space::TIGHT)
+            .aria_value(words)
+            .w_full()
+            .h(HEIGHT)
+            .rounded_full()
+            .bg(palette.hairline.hsla())
             .child(
                 div()
-                    .h(px(4.0))
-                    .w_full()
+                    .h_full()
                     .rounded_full()
-                    .bg(palette.hairline.hsla())
-                    .child(
-                        div()
-                            .h_full()
-                            .rounded_full()
-                            .w(relative(f32::from(percent) / 100.0))
-                            .bg(fill.hsla()),
-                    ),
-            )
-            .child(
-                div()
-                    .text_xs()
-                    .text_color(palette.muted.hsla())
-                    .child(words),
+                    .min_w(least)
+                    .w(relative(f32::from(percent) / 100.0))
+                    .bg(fill.hsla()),
             )
     }
 }

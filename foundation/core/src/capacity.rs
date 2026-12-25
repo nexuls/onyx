@@ -53,6 +53,12 @@ impl Capacity {
         ByteSize::new(self.total.get() - self.used)
     }
 
+    /// The space that is taken.
+    #[must_use]
+    pub const fn used(self) -> ByteSize {
+        ByteSize::new(self.used)
+    }
+
     /// The used share in whole percent, rounded down so that only a volume with
     /// no space left reads 100.
     #[must_use]
