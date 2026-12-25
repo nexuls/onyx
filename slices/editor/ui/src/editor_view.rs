@@ -16,6 +16,7 @@ mod render;
 mod saving;
 #[cfg(test)]
 mod tests;
+mod toolbar;
 
 /// Larger texts have no colours, since finding them takes too long.
 const MOST_COLORED: usize = 1 << 20;

@@ -28,6 +28,7 @@ impl Render for EditorView {
                     .min_h_0()
                     .flex()
                     .flex_col()
+                    .child(self.toolbar(cx))
                     .children(self.notice(cx))
                     .child(self.text())
                     .child(foot)

@@ -2,7 +2,10 @@
 
 use std::time::{Duration, Instant};
 
-use gpui_kit::{AnyWindowHandle, Entity, TestAppContext, WindowOptions};
+use gpui_kit::test::TestQueryExt as _;
+use gpui_kit::{
+    AnyWindowHandle, Entity, Modifiers, TestAppContext, VisualTestContext, WindowOptions,
+};
 use onyx_testkit::Tree;
 use onyx_ui::main_key;
 
@@ -153,4 +156,35 @@ async fn what_is_no_text_is_not_opened(cx: &mut TestAppContext) {
         assert!(matches!(&view.state, State::Failed(OpenError::NotText(_))));
         assert!(!view.is_unsaved(cx));
     });
+}
+
+#[gpui_kit::test]
+async fn the_buttons_do_what_the_keys_do(cx: &mut TestAppContext) {
+    let setup = Setup::new("a.txt", "one\n", cx).await;
+    setup.keys(cx, "x");
+    setup.wait(cx, "a change", EditorView::is_unsaved);
+    let click = |label: &'static str, cx: &mut TestAppContext| {
+        let place = cx
+            .update_window(setup.window, |_, window, cx| {
+                window.draw(cx).clear(cx);
+                window
+                    .try_find_by_label(label)
+                    .expect(label)
+                    .bounds()
+                    .center()
+            })
+            .unwrap();
+        let mut cx = VisualTestContext::from_window(setup.window, cx);
+        cx.simulate_click(place, Modifiers::default());
+        cx.run_until_parked();
+    };
+    click("Undo", cx);
+    setup.wait(cx, "no change", |view, cx| !view.is_unsaved(cx));
+    click("Do again", cx);
+    setup.wait(cx, "the change again", EditorView::is_unsaved);
+    click("Save", cx);
+    setup.wait(cx, "saving", |view, cx| !view.is_unsaved(cx));
+    assert_eq!(setup.read("a.txt"), "xone\n");
+    click("Go to a line", cx);
+    assert!(cx.update(|cx| setup.view.read(cx).line.is_some()));
 }
