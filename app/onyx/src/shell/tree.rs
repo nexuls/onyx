@@ -8,10 +8,10 @@ use gpui_kit::{Context, Entity, Window};
 use onyx_core::{AbsPath, NonEmpty};
 use onyx_geode_ui::{TreeEvent, TreeView};
 use onyx_transfer::Request;
+use onyx_workbench::SidePart;
 
 use super::Shell;
 use super::transfers::{make_file, make_folder};
-use crate::files::Files;
 
 impl Shell {
     pub(super) fn on_tree_event(
@@ -53,7 +53,7 @@ impl Shell {
                 });
             }
             TreeEvent::BranchPressed => {
-                self.with_files(window, cx, Files::open_repository);
+                self.open_repository(window, cx);
             }
             TreeEvent::Left => {
                 self.with_files(window, cx, |files, window, cx| files.focus(window, cx));
@@ -66,8 +66,8 @@ impl Shell {
     pub(super) fn chosen(&self, cx: &Context<Self>) -> Option<NonEmpty<AbsPath>> {
         // Some keys pass through the field for a new name, and must not reach
         // the file while its name is being typed.
-        if let Some(geode) = &self.geode {
-            let tree = geode.tree.read(cx);
+        if self.geode.is_some() {
+            let tree = self.tree_in_front(cx)?;
             return tree.chosen().filter(|_| !tree.is_naming());
         }
         let view = self.files.read(cx).view(cx)?.read(cx);
@@ -76,8 +76,8 @@ impl Shell {
 
     /// Where new and pasted files go.
     pub(super) fn target(&self, cx: &Context<Self>) -> Option<AbsPath> {
-        if let Some(geode) = &self.geode {
-            return Some(geode.tree.read(cx).folder());
+        if self.geode.is_some() {
+            return Some(self.tree_in_front(cx)?.folder());
         }
         let view = self.files.read(cx).view(cx)?;
         Some(view.read(cx).folder().clone())
@@ -85,8 +85,7 @@ impl Shell {
 
     /// Shows the chosen file as text, whatever it is.
     pub(super) fn edit_chosen(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let tree = self.geode.as_ref().map(|geode| geode.tree.read(cx));
-        let file = tree.filter(|tree| !tree.is_naming());
+        let file = self.tree_in_front(cx).filter(|tree| !tree.is_naming());
         let file = file.and_then(TreeView::chosen_file);
         let in_tree = self.geode.is_some();
         self.with_files(window, cx, |files, window, cx| match file {
@@ -108,7 +107,7 @@ impl Shell {
             geode
                 .tree
                 .update(cx, |tree, cx| tree.choose(folder, false, cx));
-            self.focus_sidebar(window, cx);
+            self.show_side(SidePart::Files, window, cx);
         }
     }
 

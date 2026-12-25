@@ -148,7 +148,7 @@ impl Shell {
                 });
             }))
             .on_action(cx.listener(|shell, _: &OpenRepository, window, cx| {
-                shell.with_files(window, cx, Files::open_repository);
+                shell.open_repository(window, cx);
             }))
             .on_action(cx.listener(|shell, _: &OpenTerminal, window, cx| {
                 shell.open_terminal(window, cx);

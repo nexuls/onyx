@@ -1,4 +1,4 @@
-//! One folder in Geode with its views: its tree in the sidebar, and its tabs.
+//! One folder in Geode with its views: the two parts of the sidebar, and its tabs.
 
 use std::rc::Rc;
 
@@ -6,6 +6,7 @@ use gpui_kit::prelude::*;
 use gpui_kit::{App, Context, Entity, Subscription, Window};
 use onyx_core::AbsPath;
 use onyx_geode_ui::TreeView;
+use onyx_git_ui::{Ground, RepositoryView};
 use onyx_workbench::Geode as Left;
 
 use super::{Shell, chrome};
@@ -19,14 +20,17 @@ pub(super) struct Geode {
     pub(super) folder: AbsPath,
     pub(super) tree: Entity<TreeView>,
     pub(super) files: Entity<Files>,
+    /// The changes and the history, for the other part of the sidebar.
+    pub(super) repository: Entity<RepositoryView>,
     versions: Rc<Versioned>,
-    _events: Rc<Subscription>,
+    _events: Rc<[Subscription; 2]>,
 }
 
 impl Geode {
     /// It comes on screen, or the window to the front.
     pub(super) fn look_again(&self, cx: &mut App) {
         self.versions.look_again(cx);
+        self.repository.update(cx, |view, cx| view.look_again(cx));
     }
 }
 
@@ -42,6 +46,8 @@ impl Shell {
             folder,
             tabs,
             unfolded,
+            // The session knows it, also while it changes.
+            side: _,
         } = left;
         let tree = cx.new(|cx| {
             let mut tree = TreeView::new(folder.clone(), unfolded, window, cx);
@@ -66,8 +72,16 @@ impl Shell {
                 cx,
             )
         });
+        let repository = cx.new(|cx| {
+            let repositories = self.repositories.clone();
+            RepositoryView::new(folder.clone(), repositories, Ground::Base, window, cx)
+        });
         Geode {
-            _events: Rc::new(cx.subscribe_in(&tree, window, Self::on_tree_event)),
+            _events: Rc::new([
+                cx.subscribe_in(&tree, window, Self::on_tree_event),
+                cx.subscribe_in(&repository, window, Self::on_repository_event),
+            ]),
+            repository,
             versions: Rc::new(Versioned::tree(&tree, &self.repositories, cx)),
             folder,
             tree,

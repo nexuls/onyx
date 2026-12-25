@@ -42,7 +42,7 @@ impl Shell {
         // elsewhere.
         let filled = StyleRefinement::default().size_full();
         let body = match &self.geode {
-            Some(geode) => geode.tree.clone().cached(filled).into_any_element(),
+            Some(geode) => self.geode_sidebar(geode, cx),
             None => self.places.clone().cached(filled).into_any_element(),
         };
         let arrived = self.arrival.to(1.0, motion::normal(), window, cx);

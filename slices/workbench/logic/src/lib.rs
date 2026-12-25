@@ -22,7 +22,7 @@ mod workspace;
 pub use area::{Area, Axis, Share, Side};
 pub use closed_tabs::ClosedTabs;
 pub use content::TabContent;
-pub use geodes::{Geode, Geodes};
+pub use geodes::{Geode, Geodes, SidePart};
 pub use landing::{Landing, strip_position};
 pub use layout::{Divider, Layout, PaneId, Placement, SplitId};
 pub use session::{Session, WindowSize};

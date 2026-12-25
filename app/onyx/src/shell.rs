@@ -38,6 +38,7 @@ mod geode_folder;
 mod geode_heading;
 mod geode_list;
 mod geode_menu;
+mod geode_sidebar;
 mod places;
 mod render;
 mod sidebar;

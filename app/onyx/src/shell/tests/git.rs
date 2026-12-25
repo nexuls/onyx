@@ -5,9 +5,9 @@ use onyx_fs::Stored as _;
 use onyx_git::{Area, RepoPath};
 use onyx_git_ui::{RepositoryEvent, RepositoryView};
 use onyx_testkit::Repo;
-use onyx_workbench::Session;
+use onyx_workbench::{Session, SidePart};
 
-use super::geode::titles;
+use super::geode::{titles, wait_for_tree};
 use super::transfers::press;
 use super::*;
 use crate::tab::TabView;
@@ -150,4 +150,47 @@ async fn how_diffs_are_shown_is_remembered(cx: &mut TestAppContext) {
     let before = looks(cx);
     click(window, "Side by side", cx);
     assert_ne!(looks(cx), before);
+}
+
+#[gpui_kit::test]
+async fn geode_shows_the_repository_in_its_sidebar(cx: &mut TestAppContext) {
+    let repo = repo();
+    let (window, shell) = open(repo.path(), cx).await;
+    press(window, main_key!("shift-g"), cx);
+    wait_for_tree(&shell, cx, |tree| {
+        tree.is_settled() && tree.branch().is_some()
+    });
+    press(window, "end", cx);
+    let chosen = |cx: &mut TestAppContext| {
+        shell.update(cx, |shell, cx| {
+            (shell.chosen(cx).is_some(), shell.target(cx).is_some())
+        })
+    };
+    assert_eq!(chosen(cx), (true, true));
+
+    press(window, main_key!("alt-g"), cx);
+    // What is chosen in the tree cannot be seen, so nothing may happen to it.
+    assert_eq!(chosen(cx), (false, false));
+    let repository = |cx: &App| shell.read(cx).geode.as_ref().unwrap().repository.clone();
+    wait_until("history", cx, |cx| {
+        cx.update_window(window, |_, window, cx| window.draw(cx).clear(cx))
+            .unwrap();
+        repository(cx).read(cx).is_settled(cx)
+    });
+    press(window, "down enter", cx);
+    let title = format!("{} First", &head(&repo)[..7]);
+    wait_for_label(window, "docs/a, new, 1 added", cx);
+    assert_eq!(titles(&shell, cx), [title]);
+    // The next start begins with the same part.
+    let side = cx.update(|cx| {
+        let geodes = &shell.read(cx).memory.read(cx).session().geodes;
+        geodes.shown().unwrap().side
+    });
+    assert_eq!(side, SidePart::Git);
+
+    // And back with the mouse, which makes the tree work again.
+    click(window, "Files", cx);
+    assert_eq!(chosen(cx), (true, true));
+    click(window, "Branch", cx);
+    assert_eq!(chosen(cx), (false, false));
 }

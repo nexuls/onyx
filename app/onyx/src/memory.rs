@@ -13,7 +13,7 @@ use onyx_core::AbsPath;
 use onyx_fs::{SettingsFile, Stored};
 use onyx_git::Looks;
 use onyx_places::Pins;
-use onyx_workbench::{Geode, Session, Sidebar, TabContent, WindowSize, Workspace};
+use onyx_workbench::{Geode, Session, SidePart, Sidebar, TabContent, WindowSize, Workspace};
 
 /// How long nothing has to change before it is written.
 const REST: Duration = Duration::from_millis(500);
@@ -199,6 +199,15 @@ impl Memory {
         self.change_session(cx, |session| {
             if let Some(geode) = session.geodes.open_mut(folder) {
                 geode.unfolded = unfolded;
+            }
+        });
+    }
+
+    /// Notes which part of the sidebar of a folder in Geode is in front.
+    pub(crate) fn remember_side(&mut self, folder: &AbsPath, side: SidePart, cx: &App) {
+        self.change_session(cx, |session| {
+            if let Some(geode) = session.geodes.open_mut(folder) {
+                geode.side = side;
             }
         });
     }

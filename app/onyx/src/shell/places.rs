@@ -48,7 +48,7 @@ impl Shell {
             self.toggle_sidebar(cx);
         }
         let inside = match &self.geode {
-            Some(geode) => geode.tree.focus_handle(cx),
+            Some(geode) => self.focus_of(geode, cx),
             None => self.places.focus_handle(cx),
         };
         window.focus(&inside, cx);

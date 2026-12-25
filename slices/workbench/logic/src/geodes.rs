@@ -24,6 +24,18 @@ pub struct Geode {
     pub tabs: Workspace<TabContent>,
     /// The folders that are unfolded in its tree.
     pub unfolded: Vec<AbsPath>,
+    /// Which part of the sidebar is in front.
+    pub side: SidePart,
+}
+
+/// The two parts of the sidebar in Geode.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum SidePart {
+    /// The folder as a tree.
+    #[default]
+    Files,
+    /// The changes and the history of its repository.
+    Git,
 }
 
 /// All of them that are remembered.
@@ -46,12 +58,17 @@ impl Geode {
             tabs: Workspace::new(TabContent::Start(folder.clone())),
             folder,
             unfolded: Vec::new(),
+            side: SidePart::Files,
         }
     }
 
     fn to_json(&self) -> Value {
         let unfolded = self.unfolded.iter().map(path_to_text);
         json!({
+            "side": match self.side {
+                SidePart::Files => "files",
+                SidePart::Git => "git",
+            },
             "folder": path_to_text(&self.folder),
             "panes": write(&self.tabs),
             "unfolded": unfolded.collect::<Vec<_>>(),
@@ -64,7 +81,17 @@ impl Geode {
         let new = Self::new(folder?);
         let unfolded = json["unfolded"].as_array().into_iter().flatten();
         let unfolded = unfolded.filter_map(|path| path_from_text(path.as_str()?));
+        let side = match json.get("side").map(Value::as_str) {
+            // Written before there was git.
+            None | Some(Some("files")) => SidePart::Files,
+            Some(Some("git")) => SidePart::Git,
+            Some(_) => {
+                *understood = false;
+                SidePart::Files
+            }
+        };
         Some(Self {
+            side,
             unfolded: unfolded.collect(),
             tabs: read(&json["panes"], understood).unwrap_or(new.tabs),
             folder: new.folder,
@@ -205,6 +232,7 @@ mod tests {
             .tabs
             .open(TabContent::File(path("a/b")));
         open.unfolded.push(path("a/c"));
+        open.side = SidePart::Git;
         let changed = open.clone();
         geodes.enter(&path("other"));
         geodes.close(&path("a"));

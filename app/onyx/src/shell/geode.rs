@@ -6,7 +6,7 @@
 //! Several folders can be open together, each with tabs of its own.
 
 use gpui_kit::prelude::*;
-use gpui_kit::{Context, Entity, Focusable as _, Subscription, Window};
+use gpui_kit::{Context, Entity, Subscription, Window};
 use onyx_core::AbsPath;
 use onyx_geode_ui::{NextGeode, OpenHereInGeode, OpenInGeode, PreviousGeode, ToggleGeode};
 use onyx_ui::Glide;
@@ -94,13 +94,13 @@ impl Shell {
         if let Some(at) = open.iter().position(|open| open.folder == *folder) {
             self.geode_list.scroll_to_item(at);
         }
-        let tree = geode.tree.clone();
+        let first = self.focus_of(&geode, cx);
         self.geode = Some(geode);
         self.note_current(cx);
         // Nothing is open yet, so the first keys choose a file.
         let current = self.files.read(cx).current(cx).read(cx).content(cx);
         if matches!(current, TabContent::Start(_)) && self.sidebar.is_open() {
-            window.focus(&tree.focus_handle(cx), cx);
+            window.focus(&first, cx);
         }
     }
 
