@@ -1,12 +1,23 @@
 # Progress
 
-**Now:** Onyx browses files: panes with draggable tabs, list and grid, sidebar with drives, live updates. It copies, moves, renames, trashes and deletes them, and takes that back.
-**Milestone:** [M2](../plans/m2-transfer.md), usable but not finished, as is [M1](../plans/m1-browse.md). CI from M0 runs, but not all of it passes, see [bugs](upcoming.md#bugs).
-**Next step:** the trash view, see [upcoming](upcoming.md).
+**Now:** Onyx browses files: panes with draggable tabs, list and grid, sidebar with drives, live updates. It copies, moves, links, renames, trashes and deletes them, and takes that back. Open tabs and pinned folders return at the next start.
+**Milestone:** [M2](../plans/m2-transfer.md), built, but not yet tried with other file managers. Some parts are open in [M1](../plans/m1-browse.md). CI from M0 runs, but not all of it passes, see [bugs](upcoming.md#bugs).
+**Next step:** the open parts of M1, see [upcoming](upcoming.md).
 
 Newest entry first. Each entry says what changed, how it was checked, and what was left open.
 
 ## Log
+
+### 2026-12-25: The rest of M2
+
+- **Trash:** a line in the sidebar opens it as a card, like the settings. It lists the trash of every local drive. Files go back to where they were, or are deleted for good after a question. New slice: `onyx-trash` and `onyx-trash-ui`.
+- **Pinned folders:** Ctrl+Shift+B or the menu pins one. They are put in order by dragging or with Alt and the arrows. Kept in `places.json`.
+- **Session:** panes, tabs and the size of the window return, from `session.json`. A folder named on the command line gets a window of its own and leaves the session alone.
+- **Terminal:** F4 or the menu. `TERMINAL` comes first, then the terminals that are known.
+- **Links:** Ctrl+Shift+L makes them beside the files, Ctrl+Shift+V pastes them. **Cut files** are drawn fainter until they are pasted.
+- **Checked:** `cargo xtask check`, and the tests on a volume of 1 MB. In the running app, with a home folder of its own: pinning, links, cut files, two starts in a row, the trash as a list, and that the terminal starts in the right folder, with a script in place of a terminal. Looked at pictures of the trash, the menus and cut files.
+- **Not checked:** real terminals, restoring and erasing in the running app (only in tests), restoring a maximized window, Windows and macOS (the crates below the interface compile for both).
+- **Left open:** Windows and macOS show no trash. Files in the trash without a note of where they were are not listed. Something in the trash whose old name is taken stays there, and the report says so.
 
 ### 2026-12-25: Dragging files
 

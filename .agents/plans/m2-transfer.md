@@ -3,7 +3,7 @@
 **Goal:** manage files for real, without ever being afraid of losing one.
 **Features:** TRN-01 to TRN-09, PLC-02, PLC-06, WRK-02, APP-07
 
-**Status:** files can be copied, moved, renamed, deleted and brought back. What is left is under [Still open](#still-open).
+**Status:** everything is built. What is left is trying it with other programs, see [Still open](#still-open).
 
 ## Exit criteria
 
@@ -13,16 +13,11 @@
 
 ## Still open
 
-- [ ] Trash: browse, restore, empty (PLC-06)
-- [ ] Pinned folders (PLC-02)
-- [ ] Tabs and panes return at the next start (WRK-02)
-- [ ] Open a terminal in this folder (APP-07)
-- [ ] Create a symbolic link (the rest of TRN-09)
-- [ ] Show which files were cut, by drawing them fainter
+- [ ] Exchange files with the file managers of GNOME and KDE (the last exit criterion)
 
 ## Tasks
 
-Tasks 1 to 5 are done. A chosen entry is dragged, any other draws the selection box, as the user decided.
+All tasks are done. A chosen entry is dragged, any other draws the selection box, as the user decided.
 
 ### 1. Clipboard prototype
 
@@ -48,7 +43,7 @@ Tasks 1 to 5 are done. A chosen entry is dragged, any other draws the selection 
 
 ### 6. Around it
 
-- Trash view, pinned folders, session restore, "open terminal here".
+- Trash view, pinned folders, session restore, "open terminal here", symbolic links, cut files drawn fainter.
 
 ## Risks
 

@@ -5,7 +5,7 @@ Read this before touching any code that creates, changes, moves or removes files
 ## Rules
 
 1. **Never overwrite silently.** A name collision becomes a question to the user, or an explicit policy they chose earlier.
-2. **Delete means trash.** Permanent deletion is a separate command that needs `ConfirmedDelete`. If a volume has no trash, ask; do not fall back to permanent deletion.
+2. **Delete means trash.** Permanent deletion is a separate command that needs `ConfirmedDelete`, or `ConfirmedErase` for what is in the trash. Putting something back never replaces what has its name now. If a volume has no trash, ask; do not fall back to permanent deletion.
 3. **No half-written files under the final name.** Write to a temporary sibling, then rename into place.
 4. **Let the OS decide, not a prior check.** Use exclusive operations. "Check that it is absent, then write" is a race.
 5. **A move across volumes is copy, verify, then remove the source,** file by file. A file is removed only after its copy is complete and only if it did not change meanwhile. Whatever fails stays at its source.
@@ -53,6 +53,7 @@ When the user chooses "replace", the old item goes to the trash first and the ne
 - Undo compares the disk with what the job left. A file that changed since stays as it is now and is reported by name; the others are taken back. This is safe because no step ever replaces anything.
 - Undo writes a journal too, and undoing that is redo. What a cancelled undo did not reach can still be undone.
 - Undoing a copy moves the copies to the trash. Undo never deletes permanently.
+- Undoing a link moves the link to the trash, never what it leads to.
 - Permanent deletion has no undo, and its dialog says so.
 
 ## Tests required for any new write path

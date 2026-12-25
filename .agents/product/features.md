@@ -29,7 +29,7 @@ Milestones are described in the [roadmap](../plans/roadmap.md).
 | ID | Feature | Milestone | Status |
 | --- | --- | --- | --- |
 | WRK-01 | Multiple tabs: open, close, reorder, reopen closed | M1 | done |
-| WRK-02 | Restore tabs, panes, sidebar and window size on start | M2 | planned |
+| WRK-02 | Restore tabs, panes, sidebar and window size on start | M2 | done |
 | WRK-03 | Split view: any number of panes, side by side or stacked; drag tabs between them | M1 | done |
 | WRK-04 | Multiple windows; move a tab between windows | M6 | planned |
 | WRK-05 | Sidebar that can be resized and closed | M1 | done |
@@ -39,11 +39,11 @@ Milestones are described in the [roadmap](../plans/roadmap.md).
 | ID | Feature | Milestone | Status |
 | --- | --- | --- | --- |
 | PLC-01 | Standard folders (Home, Documents, and so on) from the OS | M1 | done |
-| PLC-02 | Pinned folders, reordered by drag | M2 | planned |
+| PLC-02 | Pinned folders, reordered by drag | M2 | done |
 | PLC-03 | List volumes with capacity, updating on plug and unplug | M1 | done |
 | PLC-04 | Mount, unmount, eject | M3 | planned |
 | PLC-05 | Unlock encrypted volumes | M3 | planned |
-| PLC-06 | Trash: browse, restore, empty | M2 | planned |
+| PLC-06 | Trash: browse, restore, empty | M2 | done |
 | PLC-07 | Recent files | M6 | planned |
 
 ## Transfer: file operations (`transfer`)
@@ -58,7 +58,7 @@ Milestones are described in the [roadmap](../plans/roadmap.md).
 | TRN-06 | Move to trash; permanent delete with confirmation | M2 | done |
 | TRN-07 | Undo and redo | M2 | done |
 | TRN-08 | Drag and drop inside the app and with other apps | M2 | done |
-| TRN-09 | Duplicate; create symbolic link | M2 | building |
+| TRN-09 | Duplicate; create symbolic link | M2 | done |
 | TRN-10 | Bulk rename with live preview | M6 | planned |
 | TRN-11 | Act on protected files with elevated rights | M6 | planned |
 
@@ -130,7 +130,7 @@ Milestones are described in the [roadmap](../plans/roadmap.md).
 | APP-04 | Custom key bindings | M6 | planned |
 | APP-05 | Custom themes, written by the user | M6 | planned |
 | APP-06 | Open with the default app; choose another app | M1 | building |
-| APP-07 | Open a terminal here | M2 | planned |
+| APP-07 | Open a terminal here | M2 | done |
 | APP-08 | Screen-reader labels and full keyboard use | every | planned |
 | APP-09 | Act as the default file manager on Linux | M7 | planned |
 | APP-10 | Translations | M7 | planned |
