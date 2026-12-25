@@ -51,6 +51,23 @@ fn where_there_is_no_repository_none_is_found() {
     }
 }
 
+#[cfg(unix)]
+#[test]
+fn git_is_not_started_without_need() {
+    let folder = Tree::new(&["a/"]);
+    let missing = Git::at(folder.at("no git"));
+    let find = |folder: &AbsPath| Repository::around(folder, &missing, &Control::default());
+    assert_eq!(find(&folder.path()).unwrap(), None);
+    // A link leads into a repository, though none is around the link.
+    let repo = Repo::new();
+    folder.link("link", repo.path().as_path().to_str().unwrap());
+    let link = AbsPath::parse(folder.at("link")).unwrap();
+    assert!(matches!(
+        find(&link),
+        Err(FindError::Git(GitError::Start(_)))
+    ));
+}
+
 #[test]
 fn a_repository_cannot_claim_folders_around_it() {
     let repo = Repo::new();

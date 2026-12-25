@@ -49,6 +49,9 @@ impl Repository {
         git: &Git,
         control: &Control,
     ) -> Result<Option<Self>, FindError> {
+        if !has_git_around(folder) {
+            return Ok(None);
+        }
         let mut command = git.reads_in(folder, &Settings::always());
         command
             .env("LC_ALL", "C")
@@ -142,6 +145,18 @@ impl Repository {
         let mut command = self.command(&settings);
         run(command.args(read.arguments()), control)
     }
+}
+
+/// Whether it is worth to start git. Most folders are in no repository, and the user
+/// may walk through many of them.
+fn has_git_around(folder: &AbsPath) -> bool {
+    // Git, too, goes up from where a link leads.
+    let Ok(folder) = folder.as_path().canonicalize() else {
+        // It says best what is wrong.
+        return true;
+    };
+    let mut around = folder.ancestors();
+    around.any(|folder| folder.join(".git").symlink_metadata().is_ok())
 }
 
 /// A path that git wrote. Only the last line break is not part of it.
