@@ -16,6 +16,8 @@ pub struct FolderModel {
     folder: AbsPath,
     repositories: Entity<Repositories>,
     found: Option<Found>,
+    /// Whether there was an answer for the folder.
+    answered: bool,
     /// The search for the repository, and what waits for its answer.
     looking: Option<(Look, Task<()>)>,
 }
@@ -25,6 +27,14 @@ struct Found {
     model: Entity<RepositoryModel>,
     vantage: Vantage,
     _changes: Subscription,
+}
+
+/// Whether the folder is in a repository.
+pub(crate) enum Whereabouts {
+    /// Git has not answered yet.
+    Unknown,
+    Nowhere,
+    In(Entity<RepositoryModel>),
 }
 
 impl FolderModel {
@@ -38,6 +48,7 @@ impl FolderModel {
             folder,
             repositories,
             found: None,
+            answered: false,
             looking: None,
         };
         model.look(cx);
@@ -48,6 +59,7 @@ impl FolderModel {
     pub fn go_to(&mut self, folder: AbsPath, cx: &mut Context<Self>) {
         if self.folder != folder {
             self.folder = folder;
+            self.answered = false;
             // What is known stays until there is an answer. In the same repository it
             // is right already, and elsewhere it counts for nothing.
             self.look(cx);
@@ -91,6 +103,23 @@ impl FolderModel {
         })
     }
 
+    /// The top folder of the repository, if one was found.
+    #[must_use]
+    pub fn root<'a>(&self, cx: &'a App) -> Option<&'a AbsPath> {
+        match self.whereabouts() {
+            Whereabouts::In(model) => Some(model.read(cx).repository().root()),
+            Whereabouts::Unknown | Whereabouts::Nowhere => None,
+        }
+    }
+
+    pub(crate) fn whereabouts(&self) -> Whereabouts {
+        match &self.found {
+            Some(found) if found.vantage.has(&self.folder) => Whereabouts::In(found.model.clone()),
+            _ if self.answered => Whereabouts::Nowhere,
+            _ => Whereabouts::Unknown,
+        }
+    }
+
     fn look(&mut self, cx: &mut Context<Self>) {
         let (sender, answer) = async_channel::bounded(1);
         let find_git = self.repositories.read(cx).find_git();
@@ -103,6 +132,9 @@ impl FolderModel {
             // Fails only while the view closes.
             let _ = model.update(cx, |model: &mut Self, cx| {
                 model.looking = None;
+                if !std::mem::replace(&mut model.answered, true) {
+                    cx.notify();
+                }
                 model.take(found, cx);
             });
         });

@@ -5,10 +5,7 @@ use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::button::Button;
 use gpui_kit::component::{Icon, Sizable as _};
 use gpui_kit::prelude::*;
-use gpui_kit::{
-    AnyElement, Context, FontWeight, Hsla, Role, SharedString, div, px, transparent_black,
-};
-use onyx_ui::components::MarkLetter;
+use gpui_kit::{AnyElement, Context, Role, SharedString, div, px, transparent_black};
 use onyx_ui::tokens::{Edited, space};
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
 
@@ -16,6 +13,8 @@ use super::DiffView;
 use super::file::{Body, FilePart, lines};
 use super::words;
 use crate::actions::{FoldFile, OpenFile};
+use crate::letter::letter;
+use crate::words::folder_and_name;
 
 impl DiffView {
     /// The heading of a file. A click folds the file.
@@ -25,13 +24,7 @@ impl DiffView {
         let file = &*part.file;
         let counts = file.counts();
         let mark = file.mark(part.area);
-        // Not a mark of its own, since a list of files never shows what is gone.
-        let gone = palette.readable_on(palette.danger, palette.hover).hsla();
-        let color = mark.map_or(gone, |mark| MarkLetter::color(mark, cx));
-        let letter = match mark {
-            Some(mark) => MarkLetter::new(mark).into_any_element(),
-            None => letter_of_deleted(gone),
-        };
+        let (color, letter) = letter(mark, palette.hover, cx);
         let icon = if part.folded {
             IconName::ChevronRight
         } else {
@@ -42,7 +35,7 @@ impl DiffView {
             let text = format!("{sign}{count}");
             (count > 0).then(|| div().text_color(color.hsla()).child(text))
         };
-        let (folder, name) = words::folder_and_name(&file.path);
+        let (folder, name) = folder_and_name(&file.path);
         let muted = palette.muted.hsla();
         let accent = palette.accent.hsla();
         let edge = div()
@@ -113,16 +106,6 @@ impl DiffView {
             }))
             .into_any_element()
     }
-}
-
-fn letter_of_deleted(color: Hsla) -> AnyElement {
-    let letter = div()
-        .flex_none()
-        .w(MarkLetter::WIDTH)
-        .text_xs()
-        .text_center();
-    let letter = letter.font_weight(FontWeight::MEDIUM).text_color(color);
-    letter.child("D").into_any_element()
 }
 
 /// What stands in the place of lines.

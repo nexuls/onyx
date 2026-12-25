@@ -1,17 +1,6 @@
 //! What is said about a changed file.
 
-use onyx_git::{Area, CommitId, Content, Edit, FileDiff, Mode, RepoPath};
-
-/// The path of a file in two parts, the first of which ends with a slash.
-pub(super) fn folder_and_name(path: &RepoPath) -> (String, String) {
-    let path = path.as_path();
-    let name = path.file_name().unwrap_or_default().to_string_lossy();
-    let folder = path
-        .parent()
-        .filter(|folder| !folder.as_os_str().is_empty());
-    let folder = folder.map(|folder| format!("{}/", folder.display()));
-    (folder.unwrap_or_default(), name.into_owned())
-}
+use onyx_git::{Area, CommitId, Content, Edit, FileDiff, Mode};
 
 /// What happened to a file besides its lines.
 pub(super) fn remark(file: &FileDiff, area: Area) -> Option<String> {

@@ -8,13 +8,19 @@
 //! one repository share a [`Repositories`], and so one thread and one watch.
 
 mod actions;
+mod changes_view;
 mod diff_view;
+mod file_list;
 mod folder;
 mod history_view;
+mod letter;
 mod repositories;
+#[cfg(test)]
+mod testing;
 mod words;
 
 pub use actions::{init, shortcuts};
+pub use changes_view::{ChangesEvent, ChangesView};
 pub use diff_view::{Arrangement, DiffEvent, DiffView};
 pub use folder::FolderModel;
 pub use history_view::{HistoryEvent, HistoryView};

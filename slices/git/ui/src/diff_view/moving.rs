@@ -121,7 +121,7 @@ impl DiffView {
     }
 
     /// Goes to the next file, or to the one before.
-    pub(super) fn step_file(&mut self, forward: bool, cx: &mut Context<Self>) {
+    pub(crate) fn step_file(&mut self, forward: bool, cx: &mut Context<Self>) {
         let heights = Heights::new(cx);
         let State::Ready(page) = &self.state else {
             return;
@@ -141,7 +141,7 @@ impl DiffView {
     }
 
     /// Goes to the next run of changes, or to the one before, also in another file.
-    pub(super) fn step_change(&mut self, forward: bool, cx: &mut Context<Self>) {
+    pub(crate) fn step_change(&mut self, forward: bool, cx: &mut Context<Self>) {
         let heights = Heights::new(cx);
         let State::Ready(page) = &self.state else {
             return;

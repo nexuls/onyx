@@ -5,6 +5,12 @@ use onyx_ui::{Shortcut, ShortcutGroup, main_key};
 
 /// Set on all of a history.
 pub(crate) const HISTORY: &str = "GitHistory";
+/// Set on a list of changed files.
+pub(crate) const FILES: &str = "GitFiles";
+/// Set on a page about a change, with its list and its diff.
+pub(crate) const CHANGES: &str = "GitChanges";
+/// Set on all of a repository.
+pub(crate) const REPOSITORY: &str = "GitRepository";
 /// Set on a diff.
 pub(crate) const DIFF: &str = "GitDiff";
 /// Set on its commits, but not on the search.
@@ -41,7 +47,14 @@ actions!(
         OpenFile,
         CopyLines,
         /// Forgets which lines were chosen.
-        Unchoose
+        Unchoose,
+        PreviousEntry,
+        NextEntry,
+        FirstEntry,
+        LastEntry,
+        OpenEntry,
+        /// Reads everything from git again.
+        ReadAgain
     ]
 );
 
@@ -79,6 +92,26 @@ pub fn init(cx: &mut App) {
         KeyBinding::new("enter", OpenFile, diff),
         KeyBinding::new(main_key!("c"), CopyLines, diff),
         KeyBinding::new("escape", Unchoose, diff),
+    ]);
+    // Also while the list beside a diff has the keys.
+    let changes = Some(CHANGES);
+    cx.bind_keys([
+        KeyBinding::new("alt-up", PreviousFile, changes),
+        KeyBinding::new("alt-down", NextFile, changes),
+        KeyBinding::new("shift-f7", PreviousChange, changes),
+        KeyBinding::new("f7", NextChange, changes),
+        KeyBinding::new("f5", ReadAgain, changes),
+        KeyBinding::new("f5", ReadAgain, Some(REPOSITORY)),
+    ]);
+    let files = Some(FILES);
+    cx.bind_keys([
+        KeyBinding::new("up", PreviousEntry, files),
+        KeyBinding::new("down", NextEntry, files),
+        KeyBinding::new("pageup", PageUp, files),
+        KeyBinding::new("pagedown", PageDown, files),
+        KeyBinding::new("home", FirstEntry, files),
+        KeyBinding::new("end", LastEntry, files),
+        KeyBinding::new("enter", OpenEntry, files),
     ]);
 }
 

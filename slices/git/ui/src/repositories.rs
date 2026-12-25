@@ -5,22 +5,38 @@ use std::sync::Arc;
 
 use gpui_kit::{AppContext as _, Context, Entity, EventEmitter, Task, WeakEntity};
 use onyx_core::AbsPath;
-use onyx_git::{Feed, FindGit, Repository, Snapshot, State};
+use onyx_git::{Feed, FindGit, Looks, Repository, Snapshot, State};
 
 /// The repositories that something on screen needs. A repository is followed as long
 /// as somebody has its model.
 pub struct Repositories {
     find_git: FindGit,
+    looks: Looks,
     open: HashMap<AbsPath, WeakEntity<RepositoryModel>>,
 }
 
 impl Repositories {
-    /// None are open yet.
+    /// None are open yet. `looks` say how they are shown.
     #[must_use]
-    pub fn new(find_git: FindGit) -> Self {
+    pub fn new(find_git: FindGit, looks: Looks) -> Self {
         Self {
             find_git,
+            looks,
             open: HashMap::new(),
+        }
+    }
+
+    /// How git is shown, everywhere.
+    #[must_use]
+    pub const fn looks(&self) -> Looks {
+        self.looks
+    }
+
+    /// Changes how git is shown, in everything that is open.
+    pub(crate) fn set_looks(&mut self, looks: Looks, cx: &mut Context<Self>) {
+        if self.looks != looks {
+            self.looks = looks;
+            cx.notify();
         }
     }
 
@@ -48,6 +64,7 @@ impl Repositories {
 
 /// A repository that is followed. It notifies when its state is another one.
 pub(crate) struct RepositoryModel {
+    repository: Repository,
     feed: Feed,
     snapshot: Option<Snapshot>,
     _updates: Task<()>,
@@ -64,7 +81,7 @@ impl RepositoryModel {
     fn new(repository: Repository, cx: &Context<Self>) -> Self {
         // Only the latest state matters.
         let (sender, news) = async_channel::bounded(1);
-        let feed = Feed::open(repository, move |snapshot| {
+        let feed = Feed::open(repository.clone(), move |snapshot| {
             // Fails only while the model goes.
             let _ = sender.force_send(snapshot);
         });
@@ -79,6 +96,7 @@ impl RepositoryModel {
             }
         });
         Self {
+            repository,
             feed,
             snapshot: None,
             _updates: updates,
@@ -102,6 +120,10 @@ impl RepositoryModel {
             }
             cx.notify();
         }
+    }
+
+    pub(crate) const fn repository(&self) -> &Repository {
+        &self.repository
     }
 
     /// What is known. `None` at the beginning, and while it cannot be read.

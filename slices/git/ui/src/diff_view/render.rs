@@ -56,7 +56,11 @@ impl Render for DiffView {
 }
 
 fn message(words: SharedString) -> Div {
-    let words = div().id("message").role(Role::Status).child(words);
+    let words = div()
+        .id("message")
+        .role(Role::Status)
+        .aria_label(words.clone())
+        .child(words);
     let place = div().size_full().p(space::LARGE).flex().justify_center();
     place.text_sm().child(words.test_support())
 }

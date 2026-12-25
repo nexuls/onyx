@@ -80,7 +80,7 @@ fn shell_with(
         Some(git.with_users_settings(no_settings.clone()))
     };
     let models = Models {
-        repositories: cx.new(|_| Repositories::new(Arc::new(find_git))),
+        repositories: cx.new(|_| Repositories::new(Arc::new(find_git), onyx_git::Looks::default())),
         appearance: model,
         places,
         memory,
