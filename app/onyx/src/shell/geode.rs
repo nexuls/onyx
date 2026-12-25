@@ -5,33 +5,17 @@
 //! These tabs are others than those of the explorer, which wait unchanged below.
 //! Several folders can be open together, each with tabs of its own.
 
-use std::rc::Rc;
-
 use gpui_kit::prelude::*;
 use gpui_kit::{Context, Entity, Focusable as _, Subscription, Window};
 use onyx_core::AbsPath;
-use onyx_geode_ui::{
-    NextGeode, OpenHereInGeode, OpenInGeode, PreviousGeode, ToggleGeode, TreeView,
-};
+use onyx_geode_ui::{NextGeode, OpenHereInGeode, OpenInGeode, PreviousGeode, ToggleGeode};
 use onyx_ui::Glide;
-use onyx_workbench::{Geode as Left, TabContent};
+use onyx_workbench::TabContent;
 
+use super::Shell;
 use super::closing::Leaving;
-use super::{Shell, chrome};
-use crate::files::{Files, Place};
-use crate::menu;
+use crate::files::Files;
 use crate::tab::TabView;
-use crate::versions::Versioned;
-
-/// A folder in Geode. Clones share everything.
-#[derive(Clone)]
-pub(super) struct Geode {
-    pub(super) folder: AbsPath,
-    pub(super) tree: Entity<TreeView>,
-    files: Entity<Files>,
-    pub(super) versions: Rc<Versioned>,
-    _events: Rc<Subscription>,
-}
 
 impl Shell {
     /// Listens to the tabs that come on screen.
@@ -98,7 +82,7 @@ impl Shell {
         let left = memory.update(cx, |memory, cx| memory.enter_geode(folder, cx));
         let known = self.geodes.iter().find(|geode| geode.folder == *folder);
         if let Some(known) = known {
-            known.versions.look_again(cx);
+            known.look_again(cx);
         }
         let geode = known.cloned().unwrap_or_else(|| {
             let geode = self.make_geode(left, window, cx);
@@ -117,44 +101,6 @@ impl Shell {
         let current = self.files.read(cx).current(cx).read(cx).content(cx);
         if matches!(current, TabContent::Start(_)) && self.sidebar.is_open() {
             window.focus(&tree.focus_handle(cx), cx);
-        }
-    }
-
-    fn make_geode(&self, left: Left, window: &mut Window, cx: &mut Context<Self>) -> Geode {
-        let Left {
-            folder,
-            tabs,
-            unfolded,
-        } = left;
-        let tree = cx.new(|cx| {
-            let mut tree = TreeView::new(folder.clone(), unfolded, window, cx);
-            tree.set_menu(menu::fill_tree(cx.weak_entity()));
-            tree.set_cut(Rc::clone(self.transfers.read(cx).cut()), cx);
-            tree
-        });
-        let chrome = chrome::chrome(&cx.weak_entity());
-        let files = cx.new(|cx| {
-            let (home, program) = (self.home.clone(), self.program.clone());
-            let (place, memory) = (Place::Geode(folder.clone()), self.memory.clone());
-            let repositories = self.repositories.clone();
-            Files::new(
-                place,
-                &tabs,
-                home,
-                memory,
-                program,
-                repositories,
-                chrome,
-                window,
-                cx,
-            )
-        });
-        Geode {
-            _events: Rc::new(cx.subscribe_in(&tree, window, Self::on_tree_event)),
-            versions: Rc::new(Versioned::tree(&tree, &self.repositories, cx)),
-            folder,
-            tree,
-            files,
         }
     }
 

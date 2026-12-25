@@ -21,7 +21,7 @@ use onyx_ui::Glide;
 use onyx_workbench::{Sidebar, TabContent, Workspace};
 
 use self::dialog::Dialog;
-use self::geode::Geode;
+use self::geode_folder::Geode;
 use crate::files::{Files, Place};
 use crate::memory::Memory;
 use crate::settings::Page;
@@ -34,6 +34,7 @@ mod closing;
 mod commands;
 mod dialog;
 mod geode;
+mod geode_folder;
 mod geode_heading;
 mod geode_list;
 mod geode_menu;
@@ -172,7 +173,7 @@ impl Shell {
                     if window.is_window_active() {
                         shell.transfers.update(cx, |model, cx| model.check_cut(cx));
                         if let Some(geode) = &shell.geode {
-                            geode.versions.look_again(cx);
+                            geode.look_again(cx);
                         }
                     }
                 }),
