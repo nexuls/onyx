@@ -14,8 +14,8 @@ mod watch;
 
 pub use change::{
     ChangeError, ConfirmedDelete, Copied, Copying, Deleted, Stamp, copy_file, copy_link,
-    create_file, create_folder, delete, finish_folder, is_inside, remove_empty_folder,
-    remove_moved_file, rename,
+    create_file, create_folder, delete, finish_folder, is_inside, is_on_volume_of,
+    remove_empty_folder, remove_moved_file, rename,
 };
 pub use read::{FolderError, read_entry, read_folder};
 pub use settings_file::{SettingsFile, SettingsProblem, Stored};
