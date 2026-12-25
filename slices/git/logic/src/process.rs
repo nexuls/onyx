@@ -5,7 +5,7 @@
 //! for both and looks at the brake of the job in between.
 //!
 //! Killing is safe here because these programs only read. A command that changes a
-//! repository needs a chance to remove its lock files, and must not use this.
+//! repository needs a chance to remove its lock files, and has [`act`] for that.
 
 use std::io::{self, Read};
 use std::process::{Child, Command, Stdio};
@@ -15,6 +15,10 @@ use std::time::Duration;
 use onyx_jobs::{Control, State};
 
 use crate::GitError;
+
+mod acting;
+
+pub(crate) use acting::act;
 
 /// How often a waiting job looks whether it was cancelled.
 const GLANCE: Duration = Duration::from_millis(20);

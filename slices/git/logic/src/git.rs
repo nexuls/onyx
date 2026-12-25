@@ -85,9 +85,8 @@ impl Git {
         }
     }
 
-    /// A command that only reads, in a folder. `settings` keep the repository there
-    /// from running programs. The caller adds what to do.
-    pub(crate) fn reads_in(&self, folder: &AbsPath, settings: &Settings) -> Command {
+    /// The program with the settings of the user, for whatever comes.
+    fn command(&self) -> Command {
         let mut command = Command::new(&self.program);
         for name in MISLEADING {
             command.env_remove(name);
@@ -96,6 +95,30 @@ impl Git {
             command.env("GIT_CONFIG_GLOBAL", file.as_path());
             command.env("GIT_CONFIG_NOSYSTEM", "1");
         }
+        command
+    }
+
+    /// A command that may change a repository, with everything that git does for that in
+    /// a terminal, except that nobody sits at one. Whatever still has to be asked needs a
+    /// window, or fails.
+    pub(crate) fn acts_in(&self, folder: &AbsPath) -> Command {
+        let mut command = self.command();
+        command
+            .env("GIT_TERMINAL_PROMPT", "0")
+            // SSH would otherwise ask in the terminal that Onyx was started from.
+            .env("SSH_ASKPASS_REQUIRE", "force")
+            .env_remove("GPG_TTY")
+            // Does nothing, successfully.
+            .env("GIT_EDITOR", ":")
+            .arg("-C")
+            .arg(folder.as_path());
+        command
+    }
+
+    /// A command that only reads, in a folder. `settings` keep the repository there
+    /// from running programs. The caller adds what to do.
+    pub(crate) fn reads_in(&self, folder: &AbsPath, settings: &Settings) -> Command {
+        let mut command = self.command();
         settings.apply(&mut command);
         command
             // Reading would otherwise lock and rewrite the index, in the way of a git

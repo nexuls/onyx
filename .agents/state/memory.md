@@ -62,7 +62,8 @@ Things that surprised us and would cost time again. One short entry each: the fa
 
 ## Git
 
-- **`git status` can run programs named by the repository,** even with the file system monitor and optional locks off: content filters run when a file has a new time but its old size. A test whose change alters the size shows nothing and looks safe. A trap that is set wrongly looks safe as well, so `tests/hostile.rs` lets an ordinary git spring each one first. See [0011](../decisions/0011-installed-git.md). (Seen 2026-12-26, git 2.56.1)
+- **`git status` can run programs named by the repository,** even with the file system monitor and optional locks off: content filters run when a file has a new time but its old size. A test whose change alters the size shows nothing and looks safe. A trap that is set wrongly looks safe as well, so `tests/hostile/` lets an ordinary git spring each one first. See [0011](../decisions/0011-installed-git.md). (Seen 2026-12-26, git 2.56.1)
+- **`git add` starts git inside submodules, whatever the settings say.** It overrides `diff.ignoreSubmodules`, and the git in there runs the filters that the submodule names. `action/stage.rs` therefore leaves submodules out and notes their commits with `git update-index`, which does not look inside. (Seen 2026-12-26, git 2.56.1)
 - **`git log --all` also lists stashes and notes.** Use `--branches --remotes --tags HEAD`, with `--ignore-missing` for a repository without commits.
 - **A stream that never pauses still has to be shown.** The history of a file brings a commit every few milliseconds, so waiting for a quiet moment waits until the end. Hand things over by the clock as well. (Seen 2026-12-26)
 

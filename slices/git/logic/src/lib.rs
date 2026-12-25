@@ -1,10 +1,12 @@
-//! Git without its looks: what is in a repository, read with the installed `git`.
+//! Git without its looks: what is in a repository, read and changed with the installed
+//! `git`.
 //!
 //! Onyx looks at folders that the user merely walks past, and a repository can name
 //! programs that git runs even while it only reads. Everything here is built around
 //! that: see `.agents/decisions/0011-installed-git.md` before changing how git is
 //! started.
 
+mod action;
 mod branch_name;
 mod changed;
 mod commit_id;
@@ -27,6 +29,7 @@ mod status;
 mod unfinished;
 mod vantage;
 
+pub use action::{Action, ActionError, Job, Message};
 pub use branch_name::{BranchName, BranchNameError};
 pub use changed::{Area, Changed, Extent};
 pub use commit_id::{CommitId, CommitIdError};

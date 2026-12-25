@@ -147,6 +147,15 @@ impl Repository {
         command
     }
 
+    /// A command that may change this repository.
+    pub(crate) fn changes(&self) -> Command {
+        let mut command = self.git.acts_in(&self.root);
+        if let Some(parent) = self.root.parent() {
+            command.env("GIT_CEILING_DIRECTORIES", parent.as_path());
+        }
+        command
+    }
+
     /// Asks where a file or folder of git lies, which settings can have moved.
     pub(crate) fn path_of(&self, what: &str, control: &Control) -> Result<AbsPath, GitError> {
         let mut command = self.command(&Settings::always());

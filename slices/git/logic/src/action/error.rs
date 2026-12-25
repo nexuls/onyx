@@ -1,0 +1,30 @@
+//! [`ActionError`]: why something was not done.
+
+use crate::{GitError, Programs};
+
+/// Why an action was not done, or not to its end.
+#[derive(Debug, thiserror::Error)]
+pub enum ActionError {
+    /// The repository brings programs that would run, and the user has not said that
+    /// they may. Nothing was done.
+    #[error("the repository brings programs of its own")]
+    Unknown(Programs),
+    /// Only a commit is checked out.
+    #[error("no branch is checked out")]
+    NoBranch,
+    /// The repository knows no server, or several of which none is called `origin`.
+    #[error("it is not clear which server to use, so set one in a terminal")]
+    NoServer,
+    /// The branch follows one with another name. That is usual for a branch made from
+    /// `origin/main`, and pushing there would change the main branch of everybody.
+    #[error("{branch} follows {upstream}, which has another name, so push it in a terminal")]
+    OtherName {
+        /// The branch.
+        branch: String,
+        /// The one that it follows.
+        upstream: String,
+    },
+    /// Git failed.
+    #[error(transparent)]
+    Git(#[from] GitError),
+}

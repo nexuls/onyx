@@ -1,0 +1,57 @@
+//! [`Action`]: everything that Onyx changes in a repository.
+//!
+//! A closed list, as for [`Read`](crate::Read). None of these loses anything: files
+//! stay as they are, and commits stay reachable. What throws something away will need
+//! a type of its own that only the user's answer can make.
+//!
+//! Unlike reading, an action runs hooks, signs and logs in as git does in a terminal.
+//! That is only allowed once the user knows which programs the repository brings along,
+//! see [`Programs`](crate::Programs).
+
+use onyx_core::NonEmpty;
+
+use crate::RepoPath;
+
+mod command;
+mod error;
+mod message;
+mod push;
+mod run;
+mod stage;
+#[cfg(test)]
+#[cfg(unix)]
+mod tests;
+
+pub use error::ActionError;
+pub use message::Message;
+pub use run::Job;
+
+/// Something to do in a repository.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Action {
+    /// Puts these files, or whole folders, into the next commit as they are now. One
+    /// that is gone will be gone in the commit too.
+    Stage(NonEmpty<RepoPath>),
+    /// Takes these out of the next commit again. The files stay as they are.
+    Unstage(NonEmpty<RepoPath>),
+    /// Commits what is staged.
+    Commit(Message),
+    /// Gets the commits of the server, without changing any file.
+    Fetch,
+    /// Gets them and moves the branch forward. Refused if both sides have new commits.
+    Pull,
+    /// Sends the commits of the branch to its server. A branch that is new there gets
+    /// the same name. Refused if the server has commits that are missing here.
+    Push,
+}
+
+impl Action {
+    /// Whether it talks to a server, and so can take long.
+    #[must_use]
+    pub const fn is_remote(&self) -> bool {
+        match self {
+            Self::Fetch | Self::Pull | Self::Push => true,
+            Self::Stage(_) | Self::Unstage(_) | Self::Commit(_) => false,
+        }
+    }
+}

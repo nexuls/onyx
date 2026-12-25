@@ -4,9 +4,10 @@
 //! command. Each one names what it wants in full, because the settings of the
 //! repository can change what git does by default, up to starting programs.
 
-use std::ffi::OsStr;
+use std::ffi::{OsStr, OsString};
 
-use crate::{CommitId, HistoryOf};
+use crate::os_bytes::os_string;
+use crate::{BranchName, CommitId, HistoryOf};
 
 /// A question to a repository. The answer is in the format that git has for programs.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -25,6 +26,13 @@ pub enum Read {
     /// Every branch and tag, also those of servers, with the commit it points at. Each
     /// on a line of its own.
     References,
+    /// The server that a branch follows, the branch there, and the server that it is
+    /// pushed to, each ended by NUL or the end of the line. Empty where there is none.
+    PushTarget(BranchName),
+    /// The name of every server, each on a line.
+    Servers,
+    /// Everything that git keeps track of, with its kind, each ended by NUL.
+    Entries,
     /// What changed in the files and is not staged.
     Unstaged,
     /// What is staged for the next commit.
@@ -74,11 +82,13 @@ const LOG: [&str; 11] = [
     "--decorate-refs=refs/tags/",
     "-z",
 ];
+const PUSH_TARGET: &str =
+    "--format=%(upstream:remotename)%00%(upstream:remoteref)%00%(push:remotename)";
 const COMMIT: &str = "--format=%H%x00%P%x00%an%x00%at%x00%s%x00%D";
 const COMMIT_WITH_MESSAGE: &str = "--format=%H%x00%P%x00%an%x00%at%x00%s%x00%D%x00%ae%x00%b";
 
 impl Read {
-    pub(crate) fn arguments(&self) -> Vec<&OsStr> {
+    pub(crate) fn arguments(&self) -> Vec<OsString> {
         let words = match self {
             Self::Status => vec![
                 "status",
@@ -106,10 +116,19 @@ impl Read {
                 "refs/remotes/",
                 "refs/tags/",
             ],
+            Self::PushTarget(branch) => {
+                // Not a name of git, if it is no text on Windows. Then nothing is found.
+                let name = os_string(branch.as_bytes()).unwrap_or_else(|| "?".into());
+                let mut whole = OsString::from("refs/heads/");
+                whole.push(name);
+                return vec!["for-each-ref".into(), PUSH_TARGET.into(), whole];
+            }
+            Self::Entries => vec!["ls-files", "-z", "--stage"],
+            Self::Servers => vec!["remote"],
             Self::NewFiles => vec!["ls-files", "-z", "--others", "--exclude-standard"],
             Self::Unstaged => [&["diff"], &DIFF[..]].concat(),
             Self::Staged => [&["diff", "--cached"], &DIFF[..]].concat(),
-            Self::History(of) => return history(of),
+            Self::History(of) => return history(of).into_iter().map(Into::into).collect(),
             Self::Commit(id) => {
                 // Merges could be shown by merging again, with programs of the
                 // repository.
@@ -126,7 +145,7 @@ impl Read {
                 [&LOG[..], &one, &[id.as_str(), "--"]].concat()
             }
         };
-        words.into_iter().map(OsStr::new).collect()
+        words.into_iter().map(OsString::from).collect()
     }
 }
 
