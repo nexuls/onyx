@@ -1,0 +1,163 @@
+//! Tests of the tree with simulated keys, on temporary folders.
+
+use std::cell::RefCell;
+use std::time::{Duration, Instant};
+
+use gpui_kit::prelude::*;
+use gpui_kit::{Entity, TestAppContext, WindowOptions};
+use onyx_testkit::Tree as Disk;
+
+use super::*;
+
+struct Setup {
+    disk: Disk,
+    window: AnyWindowHandle,
+    view: Entity<TreeView>,
+    events: Rc<RefCell<Vec<TreeEvent>>>,
+}
+
+impl Setup {
+    async fn new(files: &[&str], cx: &mut TestAppContext) -> Self {
+        let disk = Disk::new(files);
+        let root = disk.path();
+        // Folders are read and watched by a thread.
+        cx.executor().allow_parking();
+        let opening = cx.update(|cx| {
+            gpui_kit::init(cx);
+            onyx_ui::init(cx);
+            crate::init(cx);
+            gpui_kit::open_window(WindowOptions::default(), cx, move |window, cx| {
+                let view = cx.new(|cx| TreeView::new(root, [], window, cx));
+                window.focus(&view.focus_handle(cx), cx);
+                window.activate_window();
+                view
+            })
+        });
+        let (window, view) = opening.await.unwrap();
+        let events = Rc::new(RefCell::new(Vec::new()));
+        let seen = Rc::clone(&events);
+        cx.update(|cx| {
+            cx.subscribe(&view, move |_, event: &TreeEvent, _| {
+                if *event != TreeEvent::FoldsChanged {
+                    seen.borrow_mut().push(event.clone());
+                }
+            })
+            .detach();
+        });
+        Self {
+            disk,
+            window,
+            view,
+            events,
+        }
+    }
+
+    /// Waits until the tree shows these names.
+    #[track_caller]
+    fn expect(&self, wanted: &[&str], cx: &mut TestAppContext) {
+        let start = Instant::now();
+        loop {
+            cx.run_until_parked();
+            let names: Vec<_> = cx.update(|cx| {
+                let lines = self.view.read(cx).tree.lines().iter();
+                lines
+                    .map(|line| line.entry.name.display().to_string())
+                    .collect()
+            });
+            if names == wanted {
+                return;
+            }
+            assert!(start.elapsed() < Duration::from_secs(10), "{names:?}");
+            std::thread::sleep(Duration::from_millis(2));
+        }
+    }
+
+    fn keys(&self, keys: &str, cx: &mut TestAppContext) {
+        cx.simulate_keystrokes(self.window, keys);
+        cx.run_until_parked();
+    }
+
+    fn path(&self, name: &str) -> AbsPath {
+        AbsPath::parse(self.disk.at(name)).unwrap()
+    }
+
+    fn chosen(&self, cx: &mut TestAppContext) -> Option<AbsPath> {
+        cx.update(|cx| self.view.read(cx).chosen.clone())
+    }
+}
+
+#[gpui_kit::test]
+async fn the_tree_works_with_keys_alone(cx: &mut TestAppContext) {
+    let setup = Setup::new(&["docs/", "docs/a", "docs/b", "x"], cx).await;
+    setup.expect(&["docs", "x"], cx);
+    setup.keys("down right", cx);
+    setup.expect(&["docs", "a", "b", "x"], cx);
+    setup.keys("right down", cx);
+    assert_eq!(setup.chosen(cx), Some(setup.path("docs/b")));
+    setup.keys("enter", cx);
+    let opened = TreeEvent::FileOpened(setup.path("docs/b"));
+    assert_eq!(setup.events.take(), [opened]);
+    setup.keys("left", cx);
+    assert_eq!(setup.chosen(cx), Some(setup.path("docs")));
+    setup.keys("left", cx);
+    setup.expect(&["docs", "x"], cx);
+    setup.keys("end escape", cx);
+    assert_eq!(setup.chosen(cx), Some(setup.path("x")));
+    assert_eq!(setup.events.take(), [TreeEvent::Left]);
+}
+
+#[gpui_kit::test]
+async fn the_file_on_screen_is_revealed_once(cx: &mut TestAppContext) {
+    let setup = Setup::new(&["src/", "src/ui/", "src/ui/a", "x"], cx).await;
+    setup.expect(&["src", "x"], cx);
+    let file = Some(setup.path("src/ui/a"));
+    let set = |cx: &mut TestAppContext| {
+        cx.update(|cx| {
+            let file = file.clone();
+            setup.view.update(cx, |view, cx| view.set_current(file, cx));
+        });
+    };
+    set(cx);
+    setup.expect(&["src", "ui", "a", "x"], cx);
+    // The user may fold it away again.
+    let left = if cfg!(target_os = "macos") {
+        "cmd-left"
+    } else {
+        "ctrl-left"
+    };
+    setup.keys(left, cx);
+    set(cx);
+    setup.expect(&["src", "x"], cx);
+    assert_eq!(cx.update(|cx| setup.view.read(cx).chosen()), None);
+}
+
+#[gpui_kit::test]
+async fn something_new_is_named_when_it_appears(cx: &mut TestAppContext) {
+    let setup = Setup::new(&["docs/", "docs/a.txt"], cx).await;
+    setup.expect(&["docs"], cx);
+    let new = setup.path("docs/New file");
+    cx.update(|cx| {
+        let new = new.clone();
+        setup.view.update(cx, |view, cx| view.choose(new, true, cx));
+    });
+    setup.disk.write("docs/New file", "");
+    setup.expect(&["docs", "a.txt", "New file"], cx);
+    assert!(cx.update(|cx| setup.view.read(cx).is_naming()));
+    // A name that is taken is not accepted, and Enter opens nothing.
+    cx.simulate_input(setup.window, "a.txt");
+    setup.keys("enter", cx);
+    assert!(cx.update(|cx| setup.view.read(cx).is_naming()));
+    cx.simulate_input(setup.window, "x");
+    setup.keys("enter", cx);
+    let events = setup.events.take();
+    let [TreeEvent::RenameWanted { item, name }] = &events[..] else {
+        panic!("{events:?}");
+    };
+    assert_eq!(
+        (item, name.as_entry_name().display().to_string().as_str()),
+        (&new, "a.txtx")
+    );
+    setup.keys("f2 escape", cx);
+    assert!(!cx.update(|cx| setup.view.read(cx).is_naming()));
+    assert_eq!(setup.events.take(), []);
+}
