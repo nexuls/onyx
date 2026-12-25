@@ -6,8 +6,9 @@ use crate::actions::{
     ClearSelection, CloseField, CursorDown, CursorFirst, CursorLast, CursorLeft, CursorPageDown,
     CursorPageUp, CursorRight, CursorUp, EditPath, Enlarge, ExtendDown, ExtendFirst, ExtendLast,
     ExtendLeft, ExtendPageDown, ExtendPageUp, ExtendRight, ExtendUp, FilterEntries, GoBack,
-    GoForward, GoUp, LeaveHeader, NarrowColumn, NextColumn, Open, OpenInNewTab, PreviousColumn,
-    Refresh, Rename, SelectAll, ShowGrid, ShowList, Shrink, ToggleHidden, WidenColumn,
+    GoForward, GoUp, LeaveHeader, NarrowColumn, NextColumn, NextSuggestion, Open, OpenInNewTab,
+    PreviousColumn, PreviousSuggestion, Refresh, Rename, SelectAll, ShowGrid, ShowList, Shrink,
+    TakeSuggestion, ToggleHidden, WidenColumn,
 };
 
 /// The commands of this slice, in words.
@@ -20,6 +21,8 @@ pub fn shortcuts() -> Vec<ShortcutGroup> {
         Shortcut::new("Forward", GoForward),
         Shortcut::new("Up to the parent folder", GoUp),
         Shortcut::new("Type a path", EditPath),
+        Shortcut::new("Previous or next suggestion", PreviousSuggestion).and(NextSuggestion),
+        Shortcut::new("Complete the path", TakeSuggestion),
         Shortcut::new("Filter this folder", FilterEntries),
         Shortcut::new("Close the filter", CloseField),
         Shortcut::words("Jump to a name", "Type its first letters"),

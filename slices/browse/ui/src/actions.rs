@@ -12,6 +12,9 @@ pub(crate) const HEADER: &str = "FileHeader";
 /// Set around everything in the view, also the text fields.
 pub const VIEW: &str = "Browse";
 
+/// Set around the field for a path. The keys below are for the field itself.
+pub(crate) const PATH_FIELD: &str = "PathField";
+
 actions!(
     browse,
     [
@@ -47,6 +50,9 @@ actions!(
         Rename,
         ToggleHidden,
         EditPath,
+        PreviousSuggestion,
+        NextSuggestion,
+        TakeSuggestion,
         FilterEntries,
         CloseField,
         PreviousColumn,
@@ -67,6 +73,8 @@ pub fn init(cx: &mut App) {
     let grid = Some("FileGrid");
     let header = Some(HEADER);
     let view = Some(VIEW);
+    // As deep as the keys of every text field, and bound later, so these win.
+    let path = Some("PathField > Input");
     cx.bind_keys([
         KeyBinding::new("up", CursorUp, list),
         KeyBinding::new("down", CursorDown, list),
@@ -93,6 +101,9 @@ pub fn init(cx: &mut App) {
         KeyBinding::new(main_key!("r"), Refresh, view),
         KeyBinding::new(main_key!("h"), ToggleHidden, view),
         KeyBinding::new(main_key!("l"), EditPath, view),
+        KeyBinding::new("up", PreviousSuggestion, path),
+        KeyBinding::new("down", NextSuggestion, path),
+        KeyBinding::new("tab", TakeSuggestion, path),
         KeyBinding::new(main_key!("f"), FilterEntries, view),
         KeyBinding::new("escape", CloseField, view),
         KeyBinding::new("left", CursorLeft, grid),

@@ -5168,6 +5168,7 @@ dependencies = [
  "async-channel",
  "gpui-kit",
  "jiff 1.1.1",
+ "log",
  "onyx-browse",
  "onyx-core",
  "onyx-testkit",

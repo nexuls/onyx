@@ -3,14 +3,17 @@
 
 use gpui_kit::assets::IconName;
 use gpui_kit::base::TestSupportExt as _;
-use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::component::{Icon, Sizable as _};
 use gpui_kit::prelude::*;
-use gpui_kit::{Context, Entity, EventEmitter, Role, SharedString, Subscription, Window, div, px};
-use onyx_browse::parse_path_input;
+use gpui_kit::{Context, EventEmitter, Role, SharedString, Window, div, px};
 use onyx_core::AbsPath;
 use onyx_ui::tokens::{radius, space};
 use onyx_ui::{ActiveStrata as _, FileDrop, FileTarget as _, ToHsla as _};
+
+use self::field::Field;
+
+mod field;
+mod suggestions;
 
 /// More steps than this do not fit most windows. The first and the last matter
 /// most, so the middle is left out.
@@ -20,14 +23,8 @@ const MOST_STEPS: usize = 5;
 pub(crate) struct PathBar {
     folder: AbsPath,
     home: Option<AbsPath>,
-    editing: Option<Editing>,
-}
-
-struct Editing {
-    input: Entity<InputState>,
-    /// The text cannot be a path.
-    refused: bool,
-    _events: Subscription,
+    /// While the path is edited.
+    field: Option<Field>,
 }
 
 /// What the user did with the bar.
@@ -58,62 +55,14 @@ impl PathBar {
         Self {
             folder,
             home,
-            editing: None,
+            field: None,
         }
     }
 
     pub(crate) fn show(&mut self, folder: AbsPath, cx: &mut Context<Self>) {
         self.folder = folder;
-        self.editing = None;
+        self.field = None;
         cx.notify();
-    }
-
-    /// Turns the steps into a text field.
-    pub(crate) fn edit(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let text = self.folder.as_path().display().to_string();
-        let input = cx.new(|cx| InputState::new(window, cx).default_value(text));
-        input.update(cx, |input, cx| {
-            input.focus(window, cx);
-            input.select_all(window, cx);
-        });
-        let events = cx.subscribe(&input, |bar, input, event, cx| match event {
-            InputEvent::PressEnter { .. } => bar.accept(&input.read(cx).value(), cx),
-            InputEvent::Blur => bar.close(cx),
-            InputEvent::Change => {
-                if let Some(editing) = &mut bar.editing {
-                    editing.refused = false;
-                }
-            }
-            InputEvent::Focus => {}
-        });
-        self.editing = Some(Editing {
-            input,
-            refused: false,
-            _events: events,
-        });
-        cx.notify();
-    }
-
-    fn accept(&mut self, text: &str, cx: &mut Context<Self>) {
-        match parse_path_input(text, &self.folder, self.home.as_ref()) {
-            Ok(folder) => {
-                self.editing = None;
-                cx.emit(PathBarEvent::Chosen(folder));
-            }
-            Err(_) => {
-                if let Some(editing) = &mut self.editing {
-                    editing.refused = true;
-                }
-            }
-        }
-        cx.notify();
-    }
-
-    fn close(&mut self, cx: &mut Context<Self>) {
-        if self.editing.take().is_some() {
-            cx.emit(PathBarEvent::Closed);
-            cx.notify();
-        }
     }
 
     /// The steps from the root, or from the home folder if inside it.
@@ -141,14 +90,8 @@ impl PathBar {
 impl Render for PathBar {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let palette = cx.strata().palette();
-        if let Some(editing) = &self.editing {
-            return Input::new(&editing.input)
-                .small()
-                .aria_label("Path")
-                .when(editing.refused, |input| {
-                    input.border_color(palette.danger.hsla())
-                })
-                .into_any_element();
+        if let Some(field) = &self.field {
+            return Self::draw_field(field, cx);
         }
         let crumbs = self.crumbs();
         let last = crumbs.len() - 1;

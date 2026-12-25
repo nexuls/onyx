@@ -16,6 +16,7 @@ use super::*;
 mod band;
 mod columns;
 mod naming;
+mod paths;
 
 /// A view in a window. The folder is read on a real thread, so tests wait.
 struct Screen<'a> {
@@ -217,23 +218,6 @@ async fn typing_finds_and_the_filter_narrows(cx: &mut TestAppContext) {
     screen.wait_for_names(&["banana"]);
     screen.keys("escape");
     screen.wait_for_names(&[".hidden", "apple", "banana", "blue"]);
-}
-
-#[gpui_kit::test]
-async fn a_typed_path_opens_and_a_file_is_shown_in_its_folder(cx: &mut TestAppContext) {
-    let tree = Tree::new(&["docs/", "docs/a = 1", "docs/b = 1"]);
-    let mut screen = Screen::open(tree.path(), cx).await;
-    screen.wait_for_names(&["docs"]);
-    screen.keys(main_key!("l"));
-    screen.cx.simulate_input(screen.window, "docs/b");
-    screen.keys("enter");
-    screen.wait_for_names(&["a", "b"]);
-    screen.wait("the file", |view| cursor(view).as_deref() == Some("b"));
-    // The list has the focus again, and the file is no step in the history.
-    screen.keys("up");
-    assert_eq!(screen.read(cursor).as_deref(), Some("a"));
-    screen.keys("alt-left");
-    screen.wait_for_names(&["docs"]);
 }
 
 #[gpui_kit::test]
