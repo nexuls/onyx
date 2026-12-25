@@ -51,7 +51,9 @@ impl Render for PlacesView {
             .test_support()
             .size_full()
             .overflow_y_scroll()
-            .p(space::SMALL)
+            // The gap beside the sidebar is all the space there is on the right.
+            .pl(space::SMALL)
+            .py(space::SMALL)
             .flex()
             .flex_col()
             .children(self.lines(window, cx));

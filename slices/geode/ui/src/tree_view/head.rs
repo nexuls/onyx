@@ -27,7 +27,7 @@ impl TreeView {
             .aria_label(path)
             .test_support()
             .flex_none()
-            .mx(space::SMALL)
+            .ml(space::SMALL)
             .pl(space::SMALL - px(1.0))
             .h(px(32.0))
             .flex()

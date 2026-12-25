@@ -29,7 +29,8 @@ impl Render for DraggedEdge {
 
 impl Shell {
     /// The sidebar, `shown` pixels of it. It keeps its width while it slides
-    /// out, so nothing in it is squeezed.
+    /// out, so nothing in it is squeezed. What is in it keeps its distance on the left
+    /// only: on the right the gap before the panes does that.
     pub(super) fn sidebar(
         &self,
         shown: Pixels,
@@ -130,7 +131,7 @@ impl Shell {
         let palette = cx.strata().palette();
         let accent = palette.accent.hsla();
         let hover = Hover::new("settings-row", window, cx);
-        div().flex_none().px(space::SMALL).child(
+        div().flex_none().pl(space::SMALL).child(
             div()
                 .id("settings-row")
                 .role(Role::Button)

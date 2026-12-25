@@ -70,7 +70,7 @@ impl Shell {
             .bg(ground(&palette).hsla())
             .child(self.geode_heading(count, window, cx))
             .children(list);
-        let around = div().flex_none().px(space::SMALL).pb(space::SMALL);
+        let around = div().flex_none().pl(space::SMALL).pb(space::SMALL);
         Some(around.child(card))
     }
 

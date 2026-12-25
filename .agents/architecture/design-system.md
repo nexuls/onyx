@@ -83,6 +83,7 @@ For a view this means:
 - Corners: 8 px for controls and menus, 10 px for panels, 14 px for cards and dialogs. Nested corners are smaller than their parent's.
 - **Menus** are filled with `MenuCommands` (`command`, `risky_command`, `switch`), never with the Kit's own rows. Every row has an icon, and red is only for what cannot be taken back.
 - **Whatever scrolls gets a `scroll_fade`**, in the colour of the surface below it. What scrolls without a `ScrollHandle`, like the text editor and the terminal, uses `edge_fade` and says how far it goes on.
+- **What is in the sidebar keeps 8 px on the left and none on the right**, where the gap before the panes is the same space.
 - **Hovering on `layer.base`** uses `hover_on_base`. `palette.hover` is made for sheets and cannot be seen there in the light theme.
 - Icons come from one set at one stroke weight. The [logos](../../assets/brand/README.md) are the exception: `logo` draws one that stands alone, with the crystal of Geode in the accent colour. Among icons, `Logo` goes wherever an `IconName` goes.
 

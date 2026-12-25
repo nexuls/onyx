@@ -47,7 +47,8 @@ impl Render for TreeView {
             .relative()
             .flex_1()
             .min_h_0()
-            .px(space::SMALL)
+            // The gap beside the sidebar is all the space there is on the right.
+            .pl(space::SMALL)
             .children(words.map(|words| {
                 let words = div().p(space::SMALL).text_sm().child(words);
                 words.text_color(palette.muted.hsla())
