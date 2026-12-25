@@ -15,7 +15,9 @@ log.workspace = true
 onyx-core.workspace = true
 onyx-fs.workspace = true
 onyx-jobs.workspace = true
+syntect.workspace = true
 thiserror.workspace = true
+two-face.workspace = true
 
 [dev-dependencies]
 onyx-testkit.workspace = true

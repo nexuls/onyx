@@ -5372,7 +5372,9 @@ dependencies = [
  "onyx-jobs",
  "onyx-testkit",
  "proptest",
+ "syntect",
  "thiserror 2.0.24",
+ "two-face",
 ]
 
 [[package]]

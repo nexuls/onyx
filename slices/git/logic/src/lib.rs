@@ -25,8 +25,8 @@ mod vantage;
 pub use branch_name::{BranchName, BranchNameError};
 pub use commit_id::{CommitId, CommitIdError};
 pub use diff::{
-    Columns, Content, Counts, Diff, DiffOf, FileDiff, Hunk, Line, Mode, Pair, Patch, Row, Sheet,
-    SheetHunk, SheetLine, Side,
+    Colors, Columns, Content, Counts, Diff, DiffOf, FileDiff, Hunk, Line, Mode, Pair, Patch, Row,
+    Sheet, SheetHunk, SheetLine, Side, Token,
 };
 pub use error::GitError;
 pub use feed::{Feed, Snapshot, State};

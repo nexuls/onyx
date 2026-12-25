@@ -10,6 +10,7 @@ use std::sync::Arc;
 
 use crate::{CommitId, Edit, RepoPath};
 
+mod colors;
 mod header;
 mod hunks;
 mod parse;
@@ -19,6 +20,7 @@ mod sheet;
 mod shown;
 mod words;
 
+pub use colors::{Colors, Token};
 pub use rows::{Columns, Pair, Row};
 pub use sheet::{Sheet, SheetHunk, SheetLine};
 
