@@ -6,7 +6,7 @@
 //! The tests hold every pairing to the contrast promised in the design system,
 //! so a new value that is hard to read fails to pass.
 
-use onyx_core::Category;
+use onyx_core::{Category, Mark};
 
 use crate::Color;
 
@@ -75,6 +75,9 @@ pub struct Palette {
     pub danger: Color,
     pub(crate) veins: [Color; 5],
     pub(crate) categories: [Color; 8],
+    /// Of what was changed, added, renamed, and is in conflict. Readable as text on
+    /// every row.
+    pub(crate) marks: [Color; 4],
 }
 
 impl Palette {
@@ -109,6 +112,19 @@ impl Palette {
     pub const fn category(&self, category: Category) -> Color {
         self.categories[category as usize]
     }
+
+    /// The colour of a mark of version control. A letter goes with it, since some
+    /// marks share one.
+    #[must_use]
+    pub const fn mark(&self, mark: Mark) -> Color {
+        let [changed, added, renamed, conflict] = self.marks;
+        match mark {
+            Mark::Inside | Mark::Changed => changed,
+            Mark::Added | Mark::New => added,
+            Mark::Renamed => renamed,
+            Mark::Conflict => conflict,
+        }
+    }
 }
 
 #[cfg(test)]
@@ -140,6 +156,9 @@ pub(crate) mod tests {
         {
             need("text".into(), palette.text, back, 4.5);
             need("muted".into(), palette.muted, back, 4.5);
+            for mark in Mark::ALL {
+                need(format!("{mark:?}"), palette.mark(mark), back, 4.5);
+            }
         }
         need("button".into(), palette.on_accent, palette.accent, 4.5);
         for back in [palette.base, palette.sheet, palette.selection] {

@@ -42,6 +42,12 @@ pub(super) static DARK: Palette = Palette {
         Color::hex(0xB3_A3E0), // archive
         Color::hex(0x8D_93A3), // other
     ],
+    marks: [
+        Color::hex(0xE2_B467), // changed
+        Color::hex(0x8F_CB74), // added
+        Color::hex(0x78_ABEE), // renamed
+        Color::hex(0xF4_877F), // conflict
+    ],
 };
 
 pub(super) static LIGHT: Palette = Palette {
@@ -74,5 +80,11 @@ pub(super) static LIGHT: Palette = Palette {
         Color::hex(0x1F_746C), // code
         Color::hex(0x6A_52A3), // archive
         Color::hex(0x6B_7282), // other
+    ],
+    marks: [
+        Color::hex(0x85_5800), // changed
+        Color::hex(0x3A_6A1C), // added
+        Color::hex(0x1F_5FAF), // renamed
+        Color::hex(0xB1_2F36), // conflict
     ],
 };

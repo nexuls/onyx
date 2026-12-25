@@ -86,6 +86,9 @@ impl Palette {
             ),
             veins: strata.veins.map(icon),
             categories: strata.categories.map(icon),
+            marks: strata
+                .marks
+                .map(|color| legible(color, &rows, TEXT_CONTRAST, ink)),
         }
     }
 }
