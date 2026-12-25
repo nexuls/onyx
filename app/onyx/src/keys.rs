@@ -3,14 +3,19 @@
 //! The tests use the same list, so that no slice is forgotten in either.
 
 use gpui_kit::{App, KeyBinding, NoAction};
+use onyx_apps_ui::OpenWith;
 use onyx_browse_ui::{LIST_KEYS, VIEW_KEYS};
+use onyx_editor_ui::EditText;
+use onyx_geode_ui::TREE_KEYS;
 use onyx_terminal_ui::CONTEXT as TERMINAL;
+use onyx_ui::main_key;
 use onyx_workbench_ui::{CloseTab, NextPane, ToggleSidebar};
 
 pub(crate) fn init(cx: &mut App) {
     onyx_browse_ui::init(cx);
     onyx_transfer_ui::init(LIST_KEYS, VIEW_KEYS, cx);
     onyx_places_ui::init(cx);
+    onyx_geode_ui::init(cx);
     onyx_apps_ui::init(LIST_KEYS, cx);
     onyx_editor_ui::init(LIST_KEYS, cx);
     onyx_terminal_ui::init(cx);
@@ -19,7 +24,17 @@ pub(crate) fn init(cx: &mut App) {
     crate::settings::init(cx);
     crate::closing::init(cx);
     crate::terminal::init(cx);
+    share_with_the_tree(cx);
     leave_keys_to_the_shell(cx);
+}
+
+/// In the tree of Geode, files have the same keys as in a folder.
+fn share_with_the_tree(cx: &mut App) {
+    onyx_transfer_ui::init(TREE_KEYS, TREE_KEYS, cx);
+    cx.bind_keys([
+        KeyBinding::new("shift-enter", OpenWith, Some(TREE_KEYS)),
+        KeyBinding::new(main_key!("e"), EditText, Some(TREE_KEYS)),
+    ]);
 }
 
 /// Shells and the programs in them need nearly all keys, so there Onyx gives up

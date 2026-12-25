@@ -2,7 +2,7 @@
 
 use super::*;
 
-const CODE: &str = r#"//! Counts the words of a text.
+pub(super) const CODE: &str = r#"//! Counts the words of a text.
 
 use std::collections::HashMap;
 

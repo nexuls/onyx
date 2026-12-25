@@ -22,6 +22,7 @@ use crate::keys::init as bind_keys;
 mod apps;
 mod dragging;
 mod editing;
+mod geode;
 mod pins;
 mod screenshots;
 mod session;

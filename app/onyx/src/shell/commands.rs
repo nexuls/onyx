@@ -4,7 +4,7 @@
 //! window.
 
 use gpui_kit::prelude::*;
-use gpui_kit::{Context, Entity, Window};
+use gpui_kit::{Context, Entity, Focusable as _, Window};
 use onyx_core::AbsPath;
 use onyx_editor_ui::EditText;
 use onyx_places_ui::TogglePin;
@@ -34,8 +34,17 @@ impl Shell {
     }
 
     /// The chosen folder, or the one on screen.
-    fn folder_in_question(&self, cx: &Context<Self>) -> AbsPath {
+    pub(super) fn folder_in_question(&self, window: &Window, cx: &Context<Self>) -> AbsPath {
         let files = self.files.read(cx);
+        if let Some(geode) = &self.geode {
+            let tree = geode.tree.read(cx);
+            let in_tree = tree.focus_handle(cx).contains_focused(window, cx);
+            return if in_tree {
+                tree.folder()
+            } else {
+                tree.root().clone()
+            };
+        }
         let chosen = files
             .view(cx)
             .and_then(|view| view.read(cx).chosen_folder());
@@ -43,8 +52,8 @@ impl Shell {
     }
 
     /// Finding and starting a program takes a moment, so it happens elsewhere.
-    fn open_terminal(&self, cx: &mut Context<Self>) {
-        let (open, folder) = (self.terminal.clone(), self.folder_in_question(cx));
+    fn open_terminal(&self, window: &Window, cx: &mut Context<Self>) {
+        let (open, folder) = (self.terminal.clone(), self.folder_in_question(window, cx));
         let opened = cx.background_spawn(async move { open(&folder) });
         let transfers = self.transfers.downgrade();
         cx.spawn(async move |_, cx| {
@@ -60,8 +69,8 @@ impl Shell {
     }
 
     /// Pins the folder, or takes it away again.
-    fn toggle_pin(&mut self, cx: &mut Context<Self>) {
-        let folder = self.folder_in_question(cx);
+    fn toggle_pin(&mut self, window: &Window, cx: &mut Context<Self>) {
+        let folder = self.folder_in_question(window, cx);
         self.places
             .update(cx, |places, cx| places.toggle_pin(&folder, cx));
     }
@@ -98,7 +107,7 @@ impl Shell {
             .on_action(cx.listener(Self::close_tab))
             .on_action(cx.listener(Self::choose_app))
             .on_action(cx.listener(|shell, _: &EditText, window, cx| {
-                shell.with_files(window, cx, Files::edit_chosen);
+                shell.edit_chosen(window, cx);
             }))
             .on_action(cx.listener(|shell, tab: &SelectTab, window, cx| {
                 shell.arrange(window, cx, |folders| {
@@ -128,14 +137,18 @@ impl Shell {
             .on_action(cx.listener(|shell, _: &ShowShortcuts, window, cx| {
                 shell.open_settings(Some(Page::Shortcuts), window, cx);
             }))
-            .on_action(cx.listener(|shell, _: &TogglePin, _, cx| shell.toggle_pin(cx)))
+            .on_action(cx.listener(|shell, _: &TogglePin, window, cx| {
+                shell.toggle_pin(window, cx);
+            }))
             .on_action(cx.listener(|shell, _: &OpenShell, window, cx| {
-                let folder = shell.folder_in_question(cx);
+                let folder = shell.folder_in_question(window, cx);
                 shell.with_files(window, cx, |files, window, cx| {
                     files.open_shell(folder, window, cx);
                 });
             }))
-            .on_action(cx.listener(|shell, _: &OpenTerminal, _, cx| shell.open_terminal(cx)))
+            .on_action(cx.listener(|shell, _: &OpenTerminal, window, cx| {
+                shell.open_terminal(window, cx);
+            }))
             .on_action(cx.listener(|shell, _: &ToggleSidebar, _, cx| shell.toggle_sidebar(cx)))
             .on_action(cx.listener(|shell, _: &FocusSidebar, window, cx| {
                 shell.focus_sidebar(window, cx);

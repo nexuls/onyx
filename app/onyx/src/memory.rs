@@ -12,7 +12,7 @@ use onyx_browse::ViewSettings;
 use onyx_core::AbsPath;
 use onyx_fs::{SettingsFile, Stored};
 use onyx_places::Pins;
-use onyx_workbench::{Session, Sidebar, TabContent, WindowSize, Workspace};
+use onyx_workbench::{Geode, Session, Sidebar, TabContent, WindowSize, Workspace};
 
 /// How long nothing has to change before it is written.
 const REST: Duration = Duration::from_millis(500);
@@ -152,6 +152,32 @@ impl Memory {
 
     pub(crate) fn remember_window(&mut self, window: WindowSize, cx: &App) {
         self.change_session(cx, |session| session.window = Some(window));
+    }
+
+    /// Notes that a folder is open in Geode, and tells how it was left.
+    pub(crate) fn enter_geode(&mut self, folder: AbsPath, cx: &App) -> Geode {
+        self.change_session(cx, |session| session.geodes.enter(folder).clone())
+    }
+
+    pub(crate) fn leave_geode(&mut self, cx: &App) {
+        self.change_session(cx, |session| session.geodes.leave());
+    }
+
+    /// The same for the tabs in Geode, if it is still open.
+    pub(crate) fn remember_geode_tabs(&mut self, tabs: Workspace<TabContent>, cx: &App) {
+        self.change_session(cx, |session| {
+            if let Some(geode) = session.geodes.open_mut() {
+                geode.tabs = tabs;
+            }
+        });
+    }
+
+    pub(crate) fn remember_folds(&mut self, unfolded: Vec<AbsPath>, cx: &App) {
+        self.change_session(cx, |session| {
+            if let Some(geode) = session.geodes.open_mut() {
+                geode.unfolded = unfolded;
+            }
+        });
     }
 
     fn change_session<T>(&mut self, cx: &App, change: impl FnOnce(&mut Session) -> T) -> T {

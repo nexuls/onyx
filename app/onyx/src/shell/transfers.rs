@@ -17,6 +17,8 @@ use super::Shell;
 use super::closing::Leaving;
 use crate::files::{Files, FilesEvent};
 
+type Model = TransferModel;
+
 impl Shell {
     /// Connects every command that changes files.
     pub(super) fn with_transfers<E: InteractiveElement>(frame: E, cx: &mut Context<Self>) -> E {
@@ -32,8 +34,7 @@ impl Shell {
         macro_rules! about_folder {
             ($frame:expr, $($action:ident => $run:expr;)*) => {
                 $frame$(.on_action(cx.listener(|shell, _: &$action, _, cx| {
-                    let view = shell.files.read(cx).view(cx);
-                    let Some(folder) = view.map(|view| view.read(cx).folder().clone()) else {
+                    let Some(folder) = shell.target(cx) else {
                         return;
                     };
                     #[allow(clippy::redundant_closure_call, reason = "gives it its types")]
@@ -41,7 +42,6 @@ impl Shell {
                 })))*
             };
         }
-        type Model = TransferModel;
         let frame = about_chosen!(frame,
             Copy => |model, items, cx| model.put_on_clipboard(items, Intent::Copy, cx);
             Cut => |model, items, cx| model.put_on_clipboard(items, Intent::Move, cx);
@@ -61,16 +61,8 @@ impl Shell {
         let frame = about_folder!(frame,
             Paste => |model: &mut Model, folder, cx| model.paste(folder, cx);
             PasteAsLinks => |model: &mut Model, folder, cx| model.paste_links(folder, cx);
-            NewFolder => |model: &mut Model, folder, cx| {
-                if let Some(name) = name("New folder") {
-                    model.run(Request::CreateFolder { folder, name }, cx);
-                }
-            };
-            NewFile => |model: &mut Model, folder, cx| {
-                if let Some(name) = name("New file") {
-                    model.run(Request::CreateFile { folder, name }, cx);
-                }
-            };
+            NewFolder => make_folder;
+            NewFile => make_file;
         );
         frame
             .on_action(cx.listener(|shell, _: &Undo, _, cx| {
@@ -86,15 +78,7 @@ impl Shell {
         cx: &mut Context<Self>,
         run: impl FnOnce(&mut TransferModel, NonEmpty<AbsPath>, &mut Context<TransferModel>),
     ) {
-        let Some(view) = self.files.read(cx).view(cx).map(|view| view.read(cx)) else {
-            return;
-        };
-        // Some keys pass through the field for a new name, and must not reach
-        // the file while its name is being typed.
-        if view.is_naming() {
-            return;
-        }
-        if let Some(items) = view.chosen() {
+        if let Some(items) = self.chosen(cx) {
             self.transfers.update(cx, |model, cx| run(model, items, cx));
         }
     }
@@ -108,15 +92,22 @@ impl Shell {
     ) {
         match event {
             TransferEvent::Arrived { paths, made } => {
-                self.files
-                    .update(cx, |files, cx| files.choose(paths, *made, cx));
+                if let Some(geode) = &self.geode {
+                    if let Some(last) = paths.last().cloned() {
+                        geode
+                            .tree
+                            .update(cx, |tree, cx| tree.choose(last, *made, cx));
+                    }
+                } else {
+                    self.files
+                        .update(cx, |files, cx| files.choose(paths, *made, cx));
+                }
             }
-            TransferEvent::Moved(moves) => {
-                self.files
-                    .update(cx, |files, cx| files.follow_moves(moves, window, cx));
-            }
+            TransferEvent::Moved(moves) => self.follow_moves(moves, window, cx),
             TransferEvent::Finished => {
-                self.files.update(cx, Files::refresh_if_not_live);
+                for files in self.all_files() {
+                    files.update(cx, Files::refresh_if_not_live);
+                }
                 self.refresh_trash(cx);
             }
             // There may be unsaved texts as well.
@@ -142,6 +133,7 @@ impl Shell {
             FilesEvent::TabCloseDoubted(tab) => {
                 self.ask_before(Leaving::Tab(tab.clone()), window, cx);
             }
+            FilesEvent::CloseWanted if self.geode.is_some() => self.leave_geode(window, cx),
             FilesEvent::CloseWanted => self.close(window, cx),
         }
     }
@@ -151,6 +143,18 @@ impl Shell {
         let (files, into) = (files.clone(), into.clone());
         self.transfers
             .update(cx, |model, cx| model.drop_files(files, into, cx));
+    }
+}
+
+pub(super) fn make_folder(model: &mut Model, folder: AbsPath, cx: &mut Context<Model>) {
+    if let Some(name) = name("New folder") {
+        model.run(Request::CreateFolder { folder, name }, cx);
+    }
+}
+
+pub(super) fn make_file(model: &mut Model, folder: AbsPath, cx: &mut Context<Model>) {
+    if let Some(name) = name("New file") {
+        model.run(Request::CreateFile { folder, name }, cx);
     }
 }
 

@@ -16,10 +16,12 @@ use onyx_places_ui::PlacesView;
 use onyx_terminal::Program;
 use onyx_transfer_ui::{Settled, TransferModel, TransferView};
 use onyx_trash::Source;
+use onyx_ui::Glide;
 use onyx_workbench::{Sidebar, TabContent, Workspace};
 
 use self::dialog::Dialog;
-use crate::files::Files;
+use self::geode::Geode;
+use crate::files::{Files, Place};
 use crate::memory::Memory;
 use crate::settings::Page;
 use crate::start;
@@ -30,6 +32,7 @@ mod chrome;
 mod closing;
 mod commands;
 mod dialog;
+mod geode;
 mod places;
 mod render;
 mod sidebar;
@@ -52,7 +55,14 @@ pub(crate) struct Models {
 /// The root view of a window.
 pub(crate) struct Shell {
     appearance: Entity<AppearanceModel>,
+    /// The tabs on screen: those of the explorer, or of Geode.
     files: Entity<Files>,
+    /// Whether they are the ones of Geode, and what waits below.
+    geode: Option<Geode>,
+    /// How far the current one of the two has appeared.
+    arrival: Glide<f32>,
+    /// What runs in the tabs that are terminals.
+    program: Program,
     places: Entity<PlacesView>,
     transfers: Entity<TransferModel>,
     trash: Source,
@@ -69,7 +79,9 @@ pub(crate) struct Shell {
     dialog: Option<Dialog>,
     /// Where the settings were left.
     settings_page: Page,
-    _subscriptions: [Subscription; 10],
+    #[allow(dead_code, reason = "kept because dropping them ends them")]
+    file_events: [Subscription; 2],
+    _subscriptions: [Subscription; 8],
 }
 
 impl Shell {
@@ -104,26 +116,30 @@ impl Shell {
         let chrome = chrome::chrome(&cx.weak_entity());
         let files = cx.new(|cx| {
             let (home, memory) = (home.clone(), memory.clone());
-            Files::new(tabs, home, memory, program, chrome, window, cx)
+            let program = program.clone();
+            Files::new(
+                Place::Explorer,
+                tabs,
+                home,
+                memory,
+                program,
+                chrome,
+                window,
+                cx,
+            )
         });
         files.update(cx, |files, cx| files.focus(window, cx));
         let place_events = cx.subscribe_in(&places, window, Self::on_place_event);
-        let file_changes = cx.observe(&files, |shell, files, cx| {
-            let folder = files.read(cx).folder(cx);
-            let places = &shell.places;
-            places.update(cx, |places, cx| places.set_folder(&folder, cx));
-            cx.notify();
-        });
         // Whatever had the keys may vanish: a closed sidebar, or the header of a
         // folder that became empty. Without this no key would work any more.
         let focus_lost = cx.on_focus_lost(window, |shell, window, cx| {
             shell.focus_top(window, cx);
         });
         let sidebar = memory.read(cx).sidebar();
-        Self {
+        let mut shell = Self {
+            file_events: Self::hear(&files, window, cx),
             _subscriptions: [
                 place_events,
-                file_changes,
                 focus_lost,
                 settled,
                 cx.observe_window_bounds(window, |shell, window, cx| {
@@ -134,7 +150,7 @@ impl Shell {
                 }),
                 cx.observe(&transfers, |shell, transfers, cx| {
                     let cut = Rc::clone(transfers.read(cx).cut());
-                    shell.files.update(cx, |files, cx| files.show_cut(&cut, cx));
+                    shell.show_cut(&cut, cx);
                 }),
                 cx.observe_window_activation(window, |shell, window, cx| {
                     if window.is_window_active() {
@@ -142,10 +158,12 @@ impl Shell {
                     }
                 }),
                 cx.subscribe_in(&transfers, window, Self::on_transfer_event),
-                cx.subscribe_in(&files, window, Self::on_files_event),
                 cx.observe(&appearance, |_, _, cx| cx.notify()),
             ],
             files,
+            geode: None,
+            arrival: Glide::from(1.0, window, cx),
+            program,
             places,
             transfers,
             trash,
@@ -159,7 +177,12 @@ impl Shell {
             memory,
             dialog: None,
             settings_page: Page::default(),
+        };
+        let left = shell.memory.read(cx).session().geodes.open();
+        if let Some(folder) = left.map(|geode| geode.folder.clone()) {
+            shell.enter_geode(folder, window, cx);
         }
+        shell
     }
 
     /// Gives the keys to what lies on top.

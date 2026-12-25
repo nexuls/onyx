@@ -14,6 +14,8 @@ use crate::tab::TabView;
 #[derive(Clone)]
 pub(super) enum Leaving {
     Tab(Entity<TabView>),
+    /// Back to the explorer.
+    Geode,
     Window,
 }
 
@@ -63,18 +65,22 @@ impl Shell {
     fn leaving_tabs(&self, leaving: &Leaving, cx: &Context<Self>) -> Vec<Entity<TabView>> {
         match leaving {
             Leaving::Tab(tab) => vec![tab.clone()],
-            Leaving::Window => self.files.read(cx).tabs(cx),
+            Leaving::Geode => self.files.read(cx).tabs(cx),
+            Leaving::Window => {
+                let all = self.all_files().into_iter();
+                all.flat_map(|files| files.read(cx).tabs(cx)).collect()
+            }
         }
     }
 
     /// The user has decided.
-    fn leave(&self, leaving: &Leaving, window: &mut Window, cx: &mut Context<Self>) {
+    fn leave(&mut self, leaving: &Leaving, window: &mut Window, cx: &mut Context<Self>) {
         match leaving {
             Leaving::Tab(tab) => {
-                let id = tab.entity_id();
-                let workspace = self.files.read(cx).workspace().clone();
-                workspace.update(cx, |workspace, cx| workspace.close_anyway(id, window, cx));
+                self.files
+                    .update(cx, |files, cx| files.close_anyway(tab, window, cx));
             }
+            Leaving::Geode => self.leave_geode(window, cx),
             Leaving::Window => window.remove_window(),
         }
     }
@@ -105,6 +111,11 @@ impl Shell {
             // Fails when the window has closed.
             let _ = shell.update_in(cx, |shell, window, cx| match stuck {
                 Some(tab) => {
+                    // The texts of Geode are saved by now, or one of them would be
+                    // the first.
+                    if !shell.files.read(cx).tabs(cx).contains(&tab) {
+                        shell.leave_geode(window, cx);
+                    }
                     let files = shell.files.clone();
                     files.update(cx, |files, cx| files.show(&tab, window, cx));
                 }

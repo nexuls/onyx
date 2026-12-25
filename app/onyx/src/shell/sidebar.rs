@@ -1,4 +1,5 @@
-//! The sidebar: the name of the app, the places, and the way to the settings.
+//! The sidebar: the name of the app, the places or the tree of Geode, and the way
+//! to the settings.
 
 use gpui_kit::assets::IconName;
 use gpui_kit::base::TestSupportExt as _;
@@ -9,7 +10,7 @@ use gpui_kit::{
     Role, StyleRefinement, Window, div, px, transparent_black,
 };
 use onyx_ui::components::{ResizeHandle, WindowEdge};
-use onyx_ui::tokens::{bar, radius, space};
+use onyx_ui::tokens::{bar, motion, radius, space};
 use onyx_ui::{ActiveStrata as _, Hover, ToHsla as _};
 use onyx_workbench::Sidebar;
 
@@ -38,8 +39,12 @@ impl Shell {
         let width = px(self.sidebar.width());
         // Drawn again only when a place changes, not in each frame of a movement
         // elsewhere.
-        let places = self.places.clone();
-        let places = places.cached(StyleRefinement::default().size_full());
+        let filled = StyleRefinement::default().size_full();
+        let body = match &self.geode {
+            Some(geode) => geode.tree.clone().cached(filled).into_any_element(),
+            None => self.places.clone().cached(filled).into_any_element(),
+        };
+        let arrived = self.arrival.to(1.0, motion::normal(), window, cx);
         let inside = div()
             .absolute()
             .top_0()
@@ -49,8 +54,8 @@ impl Shell {
             .py(space::GAP)
             .flex()
             .flex_col()
-            .child(Self::head(cx))
-            .child(div().flex_1().min_h_0().child(places))
+            .child(self.head(cx))
+            .child(div().flex_1().min_h_0().opacity(arrived).child(body))
             .child(Self::foot(window, cx));
         div()
             .id("sidebar")
@@ -66,8 +71,13 @@ impl Shell {
     }
 
     /// In line with the tabs beside it. It moves the window, as they do.
-    fn head(cx: &mut Context<Self>) -> impl IntoElement + use<> {
+    fn head(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
         let palette = cx.strata().palette();
+        let title = if self.geode.is_some() {
+            "Geode"
+        } else {
+            "Onyx"
+        };
         let name = div()
             .flex()
             .flex_1()
@@ -79,8 +89,12 @@ impl Shell {
                     .with_size(px(16.0))
                     .text_color(palette.accent.hsla()),
             )
-            .child(div().font_weight(FontWeight::MEDIUM).child("Onyx"));
-        let close = icon_button(
+            .child(div().font_weight(FontWeight::MEDIUM).child(title));
+        let leave = self.geode.is_some().then(|| {
+            icon_button("close-geode", IconName::X, "Close Geode")
+                .on_click(cx.listener(|shell, _, window, cx| shell.close_geode(window, cx)))
+        });
+        let hide = icon_button(
             "close-sidebar",
             IconName::PanelLeftClose,
             "Hide sidebar (F9)",
@@ -104,11 +118,14 @@ impl Shell {
                     .child(
                         div()
                             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+                            .flex()
+                            .items_center()
                             .child(
-                                close.on_click(
+                                hide.on_click(
                                     cx.listener(|shell, _, _, cx| shell.toggle_sidebar(cx)),
                                 ),
-                            ),
+                            )
+                            .children(leave),
                     ),
             )
     }

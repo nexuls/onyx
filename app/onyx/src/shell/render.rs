@@ -3,7 +3,7 @@
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::prelude::*;
 use gpui_kit::{Context, Role, SharedString, Window, div};
-use onyx_ui::tokens::{Palette, space};
+use onyx_ui::tokens::{Palette, motion, space};
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
 
 use super::Shell;
@@ -14,6 +14,7 @@ impl Render for Shell {
         let shown = self.sidebar_width(window, cx);
         let problem = self.appearance.read(cx).problems().next();
         let problem = problem.map(|problem| SharedString::from(problem.to_owned()));
+        let arrived = self.arrival.to(1.0, motion::normal(), window, cx);
         let content = div()
             .id("content")
             .role(Role::Main)
@@ -31,6 +32,7 @@ impl Render for Shell {
                 div()
                     .flex_1()
                     .min_h_0()
+                    .opacity(arrived)
                     .child(self.files.read(cx).workspace().clone()),
             )
             .children(problem.map(|problem| notice(problem, &palette)));
@@ -42,6 +44,7 @@ impl Render for Shell {
             .text_color(palette.text.hsla());
         let frame = Self::with_commands(frame, cx);
         let frame = Self::with_transfers(frame, cx);
+        let frame = Self::with_geode(frame, cx);
         Self::follow_edge(frame, cx)
             .child(self.sidebar(shown, window, cx))
             .child(Self::sidebar_edge(cx))

@@ -59,11 +59,8 @@ impl Files {
         };
         // Leaving a shell is no wish to leave Onyx.
         if tabs.len() == 1 {
-            let folder = tab.read(cx).folder(cx);
-            self.open_behind(folder, window, cx);
+            self.begin_again(window, cx);
         }
-        let id = tab.entity_id();
-        self.workspace
-            .update(cx, |workspace, cx| workspace.close_anyway(id, window, cx));
+        self.close_anyway(&tab, window, cx);
     }
 }

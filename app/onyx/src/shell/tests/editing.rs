@@ -5,7 +5,7 @@ use super::*;
 
 /// Waits until the current tab is an editor that has read its file.
 #[track_caller]
-fn wait_for_text(shell: &Entity<Shell>, unsaved: bool, cx: &mut TestAppContext) {
+pub(super) fn wait_for_text(shell: &Entity<Shell>, unsaved: bool, cx: &mut TestAppContext) {
     let start = Instant::now();
     loop {
         cx.run_until_parked();
@@ -40,7 +40,7 @@ fn wait_for_content(tree: &Tree, name: &str, wanted: &str, cx: &mut TestAppConte
     cx.run_until_parked();
 }
 
-fn has(label: &'static str, window: AnyWindowHandle, cx: &mut TestAppContext) -> bool {
+pub(super) fn has(label: &'static str, window: AnyWindowHandle, cx: &mut TestAppContext) -> bool {
     cx.run_until_parked();
     cx.update_window(window, |_, window, cx| {
         window.draw(cx).clear(cx);

@@ -16,6 +16,7 @@ use super::*;
 mod apps;
 mod dragging;
 mod editing;
+mod geode;
 mod settings;
 #[cfg(unix)]
 mod shells;

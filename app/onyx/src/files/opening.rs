@@ -2,13 +2,16 @@
 
 use std::rc::Rc;
 
-use gpui_kit::{AppContext as _, Context, Entity, Window};
+use gpui_kit::assets::IconName;
+use gpui_kit::{App, AppContext as _, Context, Entity, Window};
 use onyx_core::AbsPath;
 use onyx_workbench::{Side, TabContent};
 
-use super::Files;
+use super::{Files, FilesEvent, Place};
 use crate::menu;
 use crate::tab::TabView;
+use onyx_browse_ui::Tool;
+use onyx_geode_ui::ToggleGeode;
 
 impl Files {
     /// Makes the view for a tab. It looks like the one in front, which may not be
@@ -40,6 +43,11 @@ impl Files {
                 view.update(cx, |view, cx| {
                     view.set_menu(menu::fill(cx.weak_entity(), memory));
                     view.set_cut(cut, cx);
+                    view.set_tool(Tool {
+                        icon: IconName::Gem,
+                        words: "Open in Geode".into(),
+                        action: Box::new(ToggleGeode),
+                    });
                 });
                 cx.subscribe_in(&view, window, Self::on_browse_event)
             }
@@ -64,7 +72,16 @@ impl Files {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let tab = self.open(&TabContent::Folder(folder), window, cx);
+        self.open_content_behind(&TabContent::Folder(folder), window, cx);
+    }
+
+    fn open_content_behind(
+        &mut self,
+        content: &TabContent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let tab = self.open(content, window, cx);
         self.change(window, cx, |workspace| {
             workspace.focused_mut().tabs.open_behind(tab);
         });
@@ -76,22 +93,71 @@ impl Files {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        let before = self.current(cx).clone();
         let tab = self.open(content, window, cx);
         self.change(window, cx, |workspace| {
             workspace.focused_mut().tabs.open(tab);
         });
+        // The start page has done its duty.
+        if matches!(before.read(cx), TabView::Start(_)) {
+            self.close_anyway(&before, window, cx);
+        }
     }
 
-    /// Opens a second tab with the current folder, to go two ways from it.
+    /// What a new tab shows: the current folder, to go two ways from it, or the
+    /// start page.
+    fn beginning(&self, cx: &App) -> TabContent {
+        match &self.place {
+            Place::Explorer => TabContent::Folder(self.folder(cx)),
+            Place::Geode(folder) => TabContent::Start(folder.clone()),
+        }
+    }
+
+    /// Puts the beginning behind the only tab, which is about to close.
+    pub(super) fn begin_again(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let beginning = self.beginning(cx);
+        self.open_content_behind(&beginning, window, cx);
+    }
+
+    /// The user closes the only tab. The explorer closes with it, as a web browser
+    /// does, and Geode when nothing at all is open in it.
+    pub(super) fn close_last(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let only = self.current(cx).clone();
+        let is_start = matches!(only.read(cx), TabView::Start(_));
+        if self.place == Place::Explorer || is_start {
+            cx.emit(FilesEvent::CloseWanted);
+            return;
+        }
+        self.begin_again(window, cx);
+        // Now something can be lost with it without the window.
+        self.workspace.update(cx, |workspace, cx| {
+            let spot = workspace.workspace().find(|tab| *tab == only);
+            if let Some(spot) = spot {
+                workspace.close(spot, window, cx);
+            }
+        });
+    }
+
+    pub(crate) fn close_anyway(
+        &mut self,
+        tab: &Entity<TabView>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let id = tab.entity_id();
+        self.workspace
+            .update(cx, |workspace, cx| workspace.close_anyway(id, window, cx));
+    }
+
     pub(crate) fn new_tab(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let folder = TabContent::Folder(self.folder(cx));
-        self.open_in_front(&folder, window, cx);
+        let beginning = self.beginning(cx);
+        self.open_in_front(&beginning, window, cx);
     }
 
-    /// Opens a pane with the current folder beside the focused one.
+    /// Opens a pane beside the focused one.
     pub(crate) fn split(&mut self, side: Side, window: &mut Window, cx: &mut Context<Self>) {
-        let folder = TabContent::Folder(self.folder(cx));
-        let tab = self.open(&folder, window, cx);
+        let beginning = self.beginning(cx);
+        let tab = self.open(&beginning, window, cx);
         self.change(window, cx, |workspace| {
             workspace.split(workspace.focused().id(), side, tab);
         });

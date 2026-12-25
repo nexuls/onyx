@@ -26,8 +26,18 @@ mod shells;
 
 pub(crate) use editing::losses;
 
+/// What the tabs are for.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) enum Place {
+    /// Any folders, as in every file manager.
+    Explorer,
+    /// This one, which lies beside them as a tree. The tabs hold no folders.
+    Geode(AbsPath),
+}
+
 /// Opens, closes and finds the tabs of a window.
 pub(crate) struct Files {
+    place: Place,
     workspace: Entity<WorkspaceView<TabView>>,
     closed: ClosedTabs<(PaneId, TabContent)>,
     home: Option<AbsPath>,
@@ -59,7 +69,9 @@ impl EventEmitter<FilesEvent> for Files {}
 
 impl Files {
     /// Opens a view for each of these.
+    #[allow(clippy::too_many_arguments, reason = "each is something else")]
     pub(crate) fn new(
+        place: Place,
         tabs: &Workspace<TabContent>,
         home: Option<AbsPath>,
         memory: Entity<Memory>,
@@ -97,6 +109,7 @@ impl Files {
             }
         });
         let mut files = Self {
+            place,
             workspace,
             closed: ClosedTabs::default(),
             home,
@@ -125,14 +138,15 @@ impl Files {
             WorkspaceEvent::Closed(spot, view) => {
                 self.events.remove(&view.entity_id());
                 let content = view.read(cx).content(cx);
-                self.closed.push(spot.position, (spot.pane, content));
+                if !matches!(content, TabContent::Start(_)) {
+                    self.closed.push(spot.position, (spot.pane, content));
+                }
             }
             WorkspaceEvent::FilesDropped { files, into } => Self::pass_on(files, into, cx),
             WorkspaceEvent::CloseDoubted(tab) => {
                 cx.emit(FilesEvent::TabCloseDoubted(tab.clone()));
             }
-            // As in a web browser.
-            WorkspaceEvent::LastTabCloseWanted => cx.emit(FilesEvent::CloseWanted),
+            WorkspaceEvent::LastTabCloseWanted => self.close_last(window, cx),
         }
     }
 
@@ -140,8 +154,10 @@ impl Files {
     fn remember(&self, cx: &mut Context<Self>) {
         let views = self.workspace.read(cx).workspace();
         let tabs = views.map(|view| view.read(cx).content(cx));
-        self.memory
-            .update(cx, |memory, cx| memory.remember_tabs(tabs, cx));
+        self.memory.update(cx, |memory, cx| match self.place {
+            Place::Explorer => memory.remember_tabs(tabs, cx),
+            Place::Geode(_) => memory.remember_geode_tabs(tabs, cx),
+        });
     }
 
     /// Moving files is for the `transfer` slice.
