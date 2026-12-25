@@ -159,6 +159,7 @@ async fn changes_on_disk_appear_by_themselves(cx: &mut TestAppContext) {
     // The file is still chosen, wherever its row went.
     assert_eq!(screen.read(cursor).as_deref(), Some("b.txt"));
     assert_eq!(screen.read(BrowseView::status), "1 item selected, 1 byte");
+    assert_eq!(screen.read(BrowseView::permissions).is_some(), cfg!(unix));
 }
 
 #[gpui_kit::test]

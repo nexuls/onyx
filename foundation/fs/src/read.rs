@@ -10,7 +10,9 @@ use std::ops::ControlFlow;
 use std::path::Path;
 use std::sync::Arc;
 
-use onyx_core::{AbsPath, ByteSize, Category, Entry, EntryKind, EntryName, LinkTarget};
+use onyx_core::{
+    AbsPath, ByteSize, Category, Entry, EntryKind, EntryName, LinkTarget, Permissions,
+};
 
 use crate::category;
 
@@ -95,14 +97,18 @@ pub(crate) fn look_at(path: &Path, name: EntryName) -> Option<Entry> {
 
 fn describe(path: &Path, name: EntryName, metadata: &Metadata) -> Entry {
     let size = ByteSize::new(metadata.len());
+    let mut permissions = permissions_of(metadata);
     let kind = if metadata.is_symlink() {
-        EntryKind::Link(match fs::metadata(path) {
-            Ok(target) if target.is_dir() => LinkTarget::Folder,
-            Ok(target) if target.is_file() => LinkTarget::File {
+        let target = fs::metadata(path).ok();
+        // Those of the link itself mean nothing.
+        permissions = target.as_ref().and_then(permissions_of);
+        EntryKind::Link(match target {
+            Some(target) if target.is_dir() => LinkTarget::Folder,
+            Some(target) if target.is_file() => LinkTarget::File {
                 size: ByteSize::new(target.len()),
             },
-            Ok(_) => LinkTarget::Special,
-            Err(_) => LinkTarget::Broken,
+            Some(_) => LinkTarget::Special,
+            None => LinkTarget::Broken,
         })
     } else if metadata.is_dir() {
         EntryKind::Folder
@@ -115,6 +121,7 @@ fn describe(path: &Path, name: EntryName, metadata: &Metadata) -> Entry {
         category: category_of(kind, &name),
         hidden: is_hidden(&name, metadata),
         modified: metadata.modified().ok(),
+        permissions,
         kind,
         name,
     }
@@ -131,9 +138,23 @@ fn unreadable(name: EntryName, file_type: Option<FileType>) -> Entry {
         category: category_of(kind, &name),
         hidden: starts_with_dot(&name),
         modified: None,
+        permissions: None,
         kind,
         name,
     }
+}
+
+#[cfg(unix)]
+#[allow(clippy::unnecessary_wraps, reason = "other systems have none")]
+fn permissions_of(metadata: &Metadata) -> Option<Permissions> {
+    use std::os::unix::fs::MetadataExt as _;
+    Some(Permissions::from_mode(metadata.mode()))
+}
+
+/// Windows has lists of who may do what, which do not fit in a few letters.
+#[cfg(not(unix))]
+const fn permissions_of(_: &Metadata) -> Option<Permissions> {
+    None
 }
 
 fn category_of(kind: EntryKind, name: &EntryName) -> Category {

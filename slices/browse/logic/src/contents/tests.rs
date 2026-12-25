@@ -14,6 +14,7 @@ fn file(name: &str, size: u64) -> Entry {
         },
         category: Category::Other,
         modified: None,
+        permissions: None,
         hidden: name.starts_with('.'),
     }
 }

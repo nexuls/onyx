@@ -76,6 +76,12 @@ mod unix {
         tree.link("to-nothing", "gone");
         tree.link("to-itself", "to-itself");
         let entries = list(&tree.path()).unwrap();
+        // What a link itself allows means nothing.
+        let may = |name: &str| entries[name].permissions;
+        assert!(may("file").unwrap().to_string().starts_with("rw-"));
+        assert_eq!(may("to-file"), may("file"));
+        assert_eq!(may("to-folder"), may("docs"));
+        assert_eq!(may("to-nothing"), None);
         let target = |name: &str| entries[name].kind;
         assert!(target("to-folder").opens_as_folder());
         assert_eq!(target("to-file").size(), Some(ByteSize::new(3)));

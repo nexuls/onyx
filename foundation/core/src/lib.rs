@@ -18,6 +18,7 @@ mod name_key;
 mod new_name;
 mod non_empty;
 mod percent;
+mod permissions;
 mod place;
 
 pub use abs_path::{AbsPath, AbsPathError};
@@ -33,4 +34,5 @@ pub use name_key::NameKey;
 pub use new_name::{NameRules, NewName, NewNameError};
 pub use non_empty::NonEmpty;
 pub use percent::{percent_decode, percent_encode};
+pub use permissions::Permissions;
 pub use place::{StandardFolder, Volume, VolumeKind};

@@ -5,7 +5,7 @@
 
 use std::time::SystemTime;
 
-use crate::{ByteSize, Category, EntryName};
+use crate::{ByteSize, Category, EntryName, Permissions};
 
 /// A file, folder, link or something rarer.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -18,6 +18,8 @@ pub struct Entry {
     pub category: Category,
     /// When its content last changed, if the system says.
     pub modified: Option<SystemTime>,
+    /// Who may do what with it, if the system says. For a link, with what it leads to.
+    pub permissions: Option<Permissions>,
     /// Whether the system hides it by default.
     pub hidden: bool,
 }

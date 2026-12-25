@@ -14,6 +14,7 @@ fn rows<S: AsRef<str>>(names: impl IntoIterator<Item = S>) -> Rows {
         kind: EntryKind::Special,
         category: Category::Other,
         modified: None,
+        permissions: None,
         hidden: false,
     }));
     contents.rows()

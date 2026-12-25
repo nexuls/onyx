@@ -101,6 +101,7 @@ mod tests {
             }),
             category: Category::Other,
             modified: Some(SystemTime::UNIX_EPOCH + Duration::from_secs(modified)),
+            permissions: None,
             hidden: false,
         })
     }

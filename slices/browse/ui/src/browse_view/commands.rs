@@ -4,7 +4,7 @@ use std::time::Instant;
 
 use gpui_kit::{Context, KeyDownEvent, Modifiers, ScrollStrategy, Window};
 use onyx_browse::{Click, SortBy, Step, Visit};
-use onyx_core::{AbsPath, EntryName, NonEmpty};
+use onyx_core::{AbsPath, EntryName, NonEmpty, Permissions};
 use onyx_ui::let_go_of_files;
 
 use super::BrowseView;
@@ -76,6 +76,13 @@ impl BrowseView {
         let rows = self.selection.rows(self.rows()?)?;
         let paths = rows.iter().map(|row| self.folder().join(&row.name));
         NonEmpty::from_items(paths)
+    }
+
+    /// Who may do what with the chosen file or folder, if it is the only choice.
+    #[must_use]
+    pub fn permissions(&self) -> Option<Permissions> {
+        let one = (self.selection.count() == 1).then_some(self.rows()?)?;
+        self.selection.rows(one)?.first().permissions
     }
 
     /// The folder that is chosen, if it is the only choice.
