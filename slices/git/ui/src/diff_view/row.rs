@@ -1,0 +1,101 @@
+//! One row of a file, as an element that a screen reader can find.
+
+use std::rc::Rc;
+
+use gpui_kit::prelude::*;
+use gpui_kit::{AnyElement, Pixels, Role, SharedString, canvas, div};
+use onyx_git::{Pair, Row, Sheet, Side};
+
+use super::file::Lines;
+use super::paint::{Code, Drawing, Painter, Style};
+
+/// Draws a row of these lines at a height below the start of its file.
+pub(super) fn row(
+    lines: &Lines,
+    place: usize,
+    top: Pixels,
+    height: Pixels,
+    style: &Rc<Style>,
+) -> Option<AnyElement> {
+    let row = *lines.rows.get(place)?;
+    let drawing = drawing(lines, row)?;
+    let style = Rc::clone(style);
+    let element = div()
+        .id(("row", place))
+        .role(role(&drawing))
+        .aria_label(words(&drawing))
+        .absolute()
+        .top(top)
+        .left_0()
+        .w_full()
+        .h(height);
+    let paint = move |bounds, (), window: &mut _, cx: &mut _| {
+        let style = &*style;
+        Painter { style, window, cx }.draw(&drawing, bounds);
+    };
+    let canvas = canvas(|_, _, _| {}, paint).size_full();
+    Some(element.child(canvas).into_any_element())
+}
+
+fn drawing(lines: &Lines, row: Row) -> Option<Drawing> {
+    let code = |line: usize| {
+        Some(Code {
+            line: lines.sheet.lines.get(line)?.clone(),
+            colors: lines.colors.get(line).cloned(),
+        })
+    };
+    Some(match row {
+        Row::Hunk(hunk) => Drawing::Hunk(hunk_words(&lines.sheet, hunk)?),
+        Row::Line(line) => Drawing::Line(code(line)?),
+        Row::Pair(Pair::Old(old)) => Drawing::Pair(code(old), None),
+        Row::Pair(Pair::New(new)) => Drawing::Pair(None, code(new)),
+        Row::Pair(Pair::Both { old, new }) => Drawing::Pair(code(old), code(new)),
+    })
+}
+
+/// Where a hunk starts, and in which function.
+fn hunk_words(sheet: &Sheet, hunk: usize) -> Option<SharedString> {
+    let hunk = sheet.hunks.get(hunk)?;
+    let number = match sheet.lines.get(hunk.lines.start)?.side {
+        Side::Old(number) | Side::New(number) | Side::Both { new: number, .. } => number,
+    };
+    Some(match hunk.heading.trim() {
+        "" => format!("Line {number}").into(),
+        heading => format!("Line {number}  ·  {heading}").into(),
+    })
+}
+
+fn role(drawing: &Drawing) -> Role {
+    match drawing {
+        Drawing::Hunk(_) => Role::Label,
+        Drawing::Line(code) => match code.line.side {
+            Side::Old(_) => Role::ContentDeletion,
+            Side::New(_) => Role::ContentInsertion,
+            Side::Both { .. } => Role::Code,
+        },
+        Drawing::Pair(..) => Role::Code,
+    }
+}
+
+/// The row for people who hear it. A line that stayed is said once, also if it is
+/// drawn on both sides.
+fn words(drawing: &Drawing) -> SharedString {
+    let line = |code: &Code| {
+        let text = &code.line.text;
+        match code.line.side {
+            Side::Old(number) => format!("Removed {number}: {text}"),
+            Side::New(number) => format!("Added {number}: {text}"),
+            Side::Both { new, .. } => format!("{new}: {text}"),
+        }
+    };
+    match drawing {
+        Drawing::Hunk(words) => words.clone(),
+        Drawing::Pair(Some(old), Some(new)) if old.line.side != new.line.side => {
+            format!("{}. {}", line(old), line(new)).into()
+        }
+        Drawing::Line(code) | Drawing::Pair(Some(code), _) | Drawing::Pair(None, Some(code)) => {
+            line(code).into()
+        }
+        Drawing::Pair(None, None) => SharedString::default(),
+    }
+}

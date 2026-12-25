@@ -5387,6 +5387,8 @@ dependencies = [
  "onyx-core",
  "onyx-git",
  "onyx-testkit",
+ "onyx-theme",
+ "onyx-ui",
 ]
 
 [[package]]

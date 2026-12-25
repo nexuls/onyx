@@ -16,7 +16,10 @@ gpui-kit.workspace = true
 log.workspace = true
 onyx-core.workspace = true
 onyx-git.workspace = true
+onyx-ui.workspace = true
 
 [dev-dependencies]
 gpui-kit = { workspace = true, features = ["test-support"] }
 onyx-testkit.workspace = true
+onyx-theme.workspace = true
+onyx-ui = { workspace = true, features = ["test-support"] }
