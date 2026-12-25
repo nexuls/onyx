@@ -2,32 +2,33 @@
 //!
 //! The name is of the plain stone that shows its crystals once it is opened. The
 //! folder lies in the sidebar as a tree, and the tabs beside it hold its files.
-//! These tabs are others than those of the explorer, which wait unchanged until
-//! Geode is closed.
+//! These tabs are others than those of the explorer, which wait unchanged below.
+//! Several folders can be open together, each with tabs of its own.
 
-use std::collections::HashSet;
 use std::rc::Rc;
 
 use gpui_kit::prelude::*;
 use gpui_kit::{Context, Entity, Focusable as _, Subscription, Window};
-use onyx_core::{AbsPath, NonEmpty};
-use onyx_geode_ui::{OpenInGeode, ToggleGeode, TreeEvent, TreeView};
-use onyx_transfer::Request;
+use onyx_core::AbsPath;
+use onyx_geode_ui::{
+    NextGeode, OpenHereInGeode, OpenInGeode, PreviousGeode, ToggleGeode, TreeView,
+};
 use onyx_ui::Glide;
-use onyx_workbench::TabContent;
+use onyx_workbench::{Geode as Left, TabContent};
 
 use super::closing::Leaving;
-use super::transfers::{make_file, make_folder};
 use super::{Shell, chrome};
 use crate::files::{Files, Place};
 use crate::menu;
+use crate::tab::TabView;
 
-/// What there is only while a folder is open in Geode.
+/// A folder in Geode. Clones share everything.
+#[derive(Clone)]
 pub(super) struct Geode {
+    pub(super) folder: AbsPath,
     pub(super) tree: Entity<TreeView>,
-    /// The tabs that come back afterwards.
-    explorer: Entity<Files>,
-    _events: Subscription,
+    files: Entity<Files>,
+    _events: Rc<Subscription>,
 }
 
 impl Shell {
@@ -60,47 +61,46 @@ impl Shell {
         cx.notify();
     }
 
-    /// The tabs of the explorer, wherever they are.
-    pub(super) fn explorer(&self) -> &Entity<Files> {
-        let below = self.geode.as_ref().map(|geode| &geode.explorer);
-        below.unwrap_or(&self.files)
-    }
-
-    /// All tabs, also those that cannot be seen now.
+    /// All tabs, also those that cannot be seen now. Those on screen come first.
     pub(super) fn all_files(&self) -> Vec<Entity<Files>> {
-        let below = self.geode.as_ref().map(|geode| geode.explorer.clone());
-        std::iter::once(self.files.clone()).chain(below).collect()
+        let geodes = self.geodes.iter().map(|geode| &geode.files);
+        let all = std::iter::once(&self.explorer).chain(geodes);
+        let below = all.filter(|files| **files != self.files);
+        std::iter::once(&self.files).chain(below).cloned().collect()
     }
 
-    /// Opens a folder in Geode, as it was left there.
+    /// Brings a folder on screen in Geode, as it was left there.
     pub(super) fn enter_geode(
         &mut self,
-        folder: AbsPath,
+        folder: &AbsPath,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if self.geode.is_some() {
+        if self.questions.read(cx).asks() {
+            return;
+        }
+        self.close_dialog(window, cx);
+        if self
+            .geode
+            .as_ref()
+            .is_some_and(|geode| geode.folder == *folder)
+        {
             return;
         }
         let memory = self.memory.clone();
-        let left = memory.update(cx, |memory, cx| memory.enter_geode(folder.clone(), cx));
-        let tree = cx.new(|cx| {
-            let mut tree = TreeView::new(folder.clone(), left.unfolded, window, cx);
-            tree.set_menu(menu::fill_tree(cx.weak_entity()));
-            tree.set_cut(Rc::clone(self.transfers.read(cx).cut()), cx);
-            tree
+        let left = memory.update(cx, |memory, cx| memory.enter_geode(folder, cx));
+        let known = self.geodes.iter().find(|geode| geode.folder == *folder);
+        let geode = known.cloned().unwrap_or_else(|| {
+            let geode = self.make_geode(left, window, cx);
+            self.geodes.push(geode.clone());
+            geode
         });
-        let chrome = chrome::chrome(&cx.weak_entity());
-        let files = cx.new(|cx| {
-            let (home, program) = (self.home.clone(), self.program.clone());
-            let place = Place::Geode(folder);
-            Files::new(place, &left.tabs, home, memory, program, chrome, window, cx)
-        });
-        let geode = Geode {
-            _events: cx.subscribe_in(&tree, window, Self::on_tree_event),
-            tree: tree.clone(),
-            explorer: self.show_files(files, window, cx),
-        };
+        self.show_files(geode.files.clone(), window, cx);
+        let open = self.memory.read(cx).session().geodes.open();
+        if let Some(at) = open.iter().position(|open| open.folder == *folder) {
+            self.geode_strip.scroll_to_item(at);
+        }
+        let tree = geode.tree.clone();
         self.geode = Some(geode);
         self.note_current(cx);
         // Nothing is open yet, so the first keys choose a file.
@@ -110,155 +110,126 @@ impl Shell {
         }
     }
 
-    /// Goes back to the explorer, whatever is lost with the tabs of Geode.
-    pub(super) fn leave_geode(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if let Some(geode) = self.geode.take() {
-            self.show_files(geode.explorer, window, cx);
-            self.memory.update(cx, |memory, cx| memory.leave_geode(cx));
+    fn make_geode(&self, left: Left, window: &mut Window, cx: &mut Context<Self>) -> Geode {
+        let Left {
+            folder,
+            tabs,
+            unfolded,
+        } = left;
+        let tree = cx.new(|cx| {
+            let mut tree = TreeView::new(folder.clone(), unfolded, window, cx);
+            tree.set_menu(menu::fill_tree(cx.weak_entity()));
+            tree.set_cut(Rc::clone(self.transfers.read(cx).cut()), cx);
+            tree
+        });
+        let chrome = chrome::chrome(&cx.weak_entity());
+        let files = cx.new(|cx| {
+            let (home, program) = (self.home.clone(), self.program.clone());
+            let (place, memory) = (Place::Geode(folder.clone()), self.memory.clone());
+            Files::new(place, &tabs, home, memory, program, chrome, window, cx)
+        });
+        Geode {
+            _events: Rc::new(cx.subscribe_in(&tree, window, Self::on_tree_event)),
+            folder,
+            tree,
+            files,
+        }
+    }
+
+    /// Goes back to the explorer. What is open in Geode stays open.
+    pub(super) fn show_explorer(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.geode.take().is_some() {
+            self.show_files(self.explorer.clone(), window, cx);
+            self.memory.update(cx, |memory, cx| memory.hide_geodes(cx));
             self.note_current(cx);
         }
     }
 
-    /// Puts other tabs on screen, and hands back those that were there.
-    fn show_files(
-        &mut self,
-        files: Entity<Files>,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> Entity<Files> {
+    /// Puts other tabs on screen.
+    fn show_files(&mut self, files: Entity<Files>, window: &mut Window, cx: &mut Context<Self>) {
         self.file_events = Self::hear(&files, window, cx);
         self.arrival = Glide::from(0.0, window, cx);
         files.update(cx, |files, cx| files.focus(window, cx));
-        std::mem::replace(&mut self.files, files)
+        self.files = files;
     }
 
-    /// Goes back to the explorer, but asks first if something would be lost.
-    pub(super) fn close_geode(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.geode.is_some() && !self.ask_before(Leaving::Geode, window, cx) {
-            self.leave_geode(window, cx);
+    /// Shows the next folder in Geode, or the one before. From the explorer, it
+    /// goes back to the last one.
+    fn step_geode(&mut self, forward: bool, window: &mut Window, cx: &mut Context<Self>) {
+        let geodes = &self.memory.read(cx).session().geodes;
+        let next = if self.geode.is_some() {
+            geodes.beside(forward)
+        } else {
+            geodes.last()
+        };
+        if let Some(folder) = next.map(|geode| geode.folder.clone()) {
+            self.enter_geode(&folder, window, cx);
         }
     }
 
-    fn on_tree_event(
-        &mut self,
-        _: &Entity<TreeView>,
-        event: &TreeEvent,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        match event {
-            TreeEvent::FileOpened(file) => self.with_files(window, cx, |_, window, cx| {
-                Files::open_file(file.clone(), window, cx);
-            }),
-            TreeEvent::NewFileWanted(folder) => {
-                let folder = folder.clone();
-                self.transfers
-                    .update(cx, |model, cx| make_file(model, folder, cx));
-            }
-            TreeEvent::NewFolderWanted(folder) => {
-                let folder = folder.clone();
-                self.transfers
-                    .update(cx, |model, cx| make_folder(model, folder, cx));
-            }
-            TreeEvent::RenameWanted { item, name } => {
-                let (item, name) = (item.clone(), name.clone());
-                self.transfers.update(cx, |model, cx| {
-                    model.run(Request::Rename { item, name }, cx);
-                });
-            }
-            TreeEvent::FilesDropped { files, into } => self.drop_files(files, into, cx),
-            TreeEvent::FoldsChanged => {
-                if let Some(geode) = &self.geode {
-                    let unfolded = geode.tree.read(cx).unfolded();
-                    self.memory
-                        .update(cx, |memory, cx| memory.remember_folds(unfolded, cx));
-                }
-            }
-            TreeEvent::Left => {
-                self.with_files(window, cx, |files, window, cx| files.focus(window, cx));
-            }
-        }
+    /// The tabs of a folder in Geode. `None` if it was not on screen since the
+    /// start, so that nothing can be lost with it.
+    pub(super) fn files_of(&self, folder: &AbsPath) -> Option<&Entity<Files>> {
+        let mut geodes = self.geodes.iter();
+        let geode = geodes.find(|geode| geode.folder == *folder);
+        geode.map(|geode| &geode.files)
     }
 
-    /// What the commands for files act on: what is chosen in the tree, or in the
-    /// folder on screen.
-    pub(super) fn chosen(&self, cx: &Context<Self>) -> Option<NonEmpty<AbsPath>> {
-        // Some keys pass through the field for a new name, and must not reach
-        // the file while its name is being typed.
-        if let Some(geode) = &self.geode {
-            let tree = geode.tree.read(cx);
-            return tree.chosen().filter(|_| !tree.is_naming());
-        }
-        let view = self.files.read(cx).view(cx)?.read(cx);
-        view.chosen().filter(|_| !view.is_naming())
-    }
-
-    /// Where new and pasted files go.
-    pub(super) fn target(&self, cx: &Context<Self>) -> Option<AbsPath> {
-        if let Some(geode) = &self.geode {
-            return Some(geode.tree.read(cx).folder());
-        }
-        let view = self.files.read(cx).view(cx)?;
-        Some(view.read(cx).folder().clone())
-    }
-
-    /// Shows the chosen file as text, whatever it is.
-    pub(super) fn edit_chosen(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let tree = self.geode.as_ref().map(|geode| geode.tree.read(cx));
-        let file = tree.filter(|tree| !tree.is_naming());
-        let file = file.and_then(TreeView::chosen_file);
-        let in_tree = self.geode.is_some();
-        self.with_files(window, cx, |files, window, cx| match file {
-            Some(file) => files.edit(file, window, cx),
-            None if in_tree => {}
-            None => files.edit_chosen(window, cx),
-        });
-    }
-
-    /// Goes to a folder in the tree.
-    pub(super) fn show_in_tree(
+    /// Closes a folder in Geode, but asks first if something would be lost.
+    pub(super) fn close_geode(
         &mut self,
         folder: &AbsPath,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if let Some(geode) = &self.geode {
-            let folder = folder.clone();
-            geode
-                .tree
-                .update(cx, |tree, cx| tree.choose(folder, false, cx));
-            self.focus_sidebar(window, cx);
+        if self.questions.read(cx).asks() {
+            return;
+        }
+        if !self.ask_before(Leaving::Geode(folder.clone()), window, cx) {
+            self.drop_geode(folder, window, cx);
         }
     }
 
-    pub(super) fn show_cut(&self, cut: &Rc<HashSet<AbsPath>>, cx: &mut Context<Self>) {
-        for files in self.all_files() {
-            files.update(cx, |files, cx| files.show_cut(cut, cx));
-        }
-        if let Some(geode) = &self.geode {
-            let cut = Rc::clone(cut);
-            geode.tree.update(cx, |tree, cx| tree.set_cut(cut, cx));
-        }
-    }
-
-    /// Everything that shows a file finds it again after it was moved.
-    pub(super) fn follow_moves(
-        &self,
-        moves: &[(AbsPath, AbsPath)],
+    /// Closes a folder in Geode, whatever is lost with it. The next one takes its
+    /// place, or the explorer.
+    pub(super) fn drop_geode(
+        &mut self,
+        folder: &AbsPath,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        // First the tree, which else would look for the new path of the text.
-        if let Some(geode) = &self.geode {
-            geode.tree.update(cx, |tree, cx| {
-                for (from, to) in moves {
-                    tree.follow_move(from, to, cx);
-                }
-            });
+        self.memory
+            .update(cx, |memory, cx| memory.close_geode(folder, cx));
+        self.geodes.retain(|geode| geode.folder != *folder);
+        if self
+            .geode
+            .as_ref()
+            .is_some_and(|geode| geode.folder == *folder)
+        {
+            let next = self.memory.read(cx).session().geodes.shown();
+            match next.map(|geode| geode.folder.clone()) {
+                Some(next) => self.enter_geode(&next, window, cx),
+                None => self.show_explorer(window, cx),
+            }
         }
-        for files in self.all_files() {
-            files.update(cx, |files, cx| files.follow_moves(moves, window, cx));
+        cx.notify();
+    }
+
+    /// Brings on screen whatever has this tab.
+    pub(super) fn show_tab(
+        &mut self,
+        tab: &Entity<TabView>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let has = |files: &Entity<Files>| files.read(cx).tabs(cx).contains(tab);
+        if has(&self.explorer) {
+            self.show_explorer(window, cx);
+        } else if let Some(geode) = self.geodes.iter().find(|geode| has(&geode.files)) {
+            self.enter_geode(&geode.folder.clone(), window, cx);
         }
+        let files = self.files.clone();
+        files.update(cx, |files, cx| files.show(tab, window, cx));
     }
 
     pub(super) fn with_geode<E: InteractiveElement>(frame: E, cx: &mut Context<Self>) -> E {
@@ -269,15 +240,27 @@ impl Shell {
                 }
                 shell.close_dialog(window, cx);
                 if shell.geode.is_some() {
-                    shell.close_geode(window, cx);
+                    shell.show_explorer(window, cx);
                 } else {
-                    let folder = shell.files.read(cx).folder(cx);
-                    shell.enter_geode(folder, window, cx);
+                    let last = shell.memory.read(cx).session().geodes.last();
+                    let last = last.map(|geode| geode.folder.clone());
+                    let folder = last.unwrap_or_else(|| shell.files.read(cx).folder(cx));
+                    shell.enter_geode(&folder, window, cx);
                 }
             }))
             .on_action(cx.listener(|shell, _: &OpenInGeode, window, cx| {
                 let folder = shell.folder_in_question(window, cx);
-                shell.enter_geode(folder, window, cx);
+                shell.enter_geode(&folder, window, cx);
+            }))
+            .on_action(cx.listener(|shell, _: &OpenHereInGeode, window, cx| {
+                let folder = shell.files.read(cx).folder(cx);
+                shell.enter_geode(&folder, window, cx);
+            }))
+            .on_action(cx.listener(|shell, _: &NextGeode, window, cx| {
+                shell.step_geode(true, window, cx);
+            }))
+            .on_action(cx.listener(|shell, _: &PreviousGeode, window, cx| {
+                shell.step_geode(false, window, cx);
             }))
     }
 }

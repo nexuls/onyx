@@ -156,9 +156,9 @@ impl Files {
     fn remember(&self, cx: &mut Context<Self>) {
         let views = self.workspace.read(cx).workspace();
         let tabs = views.map(|view| view.read(cx).content(cx));
-        self.memory.update(cx, |memory, cx| match self.place {
+        self.memory.update(cx, |memory, cx| match &self.place {
             Place::Explorer => memory.remember_tabs(tabs, cx),
-            Place::Geode(_) => memory.remember_geode_tabs(tabs, cx),
+            Place::Geode(folder) => memory.remember_geode_tabs(folder, tabs, cx),
         });
     }
 

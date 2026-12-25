@@ -8,7 +8,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use gpui_kit::prelude::*;
-use gpui_kit::{Context, Entity, Focusable as _, Subscription, Window};
+use gpui_kit::{Context, Entity, Focusable as _, ScrollHandle, Subscription, Window};
 use onyx_appearance_ui::AppearanceModel;
 use onyx_apps::AppService;
 use onyx_core::AbsPath;
@@ -33,10 +33,12 @@ mod closing;
 mod commands;
 mod dialog;
 mod geode;
+mod geode_strip;
 mod places;
 mod render;
 mod sidebar;
 mod transfers;
+mod tree;
 
 /// What the slices keep in memory, made before the window.
 pub(crate) struct Models {
@@ -57,8 +59,14 @@ pub(crate) struct Shell {
     appearance: Entity<AppearanceModel>,
     /// The tabs on screen: those of the explorer, or of Geode.
     files: Entity<Files>,
-    /// Whether they are the ones of Geode, and what waits below.
+    /// Those of the explorer, which wait while Geode is on screen.
+    explorer: Entity<Files>,
+    /// The folder in Geode that is on screen, if the explorer is not.
     geode: Option<Geode>,
+    /// All folders in Geode that were on screen since the start.
+    geodes: Vec<Geode>,
+    /// Where their tabs in the sidebar are scrolled to.
+    geode_strip: ScrollHandle,
     /// How far the current one of the two has appeared.
     arrival: Glide<f32>,
     /// What runs in the tabs that are terminals.
@@ -160,8 +168,11 @@ impl Shell {
                 cx.subscribe_in(&transfers, window, Self::on_transfer_event),
                 cx.observe(&appearance, |_, _, cx| cx.notify()),
             ],
+            explorer: files.clone(),
             files,
             geode: None,
+            geodes: Vec::new(),
+            geode_strip: ScrollHandle::new(),
             arrival: Glide::from(1.0, window, cx),
             program,
             places,
@@ -178,9 +189,9 @@ impl Shell {
             dialog: None,
             settings_page: Page::default(),
         };
-        let left = shell.memory.read(cx).session().geodes.open();
+        let left = shell.memory.read(cx).session().geodes.shown();
         if let Some(folder) = left.map(|geode| geode.folder.clone()) {
-            shell.enter_geode(folder, window, cx);
+            shell.enter_geode(&folder, window, cx);
         }
         shell
     }

@@ -2,8 +2,8 @@
 //!
 //! Geode shows one folder as a workspace, in place of the file explorer. It has
 //! panes and tabs of its own, so that those of the explorer are as they were when
-//! the user comes back. The next visit to the same folder goes on where the last
-//! one ended.
+//! the user comes back. Several can be open together. A folder that was closed goes
+//! on where it ended when it is opened again.
 
 use onyx_core::AbsPath;
 use onyx_fs::{path_from_text, path_to_text};
@@ -29,9 +29,14 @@ pub struct Geode {
 /// All of them that are remembered.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Geodes {
-    /// The one that takes the place of the explorer now.
-    open: Option<Geode>,
-    /// Those that were left, the last one first.
+    /// Those that are open together, in the order in which they came.
+    open: Vec<Geode>,
+    /// The one that is on screen, or was before the explorer took its place. Means
+    /// nothing while none is open.
+    current: usize,
+    /// Whether it takes the place of the explorer now.
+    shown: bool,
+    /// Those that were closed, the last one first.
     left: Vec<Geode>,
 }
 
@@ -68,53 +73,108 @@ impl Geode {
 }
 
 impl Geodes {
-    /// The folder that is open in Geode, if one is.
+    /// Those that are open together.
     #[must_use]
-    pub const fn open(&self) -> Option<&Geode> {
-        self.open.as_ref()
+    pub fn open(&self) -> &[Geode] {
+        &self.open
     }
 
-    /// The open one, to note what changed in it.
-    pub const fn open_mut(&mut self) -> Option<&mut Geode> {
-        self.open.as_mut()
+    /// The one that takes the place of the explorer, if one does.
+    #[must_use]
+    pub fn shown(&self) -> Option<&Geode> {
+        self.last().filter(|_| self.shown)
     }
 
-    /// Opens a folder as it was left, or for the first time. Another one that is
-    /// open is left.
-    pub fn enter(&mut self, folder: AbsPath) -> &Geode {
-        self.leave();
-        let known = self.left.iter().position(|geode| geode.folder == folder);
-        let geode = match known {
-            Some(at) => self.left.remove(at),
-            None => Geode::new(folder),
+    /// The one that was on screen last, also while the explorer is there.
+    #[must_use]
+    pub fn last(&self) -> Option<&Geode> {
+        self.open.get(self.current)
+    }
+
+    /// Those that were closed, the last one first.
+    #[must_use]
+    pub fn left(&self) -> &[Geode] {
+        &self.left
+    }
+
+    /// The neighbour of the one on screen. After the last comes the first.
+    #[must_use]
+    pub fn beside(&self, forward: bool) -> Option<&Geode> {
+        let count = self.open.len();
+        let step = if forward { 1 } else { count.checked_sub(1)? };
+        self.open.get((self.current + step).checked_rem(count)?)
+    }
+
+    /// An open one, to note what changed in it.
+    pub fn open_mut(&mut self, folder: &AbsPath) -> Option<&mut Geode> {
+        self.open.iter_mut().find(|geode| geode.folder == *folder)
+    }
+
+    /// Brings a folder on screen: the open one, or else as it was left, or for the
+    /// first time.
+    pub fn enter(&mut self, folder: &AbsPath) -> &Geode {
+        let open = self.open.iter().position(|geode| geode.folder == *folder);
+        self.current = open.unwrap_or_else(|| {
+            let known = self.left.iter().position(|geode| geode.folder == *folder);
+            let geode = match known {
+                Some(at) => self.left.remove(at),
+                None => Geode::new(folder.clone()),
+            };
+            self.open.push(geode);
+            self.open.len() - 1
+        });
+        self.shown = true;
+        &self.open[self.current]
+    }
+
+    /// Goes back to the explorer. All of them stay open.
+    pub const fn hide(&mut self) {
+        self.shown = false;
+    }
+
+    /// Closes one, but remembers it. If it was on screen, its neighbour takes its
+    /// place, or the explorer after the last one.
+    pub fn close(&mut self, folder: &AbsPath) {
+        let Some(at) = self.open.iter().position(|geode| geode.folder == *folder) else {
+            return;
         };
-        self.open.insert(geode)
-    }
-
-    /// Goes back to the explorer.
-    pub fn leave(&mut self) {
-        if let Some(geode) = self.open.take() {
-            self.left.insert(0, geode);
-            self.left.truncate(MOST);
+        self.left.insert(0, self.open.remove(at));
+        self.left.truncate(MOST);
+        if at < self.current {
+            self.current -= 1;
         }
+        self.current = self.current.min(self.open.len().saturating_sub(1));
+        self.shown &= !self.open.is_empty();
     }
 
     pub(crate) fn write_to(&self, json: &mut Value) {
-        if let Some(open) = &self.open {
-            json["geode"] = open.to_json();
+        let list = |geodes: &[Geode]| geodes.iter().map(Geode::to_json).collect::<Value>();
+        if !self.open.is_empty() {
+            json["geode"] = json!({
+                "open": list(&self.open),
+                "current": self.current,
+                "shown": self.shown,
+            });
         }
         if !self.left.is_empty() {
-            json["geodes"] = self.left.iter().map(Geode::to_json).collect();
+            json["geodes"] = list(&self.left);
         }
     }
 
     pub(crate) fn from_json(open: &Value, left: &Value, understood: &mut bool) -> Self {
-        let open = (!open.is_null()).then(|| Geode::from_json(open, understood));
-        let listed = left.as_array().into_iter().flatten();
-        let left = listed.filter_map(|geode| Geode::from_json(geode, understood));
-        let left = left.take(MOST).collect();
+        let mut list = |json: &Value| -> Vec<Geode> {
+            let listed = json.as_array().into_iter().flatten();
+            let geodes = listed.filter_map(|geode| Geode::from_json(geode, understood));
+            geodes.collect()
+        };
+        let (mut left, listed) = (list(left), list(&open["open"]));
+        left.truncate(MOST);
+        let current = open["current"].as_u64();
+        let current = current.and_then(|current| usize::try_from(current).ok());
         Self {
-            open: open.flatten(),
+            current: current.unwrap_or(0).min(listed.len().saturating_sub(1)),
+            shown: open["shown"] == true && !listed.is_empty(),
+            open: listed,
             left,
         }
     }
@@ -134,19 +194,20 @@ mod tests {
     #[test]
     fn a_folder_is_found_as_it_was_left() {
         let mut geodes = Geodes::default();
-        let first = geodes.enter(path("a")).clone();
+        let first = geodes.enter(&path("a")).clone();
         assert_eq!(
             *first.tabs.focused().tabs.current(),
             TabContent::Start(path("a"))
         );
-        let open = geodes.open_mut().unwrap();
+        let open = geodes.open_mut(&path("a")).unwrap();
         open.tabs
             .focused_mut()
             .tabs
             .open(TabContent::File(path("a/b")));
         open.unfolded.push(path("a/c"));
         let changed = open.clone();
-        geodes.enter(path("other"));
+        geodes.enter(&path("other"));
+        geodes.close(&path("a"));
 
         // It also survives until the next start.
         let session = Session {
@@ -157,27 +218,52 @@ mod tests {
         assert!(understood);
         assert_eq!(read, session);
         let mut geodes = read.geodes;
-        assert_eq!(geodes.open().unwrap().folder, path("other"));
-        assert_eq!(*geodes.enter(path("a")), changed);
-        geodes.leave();
-        assert_eq!(geodes.open(), None);
+        assert_eq!(geodes.shown().unwrap().folder, path("other"));
+        assert_eq!(*geodes.enter(&path("a")), changed);
+        geodes.close(&path("a"));
         for number in 0..MOST {
-            geodes.enter(path(&number.to_string()));
+            let folder = path(&number.to_string());
+            geodes.enter(&folder);
+            geodes.close(&folder);
         }
-        geodes.leave();
-        assert_eq!(*geodes.enter(path("a")), first, "forgotten");
+        assert_eq!(*geodes.enter(&path("a")), first, "forgotten");
+    }
+
+    #[test]
+    fn several_are_open_and_the_neighbour_follows() {
+        let mut geodes = Geodes::default();
+        assert_eq!(geodes.beside(true), None);
+        for name in ["a", "b", "c"] {
+            geodes.enter(&path(name));
+        }
+        let shown = |geodes: &Geodes| geodes.shown().map(|geode| geode.folder.clone());
+        let beside = |geodes: &Geodes, forward| geodes.beside(forward).unwrap().folder.clone();
+        assert_eq!(beside(&geodes, true), path("a"));
+        assert_eq!(beside(&geodes, false), path("b"));
+        geodes.enter(&path("b"));
+        assert_eq!(geodes.open().len(), 3);
+        geodes.close(&path("a"));
+        assert_eq!(shown(&geodes), Some(path("b")));
+        geodes.close(&path("b"));
+        assert_eq!(shown(&geodes), Some(path("c")));
+        geodes.hide();
+        assert_eq!(shown(&geodes), None);
+        assert_eq!(geodes.last().unwrap().folder, path("c"));
+        geodes.enter(&path("c"));
+        geodes.close(&path("c"));
+        assert_eq!((shown(&geodes), geodes.last()), (None, None));
     }
 
     #[test]
     fn what_makes_no_sense_is_left_out() {
         let text = json!({
             "version": 1,
-            "geode": { "folder": 1 },
+            "geode": { "open": [{ "folder": 1 }], "current": 7, "shown": true },
             "geodes": [{ "folder": "not a path" }, { "folder": path_to_text(&path("a")) }],
         });
         let (session, understood) = Session::parse(&text.to_string());
         assert!(!understood);
-        assert_eq!(session.geodes.open(), None);
-        assert_eq!(session.geodes.left, [Geode::new(path("a"))]);
+        assert_eq!(session.geodes.shown(), None);
+        assert_eq!(session.geodes.left(), [Geode::new(path("a"))]);
     }
 }

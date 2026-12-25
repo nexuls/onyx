@@ -9,10 +9,17 @@ pub const TREE: &str = "GeodeTree";
 actions!(
     geode,
     [
-        /// Opens the folder on screen in Geode, or goes back to the explorer.
+        /// Goes from Geode to the explorer, or back. The folder on screen is opened if
+        /// none is.
         ToggleGeode,
         /// Opens the chosen folder in Geode.
         OpenInGeode,
+        /// Opens the folder on screen in Geode.
+        OpenHereInGeode,
+        /// Shows the next folder that is open in Geode.
+        NextGeode,
+        /// Shows the one before.
+        PreviousGeode,
         LineUp,
         LineDown,
         PageUp,
@@ -38,6 +45,8 @@ pub fn init(cx: &mut App) {
     let tree = Some(TREE);
     cx.bind_keys([
         KeyBinding::new(main_key!("shift-g"), ToggleGeode, None),
+        KeyBinding::new("ctrl-alt-pagedown", NextGeode, None),
+        KeyBinding::new("ctrl-alt-pageup", PreviousGeode, None),
         KeyBinding::new("up", LineUp, tree),
         KeyBinding::new("down", LineDown, tree),
         KeyBinding::new("pageup", PageUp, tree),
@@ -60,7 +69,8 @@ pub fn shortcuts() -> Vec<ShortcutGroup> {
     vec![ShortcutGroup {
         title: "Geode, a folder as a workspace",
         shortcuts: vec![
-            Shortcut::new("Open the folder in Geode, or go back", ToggleGeode),
+            Shortcut::new("Between the explorer and Geode", ToggleGeode),
+            Shortcut::new("Previous or next open folder", PreviousGeode).and(NextGeode),
             Shortcut::new("Previous or next line of the tree", LineUp).and(LineDown),
             Shortcut::new("A page up or down", PageUp).and(PageDown),
             Shortcut::new("First or last line", FirstLine).and(LastLine),

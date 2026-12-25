@@ -55,6 +55,7 @@ impl Shell {
             .flex()
             .flex_col()
             .child(self.head(cx))
+            .children(self.geode_strip(window, cx))
             .child(div().flex_1().min_h_0().opacity(arrived).child(body))
             .child(Self::foot(window, cx));
         div()
@@ -91,8 +92,8 @@ impl Shell {
             )
             .child(div().font_weight(FontWeight::MEDIUM).child(title));
         let leave = self.geode.is_some().then(|| {
-            icon_button("close-geode", IconName::X, "Close Geode")
-                .on_click(cx.listener(|shell, _, window, cx| shell.close_geode(window, cx)))
+            icon_button("close-geode", IconName::X, "Back to the explorer")
+                .on_click(cx.listener(|shell, _, window, cx| shell.show_explorer(window, cx)))
         });
         let hide = icon_button(
             "close-sidebar",

@@ -11,7 +11,7 @@ use super::{Files, FilesEvent, Place};
 use crate::menu;
 use crate::tab::{TabView, name_of};
 use onyx_browse_ui::Tool;
-use onyx_geode_ui::ToggleGeode;
+use onyx_geode_ui::OpenHereInGeode;
 
 impl Files {
     /// Makes the view for a tab. It looks like the one in front, which may not be
@@ -46,7 +46,7 @@ impl Files {
                     view.set_tool(Tool {
                         icon: IconName::Gem,
                         words: "Open in Geode".into(),
-                        action: Box::new(ToggleGeode),
+                        action: Box::new(OpenHereInGeode),
                     });
                 });
                 cx.subscribe_in(&view, window, Self::on_browse_event)

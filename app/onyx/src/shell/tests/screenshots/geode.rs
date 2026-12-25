@@ -14,7 +14,11 @@ fn is_read(shell: &Shell, cx: &App) -> bool {
 
 fn save(name: &str, look: Appearance, file: Option<&str>, tree: &Tree, typed: &[&'static str]) {
     let prepare = |shell: &mut Shell, window: &mut Window, cx: &mut Context<Shell>| {
-        shell.enter_geode(tree.path(), window, cx);
+        for folder in ["docs", "website"] {
+            let folder = AbsPath::parse(tree.at(folder)).unwrap();
+            shell.enter_geode(&folder, window, cx);
+        }
+        shell.enter_geode(&tree.path(), window, cx);
         if let Some(file) = file {
             let file = AbsPath::parse(tree.at(file)).unwrap();
             shell
@@ -39,6 +43,8 @@ fn save_screenshots_of_geode() {
     let tree = Tree::new(&[
         ".git/",
         "assets/",
+        "docs/",
+        "website/",
         "src/",
         "src/parser/",
         "src/parser/lines.rs = //! Lines.",

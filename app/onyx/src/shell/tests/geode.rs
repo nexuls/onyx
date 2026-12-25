@@ -8,7 +8,7 @@ use super::*;
 
 /// Asks the tree again and again until it says yes.
 #[track_caller]
-fn wait_for_tree(
+pub(super) fn wait_for_tree(
     shell: &Entity<Shell>,
     cx: &mut TestAppContext,
     wanted: impl Fn(&TreeView) -> bool,
@@ -28,16 +28,30 @@ fn wait_for_tree(
     }
 }
 
-fn chosen(tree: &TreeView) -> Option<AbsPath> {
+pub(super) fn chosen(tree: &TreeView) -> Option<AbsPath> {
     tree.chosen().map(|chosen| chosen.first().clone())
 }
 
-fn in_geode(shell: &Entity<Shell>, cx: &mut TestAppContext) -> bool {
+pub(super) fn in_geode(shell: &Entity<Shell>, cx: &mut TestAppContext) -> bool {
     cx.run_until_parked();
     cx.update(|cx| shell.read(cx).geode.is_some())
 }
 
-fn titles(shell: &Entity<Shell>, cx: &mut TestAppContext) -> Vec<SharedString> {
+/// Presses the button that closes a folder in Geode.
+pub(super) fn close(
+    shell: &Entity<Shell>,
+    folder: &AbsPath,
+    window: AnyWindowHandle,
+    cx: &mut TestAppContext,
+) {
+    cx.update_window(window, |_, window, cx| {
+        shell.update(cx, |shell, cx| shell.close_geode(folder, window, cx));
+    })
+    .unwrap();
+    cx.run_until_parked();
+}
+
+pub(super) fn titles(shell: &Entity<Shell>, cx: &mut TestAppContext) -> Vec<SharedString> {
     cx.run_until_parked();
     tabs(shell, cx).0
 }
@@ -52,7 +66,7 @@ async fn a_folder_opens_in_geode_and_the_explorer_waits(cx: &mut TestAppContext)
     let before = titles(&shell, cx);
 
     press(window, main_key!("shift-g"), cx);
-    assert!(has("Close Geode", window, cx));
+    assert!(in_geode(&shell, cx));
     assert_eq!(titles(&shell, cx), ["Start"]);
     wait_for_tree(&shell, cx, TreeView::is_settled);
     // The keys go to the tree, and the file takes the place of the start page.
@@ -109,12 +123,16 @@ async fn a_text_survives_a_new_name_and_the_way_back(cx: &mut TestAppContext) {
     assert_eq!(titles(&shell, cx), ["b.txt"]);
     wait_for_text(&shell, true, cx);
 
-    // Closing asks first.
+    // Going back loses nothing, so nothing is asked. Closing asks first.
     press(window, main_key!("shift-g"), cx);
+    assert!(!in_geode(&shell, cx));
+    press(window, main_key!("shift-g"), cx);
+    wait_for_text(&shell, true, cx);
+    close(&shell, &files.path(), window, cx);
     assert!(has("Save the changes to “b.txt”?", window, cx));
     press(window, "escape", cx);
     assert!(in_geode(&shell, cx));
-    press(window, main_key!("shift-g"), cx);
+    close(&shell, &files.path(), window, cx);
     press_button(window, cx);
     let start = Instant::now();
     while in_geode(&shell, cx) {

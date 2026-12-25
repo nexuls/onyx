@@ -9,6 +9,7 @@ mod actions;
 mod tree_view;
 
 pub use actions::{
-    OpenInGeode, OpenLine, RenameLine, TREE as TREE_KEYS, ToggleGeode, init, shortcuts,
+    NextGeode, OpenHereInGeode, OpenInGeode, OpenLine, PreviousGeode, RenameLine,
+    TREE as TREE_KEYS, ToggleGeode, init, shortcuts,
 };
 pub use tree_view::{TreeEvent, TreeView};

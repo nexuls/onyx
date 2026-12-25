@@ -110,7 +110,7 @@ impl Memory {
     /// to look at one folder. It would take the place of all other tabs.
     pub(crate) fn keep_session(&mut self) {
         self.session.file = None;
-        self.session.now.geodes.leave();
+        self.session.now.geodes.hide();
     }
 
     /// What the last window looked like.
@@ -154,27 +154,37 @@ impl Memory {
         self.change_session(cx, |session| session.window = Some(window));
     }
 
-    /// Notes that a folder is open in Geode, and tells how it was left.
-    pub(crate) fn enter_geode(&mut self, folder: AbsPath, cx: &App) -> Geode {
+    /// Notes that a folder is on screen in Geode, and tells how it was left.
+    pub(crate) fn enter_geode(&mut self, folder: &AbsPath, cx: &App) -> Geode {
         self.change_session(cx, |session| session.geodes.enter(folder).clone())
     }
 
-    pub(crate) fn leave_geode(&mut self, cx: &App) {
-        self.change_session(cx, |session| session.geodes.leave());
+    /// Notes that the explorer is on screen again.
+    pub(crate) fn hide_geodes(&mut self, cx: &App) {
+        self.change_session(cx, |session| session.geodes.hide());
+    }
+
+    pub(crate) fn close_geode(&mut self, folder: &AbsPath, cx: &App) {
+        self.change_session(cx, |session| session.geodes.close(folder));
     }
 
     /// The same for the tabs in Geode, if it is still open.
-    pub(crate) fn remember_geode_tabs(&mut self, tabs: Workspace<TabContent>, cx: &App) {
+    pub(crate) fn remember_geode_tabs(
+        &mut self,
+        folder: &AbsPath,
+        tabs: Workspace<TabContent>,
+        cx: &App,
+    ) {
         self.change_session(cx, |session| {
-            if let Some(geode) = session.geodes.open_mut() {
+            if let Some(geode) = session.geodes.open_mut(folder) {
                 geode.tabs = tabs;
             }
         });
     }
 
-    pub(crate) fn remember_folds(&mut self, unfolded: Vec<AbsPath>, cx: &App) {
+    pub(crate) fn remember_folds(&mut self, folder: &AbsPath, unfolded: Vec<AbsPath>, cx: &App) {
         self.change_session(cx, |session| {
-            if let Some(geode) = session.geodes.open_mut() {
+            if let Some(geode) = session.geodes.open_mut(folder) {
                 geode.unfolded = unfolded;
             }
         });

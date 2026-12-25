@@ -134,8 +134,10 @@ impl Shell {
                 self.ask_before(Leaving::Tab(tab.clone()), window, cx);
             }
             FilesEvent::FolderWanted(folder) => self.show_in_tree(folder, window, cx),
-            FilesEvent::CloseWanted if self.geode.is_some() => self.leave_geode(window, cx),
-            FilesEvent::CloseWanted => self.close(window, cx),
+            FilesEvent::CloseWanted => match &self.geode {
+                Some(geode) => self.close_geode(&geode.folder.clone(), window, cx),
+                None => self.close(window, cx),
+            },
         }
     }
 

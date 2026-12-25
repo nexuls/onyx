@@ -23,6 +23,7 @@ mod apps;
 mod dragging;
 mod editing;
 mod geode;
+mod geodes;
 mod pins;
 mod screenshots;
 mod session;

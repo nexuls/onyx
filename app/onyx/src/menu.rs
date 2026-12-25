@@ -63,7 +63,9 @@ pub(crate) fn fill_tree(
         let menu = menu
             .menu_with_icon("New folder", IconName::FolderPlus, Box::new(NewFolder))
             .menu_with_icon("New empty file", IconName::FilePlus, Box::new(NewFile));
-        let menu = with_terminal(menu).separator();
+        let menu = with_terminal(menu)
+            .when(chosen && !file, with_geode)
+            .separator();
         let paste = IconName::ClipboardPaste;
         if chosen {
             menu.menu_with_icon("Cut", IconName::Scissors, Box::new(Cut))

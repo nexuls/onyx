@@ -90,7 +90,7 @@ impl Shell {
         }
         let page = page.unwrap_or(self.settings_page);
         let view = cx.new(|cx| {
-            let (appearance, files) = (self.appearance.clone(), self.explorer().clone());
+            let (appearance, files) = (self.appearance.clone(), self.explorer.clone());
             SettingsView::new(page, appearance, files, self.memory.clone(), window, cx)
         });
         view.update(cx, |view, cx| view.focus_search(window, cx));
