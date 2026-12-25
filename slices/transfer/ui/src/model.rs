@@ -30,6 +30,9 @@ pub(crate) mod tests;
 pub enum TransferEvent {
     /// A job is over, and files may have changed.
     Finished,
+    /// These lie elsewhere now or have another name: the old and the new paths, in
+    /// the order in which it happened.
+    Moved(Vec<(AbsPath, AbsPath)>),
     /// Files are now where the user wanted them. Only said while the user is
     /// likely to wait for them, not at the end of a long job.
     Arrived {

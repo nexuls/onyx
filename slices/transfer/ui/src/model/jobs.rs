@@ -221,6 +221,11 @@ impl TransferModel {
         {
             self.forget_cut(clip.clone(), cx);
         }
+        let moves = report.journal.moves();
+        let moves: Vec<_> = moves.map(|(from, to)| (from.clone(), to.clone())).collect();
+        if !moves.is_empty() {
+            cx.emit(TransferEvent::Moved(moves));
+        }
         self.remember(&job.purpose, &job.title.name, report.journal, report.rest);
         cx.emit(TransferEvent::Finished);
         if !report.results.is_empty() && job.touched.elapsed() < ATTENTION {

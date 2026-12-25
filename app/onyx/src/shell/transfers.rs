@@ -111,6 +111,10 @@ impl Shell {
                 self.files
                     .update(cx, |files, cx| files.choose(paths, *made, cx));
             }
+            TransferEvent::Moved(moves) => {
+                self.files
+                    .update(cx, |files, cx| files.follow_moves(moves, window, cx));
+            }
             TransferEvent::Finished => {
                 self.files.update(cx, Files::refresh_if_not_live);
                 self.refresh_trash(cx);

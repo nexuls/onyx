@@ -32,6 +32,14 @@ impl Journal {
         self.0.is_empty()
     }
 
+    /// What lies elsewhere now or has another name, as the old and the new path.
+    pub fn moves(&self) -> impl Iterator<Item = (&AbsPath, &AbsPath)> {
+        self.0.iter().filter_map(|change| match change {
+            Change::Moved { from, to, .. } => Some((from, to)),
+            Change::Created { .. } | Change::Trashed(_) | Change::FolderRemoved(_) => None,
+        })
+    }
+
     pub(crate) fn created(&mut self, path: &AbsPath) {
         // Without a stamp nothing could tell later whether it is still the same.
         if let Ok(stamp) = Stamp::of(path) {

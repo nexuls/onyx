@@ -106,6 +106,8 @@ fn what_is_cut_can_be_pasted_once(cx: &mut TestAppContext) {
     desk.wait("file", |model| !model.is_busy());
     assert_eq!(desk.list(), ["docs/", "docs/a = 1"]);
     let paths = vec![desk.path("docs/a")];
+    let moved = TransferEvent::Moved(vec![(desk.path("a"), desk.path("docs/a"))]);
+    assert_eq!(desk.events.try_recv(), Ok(moved));
     let arrived = TransferEvent::Arrived { paths, made: false };
     assert_eq!(desk.events.try_recv(), Ok(arrived));
 

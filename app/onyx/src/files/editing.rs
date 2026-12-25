@@ -53,6 +53,27 @@ impl Files {
         }
     }
 
+    /// Texts go along with files that were moved or renamed.
+    pub(crate) fn follow_moves(
+        &self,
+        moves: &[(AbsPath, AbsPath)],
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        for tab in self.tabs(cx) {
+            let Some(editor) = tab.read(cx).editor().cloned() else {
+                continue;
+            };
+            let old = editor.read(cx).path().clone();
+            let new = moves.iter().fold(old.clone(), |path, (from, to)| {
+                path.moved_along(from, to).unwrap_or(path)
+            });
+            if new != old {
+                editor.update(cx, |editor, cx| editor.follow_to(new, window, cx));
+            }
+        }
+    }
+
     /// Brings a tab to the front.
     pub(crate) fn show(
         &mut self,
