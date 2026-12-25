@@ -14,8 +14,7 @@ use std::sync::Arc;
 
 use gpui_kit::component::TitleBar;
 use gpui_kit::{
-    AnyWindowHandle, App, AppContext as _, Entity, Result, Task, WindowBounds, WindowOptions, px,
-    size,
+    AnyWindowHandle, App, AppContext as _, Entity, Result, Task, WindowOptions, px, size,
 };
 
 use onyx_appearance_ui::AppearanceModel;
@@ -24,9 +23,11 @@ use onyx_places_ui::PlacesView;
 use onyx_transfer::FileClipboard;
 use onyx_transfer_ui::TransferModel;
 use onyx_trash::{Source, Trash};
+use onyx_workbench::{WindowSize, Workspace};
 
 use memory::Memory;
 use shell::{Models, Shell};
+use start::Start;
 
 // The driver lets any program of the same user control the app, so a build meant
 // for people must never contain it.
@@ -59,7 +60,7 @@ fn main() {
 
             let service = onyx_platform::themes::service().into();
             let settings = onyx_platform::settings_folder();
-            let Some(folder) = start::folder() else {
+            let Some(start) = Start::read() else {
                 log::error!("there is no home folder, and no other to show");
                 return cx.quit();
             };
@@ -73,11 +74,13 @@ fn main() {
                 // Read before the window opens, so that it never jumps.
                 let memory = memory.await;
                 let window = cx.update(|cx| {
+                    let mut memory = memory;
+                    let folders = start.folders(&mut memory);
                     let memory = cx.new(|_| memory);
                     let remembered = memory.clone();
                     cx.on_app_quit(move |cx| remembered.read(cx).write_now(cx))
                         .detach();
-                    open_window(appearance, memory, folder, cx)
+                    open_window(appearance, memory, folders, cx)
                 });
                 // Without a window the app would keep running with nothing to show.
                 if let Err(error) = window.await {
@@ -92,25 +95,22 @@ fn main() {
 fn open_window(
     appearance: Entity<AppearanceModel>,
     memory: Entity<Memory>,
-    folder: AbsPath,
+    folders: Workspace<AbsPath>,
     cx: &mut App,
 ) -> Task<Result<(AnyWindowHandle, Entity<Shell>)>> {
     let options = WindowOptions {
-        window_bounds: Some(WindowBounds::centered(
-            None,
-            size(px(1200.0), px(760.0)),
-            cx,
-        )),
-        window_min_size: Some(size(px(480.0), px(320.0))),
+        window_bounds: Some(start::bounds(memory.read(cx).session().window, cx)),
+        window_min_size: Some(size(px(WindowSize::LEAST.0), px(WindowSize::LEAST.1))),
         app_id: Some("onyx".into()),
         ..TitleBar::window_options()
     };
-    gpui_kit::open_window(options, cx, |window, cx| {
+    gpui_kit::open_window(options, cx, move |window, cx| {
         appearance.update(cx, |model, cx| model.follow(window, cx));
         let home = onyx_platform::home_folder();
         let places = cx.new(|cx| {
             let pins = memory.read(cx).pins().clone();
-            let mut places = PlacesView::new(folder.clone(), pins, Trash::CAN_BE_LISTED, cx);
+            let folder = folders.focused().tabs.current().clone();
+            let mut places = PlacesView::new(folder, pins, Trash::CAN_BE_LISTED, cx);
             places.follow(cx);
             places
         });
@@ -127,6 +127,6 @@ fn open_window(
             transfers,
             trash,
         };
-        cx.new(|cx| Shell::new(models, folder, home, window, cx))
+        cx.new(|cx| Shell::new(models, &folders, home, window, cx))
     })
 }

@@ -12,7 +12,7 @@ use onyx_browse::ViewSettings;
 use onyx_core::AbsPath;
 use onyx_fs::{SettingsFile, Stored};
 use onyx_places::Pins;
-use onyx_workbench::Sidebar;
+use onyx_workbench::{Session, Sidebar, WindowSize, Workspace};
 
 /// How long nothing has to change before it is written.
 const REST: Duration = Duration::from_millis(500);
@@ -22,6 +22,7 @@ pub(crate) struct Memory {
     view: Kept<ViewSettings>,
     sidebar: Kept<Sidebar>,
     pins: Kept<Pins>,
+    session: Kept<Session>,
 }
 
 /// Settings and the file they go to.
@@ -101,7 +102,19 @@ impl Memory {
             view: Kept::read(folder),
             sidebar: Kept::read(folder),
             pins: Kept::read(folder),
+            session: Kept::read(folder),
         }
+    }
+
+    /// Leaves the session of the last start as it is, for a window that was opened
+    /// to look at one folder. It would take the place of all other tabs.
+    pub(crate) fn keep_session(&mut self) {
+        self.session.file = None;
+    }
+
+    /// What the last window looked like.
+    pub(crate) const fn session(&self) -> &Session {
+        &self.session.now
     }
 
     pub(crate) const fn view(&self) -> ViewSettings {
@@ -131,14 +144,28 @@ impl Memory {
         cx.notify();
     }
 
+    /// Notes the open tabs. Nobody draws them from here, so nobody is told.
+    pub(crate) fn remember_folders(&mut self, folders: Workspace<AbsPath>, cx: &App) {
+        let folders = Some(folders);
+        let window = self.session.now.window;
+        self.session.change(Session { folders, window }, cx);
+    }
+
+    pub(crate) fn remember_window(&mut self, window: WindowSize, cx: &App) {
+        let window = Some(window);
+        let folders = self.session.now.folders.clone();
+        self.session.change(Session { folders, window }, cx);
+    }
+
     /// Writes at once what still waits, because Onyx is about to end.
     pub(crate) fn write_now(&self, cx: &App) -> Task<()> {
         let (view, sidebar) = (self.view.writer(), self.sidebar.writer());
-        let pins = self.pins.writer();
+        let (pins, session) = (self.pins.writer(), self.session.writer());
         cx.background_spawn(async move {
             view();
             sidebar();
             pins();
+            session();
         })
     }
 }

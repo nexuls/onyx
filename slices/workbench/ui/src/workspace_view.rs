@@ -99,14 +99,14 @@ pub struct WorkspaceView<V> {
 impl<V: Content> EventEmitter<WorkspaceEvent<V>> for WorkspaceView<V> {}
 
 impl<V: Content> WorkspaceView<V> {
-    /// One pane with one tab. `describe` says what is written on a tab.
+    /// Shows these panes. `describe` says what is written on a tab.
     pub fn new(
-        first: Entity<V>,
+        workspace: Workspace<Entity<V>>,
         describe: impl Fn(&V, &App) -> TabLabel + 'static,
         chrome: Chrome,
     ) -> Self {
         Self {
-            workspace: Workspace::new(first),
+            workspace,
             describe: Rc::new(describe),
             chrome,
             drag: None,

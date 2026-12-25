@@ -12,12 +12,13 @@ use onyx_places_ui::{PlaceEvent, PlacesView};
 use onyx_transfer::Request;
 use onyx_transfer_ui::{Settled, TransferModel, TransferView};
 use onyx_trash::Source;
-use onyx_workbench::Sidebar;
+use onyx_workbench::{Sidebar, Workspace};
 
 use self::dialog::Dialog;
 use crate::files::Files;
 use crate::memory::Memory;
 use crate::settings::Page;
+use crate::start;
 
 mod chrome;
 mod commands;
@@ -54,14 +55,14 @@ pub(crate) struct Shell {
     dialog: Option<Dialog>,
     /// Where the settings were left.
     settings_page: Page,
-    _subscriptions: [Subscription; 7],
+    _subscriptions: [Subscription; 8],
 }
 
 impl Shell {
-    /// A window with one tab. `home` is where `~` leads.
+    /// A window with these folders in its tabs. `home` is where `~` leads.
     pub(crate) fn new(
         models: Models,
-        folder: AbsPath,
+        folders: &Workspace<AbsPath>,
         home: Option<AbsPath>,
         window: &mut Window,
         cx: &mut Context<Self>,
@@ -84,7 +85,7 @@ impl Shell {
         });
         let chrome = chrome::chrome(&cx.weak_entity());
         let files =
-            cx.new(|cx| Files::new(folder, home.clone(), memory.clone(), chrome, window, cx));
+            cx.new(|cx| Files::new(folders, home.clone(), memory.clone(), chrome, window, cx));
         files.update(cx, |files, cx| files.focus(window, cx));
         let place_events = cx.subscribe_in(&places, window, Self::on_place_event);
         let file_changes = cx.observe(&files, |shell, files, cx| {
@@ -105,6 +106,12 @@ impl Shell {
                 file_changes,
                 focus_lost,
                 settled,
+                cx.observe_window_bounds(window, |shell, window, cx| {
+                    let size = start::size_of(window);
+                    shell
+                        .memory
+                        .update(cx, |memory, cx| memory.remember_window(size, cx));
+                }),
                 cx.subscribe_in(&transfers, window, Self::on_transfer_event),
                 cx.subscribe_in(&files, window, Self::on_files_event),
                 cx.observe(&appearance, |_, _, cx| cx.notify()),

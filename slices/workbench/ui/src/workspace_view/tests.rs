@@ -61,7 +61,7 @@ impl Screen {
                     icon: gpui_kit::assets::IconName::Folder,
                     folder: None,
                 };
-                let view = cx.new(|_| WorkspaceView::new(first, label, chrome));
+                let view = cx.new(|_| WorkspaceView::new(Workspace::new(first), label, chrome));
                 view.update(cx, |view, cx| {
                     view.change(window, cx, |workspace| {
                         workspace.focused_mut().tabs.open(second);

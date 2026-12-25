@@ -20,6 +20,7 @@ use super::*;
 mod dragging;
 mod pins;
 mod screenshots;
+mod session;
 mod settings;
 mod transfers;
 #[cfg(target_os = "linux")]
@@ -46,6 +47,18 @@ fn shell(
     window: &mut Window,
     cx: &mut Context<Shell>,
 ) -> Shell {
+    let folders = Workspace::new(folder.clone());
+    shell_with(service, folder, &folders, window, cx)
+}
+
+/// With these folders open. Whatever the tests need besides is in `folder`.
+fn shell_with(
+    service: Arc<dyn ThemeService>,
+    folder: &AbsPath,
+    folders: &Workspace<AbsPath>,
+    window: &mut Window,
+    cx: &mut Context<Shell>,
+) -> Shell {
     let model = model(service, cx);
     let places = cx.new(|cx| PlacesView::new(folder.clone(), Pins::default(), true, cx));
     let memory = cx.new(|_| Memory::read(None));
@@ -63,10 +76,19 @@ fn shell(
         transfers,
         trash,
     };
-    Shell::new(models, folder.clone(), None, window, cx)
+    Shell::new(models, folders, None, window, cx)
 }
 
 async fn open(folder: AbsPath, cx: &mut TestAppContext) -> (AnyWindowHandle, Entity<Shell>) {
+    let folders = Workspace::new(folder.clone());
+    open_with(folder, folders, cx).await
+}
+
+async fn open_with(
+    folder: AbsPath,
+    folders: Workspace<AbsPath>,
+    cx: &mut TestAppContext,
+) -> (AnyWindowHandle, Entity<Shell>) {
     // Without this the sidebar slides, for longer than a test wants to wait.
     cx.update(|cx| cx.set_reduce_motion(true));
     // The threads of the folders may wake the interface at any time.
@@ -76,7 +98,7 @@ async fn open(folder: AbsPath, cx: &mut TestAppContext) -> (AnyWindowHandle, Ent
         onyx_ui::init(cx);
         bind_keys(cx);
         gpui_kit::open_window(WindowOptions::default(), cx, move |window, cx| {
-            cx.new(|cx| shell(Arc::new(NoThemes), &folder, window, cx))
+            cx.new(|cx| shell_with(Arc::new(NoThemes), &folder, &folders, window, cx))
         })
     });
     opening.await.unwrap()

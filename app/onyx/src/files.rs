@@ -50,8 +50,9 @@ pub(crate) enum FilesEvent {
 impl EventEmitter<FilesEvent> for Files {}
 
 impl Files {
+    /// Opens a view for each of these folders.
     pub(crate) fn new(
-        folder: AbsPath,
+        folders: &Workspace<AbsPath>,
         home: Option<AbsPath>,
         memory: Entity<Memory>,
         chrome: Chrome,
@@ -59,16 +60,27 @@ impl Files {
         cx: &mut Context<Self>,
     ) -> Self {
         let settings = memory.read(cx).view();
-        let first = cx.new(|cx| BrowseView::new(folder, home.clone(), settings, window, cx));
+        let views = folders.map(|folder| {
+            let (folder, home) = (folder.clone(), home.clone());
+            cx.new(|cx| BrowseView::new(folder, home, settings, window, cx))
+        });
+        let opened: Vec<_> = views
+            .panes()
+            .flat_map(|pane| pane.tabs.iter())
+            .cloned()
+            .collect();
         let label_home = home.clone();
         let workspace = cx.new(|_| {
             let describe = move |view: &BrowseView, _: &App| label(view, label_home.as_ref());
-            WorkspaceView::new(first.clone(), describe, chrome)
+            WorkspaceView::new(views, describe, chrome)
         });
         let events = [
             cx.subscribe_in(&workspace, window, Self::on_workspace_event),
             // The current tab may be another one now.
-            cx.observe(&workspace, |_, _, cx| cx.notify()),
+            cx.observe(&workspace, |files, _, cx| {
+                files.remember(cx);
+                cx.notify();
+            }),
         ];
         let activation = cx.observe_window_activation(window, |files, window, cx| {
             if window.is_window_active() {
@@ -84,7 +96,9 @@ impl Files {
             _workspace_events: events,
             _activation: activation,
         };
-        files.listen(&first, window, cx);
+        for view in opened {
+            files.listen(&view, window, cx);
+        }
         files
     }
 
@@ -131,6 +145,14 @@ impl Files {
             // As in a web browser.
             WorkspaceEvent::LastTabCloseWanted => cx.emit(FilesEvent::CloseWanted),
         }
+    }
+
+    /// Notes what is open, for the next start.
+    fn remember(&self, cx: &mut Context<Self>) {
+        let views = self.workspace.read(cx).workspace();
+        let folders = views.map(|view| view.read(cx).folder().clone());
+        self.memory
+            .update(cx, |memory, cx| memory.remember_folders(folders, cx));
     }
 
     /// Moving files is for the `transfer` slice.
