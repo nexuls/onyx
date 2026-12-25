@@ -41,6 +41,7 @@ impl Shell {
                 | TabContent::Start(_)
                 | TabContent::Repository(_)
                 | TabContent::Changes(_)
+                | TabContent::Change { .. }
                 | TabContent::Commit { .. } => None,
             };
             geode.tree.update(cx, |tree, cx| tree.set_current(file, cx));

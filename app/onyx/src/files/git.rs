@@ -4,8 +4,7 @@
 
 use gpui_kit::{App, Context, Entity, Window};
 use onyx_core::AbsPath;
-use onyx_git::{Area, CommitId, RepoPath};
-use onyx_git_ui::{Arrangement, ChangesEvent, ChangesView, RepositoryEvent, RepositoryView};
+use onyx_git_ui::{ChangesEvent, ChangesView, Choice, Layout, RepositoryEvent, RepositoryPage};
 use onyx_workbench::TabContent;
 
 use super::{Files, Place};
@@ -13,10 +12,10 @@ use crate::tab::TabView;
 
 impl Files {
     /// How the files of a diff are laid out here.
-    pub(super) const fn arrangement(place: &Place) -> Arrangement {
+    pub(super) const fn layout(place: &Place) -> Layout {
         match place {
-            Place::Explorer => Arrangement::Below,
-            Place::Geode(_) => Arrangement::Beside,
+            Place::Explorer => Layout::Below,
+            Place::Geode(_) => Layout::List,
         }
     }
 
@@ -30,43 +29,13 @@ impl Files {
         self.show_only_once(&TabContent::Repository(folder), window, cx);
     }
 
-    /// Shows what a commit changed.
-    pub(crate) fn open_commit(
-        &mut self,
-        repository: AbsPath,
-        id: &CommitId,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        let id = id.as_str().to_owned();
-        self.show_only_once(&TabContent::Commit { repository, id }, window, cx);
-    }
-
-    /// Shows the current changes, and among them this file.
-    pub(crate) fn open_changes(
-        &mut self,
-        repository: AbsPath,
-        area: Area,
-        path: RepoPath,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        let tab = self.show_only_once(&TabContent::Changes(repository), window, cx);
-        if let TabView::Changes(view) = tab.read(cx) {
-            let view = view.clone();
-            view.update(cx, |view, cx| view.show_file(area, path, cx));
-        }
-    }
-
     fn show_only_once(
         &mut self,
         content: &TabContent,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Entity<TabView> {
-        let mut tabs = self.tabs(cx).into_iter();
-        let open = tabs.find(|tab| tab.read(cx).content(cx) == *content);
-        if let Some(tab) = open {
+        if let Some(tab) = self.tab_with(content, cx) {
             self.show(&tab, window, cx);
             return tab;
         }
@@ -74,22 +43,96 @@ impl Files {
         self.current(cx).clone()
     }
 
-    /// Does what the user wants in a repository, in a tab or in the sidebar.
+    /// Shows what the user has chosen in a repository. A click shows it for the moment, and
+    /// two of them open it.
     pub(crate) fn follow_repository(
         &mut self,
-        view: &Entity<RepositoryView>,
+        repository: AbsPath,
         event: &RepositoryEvent,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let Some(root) = view.read(cx).root(cx).cloned() else {
-            return;
-        };
-        match event {
-            RepositoryEvent::CommitOpened(id) => self.open_commit(root, id, window, cx),
-            RepositoryEvent::ChangeOpened(area, path) => {
-                self.open_changes(root, *area, path.clone(), window, cx);
+        let (content, choice) = match event {
+            RepositoryEvent::Commit(id, choice) => {
+                let id = id.as_str().to_owned();
+                (TabContent::Commit { repository, id }, *choice)
             }
+            RepositoryEvent::Change(_, path, choice) => {
+                let content = match &self.place {
+                    Place::Explorer => TabContent::Changes(repository),
+                    Place::Geode(_) => TabContent::Change {
+                        file: path.in_folder(&repository),
+                        repository,
+                    },
+                };
+                (content, *choice)
+            }
+        };
+        let tab = match choice {
+            // A way through the list, which would open everything on it.
+            Choice::Moved => return,
+            Choice::Pressed => self.show_for_now(&content, window, cx),
+            Choice::Opened => {
+                let tab = self.show_only_once(&content, window, cx);
+                Self::keep(&tab, cx);
+                self.workspace.update(cx, |_, cx| cx.notify());
+                tab
+            }
+        };
+        if let (RepositoryEvent::Change(area, path, _), TabView::Changes { view, .. }) =
+            (event, tab.read(cx))
+        {
+            let (view, path) = (view.clone(), path.clone());
+            view.update(cx, |view, cx| view.show_file(*area, path, cx));
+        }
+    }
+
+    /// Shows something in place of what else is only passing by. The keys stay in the list.
+    fn show_for_now(
+        &mut self,
+        content: &TabContent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Entity<TabView> {
+        let keys = window.focused(cx);
+        if let Some(tab) = self.tab_with(content, cx) {
+            self.show(&tab, window, cx);
+        } else {
+            let view = self.make(content, window, cx).for_now();
+            self.replace_passing(view, window, cx);
+        }
+        if let Some(keys) = keys {
+            window.focus(&keys, cx);
+        }
+        self.current(cx).clone()
+    }
+
+    fn tab_with(&self, content: &TabContent, cx: &App) -> Option<Entity<TabView>> {
+        let mut tabs = self.tabs(cx).into_iter();
+        tabs.find(|tab| tab.read(cx).content(cx) == *content)
+    }
+
+    pub(super) fn on_page_event(
+        &mut self,
+        page: &Entity<RepositoryPage>,
+        event: &RepositoryEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if let Some(root) = page.read(cx).root(cx).cloned() {
+            self.follow_repository(root, event, window, cx);
+        }
+    }
+
+    pub(super) fn on_file_wanted(
+        &mut self,
+        _: &Entity<RepositoryPage>,
+        event: &ChangesEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if let ChangesEvent::FileWanted(file) = event {
+            self.edit(file.clone(), window, cx);
         }
     }
 
@@ -102,6 +145,7 @@ impl Files {
     ) {
         match event {
             ChangesEvent::TitleChanged => self.workspace.update(cx, |_, cx| cx.notify()),
+            ChangesEvent::FileShown(_) => {}
             // It says itself if a file is gone, or no text.
             ChangesEvent::FileWanted(file) => self.edit(file.clone(), window, cx),
         }
@@ -115,7 +159,7 @@ pub(super) fn look_again(tab: &Entity<TabView>, cx: &mut App) {
             let view = view.clone();
             view.update(cx, |view, cx| view.look_again(cx));
         }
-        TabView::Changes(view) => {
+        TabView::Changes { view, .. } => {
             let view = view.clone();
             view.update(cx, |view, cx| view.look_again(cx));
         }

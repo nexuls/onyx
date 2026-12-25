@@ -1,15 +1,16 @@
 //! One commit in the list: its graph, names, subject, author, date and id.
 //!
-//! What is placed depends only on the width, so it is done by hand in one element. A
-//! narrow list leaves out columns from the right.
+//! What is placed depends only on the width, so it is done by hand in one element. In
+//! the sidebar everything is in one line, and a narrow list leaves out columns from the
+//! right. In a tab the author and the date have a line of their own.
 
 use std::sync::Arc;
 
 use gpui_kit::component::ActiveTheme as _;
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    App, Bounds, Pixels, ShapedLine, SharedString, TextAlign, TruncateFrom, Window, canvas, point,
-    px,
+    App, Bounds, Pixels, Point, ShapedLine, SharedString, TextAlign, TruncateFrom, Window, canvas,
+    point, px, rems,
 };
 use onyx_git::{Commit, GraphRow, Reference};
 use onyx_ui::tokens::{Palette, space};
@@ -54,8 +55,10 @@ pub(super) struct Row {
 
 struct Placed {
     palette: Arc<Palette>,
-    badges: (Pixels, Badges),
-    lines: Vec<(Pixels, ShapedLine)>,
+    /// At the middle of the first line.
+    badges: (Point<Pixels>, Badges),
+    /// Each with its upper left corner.
+    lines: Vec<(Point<Pixels>, ShapedLine)>,
     line_height: Pixels,
     /// How many columns of the graph there is room for.
     most: usize,
@@ -88,7 +91,7 @@ impl Row {
     pub(super) fn draw(self, ground: Ground) -> impl IntoElement {
         let (graph, dot) = (self.graph.clone(), self.dot);
         canvas(
-            move |bounds, window, cx| self.place(bounds, window, cx),
+            move |bounds, window, cx| self.place(ground, bounds, window, cx),
             move |bounds, placed, window, cx| {
                 if let Some(row) = &graph {
                     let (most, palette) = (placed.most, &*placed.palette);
@@ -101,18 +104,27 @@ impl Row {
                     }
                     .paint(bounds, window);
                 }
-                placed.paint(bounds, window, cx);
+                placed.paint(window, cx);
             },
         )
         .size_full()
     }
 
-    fn place(self, bounds: Bounds<Pixels>, window: &Window, cx: &App) -> Placed {
+    fn place(self, ground: Ground, bounds: Bounds<Pixels>, window: &Window, cx: &App) -> Placed {
         let palette = cx.strata().palette();
         let width = bounds.size.width;
         let mut style = window.text_style();
         let line_height = style.line_height_in_pixels(window.rem_size());
         let mut lines = Vec::with_capacity(4);
+
+        let middle = bounds.top() + (bounds.size.height / 2.0).floor();
+        let top = match ground {
+            Ground::Sheet => middle - line_height,
+            Ground::Base => middle - line_height / 2.0,
+        };
+        let most = graph::most(width * SHARE);
+        let graph = self.graph.as_ref().map(|row| graph::width(row, most));
+        let mut start = bounds.left() + graph.unwrap_or(space::SMALL - space::TIGHT) + space::TIGHT;
 
         // The columns take their room from the right, and the subject gets the rest.
         let mut end = bounds.right() - space::SMALL;
@@ -120,22 +132,25 @@ impl Row {
         style.font_features = figures();
         let mut code = style.clone();
         code.font_family = cx.theme().mono_font_family.clone();
+        if ground == Ground::Sheet {
+            style.font_size = rems(0.75).into();
+            let words = format!("{} • {}", self.author, self.date).into();
+            let line = fitted_line(words, end - start, TruncateFrom::End, &style, window, cx);
+            lines.push((point(start, middle), line));
+        }
         for (column, text, style) in [
             (ID, self.id, &code),
             (DATE, self.date, &style),
             (AUTHOR, self.author, &style),
         ] {
-            if width >= column.from {
+            if ground == Ground::Base && width >= column.from {
                 let start = end - column.width;
                 let line = fitted_line(text, column.width, TruncateFrom::End, style, window, cx);
-                lines.push((start, line));
+                lines.push((point(start, top), line));
                 end = start - space::MEDIUM;
             }
         }
 
-        let most = graph::most(width * SHARE);
-        let graph = self.graph.as_ref().map(|row| graph::width(row, most));
-        let mut start = bounds.left() + graph.unwrap_or(space::SMALL - space::TIGHT) + space::TIGHT;
         let badges = Badges::new(
             &self.references,
             (end - start) * SHARE,
@@ -143,7 +158,7 @@ impl Row {
             window,
             cx,
         );
-        let badges_start = start;
+        let badges_start = point(start, top + line_height / 2.0);
         start += badges.width();
         let style = window.text_style();
         let subject = if self.subject.is_empty() {
@@ -152,7 +167,7 @@ impl Row {
             self.subject
         };
         let subject = fitted_line(subject, end - start, TruncateFrom::End, &style, window, cx);
-        lines.push((start, subject));
+        lines.push((point(start, top), subject));
         Placed {
             palette,
             badges: (badges_start, badges),
@@ -164,13 +179,10 @@ impl Row {
 }
 
 impl Placed {
-    fn paint(self, bounds: Bounds<Pixels>, window: &mut Window, cx: &mut App) {
-        let middle = bounds.top() + (bounds.size.height / 2.0).floor();
+    fn paint(self, window: &mut Window, cx: &mut App) {
         let (start, badges) = self.badges;
-        badges.paint(point(start, middle), window, cx);
-        let top = middle - self.line_height / 2.0;
-        for (left, line) in self.lines {
-            let origin = point(left, top);
+        badges.paint(start, window, cx);
+        for (origin, line) in self.lines {
             let painted = line.paint(origin, self.line_height, TextAlign::Left, None, window, cx);
             if let Err(error) = painted {
                 log::debug!("could not draw a text: {error:#}");

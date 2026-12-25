@@ -22,6 +22,13 @@ pub enum TabContent {
     Repository(AbsPath),
     /// What is not committed in the repository with this top folder.
     Changes(AbsPath),
+    /// What is not committed in one file, or in the files of one folder.
+    Change {
+        /// The top folder of its repository.
+        repository: AbsPath,
+        /// Where it is. It may be gone, if that is the change.
+        file: AbsPath,
+    },
     /// What a commit changed.
     Commit {
         /// The top folder of its repository.
@@ -36,6 +43,7 @@ const TERMINAL: &str = "terminal";
 const START: &str = "start";
 const REPOSITORY: &str = "repository";
 const CHANGES: &str = "changes";
+const CHANGE: &str = "change";
 const COMMIT: &str = "commit";
 
 impl TabContent {
@@ -49,6 +57,9 @@ impl TabContent {
             | Self::Start(path)
             | Self::Repository(path)
             | Self::Changes(path)
+            | Self::Change {
+                repository: path, ..
+            }
             | Self::Commit {
                 repository: path, ..
             } => path.clone(),
@@ -67,6 +78,9 @@ impl TabContent {
             Self::Start(path) => json!({ START: path_to_text(path) }),
             Self::Repository(path) => json!({ REPOSITORY: path_to_text(path) }),
             Self::Changes(path) => json!({ CHANGES: path_to_text(path) }),
+            Self::Change { repository, file } => {
+                json!({ CHANGE: path_to_text(file), REPOSITORY: path_to_text(repository) })
+            }
             Self::Commit { repository, id } => {
                 json!({ COMMIT: id, REPOSITORY: path_to_text(repository) })
             }
@@ -75,7 +89,13 @@ impl TabContent {
 
     pub(crate) fn from_json(json: &Value) -> Option<Self> {
         let path = |json: &Value| json.as_str().and_then(path_from_text);
-        // Only a commit has two entries, one of which is also a kind of its own.
+        // These have two entries, one of which is also a kind of its own.
+        if let Some(file) = json.get(CHANGE) {
+            return Some(Self::Change {
+                repository: path(json.get(REPOSITORY)?)?,
+                file: path(file)?,
+            });
+        }
         if let Some(id) = json.get(COMMIT) {
             return Some(Self::Commit {
                 repository: path(json.get(REPOSITORY)?)?,
@@ -106,6 +126,10 @@ mod tests {
             TabContent::Start(path.clone()),
             TabContent::Repository(path.clone()),
             TabContent::Changes(path.clone()),
+            TabContent::Change {
+                repository: path.clone(),
+                file: path.clone(),
+            },
             TabContent::Commit {
                 repository: path,
                 id: "1a2b".into(),
@@ -119,6 +143,7 @@ mod tests {
             json!({ "file": 1 }),
             json!({ "new": "/" }),
             json!({ "commit": "1a2b" }),
+            json!({ "change": "/" }),
         ] {
             assert_eq!(TabContent::from_json(&wrong), None, "{wrong}");
         }

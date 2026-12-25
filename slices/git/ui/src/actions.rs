@@ -9,6 +9,8 @@ pub(crate) const HISTORY: &str = "GitHistory";
 pub(crate) const FILES: &str = "GitFiles";
 /// Set on a page about a change, with its list and its diff.
 pub(crate) const CHANGES: &str = "GitChanges";
+/// Set on the message of the next commit.
+pub(crate) const MESSAGE: &str = "GitMessage";
 /// Set on all of a repository.
 pub(crate) const REPOSITORY: &str = "GitRepository";
 /// Set on a diff.
@@ -55,6 +57,10 @@ actions!(
         FirstEntry,
         LastEntry,
         OpenEntry,
+        /// Puts the change of a file into the next commit, or takes it out again.
+        StageEntry,
+        /// Commits what is staged.
+        Commit,
         /// Reads everything from git again.
         ReadAgain
     ]
@@ -115,6 +121,13 @@ pub fn init(cx: &mut App) {
         KeyBinding::new("home", FirstEntry, files),
         KeyBinding::new("end", LastEntry, files),
         KeyBinding::new("enter", OpenEntry, files),
+        KeyBinding::new("space", StageEntry, files),
+    ]);
+    // The field would start a new line.
+    let message = Some("GitMessage > Input");
+    cx.bind_keys([
+        KeyBinding::new(main_key!("enter"), Commit, message),
+        KeyBinding::new(main_key!("enter"), Commit, files),
     ]);
 }
 
@@ -130,6 +143,8 @@ pub fn shortcuts() -> Vec<ShortcutGroup> {
                 Shortcut::new("Previous or next changed file", PreviousEntry).and(NextEntry),
                 Shortcut::new("First or last changed file", FirstEntry).and(LastEntry),
                 Shortcut::new("Show what changed in the file", OpenEntry),
+                Shortcut::new("Stage the file, or take it back", StageEntry),
+                Shortcut::new("Commit what is staged", Commit),
             ],
         },
         ShortcutGroup {

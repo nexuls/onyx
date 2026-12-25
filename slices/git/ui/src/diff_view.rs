@@ -72,6 +72,8 @@ pub struct DiffView {
     /// Where the keys went, if nothing was scrolled since then.
     stop: Option<Stop>,
     chosen: Option<Chosen>,
+    /// The next diff is about something else, so nothing of this one is kept.
+    fresh: bool,
     /// What will be shown next, while it is read or prepared.
     next: Option<Task<()>>,
     columns: Columns,
@@ -131,6 +133,7 @@ impl DiffView {
             wanted: None,
             stop: None,
             chosen: None,
+            fresh: false,
             next: None,
             columns,
             scroll: ScrollHandle::new(),
@@ -158,6 +161,12 @@ impl DiffView {
         }));
     }
 
+    /// Says that the next diff is about something else. It begins at its start, but what is
+    /// on screen stays until then.
+    pub(crate) const fn begin_anew(&mut self) {
+        self.fresh = true;
+    }
+
     /// Says why there is no diff.
     pub fn fail(&mut self, words: impl Into<SharedString>, cx: &mut Context<Self>) {
         self.next = None;
@@ -170,7 +179,8 @@ impl DiffView {
     fn take(&mut self, changed: Vec<Changed>, files: &[Prepared], cx: &mut Context<Self>) {
         let columns = self.columns;
         self.next = None;
-        let on_screen = self.file_on_screen();
+        let fresh = std::mem::take(&mut self.fresh);
+        let on_screen = self.file_on_screen().filter(|_| !fresh);
         self.changed = changed;
         self.keep_place(cx, |view| {
             let nothing = State::Loading(Loading::Quietly);
@@ -184,6 +194,11 @@ impl DiffView {
             }
             view.state = State::Ready(page);
         });
+        if fresh {
+            self.stop = None;
+            self.chosen = None;
+            self.scroll_to(Pixels::ZERO);
+        }
         if let Some(file) = self.wanted.take() {
             self.show_file(&file, cx);
         }

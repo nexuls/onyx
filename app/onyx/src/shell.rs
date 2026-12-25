@@ -41,6 +41,7 @@ mod geode_menu;
 mod geode_sidebar;
 mod places;
 mod render;
+mod repositories;
 mod sidebar;
 mod transfers;
 mod tree;
@@ -97,7 +98,7 @@ pub(crate) struct Shell {
     settings_page: Page,
     #[allow(dead_code, reason = "kept because dropping them ends them")]
     file_events: [Subscription; 2],
-    _subscriptions: [Subscription; 9],
+    _subscriptions: [Subscription; 10],
 }
 
 impl Shell {
@@ -180,6 +181,7 @@ impl Shell {
                 }),
                 cx.subscribe_in(&transfers, window, Self::on_transfer_event),
                 cx.observe(&appearance, |_, _, cx| cx.notify()),
+                cx.subscribe_in(&repositories, window, Self::on_repositories_event),
                 cx.observe(&repositories, |shell, repositories, cx| {
                     shell.remember_git(&repositories, cx);
                 }),
@@ -211,13 +213,6 @@ impl Shell {
             shell.enter_geode(&folder, window, cx);
         }
         shell
-    }
-
-    /// Keeps how git is shown for the next start.
-    fn remember_git(&mut self, repositories: &Entity<Repositories>, cx: &mut Context<Self>) {
-        let looks = repositories.read(cx).looks();
-        self.memory
-            .update(cx, |memory, cx| memory.remember_git(looks, cx));
     }
 
     /// Gives the keys to what lies on top.

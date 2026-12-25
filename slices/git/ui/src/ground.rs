@@ -2,10 +2,11 @@
 //!
 //! The views draw no background of their own, because it would cover the round corners
 //! of whatever they lie on. What fades out, or is hollow, has to know its color though.
+//! The sidebar is narrow as well, so everything is smaller there.
 
-use gpui_kit::Hsla;
-use onyx_ui::tokens::{Color, Palette};
-use onyx_ui::{ToHsla as _, hover_on_base};
+use gpui_kit::{App, Hsla, Pixels, Styled, px};
+use onyx_ui::tokens::{Color, Palette, RowSizes as _};
+use onyx_ui::{ActiveStrata as _, ToHsla as _, hover_on_base};
 
 /// What a view lies on.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -22,6 +23,30 @@ impl Ground {
         match self {
             Self::Sheet => palette.sheet,
             Self::Base => palette.base,
+        }
+    }
+
+    /// The height of a file in a list.
+    pub(crate) fn row(self, cx: &App) -> Pixels {
+        match self {
+            Self::Sheet => cx.strata().density.row_height(),
+            Self::Base => px(24.0),
+        }
+    }
+
+    /// The height of a commit: two lines in a tab, and one in the sidebar.
+    pub(crate) fn commit(self, cx: &App) -> Pixels {
+        match self {
+            Self::Sheet => cx.strata().density.row_height() + px(16.0),
+            Self::Base => px(24.0),
+        }
+    }
+
+    /// The size of the text in lists.
+    pub(crate) fn text<E: Styled>(self, element: E) -> E {
+        match self {
+            Self::Sheet => element.text_sm(),
+            Self::Base => element.text_xs(),
         }
     }
 

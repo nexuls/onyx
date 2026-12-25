@@ -1,5 +1,5 @@
-//! The two parts of the sidebar in Geode: its files as a tree, and what git knows
-//! about them.
+//! The parts of the sidebar in Geode: its files as a tree, what is not committed, and
+//! the commits.
 //!
 //! Which one is in front belongs to the folder and is kept in the session. Commands
 //! for files act on the tree only while it can be seen, so that nobody deletes what
@@ -7,10 +7,10 @@
 
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, Context, Entity, FocusHandle, Focusable as _, StyleRefinement, Window, div,
+    AnyElement, App, Context, Entity, FocusHandle, Focusable as _, StyleRefinement, Window, div,
 };
 use onyx_geode_ui::TreeView;
-use onyx_git_ui::{RepositoryEvent, RepositoryView};
+use onyx_git_ui::{Choice, Part, RepositoryEvent, RepositoryView};
 use onyx_ui::components::Segments;
 use onyx_ui::tokens::space;
 use onyx_workbench::SidePart;
@@ -31,7 +31,7 @@ impl Shell {
         let geode = self.geode.as_ref()?;
         match self.side(cx) {
             SidePart::Files => Some(geode.tree.read(cx)),
-            SidePart::Git => None,
+            SidePart::Changes | SidePart::History => None,
         }
     }
 
@@ -39,7 +39,7 @@ impl Shell {
     pub(super) fn focus_of(&self, geode: &Geode, cx: &Context<Self>) -> FocusHandle {
         match self.side(cx) {
             SidePart::Files => geode.tree.focus_handle(cx),
-            SidePart::Git => geode.repository.focus_handle(cx),
+            SidePart::Changes | SidePart::History => geode.repository.focus_handle(cx),
         }
     }
 
@@ -60,6 +60,7 @@ impl Shell {
         let folder = geode.folder.clone();
         self.memory
             .update(cx, |memory, cx| memory.remember_side(&folder, side, cx));
+        show_part(&geode.repository, side, cx);
         self.focus_sidebar(window, cx);
         cx.notify();
     }
@@ -67,7 +68,11 @@ impl Shell {
     /// Shows the repository: in the sidebar of Geode, or in a tab of the explorer.
     pub(super) fn open_repository(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.geode.is_some() {
-            self.show_side(SidePart::Git, window, cx);
+            let side = match self.side(cx) {
+                SidePart::Files | SidePart::Changes => SidePart::Changes,
+                SidePart::History => SidePart::History,
+            };
+            self.show_side(side, window, cx);
         } else {
             self.with_files(window, cx, Files::open_repository);
         }
@@ -80,20 +85,34 @@ impl Shell {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        self.with_files(window, cx, |files, window, cx| {
-            files.follow_repository(view, event, window, cx);
-        });
+        // Only on the way through the list.
+        if let RepositoryEvent::Commit(_, Choice::Moved)
+        | RepositoryEvent::Change(_, _, Choice::Moved) = event
+        {
+            return;
+        }
+        if let Some(root) = view.read(cx).root(cx).cloned() {
+            self.with_files(window, cx, |files, window, cx| {
+                files.follow_repository(root, event, window, cx);
+            });
+        }
     }
 
-    /// The part in front, below the choice between the two.
+    /// The part in front, below the choice between them.
     pub(super) fn geode_sidebar(&self, geode: &Geode, cx: &Context<Self>) -> AnyElement {
         let filled = StyleRefinement::default().size_full();
         let side = self.side(cx);
         let body = match side {
             SidePart::Files => geode.tree.clone().cached(filled).into_any_element(),
-            SidePart::Git => geode.repository.clone().cached(filled).into_any_element(),
+            SidePart::Changes | SidePart::History => {
+                geode.repository.clone().cached(filled).into_any_element()
+            }
         };
-        let options = [(SidePart::Files, "Files"), (SidePart::Git, "Git")];
+        let options = [
+            (SidePart::Files, "Files"),
+            (SidePart::Changes, "Changes"),
+            (SidePart::History, "History"),
+        ];
         let shell = cx.weak_entity();
         let choice = Segments::new("Shown in the sidebar", side, options, {
             move |side, window, cx| {
@@ -101,6 +120,7 @@ impl Shell {
                 let _ = shell.update(cx, |shell, cx| shell.show_side(side, window, cx));
             }
         });
+        let choice = choice.small();
         div()
             .size_full()
             .flex()
@@ -116,4 +136,14 @@ impl Shell {
             .child(div().flex_1().min_h_0().child(body))
             .into_any_element()
     }
+}
+
+/// Prepares the view of the repository for a part of the sidebar.
+pub(super) fn show_part(view: &Entity<RepositoryView>, side: SidePart, cx: &mut App) {
+    let part = match side {
+        SidePart::Files => return,
+        SidePart::Changes => Part::Changes,
+        SidePart::History => Part::History,
+    };
+    view.update(cx, |view, cx| view.show(part, cx));
 }

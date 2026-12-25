@@ -36,8 +36,10 @@ impl Setup {
         let opened = Rc::<RefCell<Vec<_>>>::default();
         cx.update(|cx| {
             let opened = Rc::clone(&opened);
-            cx.subscribe(&view, move |_, HistoryEvent::Opened(id), _| {
-                opened.borrow_mut().push(id.clone());
+            cx.subscribe(&view, move |_, HistoryEvent(id, choice), _| {
+                if *choice == Choice::Opened {
+                    opened.borrow_mut().push(id.clone());
+                }
             })
             .detach();
         });

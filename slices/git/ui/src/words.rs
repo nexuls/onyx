@@ -1,43 +1,83 @@
 //! What is said about a repository.
 
-use onyx_git::{Area, Changed, Counts, Extent, GitError, Head, RepoPath, State, Unfinished};
+use onyx_git::{
+    Action, ActionError, Area, Changed, Counts, Extent, GitError, Head, RepoPath, State, Status,
+    Unfinished,
+};
 use onyx_ui::components::MarkLetter;
 
 /// What is checked out, how far it is from its other side, and what was stopped half
 /// way: `main ↑2 ↓1 · merging`.
 pub(crate) fn branch(state: &State) -> String {
-    let mut words = match (&state.unfinished, &state.status.head) {
+    let mut words = checked_out(state);
+    for (arrow, count) in distance(state) {
+        if count > 0 {
+            words.extend([' ', arrow]);
+            words.push_str(&count.to_string());
+        }
+    }
+    words + &unfinished(state)
+}
+
+/// The same without the distance: `main · merging`.
+pub(crate) fn branch_alone(state: &State) -> String {
+    checked_out(state) + &unfinished(state)
+}
+
+fn checked_out(state: &State) -> String {
+    match (&state.unfinished, &state.status.head) {
         // Meanwhile only a commit is checked out, but the user means their branch.
         (Some(Unfinished::Rebase(Some(name))), _) | (_, Head::Branch { name, .. }) => {
             name.to_string()
         }
         (_, Head::Detached(id)) => format!("at {}", id.short()),
+    }
+}
+
+/// How many commits only one side has. Nothing if there is no other side.
+fn distance(state: &State) -> impl Iterator<Item = (char, usize)> + use<> {
+    let distance = match &state.status.head {
+        Head::Branch { upstream, .. } => upstream.as_ref().and_then(|other| other.distance),
+        Head::Detached(_) => None,
     };
-    if let Head::Branch {
-        upstream: Some(upstream),
-        ..
-    } = &state.status.head
-        && let Some(distance) = upstream.distance
-    {
-        for (arrow, count) in [('↑', distance.ahead), ('↓', distance.behind)] {
-            if count > 0 {
-                words.extend([' ', arrow]);
-                words.push_str(&count.to_string());
-            }
-        }
+    let both = distance.map(|distance| [('↑', distance.ahead), ('↓', distance.behind)]);
+    both.into_iter().flatten()
+}
+
+fn unfinished(state: &State) -> String {
+    let Some(unfinished) = &state.unfinished else {
+        return String::new();
+    };
+    let words = match unfinished {
+        Unfinished::Merge => "merging",
+        Unfinished::Rebase(_) => "rebasing",
+        Unfinished::CherryPick => "cherry-picking",
+        Unfinished::Revert => "reverting",
+        Unfinished::Mail => "applying patches",
+        Unfinished::Bisect => "bisecting",
+    };
+    format!(" · {words}")
+}
+
+/// What the numbers beside the branch mean, for people who hear them.
+pub(crate) fn counts(state: &State) -> String {
+    let changed = files(state.status.changes.len());
+    let sides = distance(state).filter(|(_, count)| *count > 0);
+    let sides = sides.map(|(arrow, count)| match arrow {
+        '↑' => format!(", {count} to push"),
+        _ => format!(", {count} to pull"),
+    });
+    format!("{changed} changed{}", sides.collect::<String>())
+}
+
+/// What is going on with the server.
+pub(crate) const fn doing(action: &Action) -> &'static str {
+    match action {
+        Action::Fetch => "Fetching…",
+        Action::Pull => "Pulling…",
+        Action::Push => "Pushing…",
+        Action::Stage(_) | Action::Unstage(_) | Action::Commit(_) => "Working…",
     }
-    if let Some(unfinished) = &state.unfinished {
-        words.push_str(" · ");
-        words.push_str(match unfinished {
-            Unfinished::Merge => "merging",
-            Unfinished::Rebase(_) => "rebasing",
-            Unfinished::CherryPick => "cherry-picking",
-            Unfinished::Revert => "reverting",
-            Unfinished::Mail => "applying patches",
-            Unfinished::Bisect => "bisecting",
-        });
-    }
-    words
 }
 
 /// The path of a file in two parts, the first of which ends with a slash.
@@ -93,9 +133,51 @@ pub(crate) fn failure(error: &GitError) -> String {
     }
 }
 
+/// What the button says that commits: how much, and where to.
+pub(crate) fn commit(status: &Status, committing: bool) -> String {
+    let what = match (committing, status.staged()) {
+        (true, _) => return "Committing…".into(),
+        (false, 0) => return "Nothing is staged".into(),
+        (false, staged) => format!("Commit {}", files(staged)),
+    };
+    match &status.head {
+        Head::Branch { name, .. } => format!("{what} to {name}"),
+        Head::Detached(_) => what,
+    }
+}
+
+/// The title of a message that something failed.
+pub(crate) const fn not_done(action: &Action) -> &'static str {
+    match action {
+        Action::Stage(_) => "Could not stage",
+        Action::Unstage(_) => "Could not take back",
+        Action::Commit(_) => "Could not commit",
+        Action::Fetch => "Could not fetch",
+        Action::Pull => "Could not pull",
+        Action::Push => "Could not push",
+    }
+}
+
+/// Why something was not done.
+pub(crate) fn reason(error: &ActionError) -> String {
+    match error {
+        ActionError::Git(GitError::Failed { words }) if !words.is_empty() => words.clone(),
+        ActionError::Unknown(_)
+        | ActionError::NoBranch
+        | ActionError::NoServer
+        | ActionError::OtherName { .. }
+        | ActionError::Git(_) => {
+            let words = error.to_string();
+            let mut letters = words.chars();
+            let first = letters.next().into_iter().flat_map(char::to_uppercase);
+            format!("{}{}.", first.collect::<String>(), letters.as_str())
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
-    use onyx_git::{BranchName, CommitId, Distance, References, Status, Upstream};
+    use onyx_git::{BranchName, CommitId, Distance, References, Upstream};
 
     use super::*;
 

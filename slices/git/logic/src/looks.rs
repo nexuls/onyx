@@ -13,41 +13,41 @@ const VERSION: u64 = 1;
 pub struct Looks {
     /// How the lines of a diff are laid out.
     pub columns: Columns,
-    changes: u8,
+    panel: u16,
 }
 
 impl Default for Looks {
     fn default() -> Self {
         Self {
             columns: Columns::One,
-            changes: 40,
+            panel: 320,
         }
     }
 }
 
 impl Looks {
-    /// Both parts can still be used.
-    const LEAST: u8 = 15;
-    const MOST: u8 = 85;
+    /// Subjects can still be told apart.
+    const LEAST: u16 = 220;
+    /// The files need room as well.
+    const MOST: u16 = 640;
 
-    /// Which part of the height the changes may take, above the history.
+    /// How wide the list of changes or commits is in a tab, in pixels.
     #[must_use]
-    pub fn changes(self) -> f32 {
-        f32::from(self.changes) / 100.0
+    pub fn panel(self) -> f32 {
+        f32::from(self.panel)
     }
 
-    /// Follows the pointer that drags the edge between both.
+    /// Follows the pointer that drags the edge of that list.
     #[must_use]
-    pub fn with_changes(self, share: f32) -> Self {
-        let percent = (share * 100.0).round();
-        let percent = percent.clamp(f32::from(Self::LEAST), f32::from(Self::MOST));
+    pub fn with_panel(self, width: f32) -> Self {
+        let width = width.round();
         #[expect(
             clippy::cast_possible_truncation,
             clippy::cast_sign_loss,
             reason = "within the limits above"
         )]
-        let changes = percent as u8;
-        Self { changes, ..self }
+        let panel = width.clamp(f32::from(Self::LEAST), f32::from(Self::MOST)) as u16;
+        Self { panel, ..self }
     }
 }
 
@@ -64,19 +64,15 @@ impl Stored for Looks {
             Some(Some("two")) => Some(Columns::Two),
             Some(_) => None,
         };
-        let changes = match json.get("changes") {
-            None => Some(usual.changes),
-            Some(changes) => changes
-                .as_u64()
-                .and_then(|changes| u8::try_from(changes).ok()),
+        let panel = match json.get("panel") {
+            None => Some(usual.panel),
+            Some(panel) => panel.as_u64().and_then(|panel| u16::try_from(panel).ok()),
         };
-        let understood = json["version"] == VERSION && columns.is_some() && changes.is_some();
+        let understood = json["version"] == VERSION && columns.is_some() && panel.is_some();
         let looks = Self {
             columns: columns.unwrap_or(usual.columns),
             // One from another version may no longer be allowed.
-            changes: changes
-                .unwrap_or(usual.changes)
-                .clamp(Self::LEAST, Self::MOST),
+            panel: panel.unwrap_or(usual.panel).clamp(Self::LEAST, Self::MOST),
         };
         (looks, understood)
     }
@@ -88,7 +84,7 @@ impl Stored for Looks {
                 Columns::One => "one",
                 Columns::Two => "two",
             },
-            "changes": self.changes,
+            "panel": self.panel,
         });
         format!("{json:#}\n")
     }
@@ -101,18 +97,18 @@ mod tests {
     #[test]
     fn choices_come_back_and_stay_within_limits() {
         for columns in [Columns::One, Columns::Two] {
-            for share in [0.0, 0.333, 9.0] {
+            for width in [0.0, 333.3, 9000.0] {
                 let looks = Looks {
                     columns,
                     ..Looks::default()
                 };
-                let looks = looks.with_changes(share);
-                assert!((0.1..0.9).contains(&looks.changes()));
+                let looks = looks.with_panel(width);
+                assert!((200.0..700.0).contains(&looks.panel()));
                 assert_eq!(Looks::parse(&looks.to_text()), (looks, true));
             }
         }
-        let (looks, understood) = Looks::parse(r#"{"version": 1, "columns": 3, "changes": 50}"#);
-        assert_eq!((looks.columns, looks.changes), (Columns::One, 50));
+        let (looks, understood) = Looks::parse(r#"{"version": 1, "columns": 3, "panel": 300}"#);
+        assert_eq!((looks.columns, looks.panel), (Columns::One, 300));
         assert!(!understood);
         assert!(!Looks::parse("").1);
     }

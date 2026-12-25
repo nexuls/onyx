@@ -1,6 +1,6 @@
 //! [`HistoryView`]: the commits of a repository below each other, with their graph.
 //!
-//! The same list is made for a narrow sidebar and for a wide tab. There can be
+//! In a sidebar each commit has one line, and in a tab two. There can be
 //! hundreds of thousands of commits, so only those in sight are drawn, and the
 //! search runs off the UI thread.
 
@@ -13,13 +13,11 @@ use gpui_kit::{
     UniformListScrollHandle, Window, point,
 };
 use onyx_git::{Commit, CommitId, HistoryOf, Repository};
-use onyx_ui::ActiveStrata as _;
-use onyx_ui::tokens::RowSizes as _;
 
 use self::commits::Commits;
 use self::finding::Finding;
 use self::reading::Reading;
-use crate::Ground;
+use crate::{Choice, Ground};
 
 mod badges;
 mod choosing;
@@ -36,12 +34,9 @@ mod words;
 /// Quicker answers never show that they are awaited.
 const PATIENCE: Duration = Duration::from_millis(150);
 
-/// What the user wants to see. The app does it.
+/// The user chose a commit.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub enum HistoryEvent {
-    /// Show what this commit changed.
-    Opened(CommitId),
-}
+pub struct HistoryEvent(pub CommitId, pub Choice);
 
 /// The commits of a repository below each other.
 pub struct HistoryView {
@@ -168,7 +163,7 @@ impl HistoryView {
     /// The commit at the top, and how much of it is scrolled out. `None` at the start of
     /// the list, where new commits should come into sight.
     fn place(&self, cx: &App) -> Option<(CommitId, Pixels)> {
-        let height = cx.strata().density.row_height();
+        let height = self.ground.commit(cx);
         let scrolled = -self.scroll.0.borrow().base_handle.offset().y;
         if scrolled < height {
             return None;
@@ -190,7 +185,7 @@ impl HistoryView {
         let position = place.and_then(|(id, rest)| Some((self.position(id)?, *rest)));
         #[expect(clippy::cast_precision_loss, reason = "exact up to 16 million rows")]
         let top = position.map_or(Pixels::ZERO, |(position, rest)| {
-            cx.strata().density.row_height() * position as f32 + rest
+            self.ground.commit(cx) * position as f32 + rest
         });
         let scroll = self.scroll.0.borrow();
         scroll.base_handle.set_offset(point(Pixels::ZERO, -top));

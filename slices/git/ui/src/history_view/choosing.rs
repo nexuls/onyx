@@ -2,10 +2,9 @@
 
 use gpui_kit::{Context, ScrollStrategy};
 use onyx_git::CommitId;
-use onyx_ui::ActiveStrata as _;
-use onyx_ui::tokens::RowSizes as _;
 
 use super::{HistoryEvent, HistoryView};
+use crate::Choice;
 
 impl HistoryView {
     /// Chooses a commit, which may not have arrived yet.
@@ -13,6 +12,16 @@ impl HistoryView {
         self.chosen = Some(id);
         self.show_chosen();
         cx.notify();
+    }
+
+    /// Chooses the first commit if none is chosen, and tells which one is. Nobody else is
+    /// told, since the user did nothing.
+    pub(crate) fn mark_first(&mut self, cx: &mut Context<Self>) -> Option<CommitId> {
+        if self.chosen.is_none() {
+            self.chosen = Some(self.commit(0)?.id.clone());
+            cx.notify();
+        }
+        self.chosen.clone()
     }
 
     pub(super) fn show_chosen(&self) {
@@ -27,7 +36,7 @@ impl HistoryView {
         // A search may have left it out.
         let chosen = self.chosen.as_ref();
         if let Some(id) = chosen.filter(|id| self.position(id).is_some()) {
-            cx.emit(HistoryEvent::Opened(id.clone()));
+            cx.emit(HistoryEvent(id.clone(), Choice::Opened));
         }
     }
 
@@ -45,8 +54,9 @@ impl HistoryView {
     /// Chooses a commit by its place, or the last one if there are not so many.
     pub(super) fn go_to(&mut self, position: usize, cx: &mut Context<Self>) {
         let position = position.min(self.count().saturating_sub(1));
-        if let Some(commit) = self.commit(position) {
-            self.chosen = Some(commit.id.clone());
+        if let Some(id) = self.commit(position).map(|commit| commit.id.clone()) {
+            self.chosen = Some(id.clone());
+            cx.emit(HistoryEvent(id, Choice::Moved));
             self.scroll
                 .scroll_to_item(position, ScrollStrategy::Nearest);
             cx.notify();
@@ -57,7 +67,7 @@ impl HistoryView {
     pub(super) fn page(&self, cx: &Context<Self>) -> isize {
         let height = self.scroll.0.borrow().base_handle.bounds().size.height;
         #[expect(clippy::cast_possible_truncation, reason = "no screen is that high")]
-        let rows = (height / cx.strata().density.row_height()) as isize;
+        let rows = (height / self.ground.commit(cx)) as isize;
         (rows - 1).max(1)
     }
 }

@@ -123,8 +123,9 @@ fn open_window(
         let clipboard = Arc::new(FileClipboard::default());
         let transfers = cx.new(|_| TransferModel::new(clipboard, trash.trash.clone()));
         let looks = memory.read(cx).git();
+        let known = memory.read(cx).repositories().clone();
         let models = Models {
-            repositories: cx.new(|_| Repositories::new(Arc::new(Git::find), looks)),
+            repositories: cx.new(|_| Repositories::new(Arc::new(Git::find), looks, known)),
             appearance,
             places,
             memory,

@@ -1,7 +1,9 @@
 //! Pictures of repositories, commits and changes, in the explorer and in Geode.
 
 use onyx_git::{Area, CommitId, RepoPath};
+use onyx_git_ui::{Choice, Part, RepositoryEvent};
 use onyx_testkit::Repo;
+use onyx_workbench::SidePart;
 
 use super::*;
 use crate::tab::TabView;
@@ -54,7 +56,7 @@ fn is_ready(shell: &Shell, cx: &App) -> bool {
     let sidebar = shell.geode.as_ref();
     let shown = match tab {
         TabView::Repository(view) => view.read(cx).is_settled(cx),
-        TabView::Changes(view) => view.read(cx).is_settled(cx),
+        TabView::Changes { view, .. } => view.read(cx).is_settled(cx),
         TabView::Folder(_) | TabView::File { .. } | TabView::Terminal(_) | TabView::Start(_) => {
             true
         }
@@ -84,17 +86,43 @@ fn save(
     );
 }
 
+/// Shows a part of the repository in the explorer.
+fn show(
+    part: Part,
+) -> impl FnOnce(&mut Shell, &AbsPath, &CommitId, &mut Window, &mut Context<Shell>) {
+    move |shell, _, _, window, cx| {
+        shell.with_files(window, cx, Files::open_repository);
+        if let TabView::Repository(page) = shell.files.read(cx).current(cx).read(cx) {
+            let page = page.clone();
+            page.update(cx, |page, cx| page.show(part, window, cx));
+        }
+    }
+}
+
+fn choose(
+    shell: &Shell,
+    root: &AbsPath,
+    event: &RepositoryEvent,
+    window: &mut Window,
+    cx: &mut Context<Shell>,
+) {
+    shell.files.update(cx, |files, cx| {
+        files.follow_repository(root.clone(), event, window, cx);
+    });
+}
+
 #[test]
 #[ignore = "needs a GPU, and writes pictures"]
 fn save_screenshots_of_a_repository() {
-    for (name, look) in [
-        ("git-history-dark", Appearance::Dark),
-        ("git-history-light", Appearance::Light),
-    ] {
-        save(name, look, |shell, _, _, window, cx| {
-            shell.with_files(window, cx, Files::open_repository);
-        });
-    }
+    save("git-history-dark", Appearance::Dark, show(Part::History));
+    save("git-changes-dark", Appearance::Dark, show(Part::Changes));
+}
+
+#[test]
+#[ignore = "needs a GPU, and writes pictures"]
+fn save_light_screenshots_of_a_repository() {
+    save("git-history-light", Appearance::Light, show(Part::History));
+    save("git-changes-light", Appearance::Light, show(Part::Changes));
 }
 
 #[test]
@@ -105,9 +133,8 @@ fn save_screenshots_of_a_commit_in_one_page() {
         ("git-commit-light", Appearance::Light),
     ] {
         save(name, look, |shell, root, id, window, cx| {
-            shell.with_files(window, cx, |files, window, cx| {
-                files.open_commit(root.clone(), id, window, cx);
-            });
+            let event = RepositoryEvent::Commit(id.clone(), Choice::Opened);
+            choose(shell, root, &event, window, cx);
         });
     }
 }
@@ -121,22 +148,26 @@ fn save_screenshots_of_git_in_geode() {
     ] {
         save(name, look, |shell, root, id, window, cx| {
             shell.enter_geode(root, window, cx);
-            shell.open_repository(window, cx);
-            shell.with_files(window, cx, |files, window, cx| {
-                files.open_commit(root.clone(), id, window, cx);
-            });
+            shell.show_side(SidePart::History, window, cx);
+            let event = RepositoryEvent::Commit(id.clone(), Choice::Pressed);
+            choose(shell, root, &event, window, cx);
         });
     }
-    save(
-        "git-geode-changes",
-        Appearance::Dark,
-        |shell, root, _, window, cx| {
+}
+
+#[test]
+#[ignore = "needs a GPU, and writes pictures"]
+fn save_screenshots_of_changes_in_geode() {
+    for (name, look) in [
+        ("git-geode-changes-dark", Appearance::Dark),
+        ("git-geode-changes-light", Appearance::Light),
+    ] {
+        save(name, look, |shell, root, _, window, cx| {
             shell.enter_geode(root, window, cx);
-            shell.open_repository(window, cx);
-            shell.with_files(window, cx, |files, window, cx| {
-                let path = RepoPath::parse("notes.md").unwrap();
-                files.open_changes(root.clone(), Area::Files, path, window, cx);
-            });
-        },
-    );
+            shell.show_side(SidePart::Changes, window, cx);
+            let path = RepoPath::parse("notes.md").unwrap();
+            let event = RepositoryEvent::Change(Area::Files, path, Choice::Pressed);
+            choose(shell, root, &event, window, cx);
+        });
+    }
 }

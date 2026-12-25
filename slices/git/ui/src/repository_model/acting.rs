@@ -1,0 +1,190 @@
+//! Does things in a repository, one after the other.
+//!
+//! Two gits that change the same files get in each other's way, and the second one fails.
+//! Talking to a server can take minutes though, and must not keep the user from
+//! committing. So there are two lanes, and only pulling needs both.
+
+use std::collections::VecDeque;
+
+use gpui_kit::{Context, EventEmitter, SharedString, Task};
+use onyx_git::{Action, ActionError, GitError, Job};
+
+use super::RepositoryModel;
+use crate::words;
+
+/// What is being done, and what comes next.
+#[derive(Default)]
+pub(super) struct Acting {
+    waiting: VecDeque<Action>,
+    /// Something that changes files or commits here.
+    local: Option<Running>,
+    /// Something with a server.
+    remote: Option<Running>,
+    /// Why the last commit was not made.
+    refused: Option<SharedString>,
+}
+
+struct Running {
+    action: Action,
+    /// The latest words about the progress.
+    says: SharedString,
+    job: Job,
+    news: Task<()>,
+}
+
+enum News {
+    Says(String),
+    Done(Result<(), ActionError>),
+}
+
+/// An action is over.
+#[derive(Debug)]
+pub(crate) struct Answered {
+    pub(crate) action: Action,
+    pub(crate) result: Result<(), ActionError>,
+}
+
+impl EventEmitter<Answered> for RepositoryModel {}
+
+impl Acting {
+    fn may_start(&self, action: &Action) -> bool {
+        let pulls = |lane: &Option<Running>| {
+            let action = lane.as_ref().map(|running| &running.action);
+            matches!(action, Some(Action::Pull))
+        };
+        match action {
+            Action::Pull => self.local.is_none() && self.remote.is_none(),
+            Action::Fetch | Action::Push => self.remote.is_none(),
+            Action::Stage(_) | Action::Unstage(_) | Action::Commit(_) => {
+                self.local.is_none() && !pulls(&self.remote)
+            }
+        }
+    }
+
+    const fn lane(&mut self, action: &Action) -> &mut Option<Running> {
+        if action.is_remote() {
+            &mut self.remote
+        } else {
+            &mut self.local
+        }
+    }
+}
+
+impl RepositoryModel {
+    /// Does something as soon as nothing is in the way.
+    pub(crate) fn act(&mut self, action: Action, cx: &mut Context<Self>) {
+        if matches!(action, Action::Commit(_)) {
+            self.acting.refused = None;
+        }
+        self.acting.waiting.push_back(action);
+        self.start_next(cx);
+        cx.notify();
+    }
+
+    /// The programs that may run from now on.
+    pub(crate) fn accept(&mut self, programs: onyx_git::Programs) {
+        self.accepted = programs;
+    }
+
+    /// What is done with a server at the moment, and how far it is.
+    pub(crate) fn remote_work(&self) -> Option<(&Action, &SharedString)> {
+        let running = self.acting.remote.as_ref()?;
+        Some((&running.action, &running.says))
+    }
+
+    /// Ends what is done with a server.
+    pub(crate) fn stop_remote_work(&self) {
+        if let Some(running) = &self.acting.remote {
+            running.job.stop();
+        }
+    }
+
+    /// Whether a commit is being made. Hooks can take a while.
+    pub(crate) fn is_committing(&self) -> bool {
+        let running = self.acting.local.iter().map(|running| &running.action);
+        let mut all = running.chain(&self.acting.waiting);
+        all.any(|action| matches!(action, Action::Commit(_)))
+    }
+
+    /// Why the last commit was not made.
+    pub(crate) const fn refused(&self) -> Option<&SharedString> {
+        self.acting.refused.as_ref()
+    }
+
+    fn start_next(&mut self, cx: &mut Context<Self>) {
+        while let Some(action) = self.acting.waiting.pop_front() {
+            if !self.acting.may_start(&action) {
+                self.acting.waiting.push_front(action);
+                return;
+            }
+            let running = self.start(action.clone(), cx);
+            *self.acting.lane(&action) = Some(running);
+        }
+    }
+
+    fn start(&self, action: Action, cx: &Context<Self>) -> Running {
+        let (sender, news) = async_channel::unbounded();
+        let says = sender.clone();
+        let job = Job::start(
+            self.repository.clone(),
+            action.clone(),
+            self.accepted.clone(),
+            // Both fail only when Onyx ends. The action goes on nevertheless.
+            move |words| _ = says.send_blocking(News::Says(words.to_owned())),
+            move |result| _ = sender.send_blocking(News::Done(result)),
+        );
+        let done = action.clone();
+        // Somebody has to hear how it ends, also when the tab is closed meanwhile.
+        let model = cx.entity();
+        let news = cx.spawn(async move |_, cx| {
+            loop {
+                // Without an answer the thread is gone.
+                let lost = News::Done(Err(GitError::Misunderstood.into()));
+                match news.recv().await.unwrap_or(lost) {
+                    News::Says(words) => {
+                        model.update(cx, |model, cx| {
+                            if let Some(running) = model.acting.lane(&done) {
+                                running.says = words.into();
+                                cx.notify();
+                            }
+                        });
+                    }
+                    News::Done(result) => {
+                        model.update(cx, |model, cx| model.end(done, result, cx));
+                        return;
+                    }
+                }
+            }
+        });
+        Running {
+            action,
+            says: SharedString::default(),
+            job,
+            news,
+        }
+    }
+
+    fn end(&mut self, action: Action, result: Result<(), ActionError>, cx: &mut Context<Self>) {
+        let ended = self.acting.lane(&action).take();
+        // This runs in its task, which must not end in the middle.
+        if let Some(running) = ended {
+            running.news.detach();
+        }
+        match &result {
+            Ok(()) => {}
+            // The others would only ask the same. The user can press again.
+            Err(ActionError::Unknown(_)) => self.acting.waiting.clear(),
+            Err(error) => {
+                log::info!("{}: {error}", words::not_done(&action));
+                if matches!(action, Action::Commit(_)) {
+                    self.acting.refused = Some(words::reason(error).into());
+                }
+            }
+        }
+        // Where changes are not noticed, nobody else would say so.
+        self.refresh();
+        cx.emit(Answered { action, result });
+        self.start_next(cx);
+        cx.notify();
+    }
+}

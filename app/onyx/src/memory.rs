@@ -11,7 +11,7 @@ use gpui_kit::{App, AppContext as _, Context, Task};
 use onyx_browse::ViewSettings;
 use onyx_core::AbsPath;
 use onyx_fs::{SettingsFile, Stored};
-use onyx_git::Looks;
+use onyx_git::{Known, Looks};
 use onyx_places::Pins;
 use onyx_workbench::{Geode, Session, SidePart, Sidebar, TabContent, WindowSize, Workspace};
 
@@ -22,6 +22,7 @@ const REST: Duration = Duration::from_millis(500);
 pub(crate) struct Memory {
     view: Kept<ViewSettings>,
     git: Kept<Looks>,
+    repositories: Kept<Known>,
     sidebar: Kept<Sidebar>,
     pins: Kept<Pins>,
     session: Kept<Session>,
@@ -103,6 +104,7 @@ impl Memory {
         Self {
             view: Kept::read(folder),
             git: Kept::read(folder),
+            repositories: Kept::read(folder),
             sidebar: Kept::read(folder),
             pins: Kept::read(folder),
             session: Kept::read(folder),
@@ -130,6 +132,11 @@ impl Memory {
         self.git.now
     }
 
+    /// What the user has said about single repositories.
+    pub(crate) const fn repositories(&self) -> &Known {
+        &self.repositories.now
+    }
+
     pub(crate) const fn sidebar(&self) -> Sidebar {
         self.sidebar.now
     }
@@ -146,6 +153,10 @@ impl Memory {
     /// The views have told each other already.
     pub(crate) fn remember_git(&mut self, looks: Looks, cx: &App) {
         self.git.change(looks, cx);
+    }
+
+    pub(crate) fn remember_repositories(&mut self, known: Known, cx: &App) {
+        self.repositories.change(known, cx);
     }
 
     pub(crate) fn remember_sidebar(&mut self, sidebar: Sidebar, cx: &mut Context<Self>) {
@@ -222,11 +233,12 @@ impl Memory {
     /// Writes at once what still waits, because Onyx is about to end.
     pub(crate) fn write_now(&self, cx: &App) -> Task<()> {
         let (view, sidebar) = (self.view.writer(), self.sidebar.writer());
-        let git = self.git.writer();
+        let (git, repositories) = (self.git.writer(), self.repositories.writer());
         let (pins, session) = (self.pins.writer(), self.session.writer());
         cx.background_spawn(async move {
             view();
             git();
+            repositories();
             sidebar();
             pins();
             session();

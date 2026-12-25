@@ -23,16 +23,27 @@ impl Files {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Entity<TabView> {
+        let content = self.make(content, window, cx);
+        let tab = cx.new(|_| content);
+        self.listen(&tab, window, cx);
+        tab
+    }
+
+    /// The content of a tab, not connected with anything yet.
+    pub(super) fn make(
+        &self,
+        content: &TabContent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> TabView {
         let surroundings = Surroundings {
             home: self.home.clone(),
             settings: self.settings(cx),
             shell: self.shell.clone(),
             repositories: self.repositories.clone(),
-            arrangement: Self::arrangement(&self.place),
+            layout: Self::layout(&self.place),
         };
-        let tab = cx.new(|cx| TabView::new(content, surroundings, window, cx));
-        self.listen(&tab, window, cx);
-        tab
+        TabView::new(content, surroundings, window, cx)
     }
 
     /// Connects the view in a tab with everything else.
@@ -76,9 +87,12 @@ impl Files {
             }
             TabView::Repository(view) => {
                 let view = view.clone();
-                cx.subscribe_in(&view, window, Self::follow_repository)
+                // It is only a way to a file, as the diffs in other tabs are.
+                cx.subscribe_in(&view, window, Self::on_file_wanted)
+                    .detach();
+                cx.subscribe_in(&view, window, Self::on_page_event)
             }
-            TabView::Changes(view) => {
+            TabView::Changes { view, .. } => {
                 let view = view.clone();
                 cx.subscribe_in(&view, window, Self::on_changes_event)
             }

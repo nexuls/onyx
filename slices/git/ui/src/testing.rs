@@ -8,7 +8,7 @@ use gpui_kit::{
     AnyWindowHandle, App, AppContext as _, Context, Entity, Modifiers, Render, TestAppContext,
     VisualTestContext, Window, WindowOptions,
 };
-use onyx_git::{Git, Looks};
+use onyx_git::{Git, Known, Looks};
 use onyx_testkit::Repo;
 
 use crate::Repositories;
@@ -35,7 +35,8 @@ impl<V: Render> Shown<V> {
             gpui_kit::init(cx);
             onyx_ui::init(cx);
             crate::init(cx);
-            let repositories = cx.new(|_| Repositories::new(Arc::new(find_git), Looks::default()));
+            let repositories = cx
+                .new(|_| Repositories::new(Arc::new(find_git), Looks::default(), Known::default()));
             let used = repositories.clone();
             let opening = gpui_kit::open_window(WindowOptions::default(), cx, move |window, cx| {
                 cx.new(|cx| make(&used, window, cx))

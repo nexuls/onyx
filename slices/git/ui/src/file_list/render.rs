@@ -2,20 +2,26 @@
 
 use std::ops::Range;
 
+use gpui_kit::assets::IconName;
 use gpui_kit::base::TestSupportExt as _;
+use gpui_kit::component::Sizable as _;
+use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::scroll::ScrollableElement as _;
 use gpui_kit::prelude::*;
-use gpui_kit::{AnyElement, Axis, ClickEvent, Context, Role, Window, div, uniform_list};
-use onyx_git::{Area, Changed, Extent};
-use onyx_ui::tokens::{RowSizes as _, radius, space};
+use gpui_kit::{
+    AnyElement, Axis, ClickEvent, Context, ElementId, FontWeight, Role, SharedString, Window, div,
+    uniform_list,
+};
+use onyx_git::{Area, Changed, Extent, RepoPath};
+use onyx_ui::tokens::{radius, space};
 use onyx_ui::{ActiveStrata as _, ToHsla as _, scroll_fade};
 
-use super::{FileList, FileListEvent, Line};
+use super::{FileList, FileListEvent, Line, Purpose};
 use crate::actions::{
-    FILES, FirstEntry, LastEntry, NextEntry, OpenEntry, PageDown, PageUp, PreviousEntry,
+    FILES, FirstEntry, LastEntry, NextEntry, OpenEntry, PageDown, PageUp, PreviousEntry, StageEntry,
 };
 use crate::letter::letter;
-use crate::words;
+use crate::{Choice, words};
 
 impl Render for FileList {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
@@ -27,7 +33,7 @@ impl Render for FileList {
         let page = {
             let height = scroll.bounds().size.height;
             #[expect(clippy::cast_possible_truncation, reason = "no screen is that high")]
-            let rows = (height / cx.strata().density.row_height()) as isize;
+            let rows = (height / self.ground.row(cx)) as isize;
             (rows - 1).max(1)
         };
         div()
@@ -45,6 +51,7 @@ impl Render for FileList {
             .on_action(cx.listener(move |list, _: &PageUp, _, cx| list.step(-page, cx)))
             .on_action(cx.listener(move |list, _: &PageDown, _, cx| list.step(page, cx)))
             .on_action(cx.listener(|list, _: &OpenEntry, _, cx| list.enter(cx)))
+            .on_action(cx.listener(|list, _: &StageEntry, _, cx| list.stage_chosen(cx)))
             .relative()
             .size_full()
             .px(space::SMALL)
@@ -64,7 +71,7 @@ impl FileList {
         let lines = range.filter_map(|place| {
             // The list may have changed since it was measured.
             Some(match self.lines.get(place)? {
-                Line::Heading(area, count) => draw_heading(*area, *count, cx),
+                Line::Heading(area, count) => self.draw_heading(*area, *count, cx),
                 Line::File(file) => self.draw_file(*file, self.files.get(*file)?, focused, cx),
             })
         });
@@ -78,8 +85,7 @@ impl FileList {
         focused: bool,
         cx: &Context<Self>,
     ) -> AnyElement {
-        let strata = cx.strata();
-        let palette = strata.palette();
+        let palette = cx.strata().palette();
         let key = (file.area, file.path.clone());
         let chosen = self.chosen.as_ref() == Some(&key);
         let ground = if chosen {
@@ -94,6 +100,17 @@ impl FileList {
             Extent::Folder => format!("{name}/"),
             Extent::File | Extent::Lines(_) => name,
         };
+        let staging = self.stages(file).then(|| {
+            let words = match file.area {
+                Area::Staged => format!("Take {name} back"),
+                Area::Files | Area::Commit => format!("Stage {name}"),
+            };
+            let path = Some(file.path.clone());
+            let button = staging_button(("stage", place).into(), file.area, words.into(), path, cx);
+            // It keeps its room, so that nothing moves below the pointer.
+            let button = div().flex_none().opacity(0.0).child(button);
+            button.group_hover("file", |button| button.opacity(1.0))
+        });
         let outline = (chosen && focused).then(|| {
             let outline = div().absolute().inset_0().rounded(radius::CONTROL);
             outline.border_1().border_color(palette.accent.hsla())
@@ -106,14 +123,15 @@ impl FileList {
             .aria_position_in_set(place + 1)
             .test_support()
             .relative()
-            .h(strata.density.row_height())
+            .h(self.ground.row(cx))
             .w_full()
             .px(space::SMALL)
             .flex()
             .items_center()
             .gap(space::SMALL)
             .rounded(radius::CONTROL)
-            .text_sm()
+            .group("file")
+            .map(|row| self.ground.text(row))
             .map(|row| {
                 if chosen {
                     row.bg(ground.hsla())
@@ -124,11 +142,7 @@ impl FileList {
             .on_click(cx.listener(move |list, click: &ClickEvent, window, cx| {
                 window.focus(&list.focus, cx);
                 list.choose(Some(key.clone()), cx);
-                cx.emit(if click.click_count() == 2 {
-                    FileListEvent::Entered(key.clone())
-                } else {
-                    FileListEvent::Pressed(key.clone())
-                });
+                cx.emit(FileListEvent::Chosen(key.clone(), Choice::of(click)));
             }))
             .child(
                 div()
@@ -154,33 +168,69 @@ impl FileList {
                             .child(folder),
                     ),
             )
+            .children(staging)
             .child(letter)
             .children(outline)
             .into_any_element()
     }
+
+    fn draw_heading(&self, area: Area, count: usize, cx: &Context<Self>) -> AnyElement {
+        let title = match area {
+            Area::Commit => "Files",
+            Area::Staged => "Staged",
+            Area::Files => "Changes",
+        };
+        let muted = cx.strata().palette().muted.hsla();
+        let all = (self.purpose == Purpose::Stage).then(|| {
+            let words = match area {
+                Area::Staged => "Take all back",
+                Area::Files | Area::Commit => "Stage all",
+            };
+            staging_button(
+                ("stage-all", area as usize).into(),
+                area,
+                words.into(),
+                None,
+                cx,
+            )
+        });
+        div()
+            .id(title)
+            .role(Role::Heading)
+            .aria_label(format!("{title}, {count}"))
+            .test_support()
+            .h(self.ground.row(cx))
+            .w_full()
+            .px(space::SMALL)
+            .flex()
+            .items_center()
+            .gap(space::SMALL)
+            .text_xs()
+            .text_color(muted)
+            .child(div().font_weight(FontWeight::MEDIUM).child(title))
+            .child(div().flex_1().child(count.to_string()))
+            .children(all)
+            .into_any_element()
+    }
 }
 
-fn draw_heading(area: Area, count: usize, cx: &Context<FileList>) -> AnyElement {
-    let title = match area {
-        Area::Commit => "Files",
-        Area::Staged => "Staged",
-        Area::Files => "Changes",
+/// A plus where something can be staged, and a minus where it can be taken back.
+fn staging_button(
+    id: ElementId,
+    area: Area,
+    words: SharedString,
+    path: Option<RepoPath>,
+    cx: &Context<FileList>,
+) -> impl IntoElement + use<> {
+    let icon = match area {
+        Area::Staged => IconName::Minus,
+        Area::Files | Area::Commit => IconName::Plus,
     };
-    let strata = cx.strata();
-    let muted = strata.palette().muted.hsla();
-    div()
-        .id(title)
-        .role(Role::Heading)
-        .aria_label(format!("{title}, {count}"))
-        .test_support()
-        .h(strata.density.row_height())
-        .px(space::SMALL)
-        .flex()
-        .items_center()
-        .gap(space::SMALL)
-        .text_xs()
-        .text_color(muted)
-        .child(title)
-        .child(count.to_string())
-        .into_any_element()
+    let button = Button::new(id).ghost().xsmall().icon(icon);
+    let button = button.tooltip(words.clone()).accessibility_label(words);
+    // A click here says nothing about the file otherwise.
+    button.on_click(cx.listener(move |_, _, _, cx| {
+        cx.stop_propagation();
+        cx.emit(FileListEvent::StagingWanted(area, path.clone()));
+    }))
 }

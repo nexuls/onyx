@@ -1,43 +1,55 @@
-//! [`RepositoryView`]: the changes of a repository, and its history below them.
+//! [`RepositoryView`]: the changes of a repository with the next commit, or its history.
 //!
-//! It fills a tab of the explorer, and in Geode a part of the sidebar. What is chosen
-//! in it opens in tabs, so it only tells the app.
+//! Only one of the two is on screen. It stands in the sidebar of Geode, and at the left of
+//! a [`RepositoryPage`](crate::RepositoryPage). What is chosen in it is shown elsewhere, so
+//! it only tells.
 
 use gpui_kit::prelude::*;
-use gpui_kit::{
-    App, Context, Entity, EventEmitter, FocusHandle, Focusable, SharedString, Subscription, Window,
-};
+use gpui_kit::{App, Context, Entity, EventEmitter, FocusHandle, Focusable, Subscription, Window};
 use onyx_core::AbsPath;
 use onyx_git::{Area, CommitId, Head, HistoryOf, References, RepoPath};
 
-use crate::file_list::{FileList, FileListEvent};
+use crate::commit_box::CommitBox;
+use crate::diff_view::FileKey;
+use crate::file_list::{FileList, FileListEvent, Purpose};
 use crate::folder::Whereabouts;
 use crate::history_view::{HistoryEvent, HistoryView};
-use crate::{FolderModel, Ground, Repositories};
+use crate::{Choice, FolderModel, Ground, Repositories};
 
 mod render;
 #[cfg(test)]
 mod tests;
 
-/// What the user wants to see. The app does it.
+/// What the user has chosen.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum RepositoryEvent {
-    /// Show a commit.
-    CommitOpened(CommitId),
-    /// Show the current changes, with this file. A folder stands for its files.
-    ChangeOpened(Area, RepoPath),
+    /// A commit.
+    Commit(CommitId, Choice),
+    /// A file among the current changes. A folder stands for its files.
+    Change(Area, RepoPath, Choice),
 }
 
-/// The changes and the history of a repository.
+/// What of a repository is on screen.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Part {
+    /// What is not committed.
+    #[default]
+    Changes,
+    /// The commits.
+    History,
+}
+
+/// The changes or the history of a repository.
 pub struct RepositoryView {
+    part: Part,
     folder: AbsPath,
     model: Entity<FolderModel>,
-    repositories: Entity<Repositories>,
     files: Entity<FileList>,
+    commit: Entity<CommitBox>,
     history: Entity<HistoryView>,
     /// What the history on screen was made from.
     read: Option<Origin>,
-    _subscriptions: [Subscription; 4],
+    _subscriptions: [Subscription; 3],
 }
 
 /// If one of these is another one, then so is the history.
@@ -52,7 +64,10 @@ impl EventEmitter<RepositoryEvent> for RepositoryView {}
 
 impl Focusable for RepositoryView {
     fn focus_handle(&self, cx: &App) -> FocusHandle {
-        self.history.focus_handle(cx)
+        match self.part {
+            Part::Changes => self.files.focus_handle(cx),
+            Part::History => self.history.focus_handle(cx),
+        }
     }
 }
 
@@ -67,29 +82,31 @@ impl RepositoryView {
         cx: &mut Context<Self>,
     ) -> Self {
         let model = cx.new(|cx| FolderModel::new(folder.clone(), repositories.clone(), cx));
-        let files = cx.new(|cx| FileList::new(ground, cx));
+        let files = cx.new(|cx| FileList::new(ground, Purpose::Stage, cx));
+        let commit = cx.new(|cx| CommitBox::new(repositories, ground, window, cx));
         let history = cx.new(|cx| HistoryView::new(window, cx).on(ground));
         Self {
             _subscriptions: [
-                cx.observe(&model, |view, _, cx| view.follow(cx)),
-                cx.observe(&repositories, |_, _, cx| cx.notify()),
-                cx.subscribe(&files, |_, _, event, cx| match event {
-                    // Looking around in the list opens nothing.
-                    FileListEvent::Moved(_) => {}
-                    FileListEvent::Pressed((area, path)) | FileListEvent::Entered((area, path)) => {
-                        cx.emit(RepositoryEvent::ChangeOpened(*area, path.clone()));
+                cx.observe_in(&model, window, |view, _, window, cx| {
+                    view.follow(window, cx);
+                }),
+                cx.subscribe(&files, |view, _, event, cx| match event {
+                    FileListEvent::Chosen((area, path), choice) => {
+                        cx.emit(RepositoryEvent::Change(*area, path.clone(), *choice));
+                    }
+                    FileListEvent::StagingWanted(area, path) => {
+                        view.stage(*area, path.as_ref(), cx);
                     }
                 }),
-                cx.subscribe(&history, |_, _, event, cx| match event {
-                    HistoryEvent::Opened(id) => {
-                        cx.emit(RepositoryEvent::CommitOpened(id.clone()));
-                    }
+                cx.subscribe(&history, |_, _, HistoryEvent(id, choice), cx| {
+                    cx.emit(RepositoryEvent::Commit(id.clone(), *choice));
                 }),
             ],
+            part: Part::default(),
             folder,
             model,
-            repositories,
             files,
+            commit,
             history,
             read: None,
         }
@@ -105,6 +122,43 @@ impl RepositoryView {
     #[must_use]
     pub fn root<'a>(&self, cx: &'a App) -> Option<&'a AbsPath> {
         self.model.read(cx).root(cx)
+    }
+
+    /// What is on screen of it.
+    #[must_use]
+    pub const fn part(&self) -> Part {
+        self.part
+    }
+
+    /// Brings the changes or the history on screen.
+    pub fn show(&mut self, part: Part, cx: &mut Context<Self>) {
+        if self.part != part {
+            self.part = part;
+            cx.notify();
+        }
+    }
+
+    pub(crate) const fn history(&self) -> &Entity<HistoryView> {
+        &self.history
+    }
+
+    /// Marks the file that is shown elsewhere.
+    pub(crate) fn mark(&self, file: Option<FileKey>, cx: &mut Context<Self>) {
+        self.files.update(cx, |files, cx| files.choose(file, cx));
+    }
+
+    fn stage(&self, area: Area, path: Option<&RepoPath>, cx: &mut Context<Self>) {
+        let Whereabouts::In(model) = self.model.read(cx).whereabouts() else {
+            return;
+        };
+        let action = model.read(cx).state().and_then(|state| match area {
+            Area::Files => state.status.staging(path),
+            Area::Staged => state.status.unstaging(path),
+            Area::Commit => None,
+        });
+        if let Some(action) = action {
+            model.update(cx, |model, cx| model.act(action, cx));
+        }
     }
 
     /// Reads everything again. For when the user asks for it.
@@ -125,23 +179,22 @@ impl RepositoryView {
         match self.model.read(cx).whereabouts() {
             Whereabouts::Unknown => false,
             Whereabouts::Nowhere => true,
-            Whereabouts::In(_) => self.read.is_some() && self.history.read(cx).is_settled(),
+            Whereabouts::In(model) => match self.part {
+                Part::Changes => model.read(cx).state().is_some(),
+                Part::History => self.read.is_some() && self.history.read(cx).is_settled(),
+            },
         }
     }
 
-    /// The branch, in the words of the status line.
-    fn branch(&self, cx: &App) -> Option<SharedString> {
-        let versions = self.model.read(cx).versions(cx)?;
-        Some(versions.branch.into())
-    }
-
-    fn follow(&self, cx: &mut Context<Self>) {
+    fn follow(&self, window: &mut Window, cx: &mut Context<Self>) {
         if let Whereabouts::In(model) = self.model.read(cx).whereabouts() {
             let state = model.read(cx).state();
             // While it cannot be read, what was known is better than nothing.
             if let Some(changed) = state.map(|state| state.status.changed()) {
                 self.files.update(cx, |files, cx| files.set(&changed, cx));
             }
+            self.commit
+                .update(cx, |commit, cx| commit.set_model(model, window, cx));
         }
         cx.notify();
     }

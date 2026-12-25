@@ -4,7 +4,8 @@ use gpui_kit::{App, Context, Entity, Subscription, Task};
 use onyx_core::{AbsPath, Versions};
 use onyx_git::{Look, Repository, Vantage};
 
-use crate::repositories::{Repositories, RepositoryModel};
+use crate::Repositories;
+use crate::repository_model::RepositoryModel;
 use crate::words;
 
 /// Finds the repository around a folder and follows it. It tells when something

@@ -6,7 +6,7 @@ use gpui_kit::assets::IconName;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::input::Input;
 use gpui_kit::component::scroll::ScrollableElement as _;
-use gpui_kit::component::{Icon, Sizable as _};
+use gpui_kit::component::{Icon, Sizable};
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, Axis, ClickEvent, Context, Role, SharedString, Window, div, px, uniform_list,
@@ -14,7 +14,7 @@ use gpui_kit::{
 use jiff::ZonedDateTime;
 use onyx_git::HistoryOf;
 use onyx_ui::components::Segments;
-use onyx_ui::tokens::{RowSizes as _, bar, radius, space};
+use onyx_ui::tokens::{radius, space};
 use onyx_ui::{ActiveStrata as _, ToHsla as _, date_in_words, scroll_fade};
 
 use super::row::Row;
@@ -23,6 +23,7 @@ use crate::actions::{
     COMMITS, FirstCommit, HISTORY, LastCommit, LeaveSearch, NextCommit, OpenCommit, PageDown,
     PageUp, PreviousCommit, SearchCommits,
 };
+use crate::{Choice, Ground};
 
 impl Render for HistoryView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
@@ -43,15 +44,17 @@ impl Render for HistoryView {
             .overflow_hidden()
             .text_color(palette.text.hsla())
             .child(self.header(cx))
+            .children(self.numbers(cx))
             .child(self.body(window, cx))
-            .children(self.footer(cx))
     }
 }
 
 impl HistoryView {
     fn header(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
         let icon = Icon::new(IconName::Search).with_size(px(14.0));
+        let compact = self.ground == Ground::Base;
         let search = Input::new(&self.search)
+            .when(compact, Sizable::small)
             .prefix(icon.text_color(cx.strata().palette().muted.hsla()))
             .cleanable(true)
             .aria_label("Search commits");
@@ -62,7 +65,7 @@ impl HistoryView {
         let view = cx.weak_entity();
         let branches = branches.map(|of| {
             let options = [(true, "All"), (false, "Current")];
-            Segments::new(
+            let segments = Segments::new(
                 "Branches",
                 of == HistoryOf::AllBranches,
                 options,
@@ -75,11 +78,13 @@ impl HistoryView {
                     // Fails when the view is gone.
                     let _ = view.update(cx, |view, cx| view.set_of(of, cx));
                 },
-            )
+            );
+            if compact { segments.small() } else { segments }
         });
         div()
             .flex_none()
-            .p(space::SMALL)
+            .px(space::SMALL)
+            .pb(space::SMALL)
             .flex()
             .items_center()
             .gap(space::SMALL)
@@ -190,10 +195,10 @@ impl HistoryView {
             .aria_position_in_set(position + 1)
             .test_support()
             .relative()
-            .h(strata.density.row_height())
+            .h(self.ground.commit(cx))
             .w_full()
             .rounded(radius::CONTROL)
-            .text_sm()
+            .map(|row| self.ground.text(row))
             .map(|row| {
                 if chosen {
                     row.bg(palette.selection.hsla())
@@ -204,9 +209,8 @@ impl HistoryView {
             .on_click(cx.listener(move |view, click: &ClickEvent, window, cx| {
                 window.focus(&view.focus, cx);
                 view.chosen = Some(id.clone());
-                if click.click_count() == 2 {
-                    cx.emit(HistoryEvent::Opened(id.clone()));
-                }
+                let choice = Choice::of(click);
+                cx.emit(HistoryEvent(id.clone(), choice));
                 cx.notify();
             }))
             .child(row.draw(self.ground))
@@ -215,7 +219,7 @@ impl HistoryView {
     }
 
     /// How many commits there are, and what is wrong if some are missing.
-    fn footer(&self, cx: &Context<Self>) -> Option<AnyElement> {
+    fn numbers(&self, cx: &Context<Self>) -> Option<AnyElement> {
         if self.commits.count() == 0 {
             return None;
         }
@@ -230,19 +234,22 @@ impl HistoryView {
         let words = div()
             .id("count")
             .role(Role::Status)
+            .aria_label(words.clone())
             .min_w_0()
             .truncate()
             .child(words);
-        let footer = div()
+        let numbers = div()
             .flex_none()
-            .h(bar::FOOTER)
+            .h(px(24.0))
             .px(space::MEDIUM)
             .flex()
             .items_center()
+            .border_b_1()
+            .border_color(palette.hairline.hsla())
             .text_xs()
             .text_color(palette.muted.hsla())
             .child(words.test_support());
-        Some(footer.into_any_element())
+        Some(numbers.into_any_element())
     }
 }
 

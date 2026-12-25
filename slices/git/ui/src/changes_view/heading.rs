@@ -14,12 +14,16 @@ use onyx_ui::components::Segments;
 use onyx_ui::tokens::{Edited, space};
 use onyx_ui::{ActiveStrata as _, ToHsla as _, date_in_words};
 
-use super::ChangesView;
+use super::{ChangesView, Layout};
 use crate::words;
 
 impl ChangesView {
-    pub(super) fn heading(&self, _: &Window, cx: &Context<Self>) -> impl IntoElement + use<> {
+    pub(super) fn heading(&self, _: &Window, cx: &Context<Self>) -> AnyElement {
         let palette = cx.strata().palette();
+        // Beside something that says what it is, only the numbers are new.
+        if matches!(self.layout, Layout::Chosen | Layout::Only(_)) {
+            return self.short_heading(cx);
+        }
         let title: SharedString = match (&self.of, &self.details) {
             (DiffOf::Current, _) => "Current changes".into(),
             (DiffOf::Commit(_), Some(details)) if details.commit.subject.is_empty() => {
@@ -75,6 +79,25 @@ impl ChangesView {
                     .children(self.numbers(cx)),
             )
             .children(body)
+            .into_any_element()
+    }
+
+    fn short_heading(&self, cx: &Context<Self>) -> AnyElement {
+        let palette = cx.strata().palette();
+        div()
+            .flex_none()
+            .px(space::MEDIUM)
+            .py(space::TIGHT)
+            .flex()
+            .items_center()
+            .justify_between()
+            .text_sm()
+            .text_color(palette.muted.hsla())
+            .border_b_1()
+            .border_color(palette.hairline.hsla())
+            .child(div().children(self.numbers(cx)))
+            .child(self.layout(cx))
+            .into_any_element()
     }
 
     fn layout(&self, cx: &Context<Self>) -> impl IntoElement + use<> {

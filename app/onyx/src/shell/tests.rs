@@ -8,7 +8,7 @@ use gpui_kit::{AnyWindowHandle, App, SharedString, TestAppContext, WindowOptions
 use onyx_appearance::{NoThemes, ThemeService};
 use onyx_appearance_ui::Loaded;
 use onyx_core::{AbsPath, EntryName, StandardFolder};
-use onyx_git::Git;
+use onyx_git::{Git, Known, Looks};
 use onyx_places::{Pins, Places};
 use onyx_places_ui::PlaceEvent;
 use onyx_testkit::Tree;
@@ -81,7 +81,8 @@ fn shell_with(
         Some(git.with_users_settings(no_settings.clone()))
     };
     let models = Models {
-        repositories: cx.new(|_| Repositories::new(Arc::new(find_git), onyx_git::Looks::default())),
+        repositories: cx
+            .new(|_| Repositories::new(Arc::new(find_git), Looks::default(), Known::default())),
         appearance: model,
         places,
         memory,
@@ -125,14 +126,8 @@ fn wait_for_status(shell: &Entity<Shell>, wanted: &str, cx: &mut TestAppContext)
     loop {
         cx.run_until_parked();
         let status = cx.update(|cx| {
-            shell
-                .read(cx)
-                .files
-                .read(cx)
-                .view(cx)
-                .unwrap()
-                .read(cx)
-                .status()
+            let files = shell.read(cx).files.read(cx);
+            files.view(cx).unwrap().read(cx).status()
         });
         if status == wanted {
             return;

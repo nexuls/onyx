@@ -26,12 +26,12 @@ fn repo() -> Repo {
 async fn open(
     repo: Repo,
     of: DiffOf,
-    arrangement: Arrangement,
+    layout: Layout,
     cx: &mut TestAppContext,
 ) -> Shown<ChangesView> {
     let root = repo.path();
     let shown = Shown::new(repo, cx, move |repositories, window, cx| {
-        ChangesView::new(root, of, arrangement, repositories.clone(), window, cx)
+        ChangesView::new(root, of, layout, repositories.clone(), window, cx)
     })
     .await;
     let view = shown.view.clone();
@@ -54,7 +54,7 @@ fn commit(repo: &Repo, name: &str) -> DiffOf {
 async fn a_commit_says_who_and_why_and_how_much(cx: &mut TestAppContext) {
     let repo = repo();
     let of = commit(&repo, "HEAD");
-    let shown = open(repo, of, Arrangement::Below, cx).await;
+    let shown = open(repo, of, Layout::Below, cx).await;
     for label in ["Second", "With a reason.", "2 files, 2 added, 2 removed"] {
         shown.wait_for(label, cx);
     }
@@ -72,7 +72,7 @@ async fn a_commit_says_who_and_why_and_how_much(cx: &mut TestAppContext) {
 #[gpui_kit::test]
 async fn a_commit_that_is_gone_says_so(cx: &mut TestAppContext) {
     let gone = DiffOf::Commit(CommitId::parse([b'1'; 40]).unwrap());
-    let shown = open(repo(), gone, Arrangement::Below, cx).await;
+    let shown = open(repo(), gone, Layout::Below, cx).await;
     let of = shown.view.read_with(cx, |view, cx| {
         (view.title(), view.diff.read(cx).changed().len())
     });
@@ -84,7 +84,7 @@ async fn a_commit_that_is_gone_says_so(cx: &mut TestAppContext) {
 async fn the_list_and_the_diff_follow_each_other(cx: &mut TestAppContext) {
     let repo = repo();
     let of = commit(&repo, "HEAD");
-    let shown = open(repo, of, Arrangement::Beside, cx).await;
+    let shown = open(repo, of, Layout::List, cx).await;
     let wanted = Rc::new(RefCell::new(Vec::new()));
     cx.update(|cx| {
         let wanted = Rc::clone(&wanted);
@@ -118,7 +118,7 @@ async fn the_list_and_the_diff_follow_each_other(cx: &mut TestAppContext) {
 async fn current_changes_stay_current(cx: &mut TestAppContext) {
     let repo = repo();
     repo.write("c", "two\n");
-    let shown = open(repo, DiffOf::Current, Arrangement::Beside, cx).await;
+    let shown = open(repo, DiffOf::Current, Layout::List, cx).await;
     shown.wait_for("1 file, 1 added, 1 removed", cx);
     // The same file is changed again, which the status does not show.
     shown.repo.write("c", "two\nthree\n");
@@ -130,4 +130,23 @@ async fn current_changes_stay_current(cx: &mut TestAppContext) {
     shown.repo.rename(".git", "elsewhere");
     shown.press("f5", cx);
     shown.wait_for("There is no repository in this folder any more.", cx);
+}
+
+#[gpui_kit::test]
+async fn a_page_about_one_file_follows_only_that(cx: &mut TestAppContext) {
+    let repo = repo();
+    repo.write("b", "three\n");
+    repo.write("c", "two\n");
+    let only = Layout::Only(RepoPath::parse("c").unwrap());
+    let shown = open(repo, DiffOf::Current, only, cx).await;
+    shown.wait_for("1 file, 1 added, 1 removed", cx);
+    let title = shown.view.read_with(cx, |view, _| view.title());
+    assert_eq!(title, "c");
+    // Both parts of it, as soon as there are two.
+    shown.repo.git(&["add", "c"]);
+    shown.repo.write("c", "three\n");
+    shown.wait_for("2 files, 2 added, 2 removed", cx);
+    shown.repo.write("c", "one\n");
+    shown.repo.git(&["add", "c"]);
+    shown.wait_for("This file has no changes any more.", cx);
 }

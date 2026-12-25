@@ -7,12 +7,16 @@ use gpui_kit::TestAppContext;
 use onyx_testkit::Repo;
 
 use super::*;
+use crate::RepositoriesEvent;
 use crate::testing::Shown;
 
-async fn open(repo: Repo, cx: &mut TestAppContext) -> Shown<RepositoryView> {
+async fn open(repo: Repo, part: Part, cx: &mut TestAppContext) -> Shown<RepositoryView> {
     let folder = repo.path();
     let shown = Shown::new(repo, cx, move |repositories, window, cx| {
-        RepositoryView::new(folder, repositories.clone(), Ground::Sheet, window, cx)
+        let all = repositories.clone();
+        let mut view = RepositoryView::new(folder, all, Ground::Base, window, cx);
+        view.show(part, cx);
+        view
     })
     .await;
     let view = shown.view.clone();
@@ -36,16 +40,38 @@ fn wait_for_commits(shown: &Shown<RepositoryView>, count: usize, cx: &mut TestAp
     });
 }
 
+fn staged(shown: &Shown<RepositoryView>) -> String {
+    let names = shown.repo.git(&["diff", "--cached", "--name-only"]);
+    String::from_utf8(names).unwrap()
+}
+
+/// Everything that the view tells, or all views do.
+fn note<E: Clone + 'static, V: EventEmitter<E>>(
+    from: &Entity<V>,
+    cx: &mut TestAppContext,
+) -> Rc<RefCell<Vec<E>>> {
+    let told = Rc::new(RefCell::new(Vec::new()));
+    let notes = Rc::clone(&told);
+    cx.update(|cx| {
+        let note = move |_, event: &E, _: &mut App| notes.borrow_mut().push(event.clone());
+        cx.subscribe(from, note).detach();
+    });
+    told
+}
+
 #[gpui_kit::test]
 async fn it_follows_what_is_done_in_a_terminal(cx: &mut TestAppContext) {
-    let shown = open(repo(), cx).await;
+    let shown = open(repo(), Part::Changes, cx).await;
     shown.wait_for("Nothing has changed.", cx);
-    wait_for_commits(&shown, 1, cx);
     shown.repo.write("a", "two\n");
     shown.wait_for("a, changed", cx);
     shown.repo.commit("Second");
-    wait_for_commits(&shown, 2, cx);
     shown.wait_for("Nothing has changed.", cx);
+    shown
+        .view
+        .update(cx, |view, cx| view.show(Part::History, cx));
+    wait_for_commits(&shown, 2, cx);
+    shown.wait_for("2 commits", cx);
     // A branch elsewhere, which says nothing about the files.
     let tree = "HEAD^{tree}";
     let id = shown
@@ -62,35 +88,109 @@ async fn it_follows_what_is_done_in_a_terminal(cx: &mut TestAppContext) {
 async fn what_is_chosen_is_told(cx: &mut TestAppContext) {
     let repo = repo();
     repo.write("a", "two\n");
-    let shown = open(repo, cx).await;
-    let told = Rc::new(RefCell::new(Vec::new()));
-    cx.update(|cx| {
-        let told = Rc::clone(&told);
-        let note =
-            move |_, event: &RepositoryEvent, _: &mut App| told.borrow_mut().push(event.clone());
-        cx.subscribe(&shown.view, note).detach();
-    });
-    shown.click("a, changed", 1, cx);
+    let shown = open(repo, Part::Changes, cx).await;
+    let told = note::<RepositoryEvent, _>(&shown.view, cx);
+    shown.click("a, changed", 2, cx);
+    shown
+        .view
+        .update(cx, |view, cx| view.show(Part::History, cx));
+    wait_for_commits(&shown, 1, cx);
     cx.update_window(shown.window, |_, window, cx| {
         window.focus(&shown.view.focus_handle(cx), cx);
     })
     .unwrap();
     shown.press("down enter", cx);
     let id = shown.repo.git(&["rev-parse", "HEAD"]);
+    let id = CommitId::parse(id.trim_ascii()).unwrap();
     let path = RepoPath::parse("a").unwrap();
+    let change = |choice| RepositoryEvent::Change(Area::Files, path.clone(), choice);
     assert_eq!(
         *told.borrow(),
         [
-            RepositoryEvent::ChangeOpened(Area::Files, path),
-            RepositoryEvent::CommitOpened(CommitId::parse(id.trim_ascii()).unwrap()),
+            change(Choice::Pressed),
+            change(Choice::Opened),
+            RepositoryEvent::Commit(id.clone(), Choice::Moved),
+            RepositoryEvent::Commit(id, Choice::Opened),
         ]
     );
+}
+
+#[gpui_kit::test]
+async fn files_are_staged_and_committed(cx: &mut TestAppContext) {
+    let repo = repo();
+    repo.write("a", "two\n");
+    repo.write("b", "one\n");
+    let shown = open(repo, Part::Changes, cx).await;
+    shown.wait_for("Nothing is staged", cx);
+    shown.click("Stage all", 1, cx);
+    shown.wait_for("b, added, staged", cx);
+    assert_eq!(staged(&shown), "a\nb\n");
+    // With the keys, and only one of them.
+    shown.click("b, added, staged", 1, cx);
+    shown.press("space", cx);
+    shown.wait_for("b, not under version control", cx);
+    assert_eq!(staged(&shown), "a\n");
+
+    let message = shown
+        .view
+        .read_with(cx, |view, cx| view.commit.read(cx).message.clone());
+    cx.update_window(shown.window, |_, window, cx| {
+        message.update(cx, |message, cx| message.focus(window, cx));
+    })
+    .unwrap();
+    cx.simulate_input(shown.window, "Why");
+    shown.wait_for("Commit 1 file to main", cx);
+    shown.press("ctrl-enter", cx);
+    shown.wait_for("Nothing is staged", cx);
+    let last = shown.repo.git(&["log", "-1", "--format=%s", "--name-only"]);
+    assert_eq!(String::from_utf8(last).unwrap(), "Why\n\na\n");
+    assert_eq!(message.read_with(cx, |message, _| message.value()), "");
+}
+
+#[gpui_kit::test]
+async fn hooks_wait_for_an_answer_and_can_refuse(cx: &mut TestAppContext) {
+    let repo = repo();
+    repo.write("a", "two\n");
+    repo.git(&["add", "a"]);
+    repo.script(".git/hooks/pre-commit", "echo 'too long'; exit 1");
+    let shown = open(repo, Part::Changes, cx).await;
+    let told = note::<RepositoriesEvent, _>(&shown.repositories, cx);
+    let root = shown.repo.path();
+    let wanted = cx
+        .update(|cx| shown.view.read(cx).root(cx).cloned())
+        .unwrap();
+    assert_eq!(wanted, root);
+    shown.repositories.update(cx, |repositories, cx| {
+        repositories.set_message(&root, "Why", cx);
+    });
+    shown.click("Commit 1 file to main", 1, cx);
+    let question = |event: &RepositoriesEvent| match event {
+        RepositoriesEvent::TrustWanted {
+            programs, action, ..
+        } => Some((programs.clone(), action.clone())),
+        RepositoriesEvent::Failed { .. } | RepositoriesEvent::KnownChanged => None,
+    };
+    shown.wait("a question", cx, |_, _| {
+        told.borrow().iter().any(|event| question(event).is_some())
+    });
+    let asked = told.borrow().iter().find_map(question);
+    let (programs, action) = asked.unwrap();
+    assert_eq!(programs.words().collect::<Vec<_>>(), ["hook pre-commit"]);
+    shown.repositories.update(cx, |repositories, cx| {
+        repositories.trust(&root, programs, action, cx);
+    });
+    shown.wait_for("Could not commit: too long", cx);
+    // The message is not lost, and the answer is known.
+    shown.repositories.read_with(cx, |repositories, _| {
+        assert_eq!(repositories.known().message(&root), "Why");
+        assert!(!repositories.known().accepted(&root).is_empty());
+    });
 }
 
 #[gpui_kit::test]
 async fn a_folder_without_a_repository_says_so(cx: &mut TestAppContext) {
     let repo = repo();
     repo.rename(".git", "elsewhere");
-    let shown = open(repo, cx).await;
+    let shown = open(repo, Part::History, cx).await;
     shown.wait_for("This folder is in no git repository.", cx);
 }

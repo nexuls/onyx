@@ -10,8 +10,8 @@ use onyx_browse::ViewSettings;
 use onyx_browse_ui::BrowseView;
 use onyx_core::AbsPath;
 use onyx_editor_ui::EditorView;
-use onyx_git::{CommitId, DiffOf};
-use onyx_git_ui::{Arrangement, ChangesView, Ground, Repositories, RepositoryView};
+use onyx_git::{CommitId, DiffOf, RepoPath};
+use onyx_git_ui::{ChangesView, Layout, Repositories, RepositoryPage};
 use onyx_terminal::Program;
 use onyx_terminal_ui::TerminalView;
 use onyx_workbench::TabContent;
@@ -38,9 +38,13 @@ pub(crate) enum TabView {
     /// Nothing yet, in Geode.
     Start(Entity<StartView>),
     /// The changes and the history of a repository.
-    Repository(Entity<RepositoryView>),
+    Repository(Entity<RepositoryPage>),
     /// A commit, or what is not committed.
-    Changes(Entity<ChangesView>),
+    Changes {
+        view: Entity<ChangesView>,
+        /// As for a file.
+        kept: bool,
+    },
 }
 
 /// What views need to know besides their content.
@@ -52,7 +56,7 @@ pub(crate) struct Surroundings {
     pub(crate) shell: Program,
     pub(crate) repositories: Entity<Repositories>,
     /// How the files of a diff are laid out.
-    pub(crate) arrangement: Arrangement,
+    pub(crate) layout: Layout,
 }
 
 impl TabView {
@@ -68,34 +72,36 @@ impl TabView {
             settings,
             shell,
             repositories,
-            arrangement,
+            layout,
         } = surroundings;
-        let changes = |root: &AbsPath, of, window: &mut Window, cx: &mut App| {
+        let changes = |root: &AbsPath, of, layout, window: &mut Window, cx: &mut App| {
             let (root, all) = (root.clone(), repositories.clone());
-            Self::Changes(cx.new(|cx| ChangesView::new(root, of, arrangement, all, window, cx)))
+            Self::Changes {
+                view: cx.new(|cx| ChangesView::new(root, of, layout, all, window, cx)),
+                kept: true,
+            }
+        };
+        let page = |folder: &AbsPath, window: &mut Window, cx: &mut App| {
+            let (folder, all) = (folder.clone(), repositories.clone());
+            Self::Repository(cx.new(|cx| RepositoryPage::new(folder, all, window, cx)))
         };
         match content {
-            TabContent::Changes(root) => changes(root, DiffOf::Current, window, cx),
+            TabContent::Changes(root) => changes(root, DiffOf::Current, layout, window, cx),
+            TabContent::Change { repository, file } => {
+                // Somebody has changed the session file if it is somewhere else.
+                let only = RepoPath::below(repository, file).map(Layout::Only);
+                let layout = only.unwrap_or(layout);
+                changes(repository, DiffOf::Current, layout, window, cx)
+            }
             TabContent::Commit { repository, id } => match CommitId::parse(id) {
-                Ok(id) => changes(repository, DiffOf::Commit(id), window, cx),
-                // Somebody has changed the session file. The commit can be found again
-                // where all of them are.
+                Ok(id) => changes(repository, DiffOf::Commit(id), layout, window, cx),
+                // The same. The commit can be found again where all of them are.
                 Err(error) => {
                     log::warn!("a tab has no commit: {error}");
-                    let folder = repository.clone();
-                    Self::Repository(cx.new(|cx| {
-                        RepositoryView::new(folder, repositories, Ground::Sheet, window, cx)
-                    }))
+                    page(repository, window, cx)
                 }
             },
-            TabContent::Repository(folder) => {
-                let folder = folder.clone();
-                Self::Repository(
-                    cx.new(|cx| {
-                        RepositoryView::new(folder, repositories, Ground::Sheet, window, cx)
-                    }),
-                )
-            }
+            TabContent::Repository(folder) => page(folder, window, cx),
             TabContent::File(file) => {
                 let file = file.clone();
                 Self::File {
@@ -126,7 +132,7 @@ impl TabView {
             | Self::Terminal(_)
             | Self::Start(_)
             | Self::Repository(_)
-            | Self::Changes(_) => None,
+            | Self::Changes { .. } => None,
         }
     }
 
@@ -138,7 +144,7 @@ impl TabView {
             | Self::Terminal(_)
             | Self::Start(_)
             | Self::Repository(_)
-            | Self::Changes(_) => None,
+            | Self::Changes { .. } => None,
         }
     }
 
@@ -150,14 +156,26 @@ impl TabView {
         }
     }
 
-    /// Whether another file may take its place. Never if something would be lost.
+    /// Whether something else may take its place. Never if something would be lost.
     pub(crate) fn is_passing(&self, cx: &App) -> bool {
-        matches!(self, Self::File { view, kept: false } if !view.read(cx).is_unsaved(cx))
+        match self {
+            Self::File { view, kept } => !kept && !view.read(cx).is_unsaved(cx),
+            Self::Changes { kept, .. } => !kept,
+            Self::Folder(_) | Self::Terminal(_) | Self::Start(_) | Self::Repository(_) => false,
+        }
+    }
+
+    /// The same, but only until the next one takes its place.
+    pub(crate) const fn for_now(mut self) -> Self {
+        if let Self::File { kept, .. } | Self::Changes { kept, .. } = &mut self {
+            *kept = false;
+        }
+        self
     }
 
     /// From now on it stays until it is closed.
     pub(crate) const fn keep(&mut self) {
-        if let Self::File { kept, .. } = self {
+        if let Self::File { kept, .. } | Self::Changes { kept, .. } = self {
             *kept = true;
         }
     }
@@ -171,7 +189,7 @@ impl TabView {
             | Self::File { .. }
             | Self::Start(_)
             | Self::Repository(_)
-            | Self::Changes(_) => None,
+            | Self::Changes { .. } => None,
         }
     }
 
@@ -188,11 +206,17 @@ impl TabView {
             Self::Terminal(view) => TabContent::Terminal(view.read(cx).folder().clone()),
             Self::Start(view) => TabContent::Start(view.read(cx).folder().clone()),
             Self::Repository(view) => TabContent::Repository(repository_of(view, cx).clone()),
-            Self::Changes(view) => {
+            Self::Changes { view, .. } => {
                 let view = view.read(cx);
                 let repository = view.root().clone();
                 match view.of() {
-                    DiffOf::Current => TabContent::Changes(repository),
+                    DiffOf::Current => match view.only() {
+                        Some(path) => TabContent::Change {
+                            file: path.in_folder(&repository),
+                            repository,
+                        },
+                        None => TabContent::Changes(repository),
+                    },
                     DiffOf::Commit(id) => TabContent::Commit {
                         repository,
                         id: id.as_str().to_owned(),
@@ -222,9 +246,14 @@ impl TabView {
             }
             Self::Start(_) => label::of_start(),
             Self::Repository(view) => label::of_repository(repository_of(view, cx)),
-            Self::Changes(view) => {
+            Self::Changes { view, kept } => {
                 let view = view.read(cx);
-                label::of_changes(view.title(), view.of())
+                let state = if *kept {
+                    TabState::Idle
+                } else {
+                    TabState::Passing
+                };
+                label::of_changes(view.title(), view.of(), state)
             }
         }
     }
@@ -232,9 +261,9 @@ impl TabView {
 
 /// Its top folder. Until that is found, and where there is none, the folder it was
 /// opened for.
-fn repository_of<'a>(view: &Entity<RepositoryView>, cx: &'a App) -> &'a AbsPath {
+fn repository_of<'a>(view: &Entity<RepositoryPage>, cx: &'a App) -> &'a AbsPath {
     let view = view.read(cx);
-    view.root(cx).unwrap_or_else(|| view.folder())
+    view.root(cx).unwrap_or_else(|| view.folder(cx))
 }
 
 impl Focusable for TabView {
@@ -245,7 +274,7 @@ impl Focusable for TabView {
             Self::Terminal(view) => view.focus_handle(cx),
             Self::Start(view) => view.focus_handle(cx),
             Self::Repository(view) => view.focus_handle(cx),
-            Self::Changes(view) => view.focus_handle(cx),
+            Self::Changes { view, .. } => view.focus_handle(cx),
         }
     }
 }
@@ -258,7 +287,7 @@ impl Render for TabView {
             Self::Terminal(view) => view.clone().into_any_element(),
             Self::Start(view) => view.clone().into_any_element(),
             Self::Repository(view) => view.clone().into_any_element(),
-            Self::Changes(view) => view.clone().into_any_element(),
+            Self::Changes { view, .. } => view.clone().into_any_element(),
         }
     }
 }

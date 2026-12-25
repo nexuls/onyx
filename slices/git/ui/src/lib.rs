@@ -9,6 +9,8 @@
 
 mod actions;
 mod changes_view;
+mod choice;
+mod commit_box;
 mod diff_view;
 mod file_list;
 mod folder;
@@ -16,16 +18,20 @@ mod ground;
 mod history_view;
 mod letter;
 mod repositories;
+mod repository_model;
+mod repository_page;
 mod repository_view;
 #[cfg(test)]
 mod testing;
 mod words;
 
 pub use actions::{OpenRepository, init, shortcuts};
-pub use changes_view::{ChangesEvent, ChangesView};
+pub use changes_view::{ChangesEvent, ChangesView, Layout};
+pub use choice::Choice;
 pub use diff_view::{Arrangement, DiffEvent, DiffView};
 pub use folder::FolderModel;
 pub use ground::Ground;
 pub use history_view::{HistoryEvent, HistoryView};
-pub use repositories::Repositories;
-pub use repository_view::{RepositoryEvent, RepositoryView};
+pub use repositories::{Repositories, RepositoriesEvent};
+pub use repository_page::RepositoryPage;
+pub use repository_view::{Part, RepositoryEvent, RepositoryView};

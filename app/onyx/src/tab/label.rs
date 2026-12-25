@@ -73,7 +73,7 @@ pub(super) fn of_repository(folder: &AbsPath) -> TabLabel {
 }
 
 /// A commit, or what is not committed.
-pub(super) fn of_changes(title: SharedString, of: &DiffOf) -> TabLabel {
+pub(super) fn of_changes(title: SharedString, of: &DiffOf, state: TabState) -> TabLabel {
     let icon = match of {
         DiffOf::Current => IconName::FileDiff,
         DiffOf::Commit(_) => IconName::GitCommitHorizontal,
@@ -82,7 +82,7 @@ pub(super) fn of_changes(title: SharedString, of: &DiffOf) -> TabLabel {
         title,
         icon: icon.into(),
         folder: None,
-        state: TabState::Idle,
+        state,
     }
 }
 

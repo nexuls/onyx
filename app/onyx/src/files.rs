@@ -107,7 +107,7 @@ impl Files {
                 settings,
                 shell: shell.clone(),
                 repositories: repositories.clone(),
-                arrangement: Self::arrangement(&place),
+                layout: Self::layout(&place),
             };
             cx.new(|cx| TabView::new(content, surroundings, window, cx))
         });

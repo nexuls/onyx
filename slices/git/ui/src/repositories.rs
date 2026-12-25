@@ -3,25 +3,57 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use gpui_kit::{AppContext as _, Context, Entity, EventEmitter, Task, WeakEntity};
+use gpui_kit::{AppContext as _, Context, Entity, EventEmitter, SharedString, WeakEntity};
 use onyx_core::AbsPath;
-use onyx_git::{Feed, FindGit, Looks, Repository, Snapshot, State};
+use onyx_git::{Action, ActionError, FindGit, GitError, Known, Looks, Programs, Repository};
+
+use crate::repository_model::{Answered, RepositoryModel};
+use crate::words;
 
 /// The repositories that something on screen needs. A repository is followed as long
 /// as somebody has its model.
 pub struct Repositories {
     find_git: FindGit,
     looks: Looks,
+    known: Known,
     open: HashMap<AbsPath, WeakEntity<RepositoryModel>>,
 }
 
+/// What this slice cannot do on its own.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum RepositoriesEvent {
+    /// The repository would run programs that the user has not allowed yet, so nothing
+    /// was done. If they agree, call [`Repositories::trust`].
+    TrustWanted {
+        /// Its top folder.
+        root: AbsPath,
+        /// Everything that it would run.
+        programs: Programs,
+        /// What the user wanted to do.
+        action: Action,
+    },
+    /// Something was not done, and no view of the repository says so.
+    Failed {
+        /// What.
+        title: SharedString,
+        /// Why.
+        reason: SharedString,
+    },
+    /// What is known about repositories is to be kept for the next start.
+    KnownChanged,
+}
+
+impl EventEmitter<RepositoriesEvent> for Repositories {}
+
 impl Repositories {
-    /// None are open yet. `looks` say how they are shown.
+    /// None are open yet. `looks` say how they are shown, and `known` is what the user
+    /// has said about single ones before.
     #[must_use]
-    pub fn new(find_git: FindGit, looks: Looks) -> Self {
+    pub fn new(find_git: FindGit, looks: Looks, known: Known) -> Self {
         Self {
             find_git,
             looks,
+            known,
             open: HashMap::new(),
         }
     }
@@ -56,90 +88,76 @@ impl Repositories {
             return model;
         }
         let root = repository.root().clone();
-        let model = cx.new(|cx| RepositoryModel::new(repository, cx));
+        let accepted = self.known.accepted(&root);
+        let model = cx.new(|cx| RepositoryModel::new(repository, accepted, cx));
+        cx.subscribe(&model, |all, model, answer, cx| {
+            all.on_answer(&model, answer, cx);
+        })
+        .detach();
         self.open.insert(root, model.downgrade());
         model
     }
-}
 
-/// A repository that is followed. It notifies when its state is another one.
-pub(crate) struct RepositoryModel {
-    repository: Repository,
-    feed: Feed,
-    snapshot: Option<Snapshot>,
-    _updates: Task<()>,
-}
+    /// What is known about single repositories.
+    #[must_use]
+    pub const fn known(&self) -> &Known {
+        &self.known
+    }
 
-/// Something changed in the repository. Its state can still be the same, for example
-/// when a changed file was changed again.
-#[derive(Clone, Copy, Debug)]
-pub(crate) struct WasRead;
-
-impl EventEmitter<WasRead> for RepositoryModel {}
-
-impl RepositoryModel {
-    fn new(repository: Repository, cx: &Context<Self>) -> Self {
-        // Only the latest state matters.
-        let (sender, news) = async_channel::bounded(1);
-        let feed = Feed::open(repository.clone(), move |snapshot| {
-            // Fails only while the model goes.
-            let _ = sender.force_send(snapshot);
-        });
-        let updates = cx.spawn(async move |model, cx| {
-            while let Ok(snapshot) = news.recv().await {
-                let told = model.update(cx, |model: &mut Self, cx| {
-                    model.take(snapshot, cx);
-                });
-                if told.is_err() {
-                    return;
-                }
-            }
-        });
-        Self {
-            repository,
-            feed,
-            snapshot: None,
-            _updates: updates,
+    /// Notes the message of the next commit while it is written.
+    pub(crate) fn set_message(&mut self, root: &AbsPath, message: &str, cx: &mut Context<Self>) {
+        if self.known.message(root) != message {
+            self.known.set_message(root, message.to_owned());
+            cx.emit(RepositoriesEvent::KnownChanged);
         }
     }
 
-    fn take(&mut self, snapshot: Snapshot, cx: &mut Context<Self>) {
-        let same = self.snapshot.as_ref().is_some_and(|known| {
-            known.live == snapshot.live
-                && match (&known.state, &snapshot.state) {
-                    (Ok(old), Ok(new)) => Arc::ptr_eq(old, new),
-                    (Err(old), Err(new)) => Arc::ptr_eq(old, new),
-                    _ => false,
-                }
-        });
-        self.snapshot = Some(snapshot);
-        cx.emit(WasRead);
-        if !same {
-            if let Some(Err(error)) = self.snapshot.as_ref().map(|known| &known.state) {
-                log::debug!("a repository cannot be read: {error}");
-            }
-            cx.notify();
+    /// The user allows these programs. Does what had to wait for that.
+    pub fn trust(
+        &mut self,
+        root: &AbsPath,
+        programs: Programs,
+        action: Action,
+        cx: &mut Context<Self>,
+    ) {
+        self.known.accept(root, programs);
+        cx.emit(RepositoriesEvent::KnownChanged);
+        let model = self.open.get(root).and_then(WeakEntity::upgrade);
+        if let Some(model) = model {
+            let accepted = self.known.accepted(root);
+            model.update(cx, |model, cx| {
+                model.accept(accepted);
+                model.act(action, cx);
+            });
         }
     }
 
-    pub(crate) const fn repository(&self) -> &Repository {
-        &self.repository
-    }
-
-    /// What is known. `None` at the beginning, and while it cannot be read.
-    pub(crate) fn state(&self) -> Option<&Arc<State>> {
-        self.snapshot.as_ref()?.state.as_ref().ok()
-    }
-
-    /// Reads again, also where changes are noticed.
-    pub(crate) fn refresh(&self) {
-        self.feed.refresh();
-    }
-
-    /// Reads again only if changes would be missed otherwise.
-    pub(crate) fn refresh_if_not_live(&self) {
-        if self.snapshot.as_ref().is_some_and(|known| !known.live) {
-            self.refresh();
+    fn on_answer(
+        &mut self,
+        model: &Entity<RepositoryModel>,
+        Answered { action, result }: &Answered,
+        cx: &mut Context<Self>,
+    ) {
+        let root = model.read(cx).repository().root().clone();
+        match result {
+            Ok(()) => {
+                if matches!(action, Action::Commit(_)) {
+                    self.set_message(&root, "", cx);
+                }
+            }
+            Err(ActionError::Unknown(programs)) => cx.emit(RepositoriesEvent::TrustWanted {
+                root,
+                programs: programs.clone(),
+                action: action.clone(),
+            }),
+            // That was the wish of the user.
+            Err(ActionError::Git(GitError::Cancelled)) => {}
+            // The reason stands beside the message, which is still there.
+            Err(_) if matches!(action, Action::Commit(_)) => {}
+            Err(error) => cx.emit(RepositoriesEvent::Failed {
+                title: words::not_done(action).into(),
+                reason: words::reason(error).into(),
+            }),
         }
     }
 }

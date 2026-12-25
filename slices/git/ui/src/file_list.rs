@@ -4,27 +4,33 @@
 //! says what the user chose, since each of the two does something else with it.
 
 use gpui_kit::{
-    App, Context, EventEmitter, FocusHandle, Focusable, Pixels, ScrollStrategy,
-    UniformListScrollHandle,
+    App, Context, EventEmitter, FocusHandle, Focusable, ScrollStrategy, UniformListScrollHandle,
 };
-use onyx_git::{Area, Changed};
-use onyx_ui::ActiveStrata as _;
-use onyx_ui::tokens::RowSizes as _;
+use onyx_core::Mark;
+use onyx_git::{Area, Changed, RepoPath};
 
-use crate::Ground;
 use crate::diff_view::FileKey;
+use crate::{Choice, Ground};
 
 mod render;
 
 /// What the user did in the list.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum FileListEvent {
-    /// The keys went to a file.
-    Moved(FileKey),
-    /// A file was clicked, or opened with the keys.
-    Pressed(FileKey),
-    /// The user wants to go on with this file, and not in the list.
-    Entered(FileKey),
+    /// They chose a file.
+    Chosen(FileKey, Choice),
+    /// Its change belongs into the next commit, or no longer. Without a path, all of them
+    /// in this area do.
+    StagingWanted(Area, Option<RepoPath>),
+}
+
+/// What the list is for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Purpose {
+    /// Only to look at the changes.
+    Look,
+    /// To choose what will be in the next commit as well.
+    Stage,
 }
 
 pub(crate) struct FileList {
@@ -34,6 +40,7 @@ pub(crate) struct FileList {
     scroll: UniformListScrollHandle,
     focus: FocusHandle,
     ground: Ground,
+    purpose: Purpose,
 }
 
 /// A line of the list.
@@ -54,9 +61,10 @@ impl Focusable for FileList {
 }
 
 impl FileList {
-    pub(crate) fn new(ground: Ground, cx: &Context<Self>) -> Self {
+    pub(crate) fn new(ground: Ground, purpose: Purpose, cx: &Context<Self>) -> Self {
         Self {
             ground,
+            purpose,
             files: Vec::new(),
             lines: Vec::new(),
             chosen: None,
@@ -98,9 +106,25 @@ impl FileList {
         self.files.is_empty()
     }
 
-    /// How high it is without scrolling.
-    pub(crate) fn height(&self, cx: &App) -> Pixels {
-        cx.strata().density.row_height() * self.lines.len()
+    /// Whether a file can be staged or taken back here. A conflict has to be solved first.
+    fn stages(&self, file: &Changed) -> bool {
+        self.purpose == Purpose::Stage && file.mark != Some(Mark::Conflict)
+    }
+
+    /// Stages the chosen file, or takes it back.
+    fn stage_chosen(&self, cx: &mut Context<Self>) {
+        let file = self.chosen_file().filter(|file| self.stages(file));
+        if let Some(file) = file {
+            let (area, path) = (file.area, file.path.clone());
+            cx.emit(FileListEvent::StagingWanted(area, Some(path)));
+        }
+    }
+
+    fn chosen_file(&self) -> Option<&Changed> {
+        match self.lines.get(self.position()?)? {
+            Line::Heading(..) => None,
+            Line::File(file) => self.files.get(*file),
+        }
     }
 
     fn key(&self, line: usize) -> Option<FileKey> {
@@ -144,13 +168,13 @@ impl FileList {
         let key = files.get(next).and_then(|line| self.key(*line));
         if let Some(key) = key {
             self.choose(Some(key.clone()), cx);
-            cx.emit(FileListEvent::Moved(key));
+            cx.emit(FileListEvent::Chosen(key, Choice::Moved));
         }
     }
 
     fn enter(&self, cx: &mut Context<Self>) {
         if let Some(key) = self.position().and_then(|line| self.key(line)) {
-            cx.emit(FileListEvent::Entered(key));
+            cx.emit(FileListEvent::Chosen(key, Choice::Opened));
         }
     }
 }
