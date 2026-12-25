@@ -155,3 +155,15 @@ fn a_running_program_has_a_name() {
     });
     desk.wait("the prompt", |terminal| running(terminal).is_none());
 }
+
+/// The library forgets what it has read when the shell is gone while somebody looks
+/// at the screen, unless the terminal is held open.
+#[test]
+fn the_last_words_are_kept_while_the_screen_is_drawn() {
+    let desk = run("sleep 0.1; echo oops");
+    let drawing = desk.terminal.screen.lock();
+    std::thread::sleep(Duration::from_millis(300));
+    drop(drawing);
+    while desk.notes.recv_timeout(Duration::from_secs(10)).unwrap() != Note::Ended {}
+    assert_eq!(desk.terminal.screen().line(0), "oops");
+}

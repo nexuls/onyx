@@ -1,6 +1,7 @@
 //! [`Terminal`]: a running shell and its screen.
 
 use std::collections::HashMap;
+use std::fs::File;
 use std::io;
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 
@@ -17,7 +18,7 @@ use crate::keys::pasted;
 use crate::listener::{Known, Listener};
 use crate::mouse::report;
 use crate::quoting::quoted;
-use crate::shell::Watched;
+use crate::shell::{Watched, hold_open};
 use crate::{Activity, Colors, Held, MouseAct, MouseKey, Note, Press, Program, Screen};
 
 mod selecting;
@@ -88,6 +89,7 @@ pub struct Terminal {
     shell: EventLoopSender,
     known: Arc<Mutex<Known>>,
     watched: Arc<Watched>,
+    _held_open: Option<File>,
 }
 
 impl Terminal {
@@ -137,6 +139,7 @@ impl Terminal {
         };
         let pty = tty::new(&options, window, 0)?;
         let watched = Arc::new(Watched::new(&pty));
+        let held_open = hold_open(&pty);
         let screen = Arc::new(FairMutex::new(Term::new(config, &size, listener.clone())));
         let events = EventLoop::new(Arc::clone(&screen), listener.clone(), pty, true, false)?;
         let shell = events.channel();
@@ -149,6 +152,7 @@ impl Terminal {
             shell,
             known,
             watched,
+            _held_open: held_open,
         })
     }
 

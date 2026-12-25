@@ -50,6 +50,7 @@ Things that surprised us and would cost time again. One short entry each: the fa
 - **Events arrive only after the current update ends.** Two commands in one update therefore do not see each other's events: a tab closed right after typing did not know about the text. Ask for the state itself where data could be lost, as `EditorView::is_unsaved` does.
 - **To give a key back to what has the focus, bind it to `NoAction`** in that key context, as `leave_keys_to_the_shell` does.
 - **`ChildExit` of `alacritty_terminal` comes before the last output was read,** and `Exit` after it. Listen to `Exit`. It showed as a test that failed once in many runs. (Seen 2026-12-25)
+- **`alacritty_terminal` forgets text it has read when reading fails while the screen is locked.** That happens as soon as nobody has the end of the shell open, so `hold_open` keeps it open. (Seen 2026-12-25)
 - **A terminal that gets narrower moves lines into its history,** also when there is room below. That is how `alacritty_terminal` wraps text again, not a loss.
 
 ## Themes

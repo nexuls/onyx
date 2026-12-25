@@ -89,6 +89,29 @@ impl Watched {
     }
 }
 
+/// Opens the end of the terminal that belongs to the shell, to be kept as long as
+/// the terminal.
+///
+/// When nobody has that end open any more, reading fails. If the screen is in use
+/// at that moment, the library then forgets what it has read but not yet shown,
+/// which is the last words of the shell. That it has ended is told in another way.
+#[cfg(unix)]
+pub(crate) fn hold_open(pty: &tty::Pty) -> Option<File> {
+    use rustix::fs::{Mode, OFlags};
+
+    let name = rustix::pty::ptsname(pty.file(), Vec::new()).ok()?;
+    // It must not become the terminal of Onyx itself, nor go to other programs.
+    let flags = OFlags::RDWR | OFlags::NOCTTY | OFlags::CLOEXEC;
+    let end = rustix::fs::open(name, flags, Mode::empty()).ok()?;
+    Some(File::from(end))
+}
+
+/// Windows reports the end of a terminal without a failure.
+#[cfg(not(unix))]
+pub(crate) const fn hold_open(_: &tty::Pty) -> Option<File> {
+    None
+}
+
 /// Only Linux has this folder. Elsewhere it takes calls that are not worth it.
 #[cfg(unix)]
 fn folder_of(process: u32) -> Option<AbsPath> {
