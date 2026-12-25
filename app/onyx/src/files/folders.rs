@@ -1,0 +1,124 @@
+//! What concerns the tabs that show folders.
+
+use std::collections::HashSet;
+use std::rc::Rc;
+
+use gpui_kit::{App, Context, Entity, Window};
+use onyx_browse::ViewSettings;
+use onyx_browse_ui::{BrowseEvent, BrowseView};
+use onyx_core::AbsPath;
+use onyx_workbench::TabContent;
+
+use super::{Files, FilesEvent};
+
+impl Files {
+    pub(super) fn on_browse_event(
+        &mut self,
+        view: &Entity<BrowseView>,
+        event: &BrowseEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        match event {
+            // The tab says something else now.
+            BrowseEvent::FolderChanged => self.workspace.update(cx, |_, cx| cx.notify()),
+            BrowseEvent::SettingsChanged => {
+                let settings = view.read(cx).settings();
+                self.memory
+                    .update(cx, |memory, cx| memory.remember_view(settings, cx));
+            }
+            BrowseEvent::FileOpened(file) => Self::open_file(file.clone(), window, cx),
+            BrowseEvent::RenameWanted { item, name } => cx.emit(FilesEvent::RenameWanted {
+                item: item.clone(),
+                name: name.clone(),
+            }),
+            BrowseEvent::FilesDropped { files, into } => Self::pass_on(files, into, cx),
+            BrowseEvent::NewTabWanted(folder) => self.open_behind(folder.clone(), window, cx),
+        }
+    }
+
+    /// Lists folders again whose changes nobody would notice, as on some network
+    /// drives.
+    pub(crate) fn refresh_if_not_live(&mut self, cx: &mut Context<Self>) {
+        // Every pane may show a folder, not only the focused one.
+        let panes = self.workspace.read(cx).workspace().panes();
+        let views = panes.map(|pane| pane.tabs.current().read(cx).files().cloned());
+        let views: Vec<_> = views.collect();
+        for view in views.into_iter().flatten() {
+            view.update(cx, |view, _| view.refresh_if_not_live());
+        }
+    }
+
+    /// Chooses files that have just arrived, if they are in the folder on screen.
+    /// Something the user made anew gets its name now.
+    pub(crate) fn choose(&mut self, paths: &[AbsPath], made: bool, cx: &mut Context<Self>) {
+        let Some(view) = self.view(cx).cloned() else {
+            return;
+        };
+        let folder = view.read(cx).folder().clone();
+        let here = paths
+            .iter()
+            .filter(|path| path.parent().as_ref() == Some(&folder));
+        let mut names: Vec<_> = here.filter_map(AbsPath::name).collect();
+        view.update(cx, |view, cx| match names.pop() {
+            Some(name) if made => view.rename_when_there(name, cx),
+            Some(last) => view.choose(names.into_iter().chain([last]), cx),
+            None => {}
+        });
+    }
+
+    /// Shows in every open folder which files were cut.
+    pub(crate) fn show_cut(&mut self, cut: &Rc<HashSet<AbsPath>>, cx: &mut Context<Self>) {
+        if Rc::ptr_eq(&self.cut, cut) {
+            return;
+        }
+        self.cut = Rc::clone(cut);
+        for view in self.all(cx) {
+            view.update(cx, |view, cx| view.set_cut(Rc::clone(cut), cx));
+        }
+    }
+
+    /// Every open folder.
+    fn all(&self, cx: &App) -> Vec<Entity<BrowseView>> {
+        let tabs = self.tabs(cx).into_iter();
+        tabs.filter_map(|tab| tab.read(cx).files().cloned())
+            .collect()
+    }
+
+    /// How folders are shown: as the current one, or as the one changed last.
+    pub(crate) fn settings(&self, cx: &App) -> ViewSettings {
+        let view = self.view(cx).map(|view| view.read(cx).settings());
+        view.unwrap_or_else(|| self.memory.read(cx).view())
+    }
+
+    /// Changes how every open folder is shown, and those opened later.
+    pub(crate) fn change_settings(
+        &mut self,
+        cx: &mut Context<Self>,
+        change: impl Fn(&mut ViewSettings),
+    ) {
+        let mut settings = self.settings(cx);
+        change(&mut settings);
+        for view in self.all(cx) {
+            view.update(cx, |view, cx| {
+                let mut settings = view.settings();
+                change(&mut settings);
+                view.show_as(settings, cx);
+            });
+        }
+        self.memory
+            .update(cx, |memory, cx| memory.remember_view(settings, cx));
+        cx.notify();
+    }
+
+    /// Shows a folder in the current tab, or in a new one if that shows something
+    /// else.
+    pub(crate) fn go_to(&mut self, folder: AbsPath, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(view) = self.view(cx).cloned() {
+            view.update(cx, |view, cx| view.go_to(folder, cx));
+            self.focus(window, cx);
+        } else {
+            self.open_in_front(&TabContent::Folder(folder), window, cx);
+        }
+    }
+}

@@ -12,9 +12,8 @@ use gpui_kit::{Context, Entity, Focusable as _, Subscription, Window};
 use onyx_appearance_ui::AppearanceModel;
 use onyx_apps::AppService;
 use onyx_core::AbsPath;
-use onyx_places_ui::{PlaceEvent, PlacesView};
+use onyx_places_ui::PlacesView;
 use onyx_terminal::Program;
-use onyx_transfer::Request;
 use onyx_transfer_ui::{Settled, TransferModel, TransferView};
 use onyx_trash::Source;
 use onyx_workbench::{Sidebar, TabContent, Workspace};
@@ -31,6 +30,7 @@ mod chrome;
 mod closing;
 mod commands;
 mod dialog;
+mod places;
 mod render;
 mod sidebar;
 mod transfers;
@@ -162,38 +162,6 @@ impl Shell {
         }
     }
 
-    fn on_place_event(
-        &mut self,
-        _: &Entity<PlacesView>,
-        event: &PlaceEvent,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        match event {
-            PlaceEvent::Chosen(folder) => self.with_files(window, cx, |files, window, cx| {
-                files.go_to(folder.clone(), window, cx);
-            }),
-            PlaceEvent::NewTabWanted(folder) => self.with_files(window, cx, |files, window, cx| {
-                files.open_behind(folder.clone(), window, cx);
-            }),
-            PlaceEvent::Left => {
-                self.with_files(window, cx, |files, window, cx| files.focus(window, cx));
-            }
-            PlaceEvent::FilesDropped { files, into } => self.drop_files(files, into, cx),
-            PlaceEvent::FilesThrownAway(files) => {
-                let request = Request::Trash(files.items.clone());
-                self.transfers
-                    .update(cx, |model, cx| model.run(request, cx));
-            }
-            PlaceEvent::TrashWanted => self.open_trash(window, cx),
-            PlaceEvent::PinsChanged(pins) => {
-                let pins = pins.clone();
-                self.memory
-                    .update(cx, |memory, cx| memory.remember_pins(pins, cx));
-            }
-        }
-    }
-
     /// Gives the keys to what lies on top.
     fn focus_top(&self, window: &mut Window, cx: &mut Context<Self>) {
         if self.questions.read(cx).asks() {
@@ -229,17 +197,6 @@ impl Shell {
         self.memory
             .update(cx, |memory, cx| memory.remember_sidebar(sidebar, cx));
         cx.notify();
-    }
-
-    pub(crate) fn focus_sidebar(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.questions.read(cx).asks() {
-            return;
-        }
-        self.close_dialog(window, cx);
-        if !self.sidebar.is_open() {
-            self.toggle_sidebar(cx);
-        }
-        window.focus(&self.places.focus_handle(cx), cx);
     }
 }
 

@@ -9,6 +9,7 @@ use onyx_appearance::{NoThemes, ThemeService};
 use onyx_appearance_ui::Loaded;
 use onyx_core::{AbsPath, EntryName, StandardFolder};
 use onyx_places::{Pins, Places};
+use onyx_places_ui::PlaceEvent;
 use onyx_testkit::Tree;
 use onyx_theme::Appearance;
 use onyx_transfer::PrivateClipboard;
