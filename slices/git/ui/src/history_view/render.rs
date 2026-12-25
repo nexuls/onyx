@@ -1,0 +1,258 @@
+//! Puts the search, the commits and a line about them together.
+
+use std::ops::Range;
+
+use gpui_kit::assets::IconName;
+use gpui_kit::base::TestSupportExt as _;
+use gpui_kit::component::input::Input;
+use gpui_kit::component::scroll::ScrollableElement as _;
+use gpui_kit::component::{Icon, Sizable as _};
+use gpui_kit::prelude::*;
+use gpui_kit::{
+    AnyElement, Axis, ClickEvent, Context, Role, SharedString, Window, div, px, uniform_list,
+};
+use jiff::ZonedDateTime;
+use onyx_git::HistoryOf;
+use onyx_ui::components::Segments;
+use onyx_ui::tokens::{RowSizes as _, bar, radius, space};
+use onyx_ui::{ActiveStrata as _, ToHsla as _, date_in_words, scroll_fade};
+
+use super::row::Row;
+use super::{HistoryEvent, HistoryView, Progress, words};
+use crate::actions::{
+    COMMITS, FirstCommit, HISTORY, LastCommit, LeaveSearch, NextCommit, OpenCommit, PageDown,
+    PageUp, PreviousCommit, SearchCommits,
+};
+
+impl Render for HistoryView {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let palette = cx.strata().palette();
+        div()
+            .id("history")
+            .key_context(HISTORY)
+            .on_action(cx.listener(|view, _: &SearchCommits, window, cx| {
+                view.search
+                    .update(cx, |search, cx| search.focus(window, cx));
+            }))
+            .on_action(cx.listener(|view, _: &LeaveSearch, window, cx| {
+                view.leave_search(window, cx);
+            }))
+            .size_full()
+            .flex()
+            .flex_col()
+            .overflow_hidden()
+            .bg(palette.sheet.hsla())
+            .text_color(palette.text.hsla())
+            .child(self.header(cx))
+            .child(self.body(window, cx))
+            .children(self.footer(cx))
+    }
+}
+
+impl HistoryView {
+    fn header(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
+        let icon = Icon::new(IconName::Search).with_size(px(14.0));
+        let search = Input::new(&self.search)
+            .prefix(icon.text_color(cx.strata().palette().muted.hsla()))
+            .cleanable(true)
+            .aria_label("Search commits");
+        let branches = match self.of() {
+            Some(of @ (HistoryOf::AllBranches | HistoryOf::CurrentBranch)) => Some(of.clone()),
+            Some(HistoryOf::Folder(_) | HistoryOf::File(_)) | None => None,
+        };
+        let view = cx.weak_entity();
+        let branches = branches.map(|of| {
+            let options = [(true, "All"), (false, "Current")];
+            Segments::new(
+                "Branches",
+                of == HistoryOf::AllBranches,
+                options,
+                move |all, _, cx| {
+                    let of = if all {
+                        HistoryOf::AllBranches
+                    } else {
+                        HistoryOf::CurrentBranch
+                    };
+                    // Fails when the view is gone.
+                    let _ = view.update(cx, |view, cx| view.set_of(of, cx));
+                },
+            )
+        });
+        div()
+            .flex_none()
+            .p(space::SMALL)
+            .flex()
+            .items_center()
+            .gap(space::SMALL)
+            .child(div().flex_1().min_w_0().child(search))
+            .children(branches)
+    }
+
+    fn body(&self, window: &Window, cx: &mut Context<Self>) -> AnyElement {
+        let place = div().flex_1().min_h_0();
+        if self.count() > 0 {
+            return place.child(self.list(window, cx)).into_any_element();
+        }
+        let words: Option<SharedString> = match (&self.progress, &self.finding) {
+            (Progress::Failed(words), _) => Some(words.clone()),
+            (Progress::Quietly, _) => None,
+            (Progress::Long | Progress::Done, Some(finding)) if !finding.is_done() => None,
+            (Progress::Long, _) => Some("Reading the history…".into()),
+            (Progress::Done, Some(_)) if self.commits.count() > 0 => {
+                Some("No commit matches the search.".into())
+            }
+            (Progress::Done, _) => Some(words::nothing(self.of()).into()),
+        };
+        let words = words.map(|words| {
+            let message = div().id("message").role(Role::Status).child(words);
+            message.test_support()
+        });
+        let muted = cx.strata().palette().muted.hsla();
+        place
+            .p(space::LARGE)
+            .flex()
+            .justify_center()
+            .text_sm()
+            .text_color(muted)
+            // The keys work here too, for example to go back to the search.
+            .track_focus(&self.focus)
+            .children(words)
+            .into_any_element()
+    }
+
+    fn list(&self, window: &Window, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+        let focused = self.focus.is_focused(window);
+        let surface = cx.strata().palette().sheet.hsla();
+        let scroll = self.scroll.0.borrow().base_handle.clone();
+        let draw = cx.processor(move |view, range, _, cx| view.rows(range, focused, cx));
+        let rows = uniform_list("commits", self.count(), draw).track_scroll(&self.scroll);
+        let list = div()
+            .id("commit-list")
+            .role(Role::ListBox)
+            .aria_label("Commits")
+            .aria_size_of_set(self.count())
+            .key_context(COMMITS)
+            .track_focus(&self.focus)
+            .test_support()
+            .relative()
+            .size_full()
+            .px(space::SMALL);
+        with_commands(list, cx)
+            .child(rows.size_full())
+            .child(scroll_fade(&scroll, Axis::Vertical, surface))
+            .vertical_scrollbar(&scroll)
+    }
+
+    fn rows(&self, range: Range<usize>, focused: bool, cx: &Context<Self>) -> Vec<AnyElement> {
+        let now = ZonedDateTime::now();
+        if self.finding.is_none() {
+            let rows = self.commits.rows(range).into_iter();
+            let rows = rows.map(|(position, commit, graph)| {
+                let date = date_in_words(commit.time, &now).into();
+                (position, commit, Row::new(commit, date, graph))
+            });
+            return rows
+                .map(|(position, commit, row)| self.draw_row(position, commit, row, focused, cx))
+                .collect();
+        }
+        // The graph would have gaps between commits that are not next to each other. The
+        // list may also have changed since it was measured.
+        let rows = range.filter_map(|position| Some((position, self.commit(position)?)));
+        rows.map(|(position, commit)| {
+            let date = date_in_words(commit.time, &now).into();
+            let row = Row::new(commit, date, None);
+            self.draw_row(position, commit, row, focused, cx)
+        })
+        .collect()
+    }
+
+    fn draw_row(
+        &self,
+        position: usize,
+        commit: &onyx_git::Commit,
+        row: Row,
+        focused: bool,
+        cx: &Context<Self>,
+    ) -> AnyElement {
+        let strata = cx.strata();
+        let palette = strata.palette();
+        let chosen = self.chosen.as_ref() == Some(&commit.id);
+        let id = commit.id.clone();
+        let outline = (chosen && focused).then(|| {
+            let outline = div().absolute().inset_0().rounded(radius::CONTROL);
+            outline.border_1().border_color(palette.accent.hsla())
+        });
+        div()
+            .id(("commit", position))
+            .role(Role::ListBoxOption)
+            .aria_label(words::row(commit, &row.date))
+            .aria_selected(chosen)
+            .aria_position_in_set(position + 1)
+            .test_support()
+            .relative()
+            .h(strata.density.row_height())
+            .w_full()
+            .rounded(radius::CONTROL)
+            .text_sm()
+            .map(|row| {
+                if chosen {
+                    row.bg(palette.selection.hsla())
+                } else {
+                    row.hover(|row| row.bg(palette.hover.hsla()))
+                }
+            })
+            .on_click(cx.listener(move |view, click: &ClickEvent, window, cx| {
+                window.focus(&view.focus, cx);
+                view.chosen = Some(id.clone());
+                if click.click_count() == 2 {
+                    cx.emit(HistoryEvent::Opened(id.clone()));
+                }
+                cx.notify();
+            }))
+            .child(row.draw())
+            .children(outline)
+            .into_any_element()
+    }
+
+    /// How many commits there are, and what is wrong if some are missing.
+    fn footer(&self, cx: &Context<Self>) -> Option<AnyElement> {
+        if self.commits.count() == 0 {
+            return None;
+        }
+        let found = self.finding.as_ref().map(|finding| finding.rows().len());
+        let count = words::count(self.commits.count(), found);
+        let words = match &self.progress {
+            Progress::Quietly | Progress::Done => count,
+            Progress::Long => format!("{count}, reading…"),
+            Progress::Failed(words) => format!("{count}. {words}"),
+        };
+        let palette = cx.strata().palette();
+        let words = div()
+            .id("count")
+            .role(Role::Status)
+            .min_w_0()
+            .truncate()
+            .child(words);
+        let footer = div()
+            .flex_none()
+            .h(bar::FOOTER)
+            .px(space::MEDIUM)
+            .flex()
+            .items_center()
+            .text_xs()
+            .text_color(palette.muted.hsla())
+            .child(words.test_support());
+        Some(footer.into_any_element())
+    }
+}
+
+/// Connects the keys of the list.
+fn with_commands<E: InteractiveElement>(list: E, cx: &Context<HistoryView>) -> E {
+    list.on_action(cx.listener(|view, _: &PreviousCommit, _, cx| view.step(-1, cx)))
+        .on_action(cx.listener(|view, _: &NextCommit, _, cx| view.step(1, cx)))
+        .on_action(cx.listener(|view, _: &PageUp, _, cx| view.step(-view.page(cx), cx)))
+        .on_action(cx.listener(|view, _: &PageDown, _, cx| view.step(view.page(cx), cx)))
+        .on_action(cx.listener(|view, _: &FirstCommit, _, cx| view.go_to(0, cx)))
+        .on_action(cx.listener(|view, _: &LastCommit, _, cx| view.go_to(usize::MAX, cx)))
+        .on_action(cx.listener(|view, _: &OpenCommit, _, cx| view.open_chosen(cx)))
+}
