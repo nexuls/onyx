@@ -24,13 +24,13 @@ Every feature is built. What is left is trying it with other programs:
 
 - [ ] 1. Exchange files with the file managers of GNOME and KDE
 
-## Then: [M3 workspace tools](../plans/roadmap.md#m3-workspace-tools)
-
-Not started. It needs a detailed plan first.
+## Now: [M3 workspace tools](../plans/m3-workspace-tools.md)
 
 - [ ] 1. Tabs that hold anything
-- [ ] 2. Text editor
-- [ ] 3. Terminal
+- [ ] 2. Saving text safely
+- [ ] 3. Editor
+- [ ] 4. Terminal
+- [ ] 5. Together, in the running app
 
 ## Waiting for the user
 

@@ -7,7 +7,7 @@ Milestones are ordered so the app is usable as early as possible and data safety
 | M0 Foundation | A window, the design tokens, and checks that enforce our rules | [plan](m0-foundation.md) |
 | M1 Browse | A fast, good-looking, read-only file browser | [plan](m1-browse.md) |
 | M2 Transfer | Real file management, with undo | [plan](m2-transfer.md) |
-| M3 Workspace tools | Edit text and run a terminal in tabs | below |
+| M3 Workspace tools | Edit text and run a terminal in tabs | [plan](m3-workspace-tools.md) |
 | M4 Git | See, commit and push changes without leaving the folder | below |
 | **Checkpoint** | **Two weeks of daily use on Linux** | |
 | M5 Remote | Browse and copy over SFTP, S3 and FTP | below |
