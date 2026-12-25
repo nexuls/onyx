@@ -8,6 +8,14 @@ Newest entry first. Each entry says what changed, how it was checked, and what w
 
 ## Log
 
+### 2026-12-26: Running git safely
+
+- **`onyx-git`** is new: it finds the installed git and the repository around a folder, and asks it a closed list of questions. The answers are raw so far, and the app does not use the crate yet.
+- **A repository cannot run programs while it is read.** A test sets a trap in each of twelve places, checks that an ordinary git springs them all, and that Onyx springs none. Missing objects are not fetched either.
+- **Found on the way:** `-c` misses filters with `=` in their name, and `core.worktree=/` lets a repository claim the whole disk. Both are in [0011](../decisions/0011-installed-git.md).
+- **Checked:** `cargo xtask check`, and `cargo check` of the crate for Windows and macOS. Each protection against a trap was taken out once, and the tests noticed. The two that stop fetching stand in for each other.
+- **Not checked:** versions of git other than 2.56.1, and running on Windows or macOS. On a Mac without the developer tools, `/usr/bin/git` is a stand-in that offers to install them, which must not happen while walking through folders.
+
 ### 2026-12-26: Plan for git
 
 - **[M4](../plans/m4-git.md)** has a detailed plan, with a graph, branches and stash, and a layout of its own in Onyx and in Geode, as the user asked. Conflicts and rebasing stay out.

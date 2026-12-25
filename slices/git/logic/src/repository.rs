@@ -1,0 +1,103 @@
+//! [`Repository`]: finds the repository around a folder, and reads from it.
+
+use onyx_core::AbsPath;
+use onyx_jobs::Control;
+
+use crate::os_bytes::os_string;
+use crate::process::run;
+use crate::settings::Settings;
+use crate::{Git, GitError, Read};
+
+/// A repository with files in a folder. It may be gone by now.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Repository {
+    git: Git,
+    root: AbsPath,
+}
+
+/// Why it is not known whether a folder is in a repository.
+#[derive(Debug, thiserror::Error)]
+pub enum FindError {
+    /// The repository belongs to somebody else, and the user has not said in
+    /// `safe.directory` that it can be trusted.
+    #[error("the repository belongs to another user")]
+    Foreign,
+    /// Git gave no answer.
+    #[error(transparent)]
+    Git(#[from] GitError),
+}
+
+/// What git says when there is nothing to show. In English, since the command that
+/// says it is told to use that.
+const NO_REPOSITORY: [&str; 3] = [
+    "not a git repository",
+    // Inside of `.git`, or of a repository without files.
+    "must be run in a work tree",
+    "cannot use bare repository",
+];
+
+impl Repository {
+    /// Finds the repository that a folder belongs to, if there is one. Blocks.
+    ///
+    /// # Errors
+    ///
+    /// Fails when git does, or refuses to look because of the owner.
+    pub fn around(
+        folder: &AbsPath,
+        git: &Git,
+        control: &Control,
+    ) -> Result<Option<Self>, FindError> {
+        let mut command = git.reads_in(folder, &Settings::always());
+        command
+            .env("LC_ALL", "C")
+            .args(["rev-parse", "--show-toplevel"]);
+        let answer = match run(&mut command, control) {
+            Ok(answer) => answer,
+            Err(GitError::Failed { words })
+                if NO_REPOSITORY.iter().any(|no| words.contains(no)) =>
+            {
+                return Ok(None);
+            }
+            Err(GitError::Failed { words }) if words.contains("dubious ownership") => {
+                return Err(FindError::Foreign);
+            }
+            Err(error) => return Err(error.into()),
+        };
+        // Only the last line break is not part of the name.
+        let root = answer.strip_suffix(b"\n").unwrap_or(&answer);
+        let root = os_string(root).and_then(|root| AbsPath::parse(root).ok());
+        // With `core.worktree` a repository can claim any folder, such as the whole
+        // disk. An ordinary one has its `.git` there, also as a submodule or as a
+        // further worktree, where it is a file.
+        let root = root.filter(|root| root.as_path().join(".git").symlink_metadata().is_ok());
+        Ok(root.map(|root| Self {
+            git: git.clone(),
+            root,
+        }))
+    }
+
+    /// Its top folder. Links on the way are resolved, so the path can be another one
+    /// than that of the folder it was found from.
+    #[must_use]
+    pub const fn root(&self) -> &AbsPath {
+        &self.root
+    }
+
+    /// Asks it something, without running programs that it names. Blocks.
+    ///
+    /// # Errors
+    ///
+    /// Fails when git does, when the job is cancelled, and when it is not certain that
+    /// the repository runs nothing.
+    pub fn read(&self, read: &Read, control: &Control) -> Result<Vec<u8>, GitError> {
+        // Listed each time, since they can change. This itself runs nothing.
+        let mut list = self.git.reads_in(&self.root, &Settings::always());
+        let list = run(list.args(Settings::LIST), control)?;
+        let settings = Settings::for_repository(&list)?;
+        let mut command = self.git.reads_in(&self.root, &settings);
+        run(command.args(read.arguments()), control)
+    }
+}
+
+#[cfg(test)]
+mod tests;

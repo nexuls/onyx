@@ -60,7 +60,7 @@ Things that surprised us and would cost time again. One short entry each: the fa
 
 ## Git
 
-- **`git status` can run programs named by the repository,** even with the file system monitor and optional locks off: content filters run when a file has a new time but its old size. A test whose change alters the size shows nothing and looks safe. See [0011](../decisions/0011-installed-git.md). (Seen 2026-12-26, git 2.56.1)
+- **`git status` can run programs named by the repository,** even with the file system monitor and optional locks off: content filters run when a file has a new time but its old size. A test whose change alters the size shows nothing and looks safe. A trap that is set wrongly looks safe as well, so `tests/hostile.rs` lets an ordinary git spring each one first. See [0011](../decisions/0011-installed-git.md). (Seen 2026-12-26, git 2.56.1)
 
 ## Tooling
 

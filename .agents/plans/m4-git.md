@@ -61,7 +61,7 @@ In both, a diff is shown in one column or with old and new side by side. The cho
 
 In order. Each one ends with the project building and tests passing. After task 6 it is useful for reading, after task 8 for committing.
 
-### 1. Running git safely
+### 1. Running git safely (done on 2026-12-26)
 
 - New slice `git`. Its logic starts git as [0011](../decisions/0011-installed-git.md) describes, can be cancelled, and turns failures into errors with the words of git.
 - Domain types: `Repository`, `CommitId`, `BranchName`, `RepoPath`. A `CommitId` comes only from git, so user text can never become an option.

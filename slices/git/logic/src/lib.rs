@@ -7,9 +7,19 @@
 
 mod branch_name;
 mod commit_id;
+mod error;
+mod git;
 mod os_bytes;
+mod process;
+mod read;
 mod repo_path;
+mod repository;
+mod settings;
 
 pub use branch_name::{BranchName, BranchNameError};
 pub use commit_id::{CommitId, CommitIdError};
+pub use error::GitError;
+pub use git::Git;
+pub use read::Read;
 pub use repo_path::{RepoPath, RepoPathError};
+pub use repository::{FindError, Repository};
