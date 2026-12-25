@@ -51,7 +51,7 @@ impl Change {
 }
 
 impl Edit {
-    const fn mark(&self) -> Option<Mark> {
+    pub(crate) const fn mark(&self) -> Option<Mark> {
         match self {
             Self::Modified | Self::Retyped => Some(Mark::Changed),
             Self::Added | Self::Copied(_) => Some(Mark::Added),

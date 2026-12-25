@@ -57,7 +57,7 @@ fn main() -> Result<()> {
     let window = cx.open_window(size(px(1400.0), px(1000.0)), |_, cx| {
         cx.new(|cx| {
             let mut view = DiffView::new(Columns::One, cx);
-            view.open(repository, DiffOf::Unstaged, cx);
+            view.open(repository, DiffOf::Current, cx);
             view
         })
     })?;

@@ -1,10 +1,12 @@
 //! [`Repository`]: finds the repository around a folder, and reads from it.
 
 use std::process::Command;
+use std::sync::Arc;
 
 use onyx_core::AbsPath;
 use onyx_jobs::Control;
 
+use crate::diff::read_new_files;
 use crate::os_bytes::os_string;
 use crate::process::{run, stream};
 use crate::settings::Settings;
@@ -101,12 +103,19 @@ impl Repository {
     ///
     /// As for [`status`](Self::status).
     pub fn diff(&self, of: &DiffOf, control: &Control) -> Result<Diff, GitError> {
-        let read = match of {
-            DiffOf::Unstaged => Read::Unstaged,
-            DiffOf::Staged => Read::Staged,
-            DiffOf::Commit(id) => Read::Commit(id.clone()),
-        };
-        Diff::parse(&self.read(&read, control)?)
+        let ask = |read| Diff::parse(&self.read(&read, control)?);
+        match of {
+            DiffOf::Commit(id) => ask(Read::Commit(id.clone())),
+            DiffOf::Current => {
+                let mut diff = ask(Read::Staged)?;
+                diff.staged = Some(diff.files.len());
+                diff.files.extend(ask(Read::Unstaged)?.files);
+                let list = self.read(&Read::NewFiles, control)?;
+                let new = read_new_files(&list, &self.root, control)?;
+                diff.files.extend(new.into_iter().map(Arc::new));
+                Ok(diff)
+            }
+        }
     }
 
     /// The merge, rebase or other work that was stopped half way, if there is one.

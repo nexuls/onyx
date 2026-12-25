@@ -13,6 +13,7 @@ use crate::{CommitId, Edit, RepoPath};
 mod colors;
 mod header;
 mod hunks;
+mod new_files;
 mod parse;
 mod quoted;
 mod rows;
@@ -21,6 +22,7 @@ mod shown;
 mod words;
 
 pub use colors::{Colors, Token};
+pub(crate) use new_files::read as read_new_files;
 pub use rows::{Columns, Pair, Row};
 pub use sheet::{Sheet, SheetHunk, SheetLine};
 pub(crate) use shown::{LineEnds, shown};
@@ -28,11 +30,10 @@ pub(crate) use shown::{LineEnds, shown};
 /// Which changes to look at.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum DiffOf {
-    /// From the index to the files. New files are not in it, since git knows nothing
-    /// of them.
-    Unstaged,
-    /// From the last commit to the index.
-    Staged,
+    /// Everything that is not committed: from the last commit to the index, and from
+    /// there to the files. A file that was changed again after a change was staged is
+    /// in both. Files that git does not know look as if they had been added.
+    Current,
     /// From the first parent of a commit to the commit.
     Commit(CommitId),
 }
@@ -43,6 +44,8 @@ pub struct Diff {
     /// Shared, so that a file that did not change can be recognized and kept. When
     /// a file becomes a link, it is listed twice: as deleted, and as added.
     pub files: Vec<Arc<FileDiff>>,
+    /// So many of the first ones are staged. `None` for a commit.
+    pub staged: Option<usize>,
 }
 
 /// What changed in one file.
@@ -82,8 +85,10 @@ pub enum Content {
     Binary,
     /// A merge could not decide. What git writes then compares more than two files.
     Conflict,
+    /// Git does not know the file yet, and it was not read because of its size.
+    TooLarge,
     /// Another commit is checked out in a submodule. One of them is missing if the
-    /// submodule is new or gone.
+    /// submodule is new or gone, and both if git does not know it yet.
     Submodule {
         /// The commit before.
         old: Option<CommitId>,
@@ -166,12 +171,14 @@ impl FileDiff {
     pub const fn counts(&self) -> Counts {
         match &self.content {
             Content::Text(patch) => patch.counts,
-            Content::Same | Content::Binary | Content::Conflict | Content::Submodule { .. } => {
-                Counts {
-                    added: 0,
-                    removed: 0,
-                }
-            }
+            Content::Same
+            | Content::Binary
+            | Content::Conflict
+            | Content::TooLarge
+            | Content::Submodule { .. } => Counts {
+                added: 0,
+                removed: 0,
+            },
         }
     }
 }

@@ -1,6 +1,6 @@
 //! What is said about a changed file.
 
-use onyx_git::{CommitId, Content, Edit, FileDiff, GitError, Mode, RepoPath};
+use onyx_git::{Area, CommitId, Content, Edit, FileDiff, GitError, Mode, RepoPath};
 
 /// The path of a file in two parts, the first of which ends with a slash.
 pub(super) fn folder_and_name(path: &RepoPath) -> (String, String) {
@@ -14,7 +14,7 @@ pub(super) fn folder_and_name(path: &RepoPath) -> (String, String) {
 }
 
 /// What happened to a file besides its lines.
-pub(super) fn remark(file: &FileDiff) -> Option<String> {
+pub(super) fn remark(file: &FileDiff, area: Area) -> Option<String> {
     let edit = match &file.edit {
         Edit::Modified => None,
         Edit::Retyped => Some("another kind of file".to_owned()),
@@ -32,15 +32,21 @@ pub(super) fn remark(file: &FileDiff) -> Option<String> {
         (None, Some(Mode::Submodule)) => Some("submodule"),
         (_, None | Some(Mode::File | Mode::Program | Mode::Link | Mode::Submodule)) => None,
     };
-    let remarks: Vec<_> = edit.into_iter().chain(mode.map(str::to_owned)).collect();
+    // Only where the same file can be twice below each other.
+    let staged = (area == Area::Staged).then(|| "staged".to_owned());
+    let remarks: Vec<_> = staged
+        .into_iter()
+        .chain(edit)
+        .chain(mode.map(str::to_owned))
+        .collect();
     (!remarks.is_empty()).then(|| remarks.join(", "))
 }
 
 /// Everything in the heading, for people who hear it.
-pub(super) fn heading(file: &FileDiff) -> String {
+pub(super) fn heading(file: &FileDiff, area: Area) -> String {
     let counts = file.counts();
     let mut words = file.path.as_path().display().to_string();
-    if let Some(remark) = remark(file) {
+    if let Some(remark) = remark(file, area) {
         words = format!("{words}, {remark}");
     }
     for (count, what) in [(counts.added, "added"), (counts.removed, "removed")] {
@@ -63,6 +69,7 @@ pub(super) fn note(file: &FileDiff) -> String {
         .into(),
         Content::Binary => "The content is not text.".into(),
         Content::Conflict => "Both sides changed this file, and git could not join them.".into(),
+        Content::TooLarge => "The file is new, and too large to be shown.".into(),
         Content::Submodule { old, new } => submodule(old.as_ref(), new.as_ref()),
         Content::Text(_) => String::new(),
     }
@@ -79,7 +86,7 @@ fn submodule(old: Option<&CommitId>, new: Option<&CommitId>) -> String {
         }
         (None, Some(new)) => format!("The commit {} is checked out.", new.short()),
         (Some(old), None) => format!("The commit {} was checked out.", old.short()),
-        (None, None) => String::new(),
+        (None, None) => "Another repository is in this folder.".into(),
     }
 }
 

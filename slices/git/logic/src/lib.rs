@@ -6,6 +6,7 @@
 //! started.
 
 mod branch_name;
+mod changed;
 mod commit_id;
 mod comparison;
 mod diff;
@@ -25,6 +26,7 @@ mod unfinished;
 mod vantage;
 
 pub use branch_name::{BranchName, BranchNameError};
+pub use changed::{Area, Changed, Extent};
 pub use commit_id::{CommitId, CommitIdError};
 pub use comparison::Comparison;
 pub use diff::{

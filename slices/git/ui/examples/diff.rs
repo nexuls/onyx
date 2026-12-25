@@ -64,7 +64,7 @@ fn main() -> Result<(), Failure> {
         .then(|| arguments.drain(..2).next_back())
         .flatten();
     let (repository, of) = match &arguments[..] {
-        [folder] => (find(folder)?, DiffOf::Unstaged),
+        [folder] => (find(folder)?, DiffOf::Current),
         [folder, id] => (find(folder)?, DiffOf::Commit(CommitId::parse(id)?)),
         _ => return Err("which folder?".into()),
     };

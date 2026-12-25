@@ -55,7 +55,7 @@ mod tests {
         repo.script("slow", "echo $$ > \"$0.started\"\nexec sleep 600");
         let slow = found.unwrap().unwrap().with_git(Git::at(repo.at("slow")));
         let (sender, answer) = channel();
-        let comparison = Comparison::start(slow, DiffOf::Unstaged, move |diff| {
+        let comparison = Comparison::start(slow, DiffOf::Current, move |diff| {
             sender.send(diff.err()).unwrap();
         });
         while !repo.at("slow.started").exists() {

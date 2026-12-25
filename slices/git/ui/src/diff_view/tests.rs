@@ -57,7 +57,7 @@ impl Setup {
         });
         let (repository, _) = found.recv().await.unwrap().unwrap();
         self.view.update(cx, |view, cx| {
-            view.open(repository, DiffOf::Unstaged, cx);
+            view.open(repository, DiffOf::Current, cx);
         });
         while !self.view.read_with(cx, |view, _| view.is_settled()) {
             cx.run_until_parked();

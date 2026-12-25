@@ -16,6 +16,7 @@ use onyx_fs::{PathsWatch, Reach};
 use onyx_jobs::Control;
 
 use super::places::{Places, Signal};
+use crate::os_bytes::records;
 use crate::{GitError, Read, RepoPath, Repository};
 
 /// How folders are watched.
@@ -257,11 +258,6 @@ fn folders_of(root: &AbsPath, files: &[u8]) -> Result<BTreeSet<AbsPath>, GitErro
         folders.insert(folder.in_folder(root));
     }
     Ok(folders)
-}
-
-fn records(answer: &[u8]) -> impl Iterator<Item = &[u8]> {
-    let records = answer.split(|byte| *byte == 0);
-    records.filter(|record| !record.is_empty())
 }
 
 fn inside(folder: &AbsPath, name: &str) -> AbsPath {

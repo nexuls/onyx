@@ -14,7 +14,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let folder = AbsPath::parse(std::path::absolute(folder)?)?;
     let of = match arguments.next() {
         Some(id) => DiffOf::Commit(CommitId::parse(id)?),
-        None => DiffOf::Unstaged,
+        None => DiffOf::Current,
     };
     let git = Git::find().ok_or("git is not installed")?;
     let control = Control::default();
@@ -30,7 +30,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .iter()
         .filter_map(|file| match &file.content {
             Content::Text(patch) => Some((&file.path, Sheet::new(patch))),
-            Content::Same | Content::Binary | Content::Conflict | Content::Submodule { .. } => None,
+            Content::Same
+            | Content::Binary
+            | Content::Conflict
+            | Content::TooLarge
+            | Content::Submodule { .. } => None,
         })
         .collect();
     let prepared = lap();

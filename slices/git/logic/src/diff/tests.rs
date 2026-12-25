@@ -5,7 +5,8 @@ use onyx_testkit::Repo;
 use proptest::prelude::*;
 
 use super::*;
-use crate::{Git, Repository};
+use crate::{Area, Extent, Git, Repository, Status};
+use onyx_core::Mark;
 
 fn diff(repo: &Repo, of: &DiffOf) -> Diff {
     let git = Git::find().unwrap().with_users_settings(repo.settings());
@@ -16,7 +17,7 @@ fn diff(repo: &Repo, of: &DiffOf) -> Diff {
 
 fn staged(repo: &Repo) -> Diff {
     repo.git(&["add", "--all"]);
-    diff(repo, &DiffOf::Staged)
+    diff(repo, &DiffOf::Current)
 }
 
 fn path(path: &str) -> RepoPath {
@@ -163,7 +164,7 @@ fn a_submodule_is_another_commit() {
     repo.git(&["-c", "advice.addEmbeddedRepo=false", "add", "sub"]);
     repo.git(&["commit", "--quiet", "-m", "First"]);
     let new = commit();
-    let diff = diff(&repo, &DiffOf::Unstaged);
+    let diff = diff(&repo, &DiffOf::Current);
     assert_eq!(diff.files[0].mode, Some(Mode::Submodule));
     let (old, new) = (Some(old), Some(new));
     assert_eq!(diff.files[0].content, Content::Submodule { old, new });
@@ -184,11 +185,54 @@ fn a_conflict_is_named_and_cannot_pose_as_another_file() {
     repo.write(name, "six\n");
     repo.commit("Third");
     assert!(!repo.try_git(&["merge", "side"]).status.success());
-    let unstaged = diff(&repo, &DiffOf::Unstaged).files;
-    assert_eq!(unstaged[0].path, path(name));
-    assert_eq!(unstaged[0].content, Content::Conflict);
-    assert_eq!(unstaged.len(), 1);
-    assert_eq!(diff(&repo, &DiffOf::Staged).files, []);
+    let diff = diff(&repo, &DiffOf::Current);
+    assert_eq!(diff.files[0].path, path(name));
+    assert_eq!(diff.files[0].content, Content::Conflict);
+    assert_eq!((diff.files.len(), diff.staged), (1, Some(0)));
+}
+
+#[test]
+fn current_changes_are_staged_ones_then_others_then_new_files() {
+    let repo = Repo::new();
+    // Before the first commit there is nothing to compare with.
+    repo.write("a", "one\n");
+    repo.git(&["add", "a"]);
+    repo.write("a", "two\n");
+    repo.write(".gitignore", "b\n");
+    repo.write("b", "ignored\n");
+    repo.write("new/c", "three\n");
+    repo.git(&["init", "--quiet", "inner"]);
+    repo.write("inner/d", "elsewhere\n");
+    let diff = diff(&repo, &DiffOf::Current);
+    let listed = diff.changed();
+    let listed: Vec<_> = listed
+        .iter()
+        .map(|file| (file.path.as_path().to_str().unwrap(), file.area, file.mark))
+        .collect();
+    let new = Some(Mark::New);
+    assert_eq!(
+        listed,
+        [
+            ("a", Area::Staged, Some(Mark::Added)),
+            ("a", Area::Files, Some(Mark::Changed)),
+            (".gitignore", Area::Files, new),
+            ("inner", Area::Files, new),
+            ("new/c", Area::Files, new),
+        ]
+    );
+    assert_eq!(written(&diff.files[0]), ["1+ one"]);
+    assert_eq!(written(&diff.files[1]), ["1- one", "1+ two"]);
+    assert_eq!(written(&diff.files[4]), ["1+ three"]);
+
+    // The status knows the same, but only the folder of the new file.
+    let status = Status::parse(&repo.git(&["status", "--porcelain=v2", "-z", "--branch"]));
+    let status = status.unwrap().changed();
+    let folder = status.iter().find(|line| line.extent == Extent::Folder);
+    assert!(folder.is_some(), "{status:?}");
+    assert_eq!(
+        (status[0].area, status[1].area),
+        (Area::Staged, Area::Files)
+    );
 }
 
 #[test]

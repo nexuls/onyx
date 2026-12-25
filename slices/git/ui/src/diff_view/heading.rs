@@ -8,8 +8,6 @@ use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, Context, FontWeight, Hsla, Role, SharedString, div, px, transparent_black,
 };
-use onyx_core::Mark;
-use onyx_git::{Content, Edit, FileDiff};
 use onyx_ui::components::MarkLetter;
 use onyx_ui::tokens::{Edited, space};
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
@@ -23,7 +21,7 @@ pub(super) fn heading(place: usize, part: &FilePart, cx: &Context<DiffView>) -> 
     let palette = cx.strata().palette();
     let file = &*part.file;
     let counts = file.counts();
-    let mark = mark(file);
+    let mark = file.mark(part.area);
     // Not a mark of its own, since a list of files never shows what is gone.
     let gone = palette.readable_on(palette.danger, palette.hover).hsla();
     let color = mark.map_or(gone, |mark| MarkLetter::color(mark, cx));
@@ -53,7 +51,7 @@ pub(super) fn heading(place: usize, part: &FilePart, cx: &Context<DiffView>) -> 
     div()
         .id("heading")
         .role(Role::Button)
-        .aria_label(words::heading(file))
+        .aria_label(words::heading(file, part.area))
         .aria_expanded(!part.folded)
         .test_support()
         .tab_index(0)
@@ -85,7 +83,7 @@ pub(super) fn heading(place: usize, part: &FilePart, cx: &Context<DiffView>) -> 
                 // The name says more than the folder, so it is cut last.
                 .child(div().min_w_0().truncate().text_color(muted).child(folder))
                 .child(div().flex_none().max_w_full().truncate().child(name))
-                .children(words::remark(file).map(|remark| {
+                .children(words::remark(file, part.area).map(|remark| {
                     let remark = div().min_w_0().truncate().pl(space::SMALL).child(remark);
                     remark.text_color(muted)
                 })),
@@ -142,15 +140,4 @@ pub(super) fn note(place: usize, part: &FilePart, cx: &Context<DiffView>) -> Opt
         .child(div().min_w_0().truncate().child(words))
         .children(button);
     Some(note.into_any_element())
-}
-
-/// `None` if the file was deleted.
-const fn mark(file: &FileDiff) -> Option<Mark> {
-    Some(match (&file.content, &file.edit) {
-        (_, Edit::Deleted) => return None,
-        (Content::Conflict, _) => Mark::Conflict,
-        (_, Edit::Added | Edit::Copied(_)) => Mark::Added,
-        (_, Edit::Renamed(_)) => Mark::Renamed,
-        (_, Edit::Modified | Edit::Retyped) => Mark::Changed,
-    })
 }

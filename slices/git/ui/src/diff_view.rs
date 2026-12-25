@@ -205,6 +205,7 @@ impl DiffView {
         };
         let diff = Diff {
             files: vec![Arc::clone(&part.file)],
+            staged: None,
         };
         let work = cx.background_spawn(async move { Prepared::all(diff, &[], Large::Shown) });
         let task = cx.spawn(async move |view, cx| {

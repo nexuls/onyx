@@ -15,6 +15,10 @@ pub(super) struct Lines<'a> {
 }
 
 impl<'a> Lines<'a> {
+    pub(super) const fn new(answer: &'a [u8]) -> Self {
+        Self { answer, at: 0 }
+    }
+
     pub(super) const fn at(&self) -> usize {
         self.at
     }
@@ -47,7 +51,7 @@ impl Diff {
     }
 
     fn understand(answer: &[u8]) -> Option<Self> {
-        let mut lines = Lines { answer, at: 0 };
+        let mut lines = Lines::new(answer);
         let mut files = Vec::new();
         while let Some(line) = lines.next() {
             let file = if let Some(paths) = line.strip_prefix(b"diff --git ") {
@@ -58,7 +62,10 @@ impl Diff {
             files.push(Arc::new(file));
         }
         // Every line has its end, or the answer is not complete.
-        (lines.at == answer.len()).then_some(Self { files })
+        (lines.at == answer.len()).then_some(Self {
+            files,
+            staged: None,
+        })
     }
 }
 

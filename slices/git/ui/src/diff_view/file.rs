@@ -5,7 +5,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use gpui_kit::Task;
-use onyx_git::{Colors, Columns, Content, Diff, FileDiff, Row, Sheet, Side};
+use onyx_git::{Area, Colors, Columns, Content, Diff, FileDiff, Row, Sheet, Side};
 
 /// Files with more lines are not shown at once. Such a file was mostly written by a
 /// program, and hides those that somebody wants to read.
@@ -20,6 +20,7 @@ pub(super) enum Large {
 
 /// A file whose lines were prepared, off the UI thread.
 pub(super) struct Prepared {
+    pub(super) area: Area,
     pub(super) file: Arc<FileDiff>,
     /// Missing if there are no lines, or too many.
     pub(super) sheet: Option<Arc<Sheet>>,
@@ -33,10 +34,12 @@ impl Prepared {
         large: Large,
     ) -> Vec<Self> {
         let known: HashMap<_, _> = known.iter().map(|known| (&known.0.path, known)).collect();
-        let prepare = |file: Arc<FileDiff>| {
+        let areas: Vec<_> = (0..diff.files.len()).map(|file| diff.area(file)).collect();
+        let prepare = |(file, area): (Arc<FileDiff>, Area)| {
             let known = known.get(&file.path).filter(|(known, _)| **known == *file);
             if let Some((known, sheet)) = known {
                 return Self {
+                    area,
                     file: Arc::clone(known),
                     sheet: Some(Arc::clone(sheet)),
                 };
@@ -49,11 +52,12 @@ impl Prepared {
                 | Content::Same
                 | Content::Binary
                 | Content::Conflict
+                | Content::TooLarge
                 | Content::Submodule { .. } => None,
             };
-            Self { file, sheet }
+            Self { area, file, sheet }
         };
-        diff.files.into_iter().map(prepare).collect()
+        diff.files.into_iter().zip(areas).map(prepare).collect()
     }
 }
 
@@ -61,12 +65,17 @@ impl Prepared {
 pub(super) fn lines(file: &FileDiff) -> usize {
     match &file.content {
         Content::Text(patch) => patch.hunks().iter().map(|hunk| hunk.lines.len()).sum(),
-        Content::Same | Content::Binary | Content::Conflict | Content::Submodule { .. } => 0,
+        Content::Same
+        | Content::Binary
+        | Content::Conflict
+        | Content::TooLarge
+        | Content::Submodule { .. } => 0,
     }
 }
 
 /// One file on the page.
 pub(super) struct FilePart {
+    pub(super) area: Area,
     pub(super) file: Arc<FileDiff>,
     pub(super) folded: bool,
     pub(super) body: Body,
@@ -115,7 +124,12 @@ impl FilePart {
             (None, _) if lines(&file) > 0 => Body::Large(None),
             (None, _) => Body::Note,
         };
-        Self { file, folded, body }
+        Self {
+            area: prepared.area,
+            file,
+            folded,
+            body,
+        }
     }
 
     pub(super) fn prepare(&mut self, task: Task<()>) {
