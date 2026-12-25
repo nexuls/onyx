@@ -18,6 +18,7 @@ mod look;
 mod looks;
 mod os_bytes;
 mod process;
+mod programs;
 mod read;
 mod repo_path;
 mod repository;
@@ -43,6 +44,7 @@ pub use history::{
 };
 pub use look::{FindGit, Look};
 pub use looks::Looks;
+pub use programs::Programs;
 pub use read::Read;
 pub use repo_path::{RepoPath, RepoPathError};
 pub use repository::{FindError, Repository};

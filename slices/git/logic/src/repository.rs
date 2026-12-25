@@ -139,12 +139,19 @@ impl Repository {
     ///
     /// If `.git` is gone, git would go on looking in the folders around it. It could
     /// then answer for a repository that this one was in.
-    fn command(&self, settings: &Settings) -> Command {
+    pub(crate) fn command(&self, settings: &Settings) -> Command {
         let mut command = self.git.reads_in(&self.root, settings);
         if let Some(parent) = self.root.parent() {
             command.env("GIT_CEILING_DIRECTORIES", parent.as_path());
         }
         command
+    }
+
+    /// Asks where a file or folder of git lies, which settings can have moved.
+    pub(crate) fn path_of(&self, what: &str, control: &Control) -> Result<AbsPath, GitError> {
+        let mut command = self.command(&Settings::always());
+        command.args(["rev-parse", "--path-format=absolute", "--git-path", what]);
+        path(&run(&mut command, control)?).ok_or(GitError::Misunderstood)
     }
 
     /// Asks where git keeps something.

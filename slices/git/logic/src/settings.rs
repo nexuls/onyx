@@ -94,11 +94,11 @@ impl Settings {
 }
 
 /// Origin, name and value.
-type Setting<'a> = (&'a [u8], &'a [u8], &'a [u8]);
+pub(crate) type Setting<'a> = (&'a [u8], &'a [u8], &'a [u8]);
 
 /// Splits `origin NUL name LF value NUL`. The line break is missing after a name
 /// without a value.
-fn parse(list: &[u8]) -> Result<Vec<Setting<'_>>, GitError> {
+pub(crate) fn parse(list: &[u8]) -> Result<Vec<Setting<'_>>, GitError> {
     let mut parts = list.split(|byte| *byte == 0);
     // After the last NUL.
     if parts.next_back() != Some(b"") {
