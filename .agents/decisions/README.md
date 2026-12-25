@@ -30,6 +30,7 @@ Do not rewrite an accepted decision. Write a new one, and mark the old one `Supe
 | Layout | A workspace of panes with draggable tabs, content on cards, and a sidebar that can be resized and closed | 2026-12-24 |
 | Next features | Text editing, git, a terminal as a tab, and S3, FTP and SFTP. Their order and limits are proposed in the [roadmap](../plans/roadmap.md) | 2026-12-25 |
 | VSCode Icons pack | Asked for, then left out when told that the pictures of vscode-icons are under CC BY-SA 4.0. Material Icon Theme (MIT) was offered instead and not taken up | 2026-12-25 |
+| Git | As good as a git client, with a graph. Onyx: all files of a diff in one tab, as on GitHub. Geode: git in the sidebar, and a commit in a tab with its files beside the diff, similar to VSCode. No solving of conflicts and no rebasing. See the [plan](../plans/m4-git.md) | 2026-12-26 |
 
 ## Open questions for the user
 

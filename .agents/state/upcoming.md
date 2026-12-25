@@ -31,13 +31,13 @@ Every feature is built. What is left is trying two things by hand:
 - [ ] 1. Writing with an input method, in the editor and in a terminal
 - [ ] 2. Dropping files on a terminal
 
-## Then: [M4 git](../plans/roadmap.md#m4-git)
+## Then: [M4 git](../plans/m4-git.md)
 
-It needs a detailed plan first.
+- [ ] 1. Running git safely
 
 ## Waiting for the user
 
-- Whether the limits proposed for the new features are right: git without merge conflicts or rebasing, an editor without autocomplete, and FTP last. See the [roadmap](../plans/roadmap.md).
+- Whether the limits proposed for the new features are right: an editor without autocomplete, and FTP last. See the [roadmap](../plans/roadmap.md).
 
 - Whether a crate under MPL-2.0 is allowed. It matters again when CI is turned on, see [bugs](#bugs).
 

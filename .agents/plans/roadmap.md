@@ -8,7 +8,7 @@ Milestones are ordered so the app is usable as early as possible and data safety
 | M1 Browse | A fast, good-looking, read-only file browser | [plan](m1-browse.md) |
 | M2 Transfer | Real file management, with undo | [plan](m2-transfer.md) |
 | M3 Workspace tools | Edit text and run a terminal in tabs | [plan](m3-workspace-tools.md) |
-| M4 Git | See, commit and push changes without leaving the folder | below |
+| M4 Git | See, commit and push changes without leaving the folder | [plan](m4-git.md) |
 | **Checkpoint** | **Two weeks of daily use on Linux** | |
 | M5 Remote | Browse and copy over SFTP, S3 and FTP | below |
 | M6 Properties | Permissions, details and volume control | below |
@@ -46,15 +46,9 @@ Milestones are ordered so the app is usable as early as possible and data safety
 
 ## M4: Git
 
-**Exit:** in a real repository, read the log and any commit, see what changed, commit part of it and push, all without a terminal.
+**Exit:** in a real repository, read the history as a graph, open any commit, commit part of a change and push, all without a terminal.
 
-1. Read only: changed files marked in listings, the log, a commit with its files, and diffs.
-2. Stage, unstage and commit.
-3. Pull and push, as jobs that can be cancelled.
-
-- Run the `git` the user has installed, so hooks, signing and logins behave as they do in a terminal. Settle this in a decision record before the first command that writes.
-- Discarding changes loses work that git does not keep. It needs the same confirmation as deleting for good.
-- No solving of merge conflicts and no rebasing. Say what state the repository is in and offer the terminal.
+Onyx shows a diff in one tab with all files below each other. Geode has git in its sidebar, and opens a commit with a list of its files beside the diff. Steps, limits and risks are in the [plan](m4-git.md).
 
 **Main risk:** large repositories. Reading the status must never delay a listing.
 

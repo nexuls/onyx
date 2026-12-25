@@ -2,11 +2,18 @@
 
 **Now:** Onyx browses files: panes with draggable tabs, list and grid, sidebar with drives, live updates. Files open with the usual app or another one. It copies, moves, links, renames, trashes and deletes them, and takes that back. Text files are edited in tabs, and shells run in others. Geode turns the window into a workspace for one folder. Open tabs and pinned folders return at the next start.
 **Milestone:** [M3](../plans/m3-workspace-tools.md), built. [M1](../plans/m1-browse.md) and [M2](../plans/m2-transfer.md) are built as well; M2 was not yet tried with other file managers. CI from M0 is paused, and not all of it passes, see [bugs](upcoming.md#bugs).
-**Next step:** trying M2 with other file managers, or planning [M4](../plans/roadmap.md#m4-git), see [upcoming](upcoming.md).
+**Next step:** trying M2 with other file managers, or going on with [M4](../plans/m4-git.md), see [upcoming](upcoming.md).
 
 Newest entry first. Each entry says what changed, how it was checked, and what was left open.
 
 ## Log
+
+### 2026-12-26: Plan for git
+
+- **[M4](../plans/m4-git.md)** has a detailed plan, with a graph, branches and stash, and a layout of its own in Onyx and in Geode, as the user asked. Conflicts and rebasing stay out.
+- **[0011](../decisions/0011-installed-git.md)** decides to run the installed git, and to keep a repository from running programs while Onyx only looks at it.
+- **Checked:** which programs a hostile repository can start, and how long status and history take in a made-up large one. Both are in the documents. No code was written.
+- **Not checked:** older versions of git, Windows and macOS.
 
 ### 2026-12-25: Numbers of entries, clearer drives
 
