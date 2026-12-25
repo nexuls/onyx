@@ -24,6 +24,7 @@ pub(crate) fn init(cx: &mut App) {
     onyx_workbench_ui::init(cx);
     crate::settings::init(cx);
     crate::closing::init(cx);
+    crate::trust::init(cx);
     crate::terminal::init(cx);
     share_with_the_tree(cx);
     leave_keys_to_the_shell(cx);

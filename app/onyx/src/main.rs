@@ -13,6 +13,7 @@ mod shell;
 mod start;
 mod tab;
 mod terminal;
+mod trust;
 mod versions;
 
 use std::sync::Arc;

@@ -36,6 +36,7 @@ mod terminal;
 mod transfers;
 #[cfg(target_os = "linux")]
 mod trash;
+mod trust;
 mod versions;
 
 /// The model without a settings file, so that nothing of the user is touched.

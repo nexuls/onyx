@@ -1,9 +1,15 @@
 //! Does for repositories what their slice cannot: asks, tells, and remembers.
 
+use gpui_kit::prelude::*;
 use gpui_kit::{Context, Entity, Window};
+use onyx_core::AbsPath;
+use onyx_git::{Action, Programs};
 use onyx_git_ui::{Repositories, RepositoriesEvent};
 
 use super::Shell;
+use super::dialog::Content;
+use crate::tab::name_of;
+use crate::trust::{TrustAnswer, TrustView};
 
 impl Shell {
     /// Keeps how git is shown for the next start.
@@ -21,7 +27,7 @@ impl Shell {
         &mut self,
         repositories: &Entity<Repositories>,
         event: &RepositoriesEvent,
-        _: &mut Window,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) {
         match event {
@@ -35,13 +41,37 @@ impl Shell {
                     model.report(title.as_ref(), reason.as_ref(), cx);
                 });
             }
-            // Nothing has run. Until there is a question, nothing will.
-            RepositoriesEvent::TrustWanted { .. } => {
-                let reason = "This repository has programs of its own that git would start.";
-                self.transfers.update(cx, |model, cx| {
-                    model.report("Nothing was done", reason, cx);
+            RepositoriesEvent::TrustWanted {
+                root,
+                programs,
+                action,
+            } => self.ask_for_trust(root.clone(), programs, action.clone(), window, cx),
+        }
+    }
+
+    /// Nothing has run yet. Without a clear yes, nothing will.
+    fn ask_for_trust(
+        &mut self,
+        root: AbsPath,
+        programs: &Programs,
+        action: Action,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let view = cx.new(|cx| TrustView::new(name_of(&root), programs, cx));
+        if !self.questions.read(cx).asks() {
+            view.update(cx, |view, cx| view.focus(window, cx));
+        }
+        let mut wanted = Some((programs.clone(), action));
+        let events = cx.subscribe_in(&view, window, move |shell, _, answer, window, cx| {
+            shell.close_dialog(window, cx);
+            // The dialog can still be pressed while it fades out.
+            if let (TrustAnswer::Allow, Some((programs, action))) = (answer, wanted.take()) {
+                shell.repositories.update(cx, |repositories, cx| {
+                    repositories.trust(&root, programs, action, cx);
                 });
             }
-        }
+        });
+        self.show_dialog(Content::Trust(view), events, window, cx);
     }
 }

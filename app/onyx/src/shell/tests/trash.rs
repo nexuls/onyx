@@ -19,9 +19,10 @@ fn wait_for_trash(shell: &Entity<Shell>, wanted: &str, cx: &mut TestAppContext) 
         cx.run_until_parked();
         let status = cx.update(|cx| match shell.read(cx).content() {
             Some(Content::Trash(view)) => view.read(cx).status(),
-            Some(Content::Settings(_) | Content::Apps(_) | Content::Closing(_)) | None => {
-                "closed".into()
-            }
+            Some(
+                Content::Settings(_) | Content::Apps(_) | Content::Closing(_) | Content::Trust(_),
+            )
+            | None => "closed".into(),
         });
         if status == wanted {
             return;

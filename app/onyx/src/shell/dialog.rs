@@ -14,6 +14,7 @@ use onyx_ui::{ActiveStrata as _, Glide, ToHsla as _};
 use super::Shell;
 use crate::closing::ClosingView;
 use crate::settings::{Page, SettingsEvent, SettingsView};
+use crate::trust::TrustView;
 
 /// What lies over the files, or is on its way out.
 pub(super) struct Dialog {
@@ -28,6 +29,7 @@ pub(super) enum Content {
     Trash(Entity<TrashView>),
     Apps(Entity<AppsView>),
     Closing(Entity<ClosingView>),
+    Trust(Entity<TrustView>),
 }
 
 impl Content {
@@ -37,6 +39,7 @@ impl Content {
             Self::Trash(view) => view.update(cx, |view, cx| view.focus(window, cx)),
             Self::Apps(view) => view.update(cx, |view, cx| view.focus(window, cx)),
             Self::Closing(view) => view.update(cx, |view, cx| view.focus(window, cx)),
+            Self::Trust(view) => view.update(cx, |view, cx| view.focus(window, cx)),
         }
     }
 
@@ -46,6 +49,7 @@ impl Content {
             Self::Trash(view) => view.clone().into_any_element(),
             Self::Apps(view) => view.clone().into_any_element(),
             Self::Closing(view) => view.clone().into_any_element(),
+            Self::Trust(view) => view.clone().into_any_element(),
         }
     }
 
@@ -55,7 +59,7 @@ impl Content {
         match self {
             Self::Settings(_) | Self::Trash(_) => (px(800.0), Some(px(640.0))),
             Self::Apps(_) => (px(440.0), Some(px(520.0))),
-            Self::Closing(_) => (px(480.0), None),
+            Self::Closing(_) | Self::Trust(_) => (px(480.0), None),
         }
     }
 }
