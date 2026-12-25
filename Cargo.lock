@@ -5286,6 +5286,30 @@ dependencies = [
 ]
 
 [[package]]
+name = "onyx-trash"
+version = "0.1.0"
+dependencies = [
+ "log",
+ "onyx-core",
+ "onyx-fs",
+ "onyx-platform",
+ "onyx-testkit",
+]
+
+[[package]]
+name = "onyx-trash-ui"
+version = "0.1.0"
+dependencies = [
+ "async-channel",
+ "gpui-kit",
+ "jiff 1.1.1",
+ "onyx-core",
+ "onyx-testkit",
+ "onyx-trash",
+ "onyx-ui",
+]
+
+[[package]]
 name = "onyx-ui"
 version = "0.1.0"
 dependencies = [
