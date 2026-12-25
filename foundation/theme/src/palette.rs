@@ -10,6 +10,7 @@ use onyx_core::Category;
 
 use crate::Color;
 
+mod github;
 mod strata;
 
 /// Light or dark.
@@ -83,6 +84,15 @@ impl Palette {
         match appearance {
             Appearance::Light => &strata::LIGHT,
             Appearance::Dark => &strata::DARK,
+        }
+    }
+
+    /// The colours of GitHub.
+    #[must_use]
+    pub const fn github(appearance: Appearance) -> &'static Self {
+        match appearance {
+            Appearance::Light => &github::LIGHT,
+            Appearance::Dark => &github::DARK,
         }
     }
 

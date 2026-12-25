@@ -1,7 +1,7 @@
 //! The themes that come with Onyx, available on every system.
 //!
 //! To add one, add a variant and a few colours: [`Palette::derive`] does the
-//! rest. Names are stored in the settings file, so do not change them.
+//! rest. One that must match its original exactly is a file beside `strata.rs`. Names are stored in the settings file, so do not change them.
 
 use crate::{Appearance, Color, Palette, SystemColors};
 
@@ -12,6 +12,10 @@ pub enum BuiltIn {
     Strata,
     /// The same look on paper.
     StrataLight,
+    /// The dark colours of GitHub.
+    GitHubDark,
+    /// The light colours of GitHub.
+    GitHubLight,
     /// Cool, dark and blue.
     Basalt,
     /// Cool, bright and quiet.
@@ -22,9 +26,11 @@ pub enum BuiltIn {
 
 impl BuiltIn {
     /// Every built-in theme, in the order offered to users.
-    pub const ALL: [Self; 5] = [
+    pub const ALL: [Self; 7] = [
         Self::Strata,
         Self::StrataLight,
+        Self::GitHubDark,
+        Self::GitHubLight,
         Self::Basalt,
         Self::Marble,
         Self::Contrast,
@@ -36,6 +42,8 @@ impl BuiltIn {
         match self {
             Self::Strata => "strata",
             Self::StrataLight => "strata-light",
+            Self::GitHubDark => "github-dark",
+            Self::GitHubLight => "github-light",
             Self::Basalt => "basalt",
             Self::Marble => "marble",
             Self::Contrast => "contrast",
@@ -58,6 +66,8 @@ impl BuiltIn {
         match self {
             Self::Strata => "Strata",
             Self::StrataLight => "Strata Light",
+            Self::GitHubDark => "GitHub Dark",
+            Self::GitHubLight => "GitHub Light",
             Self::Basalt => "Basalt",
             Self::Marble => "Marble",
             Self::Contrast => "High Contrast",
@@ -79,6 +89,8 @@ impl BuiltIn {
         match self {
             Self::Strata => Palette::strata(Appearance::Dark).clone(),
             Self::StrataLight => Palette::strata(Appearance::Light).clone(),
+            Self::GitHubDark => Palette::github(Appearance::Dark).clone(),
+            Self::GitHubLight => Palette::github(Appearance::Light).clone(),
             Self::Basalt => of(0x12_161C, 0x19_1E26, 0xE3_E8EF, 0x6F_B1F0),
             Self::Marble => of(0xE9_EDF1, 0xF9_FBFC, 0x18_1D23, 0x2B_5FA8),
             Self::Contrast => match system {

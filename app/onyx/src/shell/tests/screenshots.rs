@@ -20,6 +20,7 @@ mod geode;
 mod settings;
 #[cfg(unix)]
 mod shells;
+mod themes;
 mod transfers;
 #[cfg(target_os = "linux")]
 mod trash;
