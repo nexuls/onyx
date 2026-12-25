@@ -176,7 +176,7 @@ fn the_graph_goes_on_from_block_to_block() {
         .flat_map(|block| block.graph().unwrap())
         .collect();
     assert_eq!(rows.len(), BLOCK + 11);
-    let ends = rows.iter().filter(|row| !row.from_above).count();
+    let ends = rows.iter().filter(|row| row.from_above.is_empty()).count();
     assert_eq!(ends, 2);
     assert_eq!(rows.iter().filter(|row| row.parents.is_empty()).count(), 1);
     assert_eq!((read[0].width, read[1].width), (2, 1));

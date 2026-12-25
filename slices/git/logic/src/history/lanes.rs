@@ -4,9 +4,9 @@
 //! which a line runs down to a commit that is still to come. The commit then takes
 //! the place of the line, and its own lines go on from there to its parents.
 //!
-//! A lane never moves to another column, so that the eye can follow it. Two lines to
-//! the same commit become one as early as possible. This keeps the graph narrow, and
-//! means that at most one lane waits for a commit.
+//! A lane never moves to another column, and goes on from a commit to its first parent.
+//! So a branch is one straight line, however many others leave it or come back. Several
+//! lanes can lead to the same commit, and end there.
 
 use super::Commit;
 use crate::CommitId;
@@ -42,8 +42,9 @@ pub struct Line {
 pub struct GraphRow {
     /// The commit.
     pub dot: Line,
-    /// Whether a line comes down to it. If not, nothing was made from it yet.
-    pub from_above: bool,
+    /// Lines that come down to it, each from its own column. If there are none,
+    /// nothing was made from it yet.
+    pub from_above: Vec<Line>,
     /// Lines that run through, from top to bottom.
     pub passing: Vec<Line>,
     /// Lines from the commit down to its parents. The column is that at the bottom. If
@@ -55,7 +56,11 @@ impl GraphRow {
     /// How many columns it needs.
     #[must_use]
     pub fn width(&self) -> usize {
-        let lines = self.passing.iter().chain(&self.parents);
+        let lines = self
+            .from_above
+            .iter()
+            .chain(&self.passing)
+            .chain(&self.parents);
         let last = lines.map(|line| line.column).max();
         last.unwrap_or(0).max(self.dot.column) + 1
     }
@@ -79,62 +84,67 @@ struct Lane {
 impl Lanes {
     /// Goes on to the next commit.
     pub(super) fn step(&mut self, commit: &Commit) -> GraphRow {
-        let waiting = self.column_to(&commit.id);
-        let column = waiting.unwrap_or_else(|| self.free());
-        let lane = self.columns.get_mut(column).and_then(Option::take);
-        let dot = Line {
-            column,
-            hue: lane.map_or_else(|| self.next_hue(), |lane| lane.hue),
-        };
-        let passing = self.columns.iter().enumerate();
-        let passing = passing.filter_map(|(column, lane)| {
-            let hue = lane.as_ref()?.hue;
-            Some(Line { column, hue })
+        let (from_above, passing) = self.lines_around(&commit.id);
+        // The first one is most likely the main branch.
+        let dot = from_above.first().copied().unwrap_or_else(|| Line {
+            column: self.free(),
+            hue: self.next_hue(),
         });
-        let passing = passing.collect();
-        let parents = commit.parents.iter().enumerate();
-        let parents = parents
-            .map(|(place, parent)| self.line_to(parent, place, dot))
-            .collect();
+        // The columns of the others stay taken for the moment. A line to a parent in one
+        // of them would look as if it had nothing to do with the commit.
+        let mut parents = commit.parents.iter();
+        let first = parents.next().map(|parent| self.put(dot, parent));
+        let merged = parents.map(|parent| self.line_to(parent));
+        let parents = first.into_iter().chain(merged).collect();
+        for lane in &mut self.columns {
+            if lane.as_ref().is_some_and(|lane| lane.to == commit.id) {
+                *lane = None;
+            }
+        }
         while self.columns.last().is_some_and(Option::is_none) {
             self.columns.pop();
         }
         GraphRow {
             dot,
-            from_above: waiting.is_some(),
+            from_above,
             passing,
             parents,
         }
     }
 
-    /// A line from a commit to one of its parents.
-    fn line_to(&mut self, parent: &CommitId, place: usize, dot: Line) -> Line {
-        // The first parent is what the branch was before, so its line goes on in the
-        // same colour. The others are what was merged.
-        let goes_on = place == 0;
-        if let Some(column) = self.column_to(parent) {
-            let known = self.columns[column].as_ref().map(|lane| lane.hue);
-            let hue = known.filter(|_| !goes_on).unwrap_or(dot.hue);
-            return Line { column, hue };
+    /// The lines that lead to a commit, and all others.
+    fn lines_around(&self, id: &CommitId) -> (Vec<Line>, Vec<Line>) {
+        let (mut to_it, mut others) = (Vec::new(), Vec::new());
+        for (column, lane) in self.columns.iter().enumerate() {
+            if let Some(Lane { to, hue }) = lane {
+                let lines = if to == id { &mut to_it } else { &mut others };
+                lines.push(Line { column, hue: *hue });
+            }
         }
-        let (column, hue) = if goes_on {
-            (dot.column, dot.hue)
-        } else {
-            (self.free(), self.next_hue())
-        };
-        if self.columns.len() <= column {
-            self.columns.resize(column + 1, None);
-        }
-        self.columns[column] = Some(Lane {
-            to: parent.clone(),
-            hue,
-        });
-        Line { column, hue }
+        (to_it, others)
     }
 
-    fn column_to(&self, id: &CommitId) -> Option<usize> {
-        let mut columns = self.columns.iter();
-        columns.position(|lane| lane.as_ref().is_some_and(|lane| lane.to == *id))
+    /// A line to something that was merged. It joins one that leads there already.
+    fn line_to(&mut self, parent: &CommitId) -> Line {
+        let known = self.lines_around(parent).0.first().copied();
+        known.unwrap_or_else(|| {
+            let line = Line {
+                column: self.free(),
+                hue: self.next_hue(),
+            };
+            self.put(line, parent)
+        })
+    }
+
+    fn put(&mut self, line: Line, to: &CommitId) -> Line {
+        if self.columns.len() <= line.column {
+            self.columns.resize(line.column + 1, None);
+        }
+        self.columns[line.column] = Some(Lane {
+            to: to.clone(),
+            hue: line.hue,
+        });
+        line
     }
 
     /// The first column without a line.

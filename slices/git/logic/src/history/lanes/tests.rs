@@ -22,7 +22,7 @@ fn commit(number: usize, parents: &[usize]) -> Commit {
     }
 }
 
-/// `*` is the commit and `|` a line that passes, followed by the columns of the lines
+/// `*` is the commit, `|` a line that passes and `^` one that ends there, followed by the columns of the lines
 /// to its parents. Colours are the numbers in the second text.
 fn draw(history: &[(usize, &[usize])]) -> Vec<(String, String)> {
     let mut lanes = Lanes::default();
@@ -32,7 +32,8 @@ fn draw(history: &[(usize, &[usize])]) -> Vec<(String, String)> {
     rows.map(|row| {
         let (mut signs, mut hues) = (vec![' '; row.width()], vec![' '; row.width()]);
         let passing = row.passing.iter().map(|line| (line, '|'));
-        for (line, sign) in passing.chain([(&row.dot, '*')]) {
+        let ending = row.from_above.iter().map(|line| (line, '^'));
+        for (line, sign) in passing.chain(ending).chain([(&row.dot, '*')]) {
             signs[line.column] = sign;
             hues[line.column] = char::from(b'0' + line.hue.0);
         }
@@ -73,7 +74,12 @@ fn a_branch_that_was_merged() {
     // 1 merges 3 into 2, and both were made from 4.
     check(
         &[(1, &[2, 3]), (2, &[4]), (3, &[4]), (4, &[])],
-        &[("* 0,1", "0"), ("*| 0", "01"), ("|* 0", "01"), ("* ", "0")],
+        &[
+            ("* 0,1", "0"),
+            ("*| 0", "01"),
+            ("|* 1", "01"),
+            ("*^ ", "01"),
+        ],
     );
 }
 
@@ -82,7 +88,7 @@ fn branches_that_go_on_beside_each_other() {
     // 1 and 2 are the ends of two branches from 3.
     check(
         &[(1, &[3]), (2, &[3]), (3, &[4]), (4, &[])],
-        &[("* 0", "0"), ("|* 0", "01"), ("* 0", "0"), ("* ", "0")],
+        &[("* 0", "0"), ("|* 1", "01"), ("*^ 0", "01"), ("* ", "0")],
     );
 }
 
@@ -93,9 +99,9 @@ fn a_merge_of_many() {
         &[
             ("* 0,1,2", "0"),
             ("|*| 1", "012"),
-            ("*|| 1", "012"),
-            (" |* 1", " 12"),
-            (" * ", " 1"),
+            ("*|| 0", "012"),
+            ("||* 2", "012"),
+            ("*^^ ", "012"),
         ],
     );
 }
@@ -131,8 +137,22 @@ fn a_line_stays_in_its_column_when_one_beside_it_ends() {
             ("* 0", "1"),
             ("|* 1", "12"),
             ("*| ", "12"),
-            ("*| 1", "32"),
-            (" * ", " 2"),
+            ("*| 0", "32"),
+            ("*^ ", "32"),
+        ],
+    );
+}
+
+#[test]
+fn what_was_merged_before_is_joined() {
+    // 1 merges 4, to which the branch of 2 leads already.
+    check(
+        &[(2, &[4]), (1, &[3, 4]), (3, &[4]), (4, &[])],
+        &[
+            ("* 0", "0"),
+            ("|* 1,0", "01"),
+            ("|* 1", "01"),
+            ("*^ ", "01"),
         ],
     );
 }
@@ -160,26 +180,31 @@ proptest! {
         let mut lines: HashMap<usize, (usize, Hue)> = HashMap::new();
         for (number, parents) in history.iter().enumerate() {
             let row = lanes.step(&commit(number, parents));
-            let arrives: Vec<_> = lines
-                .iter()
-                .filter(|(_, (to, _))| *to == number)
-                .map(|(column, (_, hue))| Line { column: *column, hue: *hue })
-                .collect();
-            prop_assert!(arrives.len() <= 1);
-            prop_assert_eq!(row.from_above, !arrives.is_empty());
-            if let Some(line) = arrives.first() {
+            let mut sorted: Vec<_> = lines.drain().collect();
+            sorted.sort_by_key(|(column, _)| *column);
+            let (ending, passing): (Vec<_>, Vec<_>) =
+                sorted.into_iter().partition(|(_, (to, _))| *to == number);
+            let places = |lines: &[(usize, (usize, Hue))]| -> Vec<_> {
+                let lines = lines.iter();
+                lines.map(|(column, (_, hue))| Line { column: *column, hue: *hue }).collect()
+            };
+            prop_assert_eq!(&row.from_above, &places(&ending));
+            prop_assert_eq!(&row.passing, &places(&passing));
+            if let Some(line) = row.from_above.first() {
                 prop_assert_eq!(*line, row.dot);
-                lines.remove(&line.column);
             }
-            // Nothing else ends here, and no line is where the commit is.
-            let mut passing: Vec<_> = lines
-                .iter()
-                .map(|(column, (_, hue))| Line { column: *column, hue: *hue })
-                .collect();
-            passing.sort_by_key(|line| line.column);
-            prop_assert_eq!(&passing, &row.passing);
-            prop_assert!(passing.iter().all(|line| line.column != row.dot.column));
+            prop_assert!(row.passing.iter().all(|line| line.column != row.dot.column));
+            // A line below never seems to go on from one that ends here.
+            for line in &row.parents {
+                let mut ending = row.from_above.iter();
+                prop_assert!(*line == row.dot || ending.all(|end| end.column != line.column));
+            }
+            lines.extend(passing);
 
+            // A branch goes straight on.
+            if !parents.is_empty() {
+                prop_assert_eq!(row.parents[0], row.dot);
+            }
             prop_assert_eq!(row.parents.len(), parents.len());
             for (line, parent) in row.parents.iter().zip(parents) {
                 let (to, _) = lines.entry(line.column).or_insert((*parent, line.hue));
