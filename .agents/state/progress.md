@@ -8,6 +8,13 @@ Newest entry first. Each entry says what changed, how it was checked, and what w
 
 ## Log
 
+### 2026-12-25: A list of folders in Geode, fades everywhere
+
+- **Open folders of Geode** are a list at the top of the sidebar, since tabs had no room there. Each line has a place for its cross, lights up below the pointer, and names the folder around it when two are called the same. After five and a half lines it scrolls. In Geode it appears with the second folder. The explorer always shows it, as the way back.
+- **Hovering** can be seen in the whole sidebar in the light theme: places, tree and settings too.
+- **The editor and the terminal fade out** at their edges like everything else that scrolls. This corrects the entry below: the Kit does tell the position, to whoever draws the scrollbar.
+- **Checked:** `cargo xtask check`, pictures in both themes, and the fades in the running app, with long lines and in a terminal that looks back.
+
 ### 2026-12-25: Menus, fades and the switcher of Geode
 
 - **Menus** have larger icons with more room beside them, an icon in every row, and red for deleting for good. One place in `onyx-ui` draws the rows of all menus.

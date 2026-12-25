@@ -79,7 +79,8 @@ For a view this means:
 - Spacing follows a 4 px grid. Row heights are 24 (compact), 32 (default) and 40 px (comfortable).
 - Corners: 8 px for controls and menus, 10 px for panels, 14 px for cards and dialogs. Nested corners are smaller than their parent's.
 - **Menus** are filled with `MenuCommands` (`command`, `risky_command`, `switch`), never with the Kit's own rows. Every row has an icon, and red is only for what cannot be taken back.
-- **Whatever scrolls gets a `scroll_fade`**, in the colour of the surface below it. The text editor belongs to the Kit and has none.
+- **Whatever scrolls gets a `scroll_fade`**, in the colour of the surface below it. What scrolls without a `ScrollHandle`, like the text editor and the terminal, uses `edge_fade` and says how far it goes on.
+- **Hovering on `layer.base`** uses `hover_on_base`. `palette.hover` is made for sheets and cannot be seen there in the light theme.
 - Icons come from one set at one stroke weight.
 
 ## Motion
