@@ -16,6 +16,7 @@ mod error;
 mod feed;
 mod git;
 mod history;
+mod known;
 mod look;
 mod looks;
 mod os_bytes;
@@ -45,6 +46,7 @@ pub use history::{
     BLOCK, Block, Commit, Details, GraphLine, GraphRow, History, HistoryOf, Hue, Part, Reference,
     Search,
 };
+pub use known::Known;
 pub use look::{FindGit, Look};
 pub use looks::Looks;
 pub use programs::Programs;
