@@ -7,6 +7,7 @@
 //! Call [`init`] once after `gpui_kit::init`, then read the theme anywhere with
 //! `cx.strata()`. [`set_look`] changes the colours and icons of the whole app.
 
+mod carry;
 pub mod components;
 mod glide;
 mod hover;
@@ -18,6 +19,9 @@ pub mod testing;
 mod theme;
 pub mod tokens;
 
+pub use carry::{
+    CarriedFile, CarriedFiles, CarryFiles, FileDrop, FileTarget, Held, Wish, let_go_of_files,
+};
 pub use glide::Glide;
 /// Icons for the app: pass it to `with_assets`.
 ///
