@@ -60,7 +60,7 @@ impl Git {
         let folders = std::env::split_paths(folders).filter(|folder| folder.is_absolute());
         let program = folders
             .map(|folder| folder.join(PROGRAM))
-            .find(|file| is_program(file))?;
+            .find(|file| is_program(file) && !is_stand_in(file))?;
         Some(Self {
             program,
             users_settings: None,
@@ -113,6 +113,29 @@ impl Git {
             .arg(folder.as_path());
         command
     }
+}
+
+/// On a Mac there is always a `/usr/bin/git`. Without the tools for developers it does
+/// nothing but ask the user to install them, in a window that nobody asked for.
+#[cfg(target_os = "macos")]
+fn is_stand_in(file: &Path) -> bool {
+    use std::process::Stdio;
+    if file != Path::new("/usr/bin/git") {
+        return false;
+    }
+    // Says where the tools are, and fails if there are none. It opens no window.
+    let tools = Command::new("/usr/bin/xcode-select")
+        .arg("--print-path")
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status();
+    !tools.is_ok_and(|tools| tools.success())
+}
+
+#[cfg(not(target_os = "macos"))]
+const fn is_stand_in(_: &Path) -> bool {
+    false
 }
 
 #[cfg(unix)]
