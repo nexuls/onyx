@@ -22,6 +22,14 @@ impl Title {
             }
             Request::Copy { items, into } => Self::new("copying", "Copied", &bring(items, into)),
             Request::Move { items, into } => Self::new("moving", "Moved", &bring(items, into)),
+            Request::Link { items, .. } if items.count() == 1 => {
+                let what = format!("a link to {}", things(items));
+                Self::new("creating", "Created", &what)
+            }
+            Request::Link { items, .. } => {
+                let what = format!("links to {}", things(items));
+                Self::new("creating", "Created", &what)
+            }
             Request::Trash(items) => {
                 let what = format!("{} to the trash", things(items));
                 Self::new("moving", "Moved", &what)

@@ -13,8 +13,8 @@ mod view;
 mod words;
 
 pub use actions::{
-    Copy, Cut, DeleteForGood, Duplicate, MoveToTrash, NewFile, NewFolder, Paste, Redo, Undo, init,
-    shortcuts,
+    Copy, CreateLink, Cut, DeleteForGood, Duplicate, MoveToTrash, NewFile, NewFolder, Paste,
+    PasteAsLinks, Redo, Undo, init, shortcuts,
 };
 pub use model::{TransferEvent, TransferModel};
 pub use view::{Settled, TransferView};

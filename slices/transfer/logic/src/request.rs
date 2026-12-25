@@ -23,6 +23,13 @@ pub enum Request {
         /// Their new folder.
         into: AbsPath,
     },
+    /// Makes links that lead to the items.
+    Link {
+        /// Where the links lead.
+        items: NonEmpty<AbsPath>,
+        /// The folder for the links.
+        into: AbsPath,
+    },
     /// Moves the items to the trash.
     Trash(NonEmpty<AbsPath>),
     /// Deletes for good.

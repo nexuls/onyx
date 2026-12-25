@@ -45,6 +45,9 @@ pub enum Reason {
     /// A folder cannot be a part of itself.
     #[error("a folder cannot be put into itself")]
     IntoItself,
+    /// The root of a drive.
+    #[error("it has no name")]
+    Nameless,
     /// Replacing the target would take the source with it.
     #[error("it lies in the folder it would replace")]
     InTarget,

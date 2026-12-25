@@ -1,4 +1,4 @@
-//! Finds other names for things whose name is taken: `photo (2).jpg`.
+//! Finds names for new things: `photo (2).jpg` where `photo.jpg` is taken.
 
 use std::ffi::OsString;
 
@@ -24,11 +24,26 @@ pub(crate) fn numbered(name: &EntryName, by: u32, folder: bool) -> Option<EntryN
     // A long name gives up its end, so that the number fits.
     let room = LONGEST.checked_sub(number.len() + ending.len())?;
     let stem = shortened(stem, room);
-    let mut new = OsString::new();
-    for part in [stem, number.as_bytes(), ending] {
-        new.push(os_str(part)?);
+    joined([stem, number.as_bytes(), ending])
+}
+
+/// The name of a link that lies beside `name`.
+pub(crate) fn link_to(name: &EntryName) -> EntryName {
+    const START: &[u8] = b"Link to ";
+    let bytes = name.as_os_str().as_encoded_bytes();
+    let (stem, ending) = split_ending(bytes);
+    let room = LONGEST.checked_sub(START.len() + ending.len());
+    let short = room.and_then(|room| joined([START, shortened(stem, room), ending]));
+    // Taken, so it gets a number.
+    short.unwrap_or_else(|| name.clone())
+}
+
+fn joined(parts: [&[u8]; 3]) -> Option<EntryName> {
+    let mut name = OsString::new();
+    for part in parts {
+        name.push(os_str(part)?);
     }
-    EntryName::parse(new).ok()
+    EntryName::parse(name).ok()
 }
 
 /// The ending with its dot. A dot at the start hides a file and begins no
@@ -117,5 +132,8 @@ mod tests {
         let name = format!("{}.txt", "ä".repeat(125));
         let new = next(&name, 1, false);
         assert!(new.len() <= LONGEST && new.ends_with("ä (2).txt"), "{new}");
+        let link = link_to(&EntryName::parse(&name).unwrap());
+        let link = link.as_os_str().to_str().unwrap();
+        assert!(link.len() <= LONGEST && link.ends_with("ä.txt"), "{link}");
     }
 }

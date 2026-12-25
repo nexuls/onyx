@@ -15,6 +15,7 @@ use crate::names::numbered;
 use crate::{Answer, Conflict, Progress, Report, Request};
 
 mod copy;
+mod link;
 mod place;
 mod transfer;
 mod trash;
@@ -69,6 +70,7 @@ impl<'a> Engine<'a> {
         let result = match request {
             Request::Copy { items, into } => self.copy(&items, &into),
             Request::Move { items, into } => self.move_all(&items, &into),
+            Request::Link { items, into } => self.link(&items, &into),
             Request::Trash(items) => self.throw_away(&items),
             Request::Delete(confirmed) => self.delete(&confirmed),
             Request::Restore(items) => self.restore(&items),
@@ -78,11 +80,11 @@ impl<'a> Engine<'a> {
                 Ok(())
             }
             Request::CreateFolder { folder, name } => {
-                self.create(&folder, name.as_entry_name(), true);
+                self.create(&folder, name.as_entry_name(), true, onyx_fs::create_folder);
                 Ok(())
             }
             Request::CreateFile { folder, name } => {
-                self.create(&folder, name.as_entry_name(), false);
+                self.create(&folder, name.as_entry_name(), false, onyx_fs::create_file);
                 Ok(())
             }
             Request::Undo(journal) => self.undo(journal),
@@ -166,16 +168,18 @@ impl<'a> Engine<'a> {
         }
     }
 
-    fn create(&mut self, folder: &AbsPath, name: &EntryName, is_folder: bool) {
+    /// Makes something new, with a number if its name is taken.
+    fn create(
+        &mut self,
+        folder: &AbsPath,
+        name: &EntryName,
+        is_folder: bool,
+        make: impl Fn(&AbsPath) -> Result<(), ChangeError>,
+    ) {
         let mut path = folder.join(name);
         let mut step = 0;
         loop {
-            let created = if is_folder {
-                onyx_fs::create_folder(&path)
-            } else {
-                onyx_fs::create_file(&path)
-            };
-            match created {
+            match make(&path) {
                 Ok(()) => {
                     self.report.journal.created(&path);
                     return self.report.results.push(path);

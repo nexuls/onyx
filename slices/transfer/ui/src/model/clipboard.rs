@@ -37,27 +37,43 @@ impl TransferModel {
 
     /// Puts the files of the clipboard into a folder.
     pub fn paste(&mut self, into: AbsPath, cx: &mut Context<Self>) {
+        self.with_clipboard(cx, |model, clip, cx| model.bring(clip, into, cx));
+    }
+
+    /// Puts links to the files of the clipboard into a folder. Files that were cut
+    /// stay where they are, and can still be pasted.
+    pub fn paste_links(&mut self, into: AbsPath, cx: &mut Context<Self>) {
+        self.with_clipboard(cx, |model, FileClip { items, .. }, cx| {
+            model.run(Request::Link { items, into }, cx);
+        });
+    }
+
+    fn with_clipboard(
+        &self,
+        cx: &mut Context<Self>,
+        run: impl FnOnce(&mut Self, FileClip, &mut Context<Self>) + 'static,
+    ) {
         let clipboard = Arc::clone(&self.clipboard);
         let read = cx.background_spawn(async move { clipboard.read() });
         cx.spawn(async move |model, cx| {
             let clip = read.await;
-            let _ = model.update(cx, |model, cx| model.bring(clip, into, cx));
+            let _ = model.update(cx, |model, cx| match clip {
+                Some(clip) => run(model, clip, cx),
+                None => model.notify(
+                    Notice {
+                        title: "There are no files on the clipboard".into(),
+                        lines: Vec::new(),
+                        trouble: false,
+                        offer: None,
+                    },
+                    cx,
+                ),
+            });
         })
         .detach();
     }
 
-    fn bring(&mut self, clip: Option<FileClip>, into: AbsPath, cx: &mut Context<Self>) {
-        let Some(clip) = clip else {
-            return self.notify(
-                Notice {
-                    title: "There are no files on the clipboard".into(),
-                    lines: Vec::new(),
-                    trouble: false,
-                    offer: None,
-                },
-                cx,
-            );
-        };
+    fn bring(&mut self, clip: FileClip, into: AbsPath, cx: &mut Context<Self>) {
         let items = clip.items.clone();
         let (request, cut) = match clip.intent {
             Intent::Copy => (Request::Copy { items, into }, None),

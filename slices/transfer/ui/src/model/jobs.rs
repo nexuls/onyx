@@ -57,6 +57,7 @@ impl Purpose {
                 Request::Restore(_) => Kind::Restore,
                 Request::Copy { .. }
                 | Request::Move { .. }
+                | Request::Link { .. }
                 | Request::Delete(_)
                 | Request::Erase(_)
                 | Request::Rename { .. }

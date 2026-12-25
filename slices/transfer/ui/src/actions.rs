@@ -19,8 +19,12 @@ actions!(
         Cut,
         /// Puts the files of the clipboard into the folder on screen.
         Paste,
+        /// Puts links to the files of the clipboard into the folder on screen.
+        PasteAsLinks,
         /// Makes copies beside the chosen files.
         Duplicate,
+        /// Makes links beside the chosen files.
+        CreateLink,
         /// Moves the chosen files to the trash.
         MoveToTrash,
         /// Deletes the chosen files, if the user confirms it.
@@ -52,7 +56,9 @@ pub fn init(list: &'static str, view: &'static str, cx: &mut App) {
         KeyBinding::new(main_key!("c"), Copy, list),
         KeyBinding::new(main_key!("x"), Cut, list),
         KeyBinding::new(main_key!("v"), Paste, list),
+        KeyBinding::new(main_key!("shift-v"), PasteAsLinks, list),
         KeyBinding::new(main_key!("d"), Duplicate, list),
+        KeyBinding::new(main_key!("shift-l"), CreateLink, list),
         KeyBinding::new(trash, MoveToTrash, list),
         KeyBinding::new(delete, DeleteForGood, list),
         KeyBinding::new(main_key!("shift-n"), NewFolder, view),
@@ -86,7 +92,9 @@ pub fn shortcuts() -> Vec<ShortcutGroup> {
             Shortcut::new("Copy", Copy),
             Shortcut::new("Cut", Cut),
             Shortcut::new("Paste", Paste),
+            Shortcut::new("Paste as links", PasteAsLinks),
             Shortcut::new("Duplicate", Duplicate),
+            Shortcut::new("Create a link", CreateLink),
             Shortcut::new("Move to the trash", MoveToTrash),
             Shortcut::new("Delete for good", DeleteForGood),
             Shortcut::new("New folder", NewFolder),
