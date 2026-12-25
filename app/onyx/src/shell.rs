@@ -33,6 +33,7 @@ mod closing;
 mod commands;
 mod dialog;
 mod geode;
+mod geode_heading;
 mod geode_list;
 mod geode_menu;
 mod places;

@@ -108,6 +108,27 @@ async fn several_folders_are_open_together(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
+async fn the_list_of_folders_folds_everywhere(cx: &mut TestAppContext) {
+    let files = Tree::new(&["one/"]);
+    let one = AbsPath::parse(files.at("one")).unwrap();
+    let (window, shell) = open(files.path(), cx).await;
+    wait_for_status(&shell, "1 item", cx);
+    assert!(!has("Geodes", window, cx));
+
+    // It is there with the first folder, in Geode and in the explorer.
+    cx.update(|cx| cx.set_reduce_motion(true));
+    enter(&shell, &one, window, cx);
+    assert!(has("Close one", window, cx));
+    click("Geodes", window, cx);
+    assert!(!has("Close one", window, cx));
+    press(window, main_key!("shift-g"), cx);
+    assert!(!in_geode(&shell, cx));
+    assert!(!has("Close one", window, cx));
+    click("Geodes", window, cx);
+    assert!(has("Close one", window, cx));
+}
+
+#[gpui_kit::test]
 async fn the_window_asks_about_folders_below(cx: &mut TestAppContext) {
     let files = Tree::new(&["one/", "one/a.txt = 1"]);
     let one = AbsPath::parse(files.at("one")).unwrap();

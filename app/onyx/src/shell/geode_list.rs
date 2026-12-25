@@ -1,30 +1,31 @@
 //! The folders that are open in Geode, below each other at the top of the sidebar.
 //!
 //! A sidebar is narrow, so each folder has a line of its own: all of the width is
-//! there for its name, and its cross has a place that nothing else needs. The
-//! explorer shows them as well, as the way back.
+//! there for its name, and its cross has a place that nothing else needs. The list
+//! can be folded, and is the same in the explorer, as the way back.
 
 use std::collections::HashMap;
 
 use gpui_kit::assets::IconName;
 use gpui_kit::base::TestSupportExt as _;
+use gpui_kit::base::motion::transition;
+use gpui_kit::component::Sizable as _;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::tooltip::Tooltip;
-use gpui_kit::component::{Icon, Sizable as _};
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, Axis, ClickEvent, Context, MouseButton, Pixels, Role, SharedString, Window, div,
     px, transparent_black,
 };
 use onyx_core::AbsPath;
-use onyx_ui::tokens::{radius, space};
-use onyx_ui::{ActiveStrata as _, Hover, Logo, ToHsla as _, hover_on_base, scroll_fade};
+use onyx_ui::tokens::{motion, radius, space};
+use onyx_ui::{ActiveStrata as _, Hover, ToHsla as _, hover_on_base, scroll_fade};
 
 use super::Shell;
 use crate::tab::name_of;
 
 /// Of a line.
-const HEIGHT: Pixels = px(28.0);
+pub(super) const HEIGHT: Pixels = px(28.0);
 /// So many lines are seen at once. The half one tells that there are more.
 const LINES: f32 = 5.5;
 
@@ -38,8 +39,7 @@ struct Line {
 }
 
 impl Shell {
-    /// Nothing while there is nothing to choose from: the tree says which folder
-    /// it shows, so a single one is listed only in the explorer.
+    /// The same in the explorer and in Geode. Nothing while no folder is open.
     pub(super) fn geode_list(
         &self,
         window: &mut Window,
@@ -49,12 +49,40 @@ impl Shell {
         let shown = geodes.shown().map(|geode| geode.folder.clone());
         let folders = geodes.open().iter().map(|geode| geode.folder.clone());
         let lines = lines(folders.collect(), shown.as_ref());
-        let in_geode = shown.is_some();
-        if lines.len() <= usize::from(in_geode) {
+        if lines.is_empty() {
             return None;
         }
-        let palette = cx.strata().palette();
         let count = lines.len();
+        let target = if self.sidebar.shows_folders() {
+            1.0
+        } else {
+            0.0
+        };
+        let unfolded = transition("geodes unfold", target, motion::normal(), window, cx);
+        // What is folded away cannot be reached with the keyboard either.
+        let list = (unfolded > 0.0).then(|| self.unfolded(lines, unfolded, window, cx));
+        let palette = cx.strata().palette();
+        let card = div()
+            .p(px(2.0))
+            .rounded(radius::CONTROL + px(3.0))
+            .border_1()
+            .border_color(palette.hairline.hsla())
+            .child(self.geode_heading(count, window, cx))
+            .children(list);
+        let around = div().flex_none().px(space::SMALL).pb(space::SMALL);
+        Some(around.child(card))
+    }
+
+    /// The lines, as much of them as is `unfolded`, from 0 to 1.
+    fn unfolded(
+        &self,
+        lines: Vec<Line>,
+        unfolded: f32,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement + use<> {
+        #[allow(clippy::cast_precision_loss, reason = "nobody opens that many")]
+        let height = HEIGHT * LINES.min(lines.len() as f32);
         let lines = lines.into_iter().enumerate();
         let lines: Vec<_> = lines
             .map(|(at, line)| Self::geode_line(at, line, window, cx))
@@ -64,42 +92,24 @@ impl Shell {
             .role(Role::TabList)
             .aria_label("Open in Geode")
             .test_support()
-            .max_h(HEIGHT * LINES)
+            .size_full()
             .flex()
             .flex_col()
             .overflow_y_scroll()
             .track_scroll(&self.geode_list)
             .children(lines);
-        #[allow(clippy::cast_precision_loss, reason = "nobody opens that many")]
-        let list = div()
-            .relative()
-            .h(HEIGHT * LINES.min(count as f32))
-            .child(list.size_full())
-            .child(scroll_fade(
-                &self.geode_list,
-                Axis::Vertical,
-                palette.base.hsla(),
-            ));
-        // In Geode the head of the sidebar says so, and has the button.
-        let heading = (!in_geode).then(|| {
-            div()
-                .pl(space::SMALL)
-                .flex()
-                .items_center()
-                .justify_between()
-                .text_xs()
-                .text_color(palette.muted.hsla())
-                .child("Geode")
-                .child(Self::add_geode(cx))
-        });
-        Some(
-            div()
-                .flex_none()
-                .px(space::SMALL)
-                .pb(space::SMALL)
-                .children(heading)
-                .child(list),
-        )
+        let surface = cx.strata().palette().base.hsla();
+        // It keeps its height while it folds, so nothing in it is squeezed.
+        let list = div().relative().h(height).child(list).child(scroll_fade(
+            &self.geode_list,
+            Axis::Vertical,
+            surface,
+        ));
+        div()
+            .h(height * unfolded)
+            .overflow_hidden()
+            .opacity(unfolded)
+            .child(list)
     }
 
     fn geode_line(
@@ -131,7 +141,6 @@ impl Shell {
                 cx.stop_propagation();
                 shell.close_geode(&gone, window, cx);
             }));
-        let icon = Icon::new(Logo::Geode).with_size(px(16.0));
         let row = div()
             .id(id)
             .role(Role::Tab)
@@ -140,7 +149,7 @@ impl Shell {
             .tab_index(0)
             .flex_none()
             .h(HEIGHT)
-            .pl(space::SMALL - px(1.0))
+            .pl(space::SMALL - px(4.0))
             .pr(px(3.0))
             .flex()
             .items_center()
@@ -180,8 +189,7 @@ impl Shell {
             .opacity(if current { 1.0 } else { shown })
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
             .child(close);
-        row.child(icon.text_color(if current { accent } else { muted }))
-            .child(words)
+        row.child(words)
             .child(close)
             .test_support()
             .into_any_element()

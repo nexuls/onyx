@@ -106,7 +106,7 @@ fn save_screenshots_of_open_folders() {
             cx.set_reduce_motion(true);
             for x in [90.0, 100.0, 100.0] {
                 let pointer = MouseMoveEvent {
-                    position: point(px(x), px(if back { 86.0 } else { 96.0 })),
+                    position: point(px(x), px(98.0)),
                     ..MouseMoveEvent::default()
                 };
                 window.dispatch_event(PlatformInput::MouseMove(pointer), cx);

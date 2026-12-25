@@ -21,7 +21,8 @@ impl Shell {
         let shell = cx.weak_entity();
         Button::new("add-geode")
             .ghost()
-            .small()
+            .xsmall()
+            .flex_none()
             .icon(IconName::Plus)
             .accessibility_label("Open another folder in Geode")
             .tooltip("Open another folder in Geode")
