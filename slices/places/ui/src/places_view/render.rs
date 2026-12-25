@@ -11,7 +11,7 @@ use gpui_kit::{
 use onyx_core::{AbsPath, Volume};
 use onyx_ui::components::CapacityBar;
 use onyx_ui::tokens::{Vein, radius, space};
-use onyx_ui::{ActiveStrata as _, ToHsla as _};
+use onyx_ui::{ActiveStrata as _, FileTarget as _, ToHsla as _};
 
 use super::keys::{
     CONTEXT, FirstPlace, LastPlace, LeavePlaces, NextPlace, OpenPlace, OpenPlaceInNewTab,
@@ -127,6 +127,7 @@ fn place(
         transparent_black()
     };
     let (chosen, wanted) = (folder.clone(), folder.clone());
+    let (target, into, this) = (folder.clone(), folder.clone(), cx.weak_entity());
     div()
         .id(ElementId::from(SharedString::from(
             folder.as_path().display().to_string(),
@@ -157,6 +158,16 @@ fn place(
                 place.hover(|place| place.bg(hover))
             }
         })
+        .take_files(
+            move |held, wish| held.fits(&target, wish),
+            move |files, _, cx| {
+                let into = into.clone();
+                // Fails only while the window closes.
+                let _ = this.update(cx, |_, cx| {
+                    cx.emit(PlaceEvent::FilesDropped { files, into });
+                });
+            },
+        )
         .on_click(cx.listener(move |_, _, _, cx| {
             cx.emit(PlaceEvent::Chosen(chosen.clone()));
         }))

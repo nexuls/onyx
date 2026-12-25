@@ -78,13 +78,7 @@ impl Shell {
         let chrome = chrome::chrome(&cx.weak_entity());
         let files = cx.new(|cx| Files::new(folder, home, memory.clone(), chrome, window, cx));
         files.update(cx, |files, cx| files.focus(window, cx));
-        let place_events = cx.subscribe_in(&places, window, |shell, _, event, window, cx| {
-            shell.with_files(window, cx, |files, window, cx| match event {
-                PlaceEvent::Chosen(folder) => files.go_to(folder.clone(), window, cx),
-                PlaceEvent::NewTabWanted(folder) => files.open_behind(folder.clone(), window, cx),
-                PlaceEvent::Left => files.focus(window, cx),
-            });
-        });
+        let place_events = cx.subscribe_in(&places, window, Self::on_place_event);
         let file_changes = cx.observe(&files, |shell, files, cx| {
             let folder = files.read(cx).view(cx).read(cx).folder().clone();
             let places = &shell.places;
@@ -117,6 +111,27 @@ impl Shell {
             memory,
             dialog: None,
             settings_page: Page::default(),
+        }
+    }
+
+    fn on_place_event(
+        &mut self,
+        _: &Entity<PlacesView>,
+        event: &PlaceEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        match event {
+            PlaceEvent::Chosen(folder) => self.with_files(window, cx, |files, window, cx| {
+                files.go_to(folder.clone(), window, cx);
+            }),
+            PlaceEvent::NewTabWanted(folder) => self.with_files(window, cx, |files, window, cx| {
+                files.open_behind(folder.clone(), window, cx);
+            }),
+            PlaceEvent::Left => {
+                self.with_files(window, cx, |files, window, cx| files.focus(window, cx));
+            }
+            PlaceEvent::FilesDropped { files, into } => self.drop_files(files, into, cx),
         }
     }
 

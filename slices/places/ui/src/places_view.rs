@@ -5,6 +5,7 @@ use std::ops::ControlFlow;
 use gpui_kit::{App, Context, EventEmitter, FocusHandle, Focusable, ScrollHandle, Task};
 use onyx_core::AbsPath;
 use onyx_places::Places;
+use onyx_ui::FileDrop;
 
 pub use self::keys::init;
 pub use self::shortcuts::shortcuts;
@@ -33,6 +34,13 @@ pub enum PlaceEvent {
     Chosen(AbsPath),
     /// Go there in a new tab.
     NewTabWanted(AbsPath),
+    /// Files were dropped on a place.
+    FilesDropped {
+        /// What was dropped.
+        files: FileDrop,
+        /// The folder that takes them.
+        into: AbsPath,
+    },
     /// Back to the files, with nothing chosen.
     Left,
 }
