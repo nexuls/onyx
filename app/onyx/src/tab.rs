@@ -11,7 +11,7 @@ use onyx_browse_ui::BrowseView;
 use onyx_core::AbsPath;
 use onyx_editor_ui::EditorView;
 use onyx_git::{CommitId, DiffOf};
-use onyx_git_ui::{Arrangement, ChangesView, Repositories, RepositoryView};
+use onyx_git_ui::{Arrangement, ChangesView, Ground, Repositories, RepositoryView};
 use onyx_terminal::Program;
 use onyx_terminal_ui::TerminalView;
 use onyx_workbench::TabContent;
@@ -83,14 +83,18 @@ impl TabView {
                 Err(error) => {
                     log::warn!("a tab has no commit: {error}");
                     let folder = repository.clone();
-                    Self::Repository(
-                        cx.new(|cx| RepositoryView::new(folder, repositories, window, cx)),
-                    )
+                    Self::Repository(cx.new(|cx| {
+                        RepositoryView::new(folder, repositories, Ground::Sheet, window, cx)
+                    }))
                 }
             },
             TabContent::Repository(folder) => {
                 let folder = folder.clone();
-                Self::Repository(cx.new(|cx| RepositoryView::new(folder, repositories, window, cx)))
+                Self::Repository(
+                    cx.new(|cx| {
+                        RepositoryView::new(folder, repositories, Ground::Sheet, window, cx)
+                    }),
+                )
             }
             TabContent::File(file) => {
                 let file = file.clone();

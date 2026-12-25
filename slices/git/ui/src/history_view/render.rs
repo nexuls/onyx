@@ -41,7 +41,6 @@ impl Render for HistoryView {
             .flex()
             .flex_col()
             .overflow_hidden()
-            .bg(palette.sheet.hsla())
             .text_color(palette.text.hsla())
             .child(self.header(cx))
             .child(self.body(window, cx))
@@ -122,7 +121,7 @@ impl HistoryView {
 
     fn list(&self, window: &Window, cx: &mut Context<Self>) -> impl IntoElement + use<> {
         let focused = self.focus.is_focused(window);
-        let surface = cx.strata().palette().sheet.hsla();
+        let surface = self.ground.color(&cx.strata().palette()).hsla();
         let scroll = self.scroll.0.borrow().base_handle.clone();
         let draw = cx.processor(move |view, range, _, cx| view.rows(range, focused, cx));
         let rows = uniform_list("commits", self.count(), draw).track_scroll(&self.scroll);
@@ -178,6 +177,7 @@ impl HistoryView {
         let palette = strata.palette();
         let chosen = self.chosen.as_ref() == Some(&commit.id);
         let id = commit.id.clone();
+        let hover = self.ground.hover(&palette);
         let outline = (chosen && focused).then(|| {
             let outline = div().absolute().inset_0().rounded(radius::CONTROL);
             outline.border_1().border_color(palette.accent.hsla())
@@ -198,7 +198,7 @@ impl HistoryView {
                 if chosen {
                     row.bg(palette.selection.hsla())
                 } else {
-                    row.hover(|row| row.bg(palette.hover.hsla()))
+                    row.hover(|row| row.bg(hover))
                 }
             })
             .on_click(cx.listener(move |view, click: &ClickEvent, window, cx| {
@@ -209,7 +209,7 @@ impl HistoryView {
                 }
                 cx.notify();
             }))
-            .child(row.draw())
+            .child(row.draw(self.ground))
             .children(outline)
             .into_any_element()
     }

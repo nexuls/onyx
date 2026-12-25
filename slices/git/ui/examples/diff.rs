@@ -50,7 +50,7 @@ impl Render for Example {
             .size_full()
             .flex()
             .flex_col()
-            .bg(palette.base.hsla())
+            .bg(palette.sheet.hsla())
             .text_color(palette.text.hsla())
             .child(bar.child(Segments::new("Layout", chosen, options, choose)))
             .child(div().flex_1().min_h_0().child(self.0.clone()))

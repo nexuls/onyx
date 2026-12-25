@@ -16,7 +16,7 @@ use crate::diff_view::{Arrangement, DiffEvent, DiffView};
 use crate::file_list::{FileList, FileListEvent};
 use crate::folder::Whereabouts;
 use crate::repositories::{RepositoryModel, WasRead};
-use crate::{FolderModel, Repositories, words};
+use crate::{FolderModel, Ground, Repositories, words};
 
 mod heading;
 mod render;
@@ -90,7 +90,7 @@ impl ChangesView {
         let list = match arrangement {
             Arrangement::Below => None,
             Arrangement::Beside => {
-                let files = cx.new(|cx| FileList::new(cx));
+                let files = cx.new(|cx| FileList::new(Ground::Sheet, cx));
                 Some(List {
                     _events: cx.subscribe_in(&files, window, Self::on_list_event),
                     files,

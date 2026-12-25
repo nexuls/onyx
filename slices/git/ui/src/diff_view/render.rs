@@ -45,7 +45,6 @@ impl Render for DiffView {
             .relative()
             .size_full()
             .overflow_hidden()
-            .bg(palette.sheet.hsla())
             .text_color(palette.text.hsla());
         let view = with_commands(view, cx);
         match content {

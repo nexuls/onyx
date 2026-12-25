@@ -17,6 +17,7 @@ use onyx_ui::{ActiveStrata as _, ToHsla as _, figures, fitted_line};
 
 use super::badges::Badges;
 use super::graph::{self, Dot, Graph};
+use crate::Ground;
 
 /// A column is shown in lists that are at least this wide, and has this width.
 struct Column {
@@ -84,7 +85,7 @@ impl Row {
     }
 
     /// Fills the row.
-    pub(super) fn draw(self) -> impl IntoElement {
+    pub(super) fn draw(self, ground: Ground) -> impl IntoElement {
         let (graph, dot) = (self.graph.clone(), self.dot);
         canvas(
             move |bounds, window, cx| self.place(bounds, window, cx),
@@ -96,6 +97,7 @@ impl Row {
                         dot,
                         most,
                         palette,
+                        ground,
                     }
                     .paint(bounds, window);
                 }

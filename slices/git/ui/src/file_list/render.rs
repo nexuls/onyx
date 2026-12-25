@@ -20,7 +20,7 @@ use crate::words;
 impl Render for FileList {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let focused = self.focus.is_focused(window);
-        let surface = cx.strata().palette().sheet.hsla();
+        let surface = self.ground.color(&cx.strata().palette()).hsla();
         let scroll = self.scroll.0.borrow().base_handle.clone();
         let draw = cx.processor(move |list, range, _, cx| list.draw_lines(range, focused, cx));
         let lines = uniform_list("files", self.lines.len(), draw).track_scroll(&self.scroll);
@@ -85,8 +85,9 @@ impl FileList {
         let ground = if chosen {
             palette.selection
         } else {
-            palette.sheet
+            self.ground.color(&palette)
         };
+        let hover = self.ground.hover(&palette);
         let (ink, letter) = letter(file.mark, ground, cx);
         let (folder, name) = words::folder_and_name(&file.path);
         let name = match file.extent {
@@ -117,7 +118,7 @@ impl FileList {
                 if chosen {
                     row.bg(ground.hsla())
                 } else {
-                    row.hover(|row| row.bg(palette.hover.hsla()))
+                    row.hover(|row| row.bg(hover))
                 }
             })
             .on_click(cx.listener(move |list, click: &ClickEvent, window, cx| {

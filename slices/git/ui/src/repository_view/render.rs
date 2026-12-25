@@ -43,7 +43,6 @@ impl Render for RepositoryView {
             .on_action(cx.listener(|view, _: &ReadAgain, _, cx| view.refresh(cx)))
             .size_full()
             .overflow_hidden()
-            .bg(palette.sheet.hsla())
             .text_color(palette.text.hsla())
             .children(content)
     }

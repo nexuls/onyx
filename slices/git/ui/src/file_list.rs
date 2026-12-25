@@ -11,6 +11,7 @@ use onyx_git::{Area, Changed};
 use onyx_ui::ActiveStrata as _;
 use onyx_ui::tokens::RowSizes as _;
 
+use crate::Ground;
 use crate::diff_view::FileKey;
 
 mod render;
@@ -32,6 +33,7 @@ pub(crate) struct FileList {
     chosen: Option<FileKey>,
     scroll: UniformListScrollHandle,
     focus: FocusHandle,
+    ground: Ground,
 }
 
 /// A line of the list.
@@ -52,8 +54,9 @@ impl Focusable for FileList {
 }
 
 impl FileList {
-    pub(crate) fn new(cx: &Context<Self>) -> Self {
+    pub(crate) fn new(ground: Ground, cx: &Context<Self>) -> Self {
         Self {
+            ground,
             files: Vec::new(),
             lines: Vec::new(),
             chosen: None,

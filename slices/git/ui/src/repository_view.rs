@@ -13,7 +13,7 @@ use onyx_git::{Area, CommitId, Head, HistoryOf, References, RepoPath};
 use crate::file_list::{FileList, FileListEvent};
 use crate::folder::Whereabouts;
 use crate::history_view::{HistoryEvent, HistoryView};
-use crate::{FolderModel, Repositories};
+use crate::{FolderModel, Ground, Repositories};
 
 mod render;
 #[cfg(test)]
@@ -57,16 +57,18 @@ impl Focusable for RepositoryView {
 }
 
 impl RepositoryView {
-    /// The repository around a folder, if there is one.
+    /// The repository around a folder, if there is one. `ground` is what the view
+    /// lies on.
     pub fn new(
         folder: AbsPath,
         repositories: Entity<Repositories>,
+        ground: Ground,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
         let model = cx.new(|cx| FolderModel::new(folder.clone(), repositories.clone(), cx));
-        let files = cx.new(|cx| FileList::new(cx));
-        let history = cx.new(|cx| HistoryView::new(window, cx));
+        let files = cx.new(|cx| FileList::new(ground, cx));
+        let history = cx.new(|cx| HistoryView::new(window, cx).on(ground));
         Self {
             _subscriptions: [
                 cx.observe(&model, |view, _, cx| view.follow(cx)),

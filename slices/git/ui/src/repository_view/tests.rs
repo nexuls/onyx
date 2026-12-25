@@ -12,7 +12,7 @@ use crate::testing::Shown;
 async fn open(repo: Repo, cx: &mut TestAppContext) -> Shown<RepositoryView> {
     let folder = repo.path();
     let shown = Shown::new(repo, cx, move |repositories, window, cx| {
-        RepositoryView::new(folder, repositories.clone(), window, cx)
+        RepositoryView::new(folder, repositories.clone(), Ground::Sheet, window, cx)
     })
     .await;
     let view = shown.view.clone();

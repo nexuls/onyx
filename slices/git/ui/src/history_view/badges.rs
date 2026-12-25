@@ -62,7 +62,7 @@ impl Badges {
             let badge = Badge::new(Some(icon), line(name, words, colors[0]), colors);
             if place > 0 && badge.width() > left {
                 let rest = format!("+{}", references.len() - place);
-                let colors = [palette.muted, palette.sheet, palette.hairline];
+                let colors = [palette.muted, palette.raised, palette.hairline];
                 let colors = colors.map(ToHsla::hsla);
                 badges.push(Badge::new(None, line(rest, LONGEST, colors[0]), colors));
                 break;

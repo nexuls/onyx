@@ -19,6 +19,7 @@ use onyx_ui::tokens::RowSizes as _;
 use self::commits::Commits;
 use self::finding::Finding;
 use self::reading::Reading;
+use crate::Ground;
 
 mod badges;
 mod choosing;
@@ -56,6 +57,7 @@ pub struct HistoryView {
     /// The list, without the search.
     focus: FocusHandle,
     _typing: Subscription,
+    ground: Ground,
 }
 
 /// How far the reading is.
@@ -81,7 +83,7 @@ impl HistoryView {
     /// A view that waits for a history.
     #[must_use]
     pub fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let search = cx.new(|cx| InputState::new(window, cx).placeholder("Search commits"));
+        let search = cx.new(|cx| InputState::new(window, cx).placeholder("Search"));
         let typing = cx.subscribe_in(&search, window, |view, _, event, window, cx| match event {
             InputEvent::Change => view.find(cx),
             // On to the results.
@@ -102,7 +104,15 @@ impl HistoryView {
             scroll: UniformListScrollHandle::new(),
             focus: cx.focus_handle().tab_stop(true),
             _typing: typing,
+            ground: Ground::default(),
         }
+    }
+
+    /// For a view that lies on something else than a pane.
+    #[must_use]
+    pub const fn on(mut self, ground: Ground) -> Self {
+        self.ground = ground;
+        self
     }
 
     /// Which commits are shown.

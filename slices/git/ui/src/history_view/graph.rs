@@ -13,6 +13,8 @@ use onyx_git::{GraphLine, GraphRow, Hue};
 use onyx_ui::ToHsla as _;
 use onyx_ui::tokens::{Palette, Vein};
 
+use crate::Ground;
+
 /// From one line to the next.
 const COLUMN: Pixels = px(14.0);
 const LINE: Pixels = px(2.0);
@@ -53,6 +55,7 @@ pub(super) struct Graph<'a> {
     pub(super) dot: Dot,
     pub(super) most: usize,
     pub(super) palette: &'a Palette,
+    pub(super) ground: Ground,
 }
 
 impl Graph<'_> {
@@ -109,7 +112,7 @@ impl Graph<'_> {
 
     fn paint_dot(&self, center: Point<Pixels>, window: &mut Window) {
         let color = self.color(self.row.dot.hue);
-        let ground = self.palette.sheet.hsla();
+        let ground = self.ground.color(self.palette).hsla();
         let mut circle = |diameter: Pixels, inside: Hsla, edge: Pixels| {
             let corner = center - point(diameter / 2.0, diameter / 2.0);
             let circle = fill(Bounds::new(corner, size(diameter, diameter)), inside);
