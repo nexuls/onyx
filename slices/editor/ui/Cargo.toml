@@ -1,0 +1,24 @@
+[package]
+name = "onyx-editor-ui"
+description = "Edits a text file"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+async-channel.workspace = true
+gpui-kit.workspace = true
+log.workspace = true
+onyx-core.workspace = true
+onyx-editor.workspace = true
+onyx-ui.workspace = true
+
+[dev-dependencies]
+gpui-kit = { workspace = true, features = ["test-support"] }
+onyx-testkit.workspace = true
+onyx-ui = { workspace = true, features = ["test-support"] }

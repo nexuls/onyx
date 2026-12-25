@@ -22,6 +22,7 @@ onyx-browse = { path = "slices/browse/logic" }
 onyx-browse-ui = { path = "slices/browse/ui" }
 onyx-core = { path = "foundation/core" }
 onyx-editor = { path = "slices/editor/logic" }
+onyx-editor-ui = { path = "slices/editor/ui" }
 onyx-fs = { path = "foundation/fs" }
 onyx-jobs = { path = "foundation/jobs" }
 onyx-places = { path = "slices/places/logic" }
