@@ -8,6 +8,7 @@ pub mod clipboard;
 #[cfg(all(unix, not(target_os = "macos")))]
 mod file_types;
 mod folders;
+mod launch;
 mod terminal;
 pub mod themes;
 mod user_folders;

@@ -5,9 +5,11 @@
 
 use std::ffi::{OsStr, OsString};
 use std::io;
-use std::process::{Child, Command};
+use std::process::Command;
 
 use onyx_core::AbsPath;
+
+use crate::launch::launch;
 
 /// Why there is no terminal now.
 #[derive(Debug, thiserror::Error)]
@@ -45,51 +47,13 @@ fn start(ways: Vec<Way>, folder: &AbsPath) -> Result<(), TerminalError> {
     for (program, arguments) in ways {
         let mut command = Command::new(&program);
         command.args(arguments).current_dir(folder.as_path());
-        detach(&mut command);
-        match command.spawn() {
-            Ok(child) => {
-                forget(child);
-                return Ok(());
-            }
+        match launch(command) {
+            Ok(()) => return Ok(()),
             Err(error) if error.kind() == io::ErrorKind::NotFound => {}
             Err(error) => return Err(error.into()),
         }
     }
     Err(TerminalError::None)
-}
-
-/// Waits for the end elsewhere. On Unix a program that nobody waits for would
-/// stay in the list of processes until Onyx ends.
-fn forget(mut child: Child) {
-    let waiting = std::thread::Builder::new().name("terminal".into());
-    let waits = waiting.spawn(move || match child.wait() {
-        Ok(status) if !status.success() => log::warn!("the terminal ended with {status}"),
-        Ok(_) => {}
-        Err(error) => log::warn!("the terminal was lost: {error}"),
-    });
-    if let Err(error) = waits {
-        log::warn!("nobody waits for the terminal: {error}");
-    }
-}
-
-/// Keeps the terminal apart from the one that Onyx may have been started in.
-#[cfg(unix)]
-fn detach(command: &mut Command) {
-    use std::os::unix::process::CommandExt as _;
-    use std::process::Stdio;
-    command
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .process_group(0);
-}
-
-/// A console program shares the console of its parent, or has none.
-#[cfg(windows)]
-fn detach(command: &mut Command) {
-    use std::os::windows::process::CommandExt as _;
-    const CREATE_NEW_CONSOLE: u32 = 0x10;
-    command.creation_flags(CREATE_NEW_CONSOLE);
 }
 
 fn way(program: impl AsRef<OsStr>, arguments: &[&OsStr]) -> Way {
@@ -124,59 +88,7 @@ fn ways(folder: &AbsPath) -> Vec<Way> {
 }
 
 #[cfg(all(unix, not(target_os = "macos")))]
-mod linux {
-    //! The terminals of Linux and its relatives.
-
-    use super::{AbsPath, OsStr, OsString, Way, way};
-
-    /// Tried in this order: what the system was set up with, then those that come
-    /// with a desktop, then those that people install themselves.
-    const KNOWN: [&str; 14] = [
-        "xdg-terminal-exec",
-        "x-terminal-emulator",
-        "ptyxis",
-        "kgx",
-        "gnome-terminal",
-        "konsole",
-        "xfce4-terminal",
-        "ghostty",
-        "kitty",
-        "alacritty",
-        "wezterm",
-        "foot",
-        "urxvt",
-        "xterm",
-    ];
-
-    pub(super) fn ways(wanted: Option<OsString>, folder: &AbsPath) -> Vec<Way> {
-        let wanted = wanted.filter(|wanted| !wanted.is_empty());
-        let known = KNOWN.iter().map(OsString::from);
-        let programs = wanted.into_iter().chain(known);
-        programs.map(|program| told(&program, folder)).collect()
-    }
-
-    /// Most terminals begin in the folder they are started in. Some hand the wish
-    /// to a process that already runs somewhere else, so they are told.
-    fn told(program: &OsStr, folder: &AbsPath) -> Way {
-        let path = folder.as_path().as_os_str();
-        let name = std::path::Path::new(program).file_name();
-        let glued = |option: &str| {
-            let mut option = OsString::from(option);
-            option.push(path);
-            option
-        };
-        let word = OsStr::new;
-        match name.and_then(OsStr::to_str) {
-            Some("gnome-terminal" | "ghostty" | "kgx" | "xfce4-terminal") => {
-                way(program, &[&glued("--working-directory=")])
-            }
-            Some("ptyxis") => way(program, &[word("--new-window"), word("-d"), path]),
-            Some("konsole") => way(program, &[word("--workdir"), path]),
-            Some("wezterm") => way(program, &[word("start"), word("--cwd"), path]),
-            _ => way(program, &[]),
-        }
-    }
-}
+mod linux;
 
 #[cfg(test)]
 #[cfg(all(unix, not(target_os = "macos")))]
