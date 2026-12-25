@@ -13,8 +13,9 @@ use std::time::{Duration, Instant};
 
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    App, Context, Entity, HeadlessAppContext, Pixels, PlatformInput, Result, ScrollDelta,
-    ScrollEvent, Window, WindowHandle, div, point, px, size,
+    App, Context, Entity, HeadlessAppContext, MouseButton, MouseDownEvent, MouseMoveEvent,
+    MouseUpEvent, Pixels, PlatformInput, Point, Result, ScrollDelta, ScrollEvent, Window,
+    WindowHandle, div, point, px, size,
 };
 use onyx_browse::{Layout, ViewSettings};
 use onyx_browse_ui::BrowseView;
@@ -43,6 +44,11 @@ enum Change {
     Width,
     /// The wheel turns this far.
     Scroll(Pixels),
+    /// The pointer moves with its button held. On a chosen file it carries that,
+    /// and elsewhere it draws a band around files.
+    Drag {
+        chosen: bool,
+    },
 }
 
 fn main() -> Result<()> {
@@ -90,6 +96,8 @@ fn main() -> Result<()> {
             ("a new width", Change::Width),
             ("scrolling slowly", Change::Scroll(px(12.0))),
             ("scrolling by pages", Change::Scroll(px(900.0))),
+            ("drawing a band", Change::Drag { chosen: false }),
+            ("carrying a file", Change::Drag { chosen: true }),
         ] {
             let times = measure(&mut cx, window, change)?;
             let at = |share: usize| times[(times.len() - 1) * share / 100];
@@ -106,6 +114,14 @@ fn measure(
     window: WindowHandle<Pane>,
     change: Change,
 ) -> Result<Vec<Duration>> {
+    let from = point(px(250.0), px(400.0));
+    if let Change::Drag { chosen } = change {
+        press(cx, window, from)?;
+        if chosen {
+            release(cx, window, from)?;
+            press(cx, window, from)?;
+        }
+    }
     let mut times = Vec::new();
     for frame in 0..FRAMES {
         window.update(cx, |pane, _, cx| {
@@ -124,11 +140,61 @@ fn measure(
                 };
                 window.dispatch_event(PlatformInput::Scroll(turned), cx);
             }
+            if matches!(change, Change::Drag { .. }) {
+                // Down over many files, and not near the edges, where it scrolls.
+                let way = px(1.7) * f32::from(frame % 200);
+                let moved = MouseMoveEvent {
+                    position: from + point(way * 0.5, way),
+                    pressed_button: Some(MouseButton::Left),
+                    ..MouseMoveEvent::default()
+                };
+                window.dispatch_event(PlatformInput::MouseMove(moved), cx);
+            }
             window.draw(cx).clear(cx);
             start.elapsed()
         })?;
         times.push(time);
     }
+    if matches!(change, Change::Drag { .. }) {
+        release(cx, window, from)?;
+    }
     times.sort_unstable();
     Ok(times)
+}
+
+fn press(
+    cx: &mut HeadlessAppContext,
+    window: WindowHandle<Pane>,
+    position: Point<Pixels>,
+) -> Result<()> {
+    let event = MouseDownEvent {
+        position,
+        click_count: 1,
+        ..MouseDownEvent::default()
+    };
+    send(cx, window, PlatformInput::MouseDown(event))
+}
+
+fn release(
+    cx: &mut HeadlessAppContext,
+    window: WindowHandle<Pane>,
+    position: Point<Pixels>,
+) -> Result<()> {
+    let event = MouseUpEvent {
+        position,
+        click_count: 1,
+        ..MouseUpEvent::default()
+    };
+    send(cx, window, PlatformInput::MouseUp(event))
+}
+
+fn send(
+    cx: &mut HeadlessAppContext,
+    window: WindowHandle<Pane>,
+    event: PlatformInput,
+) -> Result<()> {
+    cx.update_window(window.into(), |_, window, cx| {
+        window.dispatch_event(event, cx);
+        window.draw(cx).clear(cx);
+    })
 }
