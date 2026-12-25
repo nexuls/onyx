@@ -77,6 +77,30 @@ impl Document {
     }
 }
 
+/// What became of a file since it was read.
+#[derive(Debug)]
+pub enum OnDisk {
+    /// Nothing, or nobody can tell.
+    Same,
+    /// Another program wrote to it. The new text, if it still is one.
+    Changed(Option<Box<Document>>),
+    /// It was deleted or moved.
+    Gone,
+}
+
+impl OnDisk {
+    /// Looks at the file. Blocks.
+    #[must_use]
+    pub fn look(path: &AbsPath, seen: &Seen) -> Self {
+        match seen.is_current(path) {
+            Ok(false) => Self::Changed(Document::open(path).ok().map(Box::new)),
+            Err(ChangeError::Missing) => Self::Gone,
+            // Saving will find out what is wrong.
+            Ok(true) | Err(_) => Self::Same,
+        }
+    }
+}
+
 /// Writes a text to its file. Blocks.
 ///
 /// # Errors
