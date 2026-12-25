@@ -8,7 +8,7 @@
 ## Exit criteria
 
 - [ ] In a real repository with merges, the graph shows the same parents and branches as `git log --graph`
-- [ ] A commit is opened in Onyx and in Geode, each in its own layout
+- [x] A commit is opened in Onyx and in Geode, each in its own layout
 - [ ] Part of a file is staged and committed, with the hooks and signing of the user
 - [ ] That commit is pushed, and a change of someone else is pulled
 - [ ] A branch is made, switched to, and switched back from

@@ -38,7 +38,8 @@ Every feature is built. What is left is trying two things by hand:
 - [x] 3. Marks in listings
 - [x] 4. Diffs
 - [x] 5. Graph and history
-- [ ] 6. The tabs
+- [x] 6. The tabs
+- [ ] 7. Stage and unstage
 
 ## Waiting for the user
 
@@ -56,6 +57,8 @@ Every feature is built. What is left is trying two things by hand:
 | The trash could open in a tab, with its own menu, and files could be dragged out of it | when someone misses it |
 | Files in the trash without a note of where they were are not listed | when someone misses them |
 | Several chosen files and typing to find a line, in the tree of Geode | when someone misses it |
+| The history of one folder or file is built, but nothing in the app opens it yet. A line in the menu of a file could | with task 9 of M4, or when someone misses it |
+| Choosing part of a line in a diff, and searching whole messages of commits | when someone misses it |
 | Search and links in a terminal | when someone misses them |
 | Steps of the path bar shrink to "…" in very narrow panes | when someone is bothered |
 | Do the system colours look right in real Plasma and GNOME sessions? | before the daily use checkpoint |
@@ -63,6 +66,8 @@ Every feature is built. What is left is trying two things by hand:
 | How to play video smoothly on Linux? | M7, before other viewers |
 
 ## Bugs
+
+- The test `files_travel_between_folders` failed once on 2026-12-26 while everything else was being built: after pasting, the files were still where they had been. It passed in 90 further runs, 72 of them with six programs at once. Probably the test does not wait for something.
 
 From CI on 2026-12-24, not looked into yet:
 

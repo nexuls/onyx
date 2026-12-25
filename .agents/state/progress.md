@@ -1,12 +1,25 @@
 # Progress
 
-**Now:** Onyx browses files: panes with draggable tabs, list and grid, sidebar with drives, live updates. Files open with the usual app or another one. It copies, moves, links, renames, trashes and deletes them, and takes that back. In a git repository it marks changed files and names the branch; the views for diffs and for the history with its graph are built, but no tab shows them yet. Text files are edited in tabs, and shells run in others. Geode turns the window into a workspace for one folder. Open tabs and pinned folders return at the next start.
+**Now:** Onyx browses files: panes with draggable tabs, list and grid, sidebar with drives, live updates. Files open with the usual app or another one. It copies, moves, links, renames, trashes and deletes them, and takes that back. In a git repository it marks changed files and names the branch; it shows the current changes, commits and the history with its graph in tabs, and in Geode in the sidebar. It cannot commit yet. Text files are edited in tabs, and shells run in others. Geode turns the window into a workspace for one folder. Open tabs and pinned folders return at the next start.
 **Milestone:** [M3](../plans/m3-workspace-tools.md), built. [M1](../plans/m1-browse.md) and [M2](../plans/m2-transfer.md) are built as well; M2 was not yet tried with other file managers. CI from M0 is paused, and not all of it passes, see [bugs](upcoming.md#bugs).
 **Next step:** trying M2 with other file managers, or going on with [M4](../plans/m4-git.md), see [upcoming](upcoming.md).
 
 Newest entry first. Each entry says what changed, how it was checked, and what was left open.
 
 ## Log
+
+### 2026-12-26: Git in tabs and in the sidebar
+
+- **In the explorer,** Ctrl+Alt+G or a click on the branch opens the repository in a tab: what is not committed above, the history with its graph below. A commit, or the current changes, open in a tab with all files below each other.
+- **In Geode** the sidebar has two parts, Files and Git. What is opened from Git has a list of files beside the diff, and choosing another file replaces it. Each folder keeps which part was in front.
+- **One tab for each thing.** A commit that is open already is shown, not opened twice. All these tabs return at the next start, and a commit that is gone by then says so.
+- **Changes** put staged and other files into one page, with new files that git does not show in its own diffs. The page follows what is done in a terminal.
+- **Keys** for files, changes, folding, copying lines and opening the file in the editor. All are in the settings. One column or two is remembered.
+- **Safe while hidden:** when Git covers the tree, commands for files leave alone what was chosen in it.
+- **Found on the way:** the views painted their own background, over the round corners of the pane. They are now told what they lie on.
+- **Checked:** `cargo xtask check`, `cargo check` of the logic for Windows and macOS, pictures of both layouts on dark and light, and both layouts in the running app with keys and mouse, also after a restart.
+- **Not checked:** running on Windows and macOS.
+- **Left open:** staging and committing are tasks 7 and 8. The history of one folder or file cannot be opened from the app yet. Only whole lines can be copied. Opened from a file in a folder below, a repository that has a tab already gets a second one, since nobody knows its top folder at that moment. Where a long diff scrolls past the bottom corners of a pane, a few pixels lie outside of the curve.
 
 ### 2026-12-26: Graph and history
 
