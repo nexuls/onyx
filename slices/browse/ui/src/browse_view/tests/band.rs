@@ -91,7 +91,7 @@ async fn a_band_selects_what_it_touches(cx: &mut TestAppContext) {
     screen.release(b, toggle);
     assert_eq!(screen.chosen(), ["a", "c", "e"]);
 
-    // Within one entry it is a band as well, and letting go is not a click.
+    // A chosen entry is carried instead, and bringing it back is not a click.
     screen.pull(a, a + point(px(40.0), px(0.0)), Modifiers::shift());
     screen.release(a, Modifiers::shift());
     assert_eq!(screen.chosen(), ["a", "c", "e"]);
@@ -164,4 +164,36 @@ async fn the_page_scrolls_while_the_band_is_held_at_its_end(cx: &mut TestAppCont
     }
     screen.release(end, Modifiers::none());
     assert_eq!(screen.read(cursor).as_deref(), Some("299"));
+}
+
+#[gpui_kit::test]
+async fn the_page_scrolls_below_carried_files_as_well(cx: &mut TestAppContext) {
+    let files: Vec<_> = (100..200).map(|number| format!("{number} = x")).collect();
+    let files: Vec<_> = files.iter().map(String::as_str).collect();
+    let tree = Tree::new(&files);
+    let mut screen = Screen::open(tree.path(), cx).await;
+    screen.wait("the files", |view| names(view).len() == 100);
+    screen.keys("home");
+    let start = screen.center("100");
+    let end = screen.read(|view| view.list_area().bottom_right());
+    let end = point(start.x, end.y - px(4.0));
+    screen.pull(start, end, Modifiers::none());
+    let scrolled =
+        |screen: &mut Screen| screen.read(|view| -view.scroll.0.borrow().base_handle.offset().y);
+    assert_eq!(scrolled(&mut screen), px(0.0));
+    let started = Instant::now();
+    while scrolled(&mut screen) < px(100.0) {
+        assert!(
+            started.elapsed() < Duration::from_secs(10),
+            "it stands still"
+        );
+        std::thread::sleep(Duration::from_millis(4));
+        let window = screen.window;
+        let frame = screen.cx.update_window(window, |_, window, cx| {
+            window.simulate_next_frame(cx);
+        });
+        frame.unwrap();
+    }
+    // It carried the file, and drew no band.
+    assert_eq!(screen.chosen(), ["100"]);
 }

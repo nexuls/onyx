@@ -2,6 +2,9 @@
 //! (BRW-06).
 //!
 //! It may start on an entry as well, because rows leave hardly any empty space.
+//! Only on a chosen one it may not: dragging those carries the files, which
+//! `dropping` does.
+//!
 //! It is kept in places on the page, not on the screen, so it stays on its
 //! entries while the page scrolls below the pointer.
 
@@ -16,7 +19,7 @@ use onyx_ui::{ActiveStrata as _, ToHsla as _};
 use super::BrowseView;
 
 /// A hand is never quite still while it clicks. Below this it is no band.
-const LEAST: Pixels = px(6.0);
+pub(super) const LEAST: Pixels = px(6.0);
 
 /// The band being drawn.
 pub(super) struct Band {
@@ -84,7 +87,7 @@ impl BrowseView {
 
     /// A press on the empty space selects nothing, unless it may add to what is
     /// selected.
-    pub(super) fn press(
+    pub(crate) fn press(
         &mut self,
         event: &MouseDownEvent,
         window: &mut Window,
@@ -92,6 +95,7 @@ impl BrowseView {
     ) {
         window.focus(&self.focus, cx);
         self.pressed = event.clone();
+        self.strayed = false;
         let on_entry = self.lattice(cx).at(self.on_page(event.position)).is_some();
         if !on_entry && how(event.modifiers, cx) == Click::Only {
             self.clear_selection(cx);
@@ -121,7 +125,7 @@ impl BrowseView {
     }
 
     /// Makes up for a click that GPUI swallowed.
-    fn click_where_pressed(&mut self, cx: &mut Context<Self>) {
+    pub(super) fn click_where_pressed(&mut self, cx: &mut Context<Self>) {
         let place = self.on_page(self.pressed.position);
         if let Some(position) = self.lattice(cx).at(place) {
             let (held, count) = (self.pressed.modifiers, self.pressed.click_count);

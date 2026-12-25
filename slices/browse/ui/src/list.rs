@@ -105,13 +105,14 @@ fn rows(
         .map(|(position, row)| {
             let modified = row.modified.map(|time| words::date(time, &now));
             let name = entry_id(row);
+            let target = view.is_target(&row.name);
             let element = EntryRow::new(name.clone(), row.category, name)
                 .when(columns.size, |line| line.size(words::size(row)))
                 .when(columns.modified, |line| {
                     line.modified(modified.unwrap_or_default())
                 })
-                .selected(view.selection.contains(&row.name))
-                .cursor(focused && cursor == Some(&row.name))
+                .selected(target || view.selection.contains(&row.name))
+                .cursor(target || focused && cursor == Some(&row.name))
                 .faint(row.hidden)
                 .when_some(view.name_field(row, cx), EntryRow::editor);
             with_handlers(element, view, position, row, cx).into_any_element()

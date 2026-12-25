@@ -5,6 +5,7 @@ use std::time::Instant;
 use gpui_kit::{Context, KeyDownEvent, Modifiers, ScrollStrategy, Window};
 use onyx_browse::{Click, SortBy, Step, Visit};
 use onyx_core::{AbsPath, EntryName, NonEmpty};
+use onyx_ui::let_go_of_files;
 
 use super::BrowseView;
 use super::band::how;
@@ -46,9 +47,10 @@ impl BrowseView {
         self.with_rows(cx, |view, _| view.selection.clear());
     }
 
-    /// Escape: first gives up a new name, then the selection, then the filter.
+    /// Escape: first leaves dragged files or a new name as they were, then gives
+    /// up the selection, then the filter.
     pub(super) fn step_out(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.cancel_naming(window, cx) {
+        if let_go_of_files(window, cx) || self.cancel_naming(window, cx) {
             return;
         }
         if self.selection.count() == 0 {

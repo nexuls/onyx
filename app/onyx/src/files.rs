@@ -11,6 +11,7 @@ use gpui_kit::{
 use onyx_browse::ViewSettings;
 use onyx_browse_ui::{BrowseEvent, BrowseView};
 use onyx_core::{AbsPath, NewName};
+use onyx_ui::FileDrop;
 use onyx_workbench::{ClosedTabs, PaneId, Side, Workspace};
 use onyx_workbench_ui::{Chrome, WorkspaceEvent, WorkspaceView};
 
@@ -40,6 +41,8 @@ pub(crate) struct Files {
 pub(crate) enum FilesEvent {
     /// The user typed a new name for a file.
     RenameWanted { item: AbsPath, name: NewName },
+    /// The user dropped files on a folder.
+    FilesDropped { files: FileDrop, into: AbsPath },
     /// The user closed the last tab.
     CloseWanted,
 }
@@ -126,6 +129,7 @@ impl Files {
                 item: item.clone(),
                 name: name.clone(),
             }),
+            BrowseEvent::FilesDropped { files, into } => Self::pass_on(files, into, cx),
             BrowseEvent::NewTabWanted(folder) => self.open_behind(folder.clone(), window, cx),
         }
     }
@@ -147,6 +151,12 @@ impl Files {
             // As in a web browser.
             WorkspaceEvent::LastTabCloseWanted => cx.emit(FilesEvent::CloseWanted),
         }
+    }
+
+    /// Moving files is for the `transfer` slice.
+    fn pass_on(files: &FileDrop, into: &AbsPath, cx: &mut Context<Self>) {
+        let (files, into) = (files.clone(), into.clone());
+        cx.emit(FilesEvent::FilesDropped { files, into });
     }
 
     pub(crate) const fn workspace(&self) -> &Entity<Folders> {

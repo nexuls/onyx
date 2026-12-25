@@ -10,7 +10,7 @@ use gpui_kit::{Context, Entity, EventEmitter, Role, SharedString, Subscription, 
 use onyx_browse::parse_path_input;
 use onyx_core::AbsPath;
 use onyx_ui::tokens::{radius, space};
-use onyx_ui::{ActiveStrata as _, ToHsla as _};
+use onyx_ui::{ActiveStrata as _, FileDrop, FileTarget as _, ToHsla as _};
 
 /// More steps than this do not fit most windows. The first and the last matter
 /// most, so the middle is left out.
@@ -34,6 +34,13 @@ struct Editing {
 pub(crate) enum PathBarEvent {
     /// A folder was clicked or typed.
     Chosen(AbsPath),
+    /// Files were dropped on a folder.
+    FilesDropped {
+        /// What was dropped.
+        files: FileDrop,
+        /// The folder that takes them.
+        into: AbsPath,
+    },
     /// Editing ended without a choice.
     Closed,
 }
@@ -154,6 +161,7 @@ impl Render for PathBar {
             .map(|(index, crumb)| {
                 let (hover, text) = (palette.hover.hsla(), palette.text.hsla());
                 let folder = crumb.folder;
+                let (target, into, this) = (folder.clone(), folder.clone(), cx.weak_entity());
                 let gap = left_out > 0 && index == left_out + 1;
                 let step = div()
                     .id(("step", index))
@@ -168,6 +176,15 @@ impl Render for PathBar {
                     .cursor_pointer()
                     .hover(|step| step.bg(hover).text_color(text))
                     .when(index == last, |step| step.text_color(text))
+                    .take_files(
+                        move |held, wish| held.fits(&target, wish),
+                        move |files, _, cx| {
+                            let into = into.clone();
+                            let event = PathBarEvent::FilesDropped { files, into };
+                            // Fails only while the tab closes.
+                            let _ = this.update(cx, |_, cx| cx.emit(event));
+                        },
+                    )
                     .on_click(cx.listener(move |_, _, _, cx| {
                         cx.stop_propagation();
                         cx.emit(PathBarEvent::Chosen(folder.clone()));

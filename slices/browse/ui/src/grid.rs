@@ -64,9 +64,10 @@ fn tile(
     let row = view.rows()?.get(position)?;
     let cursor = view.selection.cursor().map(|row| &row.name);
     let name = entry_id(row);
+    let target = view.is_target(&row.name);
     let tile = EntryTile::new(name.clone(), row.category, name, icon)
-        .selected(view.selection.contains(&row.name))
-        .cursor(focused && cursor == Some(&row.name))
+        .selected(target || view.selection.contains(&row.name))
+        .cursor(target || focused && cursor == Some(&row.name))
         .faint(row.hidden)
         .when_some(view.name_field(row, cx), EntryTile::editor);
     Some(with_handlers(tile, view, position, row, cx).into_any_element())

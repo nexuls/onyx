@@ -13,6 +13,7 @@ use onyx_core::{AbsPath, EntryName};
 
 pub(crate) use self::arrangement::{Arrangement, icon_side};
 use self::band::Band;
+use self::dropping::Aim;
 use self::filter::FilterField;
 use self::menu::FillMenu;
 use self::naming::Naming;
@@ -23,6 +24,7 @@ use crate::{BrowseEvent, words};
 mod arrangement;
 mod band;
 mod commands;
+mod dropping;
 mod edge;
 mod filter;
 mod menu;
@@ -47,9 +49,13 @@ pub struct BrowseView {
     typing: Typing,
     /// Where the mouse was pressed last.
     pressed: MouseDownEvent,
+    /// Files were carried away from there, so letting go is no click.
+    strayed: bool,
     /// The box drawn with the mouse, while it is.
     band: Option<Band>,
-    /// The last step of scrolling, while it is held at an end.
+    /// Files above the list, while there are.
+    aim: Option<Aim>,
+    /// The last step of scrolling, while something is held at an end.
     scrolled: Option<Instant>,
     pub(crate) arrangement: Arrangement,
     /// Kept while the list is shown, for the way back.
@@ -101,6 +107,11 @@ impl BrowseView {
         let events = cx.subscribe_in(&path_bar, window, |view, _, event, window, cx| {
             match event {
                 PathBarEvent::Chosen(folder) => view.go_to(folder.clone(), cx),
+                PathBarEvent::FilesDropped { files, into } => {
+                    let (files, into) = (files.clone(), into.clone());
+                    // The files stay in focus, and so do the keys.
+                    return cx.emit(BrowseEvent::FilesDropped { files, into });
+                }
                 PathBarEvent::Closed => {}
             }
             window.focus(&view.focus, cx);
@@ -121,7 +132,9 @@ impl BrowseView {
             status: SharedString::default(),
             typing: Typing::default(),
             pressed: MouseDownEvent::default(),
+            strayed: false,
             band: None,
+            aim: None,
             scrolled: None,
             arrangement: Arrangement::new(settings),
             tile_size: settings.tile_size,

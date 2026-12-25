@@ -11,6 +11,7 @@ use onyx_transfer_ui::{
     Copy, Cut, DeleteForGood, Duplicate, MoveToTrash, NewFile, NewFolder, Paste, Redo,
     TransferEvent, TransferModel, Undo,
 };
+use onyx_ui::FileDrop;
 
 use super::Shell;
 use crate::files::{Files, FilesEvent};
@@ -117,8 +118,16 @@ impl Shell {
                     model.run(Request::Rename { item, name }, cx);
                 });
             }
+            FilesEvent::FilesDropped { files, into } => self.drop_files(files, into, cx),
             FilesEvent::CloseWanted => self.close(window, cx),
         }
+    }
+
+    /// Puts files that were dropped anywhere in the window into a folder.
+    pub(super) fn drop_files(&self, files: &FileDrop, into: &AbsPath, cx: &mut Context<Self>) {
+        let (files, into) = (files.clone(), into.clone());
+        self.transfers
+            .update(cx, |model, cx| model.drop_files(files, into, cx));
     }
 
     /// Closes the window, unless jobs are running. Then the user is asked.

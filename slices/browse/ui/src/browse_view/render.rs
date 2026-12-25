@@ -15,6 +15,7 @@ use crate::{list, status};
 
 impl Render for BrowseView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        self.forget_old_aim(cx);
         let toolbar = Toolbar {
             can_go_back: self.history.can_go_back(),
             can_go_forward: self.history.can_go_forward(),
@@ -52,13 +53,16 @@ impl Render for BrowseView {
             })
             .track_focus(&self.focus)
             .test_support()
+            .relative()
             .flex_1()
             .min_h_0()
             .flex()
             .flex_col()
             .on_key_down(cx.listener(Self::type_to_find))
             .on_mouse_down(MouseButton::Left, cx.listener(Self::press));
-        let list = Self::with_band(list, cx).child(body);
+        let list = Self::with_drops(Self::with_band(list, cx), cx)
+            .child(body)
+            .children(self.target_frame(cx));
         let list = self.with_menu(list, cx);
         let view = div()
             .key_context(VIEW)
