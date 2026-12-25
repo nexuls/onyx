@@ -4,22 +4,15 @@
 //! while a pane or the sidebar moved. Yet only one thing in a row depends on its
 //! width: the room for the name.
 
-use std::sync::{Arc, LazyLock};
-
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, AvailableSpace, Bounds, FontFeatures, FontWeight, Hsla, Pixels, ShapedLine,
-    SharedString, TextAlign, TextStyle, TransformationMatrix, TruncateFrom, Window, canvas, div,
-    point, px, size,
+    AnyElement, App, AvailableSpace, Bounds, FontWeight, Hsla, Pixels, ShapedLine, SharedString,
+    TextAlign, TransformationMatrix, TruncateFrom, Window, canvas, div, point, size,
 };
 
 use crate::components::{FileIcon, MarkLetter};
 use crate::tokens::{RowSizes as _, space};
-use crate::{ActiveStrata as _, ToHsla as _};
-
-/// Figures of equal width keep the columns straight.
-static FIGURES: LazyLock<FontFeatures> =
-    LazyLock::new(|| FontFeatures(Arc::new(vec![("tnum".into(), 1)])));
+use crate::{ActiveStrata as _, ToHsla as _, figures, fitted_line, shaped_line};
 
 /// The texts and the icon of a row.
 pub(super) struct Cells {
@@ -66,8 +59,8 @@ impl Cells {
         for (width, text) in [self.modified, self.size].into_iter().flatten() {
             let mut style = style.clone();
             style.color = muted;
-            style.font_features = FIGURES.clone();
-            let line = fitted(text, width, TruncateFrom::End, &style, window, cx);
+            style.font_features = figures();
+            let line = fitted_line(text, width, TruncateFrom::End, &style, window, cx);
             lines.push((end - line.width(), line));
             end -= width + space::SMALL;
         }
@@ -75,7 +68,7 @@ impl Cells {
             let mut style = style.clone();
             style.color = MarkLetter::color(mark, cx);
             style.font_weight = FontWeight::MEDIUM;
-            let line = shape(MarkLetter::text(mark).into(), &style, window);
+            let line = shaped_line(MarkLetter::text(mark).into(), &style, window);
             // In the middle of its place, so that letters of any width are in line.
             let left = end - (MarkLetter::WIDTH + line.width()) / 2.0;
             lines.push((left, line));
@@ -91,7 +84,7 @@ impl Cells {
         if let Some(mark) = self.mark {
             style.color = MarkLetter::color(mark, cx);
         }
-        let line = fitted(name, end - start, from, &style, window, cx);
+        let line = fitted_line(name, end - start, from, &style, window, cx);
         lines.push((start, line));
 
         let top = bounds.top() + (bounds.size.height - icon) / 2.0;
@@ -140,26 +133,6 @@ fn mark(icon: FileIcon, square: Bounds<Pixels>, window: &mut Window, cx: &mut Ap
     Mark::Picture(picture)
 }
 
-/// Shortens a text that is too long for its place.
-fn fitted(
-    text: SharedString,
-    room: Pixels,
-    from: TruncateFrom,
-    style: &TextStyle,
-    window: &Window,
-    cx: &App,
-) -> ShapedLine {
-    let whole = shape(text.clone(), style, window);
-    if whole.width() <= room {
-        return whole;
-    }
-    let size = style.font_size.to_pixels(window.rem_size());
-    let mut wrapper = cx.text_system().line_wrapper(style.font(), size);
-    let room = room.max(px(0.0));
-    let (short, _) = wrapper.truncate_line(text, room, "…", &[], from);
-    shape(short, style, window)
-}
-
 /// File names may contain line breaks, but a line of text must not.
 fn one_line(name: &SharedString) -> SharedString {
     if name.contains(['\n', '\r']) {
@@ -167,14 +140,6 @@ fn one_line(name: &SharedString) -> SharedString {
     } else {
         name.clone()
     }
-}
-
-/// GPUI remembers shaped lines from one frame to the next, so this is cheap for
-/// a text that was there before.
-fn shape(text: SharedString, style: &TextStyle, window: &Window) -> ShapedLine {
-    let run = style.to_run(text.len());
-    let size = style.font_size.to_pixels(window.rem_size());
-    window.text_system().shape_line(text, size, &[run], None)
 }
 
 #[cfg(test)]
