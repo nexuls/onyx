@@ -15,11 +15,13 @@ use crate::{GitError, Read, RepoPath, Repository};
 mod commit;
 mod lanes;
 mod records;
+mod search;
 
 pub use commit::{Commit, Reference};
 use lanes::Lanes;
 pub use lanes::{GraphRow, Hue, Line as GraphLine};
 use records::Records;
+pub use search::Search;
 
 /// Which commits to show.
 #[derive(Clone, Debug, PartialEq, Eq)]
