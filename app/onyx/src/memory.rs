@@ -11,6 +11,7 @@ use gpui_kit::{App, AppContext as _, Context, Task};
 use onyx_browse::ViewSettings;
 use onyx_core::AbsPath;
 use onyx_fs::{SettingsFile, Stored};
+use onyx_git::Looks;
 use onyx_places::Pins;
 use onyx_workbench::{Geode, Session, Sidebar, TabContent, WindowSize, Workspace};
 
@@ -20,6 +21,7 @@ const REST: Duration = Duration::from_millis(500);
 /// The settings that change by using Onyx, without a dialog.
 pub(crate) struct Memory {
     view: Kept<ViewSettings>,
+    git: Kept<Looks>,
     sidebar: Kept<Sidebar>,
     pins: Kept<Pins>,
     session: Kept<Session>,
@@ -100,6 +102,7 @@ impl Memory {
     pub(crate) fn read(folder: Option<&AbsPath>) -> Self {
         Self {
             view: Kept::read(folder),
+            git: Kept::read(folder),
             sidebar: Kept::read(folder),
             pins: Kept::read(folder),
             session: Kept::read(folder),
@@ -122,6 +125,11 @@ impl Memory {
         self.view.now
     }
 
+    /// How git is shown.
+    pub(crate) const fn git(&self) -> Looks {
+        self.git.now
+    }
+
     pub(crate) const fn sidebar(&self) -> Sidebar {
         self.sidebar.now
     }
@@ -133,6 +141,11 @@ impl Memory {
     pub(crate) fn remember_view(&mut self, settings: ViewSettings, cx: &mut Context<Self>) {
         self.view.change(settings, cx);
         cx.notify();
+    }
+
+    /// The views have told each other already.
+    pub(crate) fn remember_git(&mut self, looks: Looks, cx: &App) {
+        self.git.change(looks, cx);
     }
 
     pub(crate) fn remember_sidebar(&mut self, sidebar: Sidebar, cx: &mut Context<Self>) {
@@ -200,9 +213,11 @@ impl Memory {
     /// Writes at once what still waits, because Onyx is about to end.
     pub(crate) fn write_now(&self, cx: &App) -> Task<()> {
         let (view, sidebar) = (self.view.writer(), self.sidebar.writer());
+        let git = self.git.writer();
         let (pins, session) = (self.pins.writer(), self.session.writer());
         cx.background_spawn(async move {
             view();
+            git();
             sidebar();
             pins();
             session();

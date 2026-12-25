@@ -140,3 +140,14 @@ async fn tabs_of_git_come_back(cx: &mut TestAppContext) {
     press(window, "ctrl-tab ctrl-tab", cx);
     assert_eq!(Session::parse(&text(&shell, cx)).0.tabs.unwrap(), open);
 }
+
+#[gpui_kit::test]
+async fn how_diffs_are_shown_is_remembered(cx: &mut TestAppContext) {
+    let repo = repo();
+    let content = Workspace::new(TabContent::Changes(repo.path()));
+    let (window, shell) = open_with(repo.path(), content, cx).await;
+    let looks = |cx: &mut TestAppContext| cx.update(|cx| shell.read(cx).memory.read(cx).git());
+    let before = looks(cx);
+    click(window, "Side by side", cx);
+    assert_ne!(looks(cx), before);
+}
