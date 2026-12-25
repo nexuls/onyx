@@ -38,6 +38,13 @@ impl RepoPath {
         Ok(Self(parsed))
     }
 
+    /// The path of something in the folder of a repository. `None` if it is not in there.
+    #[must_use]
+    pub fn below(root: &AbsPath, path: &AbsPath) -> Option<Self> {
+        let path = path.as_path().strip_prefix(root.as_path()).ok()?;
+        (!path.as_os_str().is_empty()).then(|| Self(path.to_owned()))
+    }
+
     /// Where this is on the disk.
     #[must_use]
     pub fn in_folder(&self, root: &AbsPath) -> AbsPath {
@@ -100,6 +107,7 @@ mod tests {
                     prop_assert_eq!(path.as_path().as_os_str().as_bytes(), &bytes);
                     let place = path.in_folder(&root);
                     prop_assert!(place.is_below(&root));
+                    prop_assert_eq!(RepoPath::below(&root, &place), Some(path.clone()));
                     prop_assert_eq!(place.as_path(), root.as_path().join(path.as_path()));
                 }
             }

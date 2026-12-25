@@ -152,6 +152,19 @@ pub enum Side {
 }
 
 impl Diff {
+    /// Only what has changed in one file, or below one folder.
+    #[must_use]
+    pub fn only(self, path: &RepoPath) -> Self {
+        let wanted = |file: &Arc<FileDiff>| file.path.as_path().starts_with(path.as_path());
+        let staged = self.staged.map(|staged| {
+            let staged = self.files.iter().take(staged);
+            staged.filter(|file| wanted(file)).count()
+        });
+        let mut files = self.files;
+        files.retain(wanted);
+        Self { files, staged }
+    }
+
     /// How many lines all files together add and remove.
     #[must_use]
     pub fn counts(&self) -> Counts {

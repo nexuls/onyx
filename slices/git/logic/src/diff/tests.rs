@@ -223,6 +223,12 @@ fn current_changes_are_staged_ones_then_others_then_new_files() {
     assert_eq!(written(&diff.files[0]), ["1+ one"]);
     assert_eq!(written(&diff.files[1]), ["1- one", "1+ two"]);
     assert_eq!(written(&diff.files[4]), ["1+ three"]);
+    let only = |path| {
+        let only = diff.clone().only(&RepoPath::parse(path).unwrap());
+        (only.files.len(), only.staged)
+    };
+    assert_eq!(only("a"), (2, Some(1)));
+    assert_eq!(only("new"), (1, Some(0)));
 
     // The status knows the same, but only the folder of the new file.
     let status = Status::parse(&repo.git(&["status", "--porcelain=v2", "-z", "--branch"]));
