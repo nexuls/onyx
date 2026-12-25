@@ -44,6 +44,8 @@ Milestones are described in the [roadmap](../plans/roadmap.md).
 | GEO-03 | Change files in the tree: new, rename, copy, move, trash, drag and drop | M3 | done |
 | GEO-04 | Mark the file on screen in the tree, and follow files that are moved or renamed | M3 | done |
 | GEO-05 | Choose several files in the tree, and find a line by typing | later | later |
+| GEO-06 | Several folders open together, as tabs in the sidebar | M3 | done |
+| GEO-07 | One click shows a text in a passing tab, which the next one replaces; two clicks keep it | M3 | done |
 
 ## Places: sidebar and volumes (`places`)
 
@@ -113,7 +115,7 @@ Milestones are described in the [roadmap](../plans/roadmap.md).
 | EDT-03 | Warn when the file changed on disk or has unsaved edits | M3 | done |
 | EDT-04 | Syntax highlighting and line numbers | M3 | done |
 | EDT-05 | Enter or a double click opens text files here, and all others with their usual app | M3 | done |
-| EDT-06 | A toolbar for the commands of the editor | M3 | done |
+| EDT-06 | A toolbar with the way to the file, saving, searching, and a menu for the rest | M3 | done |
 | EDT-07 | Follow a file that Onyx moves or renames while it is open | M3 | done |
 
 ## Terminal (`terminal`)

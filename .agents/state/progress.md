@@ -8,6 +8,15 @@ Newest entry first. Each entry says what changed, how it was checked, and what w
 
 ## Log
 
+### 2026-12-25: Several folders in Geode, passing tabs, a smaller toolbar
+
+- **Several folders** are open in Geode together, as tabs below the name in the sidebar. They are there in the explorer too. The plus offers folders that were closed, or any other. Ctrl+Alt+Page Down and Page Up go through them. Everything in them stays alive, so the close button beside "Geode" only leads back to the explorer, and no longer asks. The cross on a tab closes a folder, and asks first if something would be lost.
+- **One click** in the tree, or Space, shows a text in a passing tab with a pale, slanted title, and the next one takes its place. Two clicks, Enter, two clicks on the tab, or writing in it keep it. One click on other files does nothing.
+- **The toolbar of the editor** has the way to the file on the left, where each folder can be pressed, and on the right saving, searching and a menu for the rest.
+- **Fixed on the way:** a test of the tree's feed failed about one time in three, because it took old news for new.
+- **Checked:** `cargo xtask check`. In the running app, with a home folder of its own: two folders, a command that ran on in a terminal while the other one was on screen, passing and kept tabs, both menus, and a second start. Looked at pictures in both themes.
+- **Not checked:** choosing a folder in the dialog of the system, Windows and macOS.
+
 ### 2026-12-25: Geode, and text files that open here
 
 - The user asked for a folder as a workspace, like in an IDE, with a way back to the explorer. It is called **Geode** ([0010](../decisions/0010-geode.md)). The gem in the toolbar, the menu of a folder or Ctrl+Shift+G opens it. The close button beside its name, or the same key, leads back.
