@@ -17,7 +17,7 @@ use onyx_transfer_ui::{
     Copy, CreateLink, Cut, DeleteForGood, Duplicate, MoveToTrash, NewFile, NewFolder, Paste,
     PasteAsLinks,
 };
-use onyx_ui::MenuCommands as _;
+use onyx_ui::{Logo, MenuCommands as _};
 
 use crate::memory::Memory;
 
@@ -99,7 +99,7 @@ fn with_pin(menu: PopupMenu, pinned: bool) -> PopupMenu {
 }
 
 fn with_geode(menu: PopupMenu) -> PopupMenu {
-    menu.command("Open in Geode", IconName::Gem, OpenInGeode)
+    menu.command("Open in Geode", Logo::Geode, OpenInGeode)
 }
 
 fn with_terminal(menu: PopupMenu) -> PopupMenu {

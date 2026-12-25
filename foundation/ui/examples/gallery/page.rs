@@ -2,14 +2,14 @@
 
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::prelude::*;
-use gpui_kit::{Axis, Context, KeyBinding, NoAction, SharedString, Window, div, px};
+use gpui_kit::{App, Axis, Context, KeyBinding, NoAction, SharedString, Window, div, px};
 use onyx_core::{ByteSize, Capacity, Category};
 use onyx_ui::components::{
     CapacityBar, EntryRow, FileIcon, KeyCaps, ResizeHandle, Segments, SettingsGroup, SettingsRow,
     VeinBand,
 };
 use onyx_ui::tokens::{Color, Density, Palette, RowSizes as _, Vein, radius, space};
-use onyx_ui::{ActiveStrata as _, ToHsla as _};
+use onyx_ui::{ActiveStrata as _, Logo, ToHsla as _, logo};
 
 /// The view that shows everything.
 pub(crate) struct Gallery;
@@ -28,7 +28,12 @@ impl Render for Gallery {
             .bg(palette.base.hsla())
             .text_color(palette.text.hsla())
             .child(layers(&palette))
-            .child(columns().child(veins(&palette)).child(categories(&palette)))
+            .child(
+                columns()
+                    .child(logos(&palette, cx))
+                    .child(veins(&palette))
+                    .child(categories(&palette)),
+            )
             .child(columns().child(rows(&palette)).child(controls(&palette)))
             .child(
                 section("Settings", &palette)
@@ -91,6 +96,18 @@ fn layers(palette: &Palette) -> impl IntoElement {
             .child(swatch("Raised", palette.raised))
             .child(swatch("Float", palette.float)),
     )
+}
+
+fn logos(palette: &Palette, cx: &App) -> impl IntoElement {
+    let both = [Logo::Onyx, Logo::Geode];
+    let sizes = [px(18.0), px(24.0), px(48.0)];
+    let marks = both.map(|mark| {
+        let row = div().flex().items_center().gap(space::SMALL);
+        row.children(sizes.map(|size| logo(mark, size, cx)))
+    });
+    section("Logos", palette)
+        .flex_none()
+        .child(sheet(palette).flex().gap(space::LARGE).children(marks))
 }
 
 fn veins(palette: &Palette) -> impl IntoElement {

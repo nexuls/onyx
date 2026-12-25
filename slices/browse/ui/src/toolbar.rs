@@ -5,6 +5,7 @@ use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::{Disableable as _, Selectable as _, Sizable as _};
 use gpui_kit::prelude::*;
 use gpui_kit::{Action, Context, Entity, SharedString, div};
+use onyx_ui::Symbol;
 use onyx_ui::tokens::space;
 
 use crate::BrowseView;
@@ -25,7 +26,7 @@ pub(crate) struct Toolbar {
 /// A button that the app adds. It sends a command, which the app hears.
 pub struct Tool {
     /// How it looks.
-    pub icon: IconName,
+    pub icon: Symbol,
     /// What it does, in words.
     pub words: SharedString,
     /// The command.

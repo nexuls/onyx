@@ -16,7 +16,7 @@ use onyx_geode_ui::ToggleGeode;
 use onyx_terminal_ui::OpenShell;
 use onyx_ui::components::KeyCaps;
 use onyx_ui::tokens::{radius, space};
-use onyx_ui::{ActiveStrata as _, Hover, ToHsla as _};
+use onyx_ui::{ActiveStrata as _, Hover, Logo, ToHsla as _, logo};
 use onyx_workbench_ui::FocusSidebar;
 
 use super::label;
@@ -116,11 +116,7 @@ impl Render for StartView {
             .items_center()
             .w_full()
             .gap(space::TIGHT)
-            .child(
-                Icon::new(IconName::Gem)
-                    .with_size(px(40.0))
-                    .text_color(palette.accent.hsla()),
-            )
+            .child(logo(Logo::Geode, px(48.0), cx))
             .child(
                 div()
                     .max_w_full()

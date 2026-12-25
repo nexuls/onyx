@@ -64,7 +64,7 @@ impl Screen {
                 };
                 let label = |page: &Page, _: &App| TabLabel {
                     title: page.name.into(),
-                    icon: gpui_kit::assets::IconName::Folder,
+                    icon: gpui_kit::assets::IconName::Folder.into(),
                     folder: None,
                     state: page.state,
                 };

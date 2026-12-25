@@ -2,7 +2,6 @@
 
 use std::rc::Rc;
 
-use gpui_kit::assets::IconName;
 use gpui_kit::{App, AppContext as _, Context, Entity, Window};
 use onyx_core::AbsPath;
 use onyx_workbench::{Side, TabContent};
@@ -12,6 +11,7 @@ use crate::menu;
 use crate::tab::{TabView, name_of};
 use onyx_browse_ui::Tool;
 use onyx_geode_ui::OpenHereInGeode;
+use onyx_ui::Logo;
 
 impl Files {
     /// Makes the view for a tab. It looks like the one in front, which may not be
@@ -44,7 +44,7 @@ impl Files {
                     view.set_menu(menu::fill(cx.weak_entity(), memory));
                     view.set_cut(cut, cx);
                     view.set_tool(Tool {
-                        icon: IconName::Gem,
+                        icon: Logo::Geode.into(),
                         words: "Open in Geode".into(),
                         action: Box::new(OpenHereInGeode),
                     });

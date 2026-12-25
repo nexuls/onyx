@@ -18,7 +18,7 @@ use gpui_kit::{
 };
 use onyx_core::AbsPath;
 use onyx_ui::tokens::{radius, space};
-use onyx_ui::{ActiveStrata as _, Hover, ToHsla as _, hover_on_base, scroll_fade};
+use onyx_ui::{ActiveStrata as _, Hover, Logo, ToHsla as _, hover_on_base, scroll_fade};
 
 use super::Shell;
 use crate::tab::name_of;
@@ -131,7 +131,7 @@ impl Shell {
                 cx.stop_propagation();
                 shell.close_geode(&gone, window, cx);
             }));
-        let icon = Icon::new(IconName::Gem).with_size(px(16.0));
+        let icon = Icon::new(Logo::Geode).with_size(px(16.0));
         let row = div()
             .id(id)
             .role(Role::Tab)

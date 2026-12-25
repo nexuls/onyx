@@ -8,6 +8,7 @@ Windows and macOS. Do not edit the files it writes.
 
 import io
 import subprocess
+from functools import partial
 from pathlib import Path
 
 from PIL import Image
@@ -117,6 +118,10 @@ def drawings(name):
         svgs["wordmark" + end] = file(name, wide, 100, letters)
         svgs["logo" + end] = lockup(name, ink, jade)
         svgs["logo-stacked" + end] = lockup(name, ink, jade, stacked=True)
+    if name == "geode":  # apart, so that the app can give each its own colour
+        part = partial(mark, name, small=True)
+        svgs["symbolic-stone"] = square(part("currentColor", "none"), (16, 16))
+        svgs["symbolic-crystal"] = square(part("none", "currentColor"), (16, 16))
     return svgs
 
 

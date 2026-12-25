@@ -15,6 +15,7 @@ mod glide;
 mod hover;
 mod keys;
 mod kit_theme;
+mod logo;
 mod menu;
 mod shortcuts;
 #[cfg(feature = "test-support")]
@@ -28,12 +29,8 @@ pub use carry::{
 pub use dates::date_in_words;
 pub use fade::{edge_fade, scroll_fade};
 pub use glide::Glide;
-/// Icons for the app: pass it to `with_assets`.
-///
-/// The Kit's smaller default set holds only the icons its own components use,
-/// and a missing icon is drawn as blank space without an error.
-pub use gpui_kit::assets::AllAssets as Assets;
 pub use hover::{Hover, hover_on_base};
+pub use logo::{Assets, Logo, Symbol, logo};
 pub use menu::{MenuCommands, menu_row};
 pub use shortcuts::{Shortcut, ShortcutGroup};
 pub use theme::{ActiveStrata, Strata, ToHsla, appearance_of, init, set_density, set_look, shows};

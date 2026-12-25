@@ -7,7 +7,7 @@ use gpui_kit::component::menu::{DropdownMenu as _, PopupMenu};
 use gpui_kit::prelude::*;
 use gpui_kit::{Context, PathPromptOptions, WeakEntity, Window};
 use onyx_core::AbsPath;
-use onyx_ui::{MenuCommands as _, menu_row};
+use onyx_ui::{Logo, MenuCommands as _, menu_row};
 
 use super::Shell;
 use crate::tab::name_of;
@@ -72,7 +72,7 @@ fn fill(menu: PopupMenu, shell: &WeakEntity<Shell>, cx: &mut Context<PopupMenu>)
     let any = !folders.is_empty();
     let menu = folders.into_iter().fold(menu, |menu, folder| {
         let shell = shell.clone();
-        let item = menu_row(name_of(&folder), IconName::Gem);
+        let item = menu_row(name_of(&folder), Logo::Geode);
         menu.row(item.on_click(move |_, window, cx| {
             // Fails only while the window closes.
             let _ = shell.update(cx, |shell, cx| shell.enter_geode(&folder, window, cx));

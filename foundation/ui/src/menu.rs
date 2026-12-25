@@ -3,29 +3,39 @@
 //! The Kit opens and closes menus and moves through them. Its own rows are tight,
 //! with small icons, so what is in a row is drawn here.
 
-use gpui_kit::assets::IconName;
 use gpui_kit::component::menu::{PopupMenu, PopupMenuItem};
 use gpui_kit::component::{Icon, Side, Sizable as _};
 use gpui_kit::prelude::*;
 use gpui_kit::{Action, Pixels, SharedString, div, px};
 
 use crate::tokens::menu;
-use crate::{ActiveStrata as _, ToHsla as _};
+use crate::{ActiveStrata as _, Symbol, ToHsla as _};
 
 /// Adds rows to a menu. Each has an icon, since a column with holes is hard to
 /// read.
 pub trait MenuCommands: Sized {
     /// A row that sends a command. Its key is shown at the end.
     #[must_use]
-    fn command(self, label: &'static str, icon: IconName, command: impl Action) -> Self;
+    fn command(self, label: &'static str, icon: impl Into<Symbol>, command: impl Action) -> Self;
 
     /// The same for something that cannot be taken back.
     #[must_use]
-    fn risky_command(self, label: &'static str, icon: IconName, command: impl Action) -> Self;
+    fn risky_command(
+        self,
+        label: &'static str,
+        icon: impl Into<Symbol>,
+        command: impl Action,
+    ) -> Self;
 
     /// The same for something that is on or off.
     #[must_use]
-    fn switch(self, label: &'static str, icon: IconName, on: bool, command: impl Action) -> Self;
+    fn switch(
+        self,
+        label: &'static str,
+        icon: impl Into<Symbol>,
+        on: bool,
+        command: impl Action,
+    ) -> Self;
 
     /// Any other row, best made with [`menu_row`].
     #[must_use]
@@ -33,15 +43,26 @@ pub trait MenuCommands: Sized {
 }
 
 impl MenuCommands for PopupMenu {
-    fn command(self, label: &'static str, icon: IconName, command: impl Action) -> Self {
+    fn command(self, label: &'static str, icon: impl Into<Symbol>, command: impl Action) -> Self {
         self.row(menu_row(label, icon).action(Box::new(command)))
     }
 
-    fn risky_command(self, label: &'static str, icon: IconName, command: impl Action) -> Self {
-        self.row(draw(label.into(), icon, true).action(Box::new(command)))
+    fn risky_command(
+        self,
+        label: &'static str,
+        icon: impl Into<Symbol>,
+        command: impl Action,
+    ) -> Self {
+        self.row(draw(label.into(), icon.into(), true).action(Box::new(command)))
     }
 
-    fn switch(self, label: &'static str, icon: IconName, on: bool, command: impl Action) -> Self {
+    fn switch(
+        self,
+        label: &'static str,
+        icon: impl Into<Symbol>,
+        on: bool,
+        command: impl Action,
+    ) -> Self {
         let row = menu_row(label, icon).checked(on);
         self.row(row.action(Box::new(command)))
     }
@@ -55,11 +76,11 @@ impl MenuCommands for PopupMenu {
 }
 
 /// A row for something that is no command. Give it an `on_click`.
-pub fn menu_row(label: impl Into<SharedString>, icon: IconName) -> PopupMenuItem {
-    draw(label.into(), icon, false)
+pub fn menu_row(label: impl Into<SharedString>, icon: impl Into<Symbol>) -> PopupMenuItem {
+    draw(label.into(), icon.into(), false)
 }
 
-fn draw(label: SharedString, icon: IconName, risky: bool) -> PopupMenuItem {
+fn draw(label: SharedString, icon: Symbol, risky: bool) -> PopupMenuItem {
     /// Between the words and the key at the end.
     const BEFORE_KEY: Pixels = px(20.0);
     let name = label.clone();

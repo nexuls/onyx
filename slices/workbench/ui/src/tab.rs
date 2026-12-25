@@ -4,13 +4,12 @@
 //! colour, covers the line under the strip, and flares out where it meets that
 //! line. The other tabs are only words until the pointer comes near.
 
-use gpui_kit::assets::IconName;
 use gpui_kit::component::{Icon, Sizable as _};
 use gpui_kit::prelude::*;
 use gpui_kit::{Div, Hsla, Pixels, SharedString, div, px};
 use onyx_core::AbsPath;
-use onyx_ui::ToHsla as _;
 use onyx_ui::tokens::{Palette, bar, radius, space};
+use onyx_ui::{Symbol, ToHsla as _};
 
 /// Of the tabs that are not on screen, and of a tab that is being dragged.
 pub(crate) const TAB_HEIGHT: Pixels = px(28.0);
@@ -25,7 +24,7 @@ pub struct TabLabel {
     /// A few words, shortened when there is no room.
     pub title: SharedString,
     /// The kind of content.
-    pub icon: IconName,
+    pub icon: Symbol,
     /// The folder on screen, which takes files that are dropped on the tab.
     pub folder: Option<AbsPath>,
     /// What would be lost with it.

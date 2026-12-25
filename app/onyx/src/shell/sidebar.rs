@@ -11,7 +11,7 @@ use gpui_kit::{
 };
 use onyx_ui::components::{ResizeHandle, WindowEdge};
 use onyx_ui::tokens::{bar, motion, radius, space};
-use onyx_ui::{ActiveStrata as _, Hover, ToHsla as _, hover_on_base};
+use onyx_ui::{ActiveStrata as _, Hover, Logo, ToHsla as _, hover_on_base, logo};
 use onyx_workbench::Sidebar;
 
 use super::Shell;
@@ -73,11 +73,10 @@ impl Shell {
 
     /// In line with the tabs beside it. It moves the window, as they do.
     fn head(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
-        let palette = cx.strata().palette();
-        let title = if self.geode.is_some() {
-            "Geode"
+        let (mark, title) = if self.geode.is_some() {
+            (Logo::Geode, "Geode")
         } else {
-            "Onyx"
+            (Logo::Onyx, "Onyx")
         };
         let name = div()
             .flex()
@@ -85,11 +84,7 @@ impl Shell {
             .min_w_0()
             .items_center()
             .gap(space::SMALL)
-            .child(
-                Icon::new(IconName::Gem)
-                    .with_size(px(16.0))
-                    .text_color(palette.accent.hsla()),
-            )
+            .child(logo(mark, px(18.0), cx))
             .child(div().font_weight(FontWeight::MEDIUM).child(title));
         let leave = self.geode.is_some().then(|| {
             icon_button("close-geode", IconName::X, "Back to the explorer")

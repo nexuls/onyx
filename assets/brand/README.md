@@ -19,6 +19,7 @@ The others:
 | File | Use |
 | --- | --- |
 | `symbolic` | Toolbars and trays. Takes the colour of the text around it |
+| `symbolic-stone`, `symbolic-crystal` | The two parts of Geode, which the app draws in two colours |
 | `icon`, `icon-on-light` | App icon on a tile |
 | `icon-small` | App icon up to 64 px |
 | `icon-square` | Tile to its edges, for stores and launchers that cut the shape themselves |
