@@ -8,6 +8,16 @@ Newest entry first. Each entry says what changed, how it was checked, and what w
 
 ## Log
 
+### 2026-12-25: Menus, fades and the switcher of Geode
+
+- **Menus** have larger icons with more room beside them, an icon in every row, and red for deleting for good. One place in `onyx-ui` draws the rows of all menus.
+- **What scrolls fades out** at an edge as long as there is more behind it, like in the cogen app of the user: files, trash, apps, places, tree and settings. The scrollbar no longer draws a column of its own.
+- **The switcher of Geode** is one track with the explorer as its first choice, then the open folders. The cross of a folder comes with the pointer.
+- **Toolbar of the editor:** 32 px high instead of 40, without a line below it.
+- **Fixed:** the light behind a tab below the pointer ran under the edges of the tab on screen beside it.
+- **Checked:** `cargo xtask check`, pictures in both themes, and lists, tree, switcher and menus in the running app.
+- **Left open:** the text in the editor does not fade, because the Kit does not tell where it is scrolled to.
+
 ### 2026-12-25: Several folders in Geode, passing tabs, a smaller toolbar
 
 - **Several folders** are open in Geode together, as tabs below the name in the sidebar. They are there in the explorer too. The plus offers folders that were closed, or any other. Ctrl+Alt+Page Down and Page Up go through them. Everything in them stays alive, so the close button beside "Geode" only leads back to the explorer, and no longer asks. The cross on a tab closes a folder, and asks first if something would be lost.

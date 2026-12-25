@@ -61,7 +61,7 @@ Things that surprised us and would cost time again. One short entry each: the fa
 
 - **Clippy's `allow-unwrap-in-tests` does not see `#[cfg(all(test, unix))]`.** Write `#[cfg(test)]` and `#[cfg(unix)]` on separate lines.
 - **Code for Windows and macOS is compiled here only for crates without GPUI:** `cargo check --target x86_64-pc-windows-gnu -p onyx-fs -p onyx-platform`, and the same with `aarch64-apple-darwin`. It does not run. `volumes/other.rs` does not depend on the system, so a throwaway crate that includes it with `#[path]` can check it on Linux. That found two errors.
-- **`cargo xtask` may look for files in a folder that is gone,** after another checkout used the same target folder. Run `touch xtask/src/main.rs`.
+- **`cargo xtask` may look for files in a folder that is gone,** after another checkout used the same target folder. Run `touch xtask/src/main.rs`. The pictures of the interface then fail with "No such file" as well. Touch every `main.rs` and `lib.rs`.
 - **Try the app without touching the desktop:** niri inside Xvfb, with its own `XDG_RUNTIME_DIR`, `XDG_CONFIG_HOME` and `XDG_DATA_HOME`, then `grim` for pictures. It has its own clipboard and trash. Put a fake `xdg-open` in `PATH` and disable D-Bus, or opening a file starts real programs.
 - **`/tmp` is in memory** (6.8 GB). Put large test files into `target/` and remove them afterwards.
 - **Test mounting without root:** `unshare -Urm`, then `mount --bind /boot <folder>` inside, with the app running there.

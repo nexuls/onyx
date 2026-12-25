@@ -77,7 +77,9 @@ For a view this means:
 
 - Interface text uses the system font. Sizes and dates use tabular figures so columns line up. Code uses a monospace font.
 - Spacing follows a 4 px grid. Row heights are 24 (compact), 32 (default) and 40 px (comfortable).
-- Corners: 6 px for controls, 10 px for panels, 14 px for cards and dialogs. Nested corners are smaller than their parent's.
+- Corners: 8 px for controls and menus, 10 px for panels, 14 px for cards and dialogs. Nested corners are smaller than their parent's.
+- **Menus** are filled with `MenuCommands` (`command`, `risky_command`, `switch`), never with the Kit's own rows. Every row has an icon, and red is only for what cannot be taken back.
+- **Whatever scrolls gets a `scroll_fade`**, in the colour of the surface below it. The text editor belongs to the Kit and has none.
 - Icons come from one set at one stroke weight.
 
 ## Motion
