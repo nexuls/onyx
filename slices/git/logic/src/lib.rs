@@ -18,6 +18,7 @@ mod repository;
 mod settings;
 mod status;
 mod unfinished;
+mod vantage;
 
 pub use branch_name::{BranchName, BranchNameError};
 pub use commit_id::{CommitId, CommitIdError};
@@ -29,3 +30,4 @@ pub use repo_path::{RepoPath, RepoPathError};
 pub use repository::{FindError, Repository};
 pub use status::{Change, ChangeKind, Conflict, Distance, Edit, Head, Status, Upstream};
 pub use unfinished::Unfinished;
+pub use vantage::Vantage;
