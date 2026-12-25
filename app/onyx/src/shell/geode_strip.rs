@@ -1,27 +1,30 @@
-//! The folders that are open in Geode, as tabs in the sidebar.
+//! Switches between the explorer and the folders that are open in Geode.
 //!
-//! They are also there while the explorer is on screen, as the way back.
+//! One track in the sidebar, like the other choices between a few options. It is
+//! there as soon as a folder is open in Geode, in the explorer as well.
 
 use gpui_kit::assets::IconName;
 use gpui_kit::base::TestSupportExt as _;
-use gpui_kit::component::Sizable as _;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
-use gpui_kit::component::menu::{DropdownMenu as _, PopupMenu, PopupMenuItem};
+use gpui_kit::component::menu::{DropdownMenu as _, PopupMenu};
+use gpui_kit::component::{Icon, Sizable as _};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, ClickEvent, Context, MouseButton, PathPromptOptions, Pixels, Role, SharedString,
-    WeakEntity, Window, div, px,
+    AnyElement, App, Axis, ClickEvent, Context, Div, ElementId, MouseButton, PathPromptOptions,
+    Pixels, Role, SharedString, Stateful, WeakEntity, Window, div, px, transparent_black,
 };
 use onyx_core::AbsPath;
-use onyx_ui::tokens::{radius, space};
-use onyx_ui::{ActiveStrata as _, Hover, ToHsla as _};
+use onyx_ui::tokens::{Color, radius, space};
+use onyx_ui::{ActiveStrata as _, Hover, MenuCommands as _, ToHsla as _, menu_row, scroll_fade};
 
 use super::Shell;
 use crate::tab::name_of;
 
-/// Tabs are as wide as their names, within these limits.
-const NARROWEST: Pixels = px(48.0);
-const WIDEST: Pixels = px(130.0);
+/// Tabs fill the track, and are at least as wide as their names, within limits.
+const NARROWEST: Pixels = px(56.0);
+const LONGEST_NAME: Pixels = px(130.0);
+/// Of a tab. The track is a little higher.
+const HEIGHT: Pixels = px(26.0);
 /// So many closed folders are offered.
 const OFFERED: usize = 8;
 
@@ -32,6 +35,7 @@ impl Shell {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Option<impl IntoElement + use<>> {
+        let palette = cx.strata().palette();
         let geodes = &self.memory.read(cx).session().geodes;
         let shown = geodes.shown().map(|geode| geode.folder.clone());
         let folders = geodes.open().iter().map(|geode| geode.folder.clone());
@@ -39,6 +43,7 @@ impl Shell {
         if folders.is_empty() {
             return None;
         }
+        let explorer = Self::explorer_tab(shown.is_none(), window, cx);
         let tabs = folders.into_iter().enumerate().map(|(at, folder)| {
             let current = shown.as_ref() == Some(&folder);
             Self::geode_tab(at, folder, current, window, cx)
@@ -48,32 +53,72 @@ impl Shell {
         let more = Button::new("add-geode")
             .ghost()
             .xsmall()
+            .flex_none()
             .icon(IconName::Plus)
             .accessibility_label("Open another folder in Geode")
             .tooltip("Open another folder in Geode")
             .dropdown_menu(move |menu, _, cx| fill(menu, &shell, cx));
-        let tabs = div()
+        let track = palette.raised.hsla();
+        let scrolled = div()
             .id("geodes")
-            .role(Role::TabList)
-            .aria_label("Open in Geode")
-            .test_support()
-            .flex_1()
-            .min_w_0()
+            .size_full()
             .flex()
             .gap(px(2.0))
             .overflow_x_scroll()
             .track_scroll(&self.geode_strip)
             .children(tabs);
+        let scrolled = div()
+            .relative()
+            .flex_1()
+            .min_w_0()
+            .h_full()
+            .child(scrolled)
+            .child(scroll_fade(&self.geode_strip, Axis::Horizontal, track));
         let strip = div()
-            .flex_none()
-            .px(space::SMALL)
-            .pb(space::SMALL)
+            .id("geode-strip")
+            .role(Role::TabList)
+            .aria_label("Open in Geode")
+            .test_support()
+            .h(HEIGHT + px(6.0))
+            .p(px(2.0))
             .flex()
             .items_center()
-            .gap(space::TIGHT)
-            .child(tabs)
+            .gap(px(2.0))
+            .rounded(radius::CONTROL)
+            .border_1()
+            .border_color(palette.hairline.hsla())
+            .bg(track)
+            .child(explorer)
+            .child(scrolled)
             .child(more);
-        Some(strip)
+        Some(
+            div()
+                .flex_none()
+                .px(space::SMALL)
+                .pb(space::SMALL)
+                .child(strip),
+        )
+    }
+
+    fn explorer_tab(
+        current: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement + use<> {
+        let hover = Hover::new("explorer-tab", window, cx);
+        tab(
+            "explorer-tab",
+            "Explorer".into(),
+            current,
+            hover.amount(),
+            cx,
+        )
+        .flex_none()
+        .w(px(30.0))
+        .on_hover(hover.listener())
+        .on_click(cx.listener(|shell, _, window, cx| shell.show_explorer(window, cx)))
+        .child(Icon::new(IconName::Compass).with_size(px(15.0)))
+        .test_support()
     }
 
     fn geode_tab(
@@ -83,10 +128,9 @@ impl Shell {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let palette = cx.strata().palette();
         let id = ("geode", at);
         let hover = Hover::new(id, window, cx);
-        let accent = palette.accent.hsla();
+        let shown = hover.amount();
         let name = name_of(&folder);
         let path = SharedString::from(folder.as_path().display().to_string());
         let (gone, middle) = (folder.clone(), folder.clone());
@@ -95,46 +139,17 @@ impl Shell {
             .xsmall()
             .icon(IconName::X)
             .accessibility_label(format!("Close {name}"))
-            .tooltip(path)
+            .tooltip(format!("Close {path}"))
             .on_click(cx.listener(move |shell, _, window, cx| {
                 cx.stop_propagation();
                 shell.close_geode(&gone, window, cx);
             }));
-        let shown = if current { 1.0 } else { hover.amount() };
-        div()
-            .id(id)
-            .role(Role::Tab)
-            .aria_label(name.clone())
-            .aria_selected(current)
-            .tab_index(0)
-            .relative()
-            .flex_none()
+        let surface = back(current, cx);
+        tab(id, name.clone(), current, shown, cx)
+            .flex_grow(1.0)
+            .flex_shrink_0()
             .min_w(NARROWEST)
-            .max_w(WIDEST)
-            .h(px(28.0))
-            .pl(space::SMALL)
-            .pr(if current { px(22.0) } else { space::SMALL })
-            .flex()
-            .items_center()
-            .rounded(radius::CONTROL)
-            .border_1()
-            .border_color(if current {
-                palette.hairline.hsla()
-            } else {
-                gpui_kit::transparent_black()
-            })
-            .focus_visible(|tab| tab.border_color(accent))
-            .bg(if current {
-                palette.sheet.hsla()
-            } else {
-                palette.hover.hsla().opacity(hover.amount())
-            })
-            .text_sm()
-            .text_color(if current {
-                palette.text.hsla()
-            } else {
-                palette.muted.hsla()
-            })
+            .px(px(10.0))
             .on_hover(hover.listener())
             .on_click(cx.listener(move |shell, _, window, cx| {
                 shell.enter_geode(&folder, window, cx);
@@ -144,19 +159,15 @@ impl Shell {
                     shell.close_geode(&middle, window, cx);
                 }
             }))
-            .child(div().min_w_0().truncate().child(name))
+            .child(div().max_w(LONGEST_NAME).truncate().child(name))
+            // It comes with the pointer and lies above the name, so that all of the
+            // tab is there for the name otherwise.
             .child(
-                // It lies above the name, which has little room as it is.
                 div()
                     .absolute()
                     .right(px(2.0))
-                    .rounded(radius::CONTROL)
-                    .bg(if current {
-                        palette.sheet
-                    } else {
-                        palette.hover
-                    }
-                    .hsla())
+                    .rounded(radius::CONTROL - px(2.0))
+                    .bg(surface.hsla())
                     .opacity(shown)
                     .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
                     .child(close),
@@ -195,6 +206,48 @@ impl Shell {
     }
 }
 
+/// What lies behind the words of a tab that the pointer is on.
+fn back(current: bool, cx: &App) -> Color {
+    let palette = cx.strata().palette();
+    if current {
+        palette.selection
+    } else {
+        palette.hover
+    }
+}
+
+/// What all tabs have in common. `hovered` goes from 0 to 1.
+fn tab(
+    id: impl Into<ElementId>,
+    name: SharedString,
+    current: bool,
+    hovered: f32,
+    cx: &App,
+) -> Stateful<Div> {
+    let palette = cx.strata().palette();
+    let accent = palette.accent.hsla();
+    let amount = if current { 1.0 } else { hovered };
+    let words = if current { palette.text } else { palette.muted };
+    div()
+        .id(id)
+        .role(Role::Tab)
+        .aria_label(name)
+        .aria_selected(current)
+        .tab_index(0)
+        .relative()
+        .h(HEIGHT)
+        .flex()
+        .items_center()
+        .justify_center()
+        .rounded(radius::CONTROL - px(2.0))
+        .border_1()
+        .border_color(transparent_black())
+        .focus_visible(|tab| tab.border_color(accent))
+        .bg(back(current, cx).hsla().opacity(amount))
+        .text_sm()
+        .text_color(words.hsla())
+}
+
 /// The folders that were closed last, and any other.
 fn fill(menu: PopupMenu, shell: &WeakEntity<Shell>, cx: &mut Context<PopupMenu>) -> PopupMenu {
     let Some(this) = shell.upgrade() else {
@@ -209,16 +262,16 @@ fn fill(menu: PopupMenu, shell: &WeakEntity<Shell>, cx: &mut Context<PopupMenu>)
     let any = !folders.is_empty();
     let menu = folders.into_iter().fold(menu, |menu, folder| {
         let shell = shell.clone();
-        let item = PopupMenuItem::new(name_of(&folder)).icon(IconName::Gem);
-        menu.item(item.on_click(move |_, window, cx| {
+        let item = menu_row(name_of(&folder), IconName::Gem);
+        menu.row(item.on_click(move |_, window, cx| {
             // Fails only while the window closes.
             let _ = shell.update(cx, |shell, cx| shell.enter_geode(&folder, window, cx));
         }))
     });
     let shell = shell.clone();
-    let choose = PopupMenuItem::new("Choose a folder…").icon(IconName::FolderOpen);
+    let choose = menu_row("Choose a folder…", IconName::FolderOpen);
     let choose = choose.on_click(move |_, window, cx| {
         let _ = shell.update(cx, |_, cx| Shell::choose_geode(window, cx));
     });
-    menu.when(any, PopupMenu::separator).item(choose)
+    menu.when(any, PopupMenu::separator).row(choose)
 }
