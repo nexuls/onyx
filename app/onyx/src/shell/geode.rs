@@ -98,7 +98,7 @@ impl Shell {
         self.show_files(geode.files.clone(), window, cx);
         let open = self.memory.read(cx).session().geodes.open();
         if let Some(at) = open.iter().position(|open| open.folder == *folder) {
-            self.geode_strip.scroll_to_item(at);
+            self.geode_list.scroll_to_item(at);
         }
         let tree = geode.tree.clone();
         self.geode = Some(geode);

@@ -1,0 +1,226 @@
+//! The folders that are open in Geode, below each other at the top of the sidebar.
+//!
+//! A sidebar is narrow, so each folder has a line of its own: all of the width is
+//! there for its name, and its cross has a place that nothing else needs. The
+//! explorer shows them as well, as the way back.
+
+use std::collections::HashMap;
+
+use gpui_kit::assets::IconName;
+use gpui_kit::base::TestSupportExt as _;
+use gpui_kit::component::button::{Button, ButtonVariants as _};
+use gpui_kit::component::tooltip::Tooltip;
+use gpui_kit::component::{Icon, Sizable as _};
+use gpui_kit::prelude::*;
+use gpui_kit::{
+    AnyElement, Axis, ClickEvent, Context, MouseButton, Pixels, Role, SharedString, Window, div,
+    px, transparent_black,
+};
+use onyx_core::AbsPath;
+use onyx_ui::tokens::{radius, space};
+use onyx_ui::{ActiveStrata as _, Hover, ToHsla as _, hover_on_base, scroll_fade};
+
+use super::Shell;
+use crate::tab::name_of;
+
+/// Of a line.
+const HEIGHT: Pixels = px(28.0);
+/// So many lines are seen at once. The half one tells that there are more.
+const LINES: f32 = 5.5;
+
+/// A folder as the list shows it.
+struct Line {
+    folder: AbsPath,
+    name: SharedString,
+    /// The folder around it, when another one has the same name.
+    around: Option<SharedString>,
+    current: bool,
+}
+
+impl Shell {
+    /// Nothing while there is nothing to choose from: the tree says which folder
+    /// it shows, so a single one is listed only in the explorer.
+    pub(super) fn geode_list(
+        &self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Option<impl IntoElement + use<>> {
+        let geodes = &self.memory.read(cx).session().geodes;
+        let shown = geodes.shown().map(|geode| geode.folder.clone());
+        let folders = geodes.open().iter().map(|geode| geode.folder.clone());
+        let lines = lines(folders.collect(), shown.as_ref());
+        let in_geode = shown.is_some();
+        if lines.len() <= usize::from(in_geode) {
+            return None;
+        }
+        let palette = cx.strata().palette();
+        let count = lines.len();
+        let lines = lines.into_iter().enumerate();
+        let lines: Vec<_> = lines
+            .map(|(at, line)| Self::geode_line(at, line, window, cx))
+            .collect();
+        let list = div()
+            .id("geodes")
+            .role(Role::TabList)
+            .aria_label("Open in Geode")
+            .test_support()
+            .max_h(HEIGHT * LINES)
+            .flex()
+            .flex_col()
+            .overflow_y_scroll()
+            .track_scroll(&self.geode_list)
+            .children(lines);
+        #[allow(clippy::cast_precision_loss, reason = "nobody opens that many")]
+        let list = div()
+            .relative()
+            .h(HEIGHT * LINES.min(count as f32))
+            .child(list.size_full())
+            .child(scroll_fade(
+                &self.geode_list,
+                Axis::Vertical,
+                palette.base.hsla(),
+            ));
+        // In Geode the head of the sidebar says so, and has the button.
+        let heading = (!in_geode).then(|| {
+            div()
+                .pl(space::SMALL)
+                .flex()
+                .items_center()
+                .justify_between()
+                .text_xs()
+                .text_color(palette.muted.hsla())
+                .child("Geode")
+                .child(Self::add_geode(cx))
+        });
+        Some(
+            div()
+                .flex_none()
+                .px(space::SMALL)
+                .pb(space::SMALL)
+                .children(heading)
+                .child(list),
+        )
+    }
+
+    fn geode_line(
+        at: usize,
+        line: Line,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let Line {
+            folder,
+            name,
+            around,
+            current,
+        } = line;
+        let palette = cx.strata().palette();
+        let (accent, muted) = (palette.accent.hsla(), palette.muted.hsla());
+        let id = ("geode", at);
+        let hover = Hover::new(id, window, cx);
+        let shown = hover.amount();
+        let path = SharedString::from(folder.as_path().display().to_string());
+        let (gone, middle) = (folder.clone(), folder.clone());
+        let close = Button::new("close")
+            .ghost()
+            .xsmall()
+            .icon(IconName::X)
+            .accessibility_label(format!("Close {name}"))
+            .tooltip("Close")
+            .on_click(cx.listener(move |shell, _, window, cx| {
+                cx.stop_propagation();
+                shell.close_geode(&gone, window, cx);
+            }));
+        let icon = Icon::new(IconName::Gem).with_size(px(16.0));
+        let row = div()
+            .id(id)
+            .role(Role::Tab)
+            .aria_label(name.clone())
+            .aria_selected(current)
+            .tab_index(0)
+            .flex_none()
+            .h(HEIGHT)
+            .pl(space::SMALL - px(1.0))
+            .pr(px(3.0))
+            .flex()
+            .items_center()
+            .gap(space::SMALL)
+            .rounded(radius::CONTROL)
+            .border_1()
+            .border_color(transparent_black())
+            .focus_visible(|row| row.border_color(accent))
+            .bg(if current {
+                palette.selection.hsla()
+            } else {
+                hover_on_base(&palette).opacity(shown)
+            })
+            .text_sm()
+            .text_color(palette.text.hsla())
+            .tooltip(move |window, cx| Tooltip::new(path.clone()).build(window, cx))
+            .on_hover(hover.listener())
+            .on_click(cx.listener(move |shell, _, window, cx| {
+                shell.enter_geode(&folder, window, cx);
+            }))
+            .on_aux_click(cx.listener(move |shell, event: &ClickEvent, window, cx| {
+                if event.is_middle_click() {
+                    shell.close_geode(&middle, window, cx);
+                }
+            }));
+        let around = around.map(|around| div().flex_1().truncate().text_color(muted).child(around));
+        let words = div()
+            .flex_1()
+            .min_w_0()
+            .flex()
+            .gap(space::TIGHT)
+            .child(div().min_w_0().truncate().child(name))
+            .children(around);
+        // Its place is kept while it is away, so the name never moves.
+        let close = div()
+            .flex_none()
+            .opacity(if current { 1.0 } else { shown })
+            .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+            .child(close);
+        row.child(icon.text_color(if current { accent } else { muted }))
+            .child(words)
+            .child(close)
+            .test_support()
+            .into_any_element()
+    }
+}
+
+/// Names the folders, so that no two look the same.
+fn lines(folders: Vec<AbsPath>, shown: Option<&AbsPath>) -> Vec<Line> {
+    let mut times: HashMap<SharedString, usize> = HashMap::new();
+    for folder in &folders {
+        *times.entry(name_of(folder)).or_default() += 1;
+    }
+    let line = |folder: AbsPath| {
+        let name = name_of(&folder);
+        let twice = times.get(&name).is_some_and(|times| *times > 1);
+        let around = folder.parent().filter(|_| twice);
+        Line {
+            around: around.map(|around| name_of(&around)),
+            current: shown == Some(&folder),
+            name,
+            folder,
+        }
+    };
+    folders.into_iter().map(line).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn folders_with_the_same_name_tell_where_they_are() {
+        let root = std::env::temp_dir();
+        let path = |name: &str| AbsPath::parse(root.join(name)).unwrap();
+        let folders = vec![path("one/src"), path("two/src"), path("docs")];
+        let lines = lines(folders, Some(&path("docs")));
+        let around: Vec<_> = lines.iter().map(|line| line.around.as_deref()).collect();
+        assert_eq!(around, [Some("one"), Some("two"), None]);
+        let current: Vec<_> = lines.iter().map(|line| line.current).collect();
+        assert_eq!(current, [false, false, true]);
+    }
+}

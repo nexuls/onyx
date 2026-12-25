@@ -33,7 +33,8 @@ mod closing;
 mod commands;
 mod dialog;
 mod geode;
-mod geode_strip;
+mod geode_list;
+mod geode_menu;
 mod places;
 mod render;
 mod sidebar;
@@ -66,7 +67,7 @@ pub(crate) struct Shell {
     /// All folders in Geode that were on screen since the start.
     geodes: Vec<Geode>,
     /// Where their tabs in the sidebar are scrolled to.
-    geode_strip: ScrollHandle,
+    geode_list: ScrollHandle,
     /// How far the current one of the two has appeared.
     arrival: Glide<f32>,
     /// What runs in the tabs that are terminals.
@@ -172,7 +173,7 @@ impl Shell {
             files,
             geode: None,
             geodes: Vec::new(),
-            geode_strip: ScrollHandle::new(),
+            geode_list: ScrollHandle::new(),
             arrival: Glide::from(1.0, window, cx),
             program,
             places,

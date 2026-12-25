@@ -1,6 +1,8 @@
 //! Pictures of a folder in Geode: the start page, a text beside the tree, and the
 //! button that leads there.
 
+use gpui_kit::{MouseMoveEvent, PlatformInput, point};
+
 use super::*;
 
 /// The tree is read by another thread.
@@ -69,4 +71,49 @@ fn save_screenshots_of_geode() {
     save("geode-light", light, file, &tree, &[]);
     save("geode-dark", dark, file, &tree, &["x"]);
     save("geode-name", dark, file, &tree, &["shift-f9", "f2"]);
+}
+
+/// Above a folder that is not on screen: its line lights up, and its cross covers
+/// nothing.
+#[test]
+#[ignore = "needs a GPU, and writes pictures"]
+fn save_screenshots_of_open_folders() {
+    let folders: Vec<_> = (1..9).map(|at| format!("part-{at}/")).collect();
+    let mut folders: Vec<_> = folders.iter().map(String::as_str).collect();
+    folders.extend(["a folder with quite a long name/", "app/src/", "lib/src/"]);
+    let tree = Tree::new(&folders);
+    let long = "a folder with quite a long name";
+    let few = ["app/src", "lib/src", long];
+    let many = ["part-1", "part-2", "part-3", "part-4", "part-5", "part-6"];
+    let many = [&many[..], &[long, "part-7"]].concat();
+    let usual = size(px(1100.0), px(700.0));
+    for (name, look, open, back) in [
+        ("geodes-light", Appearance::Light, &few[..], false),
+        ("geodes-dark", Appearance::Dark, &few[..], false),
+        ("geodes-explorer", Appearance::Light, &few[..], true),
+        ("geodes-many", Appearance::Dark, &many[..], false),
+    ] {
+        let prepare = |shell: &mut Shell, window: &mut Window, cx: &mut Context<Shell>| {
+            for folder in open {
+                let folder = AbsPath::parse(tree.at(folder)).unwrap();
+                shell.enter_geode(&folder, window, cx);
+            }
+            if back {
+                shell.show_explorer(window, cx);
+            }
+        };
+        let act = |window: &mut Window, cx: &mut App| {
+            cx.set_reduce_motion(true);
+            for x in [90.0, 100.0, 100.0] {
+                let pointer = MouseMoveEvent {
+                    position: point(px(x), px(if back { 86.0 } else { 96.0 })),
+                    ..MouseMoveEvent::default()
+                };
+                window.dispatch_event(PlatformInput::MouseMove(pointer), cx);
+                window.draw(cx).clear(cx);
+            }
+        };
+        let ready = |shell: &Shell, cx: &App| back || is_read(shell, cx);
+        save_when(name, usual, look, &tree.path(), prepare, ready, act);
+    }
 }
