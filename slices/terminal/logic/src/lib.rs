@@ -10,6 +10,7 @@ mod colors;
 mod keys;
 mod listener;
 mod mouse;
+mod quoting;
 mod screen;
 mod shell;
 mod terminal;

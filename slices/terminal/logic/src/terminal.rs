@@ -16,6 +16,7 @@ use onyx_core::AbsPath;
 use crate::keys::pasted;
 use crate::listener::{Known, Listener};
 use crate::mouse::report;
+use crate::quoting::quoted;
 use crate::shell::Watched;
 use crate::{Activity, Colors, Held, MouseAct, MouseKey, Note, Press, Program, Screen};
 
@@ -166,9 +167,11 @@ impl Terminal {
         Screen::of(&self.screen.lock(), &colors)
     }
 
-    /// Uses other colours from now on, also for what is there already.
-    pub fn set_colors(&self, colors: Colors) {
-        self.known().colors = colors;
+    /// Uses other colours from now on, also for what is there already. Tells
+    /// whether they are others at all.
+    #[must_use]
+    pub fn set_colors(&self, colors: Colors) -> bool {
+        std::mem::replace(&mut self.known().colors, colors) != colors
     }
 
     /// Fits the screen into another space. Long lines are broken anew.
@@ -200,6 +203,11 @@ impl Terminal {
     pub fn paste(&self, text: &str) {
         let marked = self.mode().contains(TermMode::BRACKETED_PASTE);
         self.type_bytes(pasted(text, marked));
+    }
+
+    /// Types the paths of files, for the user to do something with.
+    pub fn type_paths<'a>(&self, paths: impl IntoIterator<Item = &'a AbsPath>) {
+        self.type_bytes(paths.into_iter().flat_map(quoted).collect());
     }
 
     /// Whoever types wants to see it, so this also ends looking back.
@@ -251,9 +259,14 @@ impl Terminal {
         self.screen.lock().scroll_display(scroll);
     }
 
+    /// Looks at what is written now.
+    pub fn scroll_to_end(&self) {
+        self.screen.lock().scroll_display(Scroll::Bottom);
+    }
+
     /// Asks what the shell is doing. The question itself blocks for a moment, so
     /// it can be put to any thread.
-    pub fn activity(&self) -> impl FnOnce() -> Activity + Send + 'static {
+    pub fn activity(&self) -> impl FnOnce() -> Activity + Send + use<> {
         let watched = Arc::clone(&self.watched);
         move || watched.activity()
     }
