@@ -15,7 +15,10 @@ use super::dialog::Content;
 impl Shell {
     /// Asks which app shall open the chosen files.
     pub(super) fn choose_app(&mut self, _: &OpenWith, window: &mut Window, cx: &mut Context<Self>) {
-        let view = self.files.read(cx).view(cx).read(cx);
+        let view = self.files.read(cx).view(cx).map(|view| view.read(cx));
+        let Some(view) = view else {
+            return;
+        };
         let files = view.chosen().filter(|_| !view.is_naming());
         let Some(files) = files.filter(|_| !self.questions.read(cx).asks()) else {
             return;

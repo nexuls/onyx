@@ -1,7 +1,7 @@
-//! [`Files`]: the folder views of a window, one in each tab.
+//! [`Files`]: the tabs of a window.
 //!
 //! This is where the `workbench` slice, which knows only panes and tabs, meets
-//! the `browse` slice, which knows only one folder.
+//! the slices that show something in a tab.
 
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
@@ -13,22 +13,18 @@ use onyx_browse::ViewSettings;
 use onyx_browse_ui::{BrowseEvent, BrowseView};
 use onyx_core::{AbsPath, NewName};
 use onyx_ui::FileDrop;
-use onyx_workbench::{ClosedTabs, PaneId, Workspace};
+use onyx_workbench::{ClosedTabs, PaneId, TabContent, Workspace};
 use onyx_workbench_ui::{Chrome, WorkspaceEvent, WorkspaceView};
 
-use self::label::label;
 use crate::memory::Memory;
+use crate::tab::TabView;
 
-mod label;
 mod opening;
 
-/// The folders of a window.
-pub(crate) type Folders = WorkspaceView<BrowseView>;
-
-/// Opens, closes and finds the folder views of a window.
+/// Opens, closes and finds the tabs of a window.
 pub(crate) struct Files {
-    workspace: Entity<Folders>,
-    closed: ClosedTabs<(PaneId, AbsPath)>,
+    workspace: Entity<WorkspaceView<TabView>>,
+    closed: ClosedTabs<(PaneId, TabContent)>,
     home: Option<AbsPath>,
     memory: Entity<Memory>,
     /// Files that were cut, wherever they are.
@@ -53,9 +49,9 @@ pub(crate) enum FilesEvent {
 impl EventEmitter<FilesEvent> for Files {}
 
 impl Files {
-    /// Opens a view for each of these folders.
+    /// Opens a view for each of these.
     pub(crate) fn new(
-        folders: &Workspace<AbsPath>,
+        tabs: &Workspace<TabContent>,
         home: Option<AbsPath>,
         memory: Entity<Memory>,
         chrome: Chrome,
@@ -63,9 +59,10 @@ impl Files {
         cx: &mut Context<Self>,
     ) -> Self {
         let settings = memory.read(cx).view();
-        let views = folders.map(|folder| {
-            let (folder, home) = (folder.clone(), home.clone());
-            cx.new(|cx| BrowseView::new(folder, home, settings, window, cx))
+        let views = tabs.map(|content| {
+            let (folder, home) = (content.folder(), home.clone());
+            let view = cx.new(|cx| BrowseView::new(folder, home, settings, window, cx));
+            cx.new(|_| TabView::Folder(view))
         });
         let opened: Vec<_> = views
             .panes()
@@ -74,7 +71,7 @@ impl Files {
             .collect();
         let label_home = home.clone();
         let workspace = cx.new(|_| {
-            let describe = move |view: &BrowseView, _: &App| label(view, label_home.as_ref());
+            let describe = move |view: &TabView, cx: &App| view.label(label_home.as_ref(), cx);
             WorkspaceView::new(views, describe, chrome)
         });
         let events = [
@@ -133,8 +130,8 @@ impl Files {
 
     fn on_workspace_event(
         &mut self,
-        _: &Entity<Folders>,
-        event: &WorkspaceEvent<BrowseView>,
+        _: &Entity<WorkspaceView<TabView>>,
+        event: &WorkspaceEvent<TabView>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
@@ -142,8 +139,8 @@ impl Files {
             WorkspaceEvent::NewTabWanted => self.new_tab(window, cx),
             WorkspaceEvent::Closed(spot, view) => {
                 self.events.remove(&view.entity_id());
-                let folder = view.read(cx).folder().clone();
-                self.closed.push(spot.position, (spot.pane, folder));
+                let content = view.read(cx).content(cx);
+                self.closed.push(spot.position, (spot.pane, content));
             }
             WorkspaceEvent::FilesDropped { files, into } => Self::pass_on(files, into, cx),
             // As in a web browser.
@@ -154,9 +151,9 @@ impl Files {
     /// Notes what is open, for the next start.
     fn remember(&self, cx: &mut Context<Self>) {
         let views = self.workspace.read(cx).workspace();
-        let folders = views.map(|view| view.read(cx).folder().clone());
+        let tabs = views.map(|view| view.read(cx).content(cx));
         self.memory
-            .update(cx, |memory, cx| memory.remember_folders(folders, cx));
+            .update(cx, |memory, cx| memory.remember_tabs(tabs, cx));
     }
 
     /// Moving files is for the `transfer` slice.
@@ -165,13 +162,23 @@ impl Files {
         cx.emit(FilesEvent::FilesDropped { files, into });
     }
 
-    pub(crate) const fn workspace(&self) -> &Entity<Folders> {
+    pub(crate) const fn workspace(&self) -> &Entity<WorkspaceView<TabView>> {
         &self.workspace
     }
 
-    /// The view that commands act on.
-    pub(crate) fn view<'a>(&self, cx: &'a App) -> &'a Entity<BrowseView> {
+    /// The tab that commands act on.
+    pub(crate) fn current<'a>(&self, cx: &'a App) -> &'a Entity<TabView> {
         self.workspace.read(cx).current()
+    }
+
+    /// The files that commands act on, if the current tab shows any.
+    pub(crate) fn view<'a>(&self, cx: &'a App) -> Option<&'a Entity<BrowseView>> {
+        self.current(cx).read(cx).files()
+    }
+
+    /// The folder that new things start in.
+    pub(crate) fn folder(&self, cx: &App) -> AbsPath {
+        self.current(cx).read(cx).folder(cx)
     }
 
     pub(crate) fn focus(&self, window: &mut Window, cx: &mut Context<Self>) {
@@ -184,8 +191,9 @@ impl Files {
     pub(crate) fn refresh_if_not_live(&mut self, cx: &mut Context<Self>) {
         // Every pane may show a folder, not only the focused one.
         let panes = self.workspace.read(cx).workspace().panes();
-        let views: Vec<_> = panes.map(|pane| pane.tabs.current().clone()).collect();
-        for view in views {
+        let views = panes.map(|pane| pane.tabs.current().read(cx).files().cloned());
+        let views: Vec<_> = views.collect();
+        for view in views.into_iter().flatten() {
             view.update(cx, |view, _| view.refresh_if_not_live());
         }
     }
@@ -193,7 +201,9 @@ impl Files {
     /// Chooses files that have just arrived, if they are in the folder on screen.
     /// Something the user made anew gets its name now.
     pub(crate) fn choose(&mut self, paths: &[AbsPath], made: bool, cx: &mut Context<Self>) {
-        let view = self.view(cx).clone();
+        let Some(view) = self.view(cx).cloned() else {
+            return;
+        };
         let folder = view.read(cx).folder().clone();
         let here = paths
             .iter()
@@ -217,9 +227,18 @@ impl Files {
         }
     }
 
+    /// Every open folder.
     fn all(&self, cx: &App) -> Vec<Entity<BrowseView>> {
         let panes = self.workspace.read(cx).workspace().panes();
-        panes.flat_map(|pane| pane.tabs.iter()).cloned().collect()
+        let tabs = panes.flat_map(|pane| pane.tabs.iter());
+        tabs.filter_map(|tab| tab.read(cx).files().cloned())
+            .collect()
+    }
+
+    /// How folders are shown: as the current one, or as the one changed last.
+    pub(crate) fn settings(&self, cx: &App) -> ViewSettings {
+        let view = self.view(cx).map(|view| view.read(cx).settings());
+        view.unwrap_or_else(|| self.memory.read(cx).view())
     }
 
     /// Changes how every open folder is shown, and those opened later.
@@ -228,6 +247,8 @@ impl Files {
         cx: &mut Context<Self>,
         change: impl Fn(&mut ViewSettings),
     ) {
+        let mut settings = self.settings(cx);
+        change(&mut settings);
         for view in self.all(cx) {
             view.update(cx, |view, cx| {
                 let mut settings = view.settings();
@@ -235,7 +256,6 @@ impl Files {
                 view.show_as(settings, cx);
             });
         }
-        let settings = self.view(cx).read(cx).settings();
         self.memory
             .update(cx, |memory, cx| memory.remember_view(settings, cx));
         cx.notify();
@@ -246,16 +266,20 @@ impl Files {
         &mut self,
         window: &mut Window,
         cx: &mut Context<Self>,
-        change: impl FnOnce(&mut Workspace<Entity<BrowseView>>),
+        change: impl FnOnce(&mut Workspace<Entity<TabView>>),
     ) {
         self.workspace
             .update(cx, |workspace, cx| workspace.change(window, cx, change));
     }
 
-    /// Shows a folder in the current tab.
+    /// Shows a folder in the current tab, or in a new one if that shows something
+    /// else.
     pub(crate) fn go_to(&mut self, folder: AbsPath, window: &mut Window, cx: &mut Context<Self>) {
-        let view = self.view(cx).clone();
-        view.update(cx, |view, cx| view.go_to(folder, cx));
-        self.focus(window, cx);
+        if let Some(view) = self.view(cx).cloned() {
+            view.update(cx, |view, cx| view.go_to(folder, cx));
+            self.focus(window, cx);
+        } else {
+            self.open_in_front(&TabContent::Folder(folder), window, cx);
+        }
     }
 }

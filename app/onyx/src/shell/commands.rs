@@ -5,7 +5,6 @@
 
 use gpui_kit::prelude::*;
 use gpui_kit::{Context, Entity, Window};
-use onyx_browse_ui::BrowseView;
 use onyx_core::AbsPath;
 use onyx_places_ui::TogglePin;
 use onyx_workbench::{Side, Workspace};
@@ -17,9 +16,10 @@ use onyx_workbench_ui::{
 use super::Shell;
 use crate::files::Files;
 use crate::settings::{OpenSettings, Page, ShowShortcuts};
+use crate::tab::TabView;
 use crate::terminal::OpenTerminal;
 
-type Folders = Workspace<Entity<BrowseView>>;
+type Tabs = Workspace<Entity<TabView>>;
 
 impl Shell {
     fn close_tab(&mut self, _: &CloseTab, window: &mut Window, cx: &mut Context<Self>) {
@@ -33,9 +33,11 @@ impl Shell {
 
     /// The chosen folder, or the one on screen.
     fn folder_in_question(&self, cx: &Context<Self>) -> AbsPath {
-        let view = self.files.read(cx).view(cx).read(cx);
-        let chosen = view.chosen_folder();
-        chosen.unwrap_or_else(|| view.folder().clone())
+        let files = self.files.read(cx);
+        let chosen = files
+            .view(cx)
+            .and_then(|view| view.read(cx).chosen_folder());
+        chosen.unwrap_or_else(|| files.folder(cx))
     }
 
     /// Finding and starting a program takes a moment, so it happens elsewhere.
@@ -66,7 +68,7 @@ impl Shell {
         &mut self,
         window: &mut Window,
         cx: &mut Context<Self>,
-        change: impl FnOnce(&mut Folders),
+        change: impl FnOnce(&mut Tabs),
     ) {
         self.with_files(window, cx, |files, window, cx| {
             files.change(window, cx, change);

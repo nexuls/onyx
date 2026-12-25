@@ -51,15 +51,15 @@ fn shell(
     window: &mut Window,
     cx: &mut Context<Shell>,
 ) -> Shell {
-    let folders = Workspace::new(folder.clone());
-    shell_with(service, folder, &folders, window, cx)
+    let tabs = Workspace::new(TabContent::Folder(folder.clone()));
+    shell_with(service, folder, &tabs, window, cx)
 }
 
-/// With these folders open. Whatever the tests need besides is in `folder`.
+/// With these tabs open. Whatever the tests need besides is in `folder`.
 fn shell_with(
     service: Arc<dyn ThemeService>,
     folder: &AbsPath,
-    folders: &Workspace<AbsPath>,
+    tabs: &Workspace<TabContent>,
     window: &mut Window,
     cx: &mut Context<Shell>,
 ) -> Shell {
@@ -82,17 +82,17 @@ fn shell_with(
         terminal: Arc::new(terminal::pretend),
         apps: Arc::new(apps::Pretended),
     };
-    Shell::new(models, folders, None, window, cx)
+    Shell::new(models, tabs, None, window, cx)
 }
 
 async fn open(folder: AbsPath, cx: &mut TestAppContext) -> (AnyWindowHandle, Entity<Shell>) {
-    let folders = Workspace::new(folder.clone());
-    open_with(folder, folders, cx).await
+    let tabs = Workspace::new(TabContent::Folder(folder.clone()));
+    open_with(folder, tabs, cx).await
 }
 
 async fn open_with(
     folder: AbsPath,
-    folders: Workspace<AbsPath>,
+    tabs: Workspace<TabContent>,
     cx: &mut TestAppContext,
 ) -> (AnyWindowHandle, Entity<Shell>) {
     // Without this the sidebar slides, for longer than a test wants to wait.
@@ -104,7 +104,7 @@ async fn open_with(
         onyx_ui::init(cx);
         bind_keys(cx);
         gpui_kit::open_window(WindowOptions::default(), cx, move |window, cx| {
-            cx.new(|cx| shell_with(Arc::new(NoThemes), &folder, &folders, window, cx))
+            cx.new(|cx| shell_with(Arc::new(NoThemes), &folder, &tabs, window, cx))
         })
     });
     opening.await.unwrap()
@@ -115,7 +115,16 @@ fn wait_for_status(shell: &Entity<Shell>, wanted: &str, cx: &mut TestAppContext)
     let start = Instant::now();
     loop {
         cx.run_until_parked();
-        let status = cx.update(|cx| shell.read(cx).files.read(cx).view(cx).read(cx).status());
+        let status = cx.update(|cx| {
+            shell
+                .read(cx)
+                .files
+                .read(cx)
+                .view(cx)
+                .unwrap()
+                .read(cx)
+                .status()
+        });
         if status == wanted {
             return;
         }
@@ -239,7 +248,7 @@ async fn new_tabs_look_like_the_current_one_and_so_does_the_next_start(cx: &mut 
     let settings = |cx: &mut TestAppContext| {
         cx.update(|cx| {
             let shell = shell.read(cx);
-            let view = shell.files.read(cx).view(cx).read(cx).settings();
+            let view = shell.files.read(cx).view(cx).unwrap().read(cx).settings();
             (view, shell.memory.read(cx).view())
         })
     };

@@ -12,7 +12,7 @@ use onyx_browse::ViewSettings;
 use onyx_core::AbsPath;
 use onyx_fs::{SettingsFile, Stored};
 use onyx_places::Pins;
-use onyx_workbench::{Session, Sidebar, WindowSize, Workspace};
+use onyx_workbench::{Session, Sidebar, TabContent, WindowSize, Workspace};
 
 /// How long nothing has to change before it is written.
 const REST: Duration = Duration::from_millis(500);
@@ -145,16 +145,16 @@ impl Memory {
     }
 
     /// Notes the open tabs. Nobody draws them from here, so nobody is told.
-    pub(crate) fn remember_folders(&mut self, folders: Workspace<AbsPath>, cx: &App) {
-        let folders = Some(folders);
+    pub(crate) fn remember_tabs(&mut self, tabs: Workspace<TabContent>, cx: &App) {
+        let tabs = Some(tabs);
         let window = self.session.now.window;
-        self.session.change(Session { folders, window }, cx);
+        self.session.change(Session { tabs, window }, cx);
     }
 
     pub(crate) fn remember_window(&mut self, window: WindowSize, cx: &App) {
         let window = Some(window);
-        let folders = self.session.now.folders.clone();
-        self.session.change(Session { folders, window }, cx);
+        let tabs = self.session.now.tabs.clone();
+        self.session.change(Session { tabs, window }, cx);
     }
 
     /// Writes at once what still waits, because Onyx is about to end.

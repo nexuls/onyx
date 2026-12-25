@@ -4,11 +4,10 @@
 //! out, and its neighbour gets the space, so one bad line does not close the
 //! other tabs.
 
-use onyx_core::AbsPath;
-use onyx_fs::{Stored, path_from_text, path_to_text};
+use onyx_fs::Stored;
 use serde_json::{Value, json};
 
-use crate::{Axis, Layout, Pane, PaneId, Share, Tabs, Workspace};
+use crate::{Axis, Layout, Pane, PaneId, Share, TabContent, Tabs, Workspace};
 
 /// The version this build writes. Raise it when the meaning of a key changes.
 const VERSION: u64 = 1;
@@ -16,8 +15,8 @@ const VERSION: u64 = 1;
 /// How a window was left.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Session {
-    /// The folders in its tabs. Nothing before the first start.
-    pub folders: Option<Workspace<AbsPath>>,
+    /// What its tabs show. Nothing before the first start.
+    pub tabs: Option<Workspace<TabContent>>,
     /// Its size, if one is known.
     pub window: Option<WindowSize>,
 }
@@ -70,14 +69,14 @@ impl Stored for Session {
         let layout = json.get("panes").and_then(|panes| reader.layout(panes));
         let window = json.get("window").and_then(|window| reader.window(window));
         let understood = reader.understood;
-        let folders = layout.and_then(|layout| reader.finish(layout));
-        (Self { folders, window }, understood)
+        let tabs = layout.and_then(|layout| reader.finish(layout));
+        (Self { tabs, window }, understood)
     }
 
     fn to_text(&self) -> String {
         let mut json = json!({ "version": VERSION });
-        if let Some(folders) = &self.folders {
-            json["panes"] = write(folders);
+        if let Some(tabs) = &self.tabs {
+            json["panes"] = write(tabs);
         }
         if let Some(window) = self.window {
             json["window"] = json!({
@@ -90,30 +89,32 @@ impl Stored for Session {
     }
 }
 
-fn write(folders: &Workspace<AbsPath>) -> Value {
-    let focused = folders.focused().id();
+fn write(workspace: &Workspace<TabContent>) -> Value {
+    let focused = workspace.focused().id();
     let pane = |id| {
         // Every pane of the layout exists.
-        let tabs = folders.pane(id).map(|pane| &pane.tabs);
-        let paths: Vec<_> = tabs
+        let tabs = workspace.pane(id).map(|pane| &pane.tabs);
+        let contents: Vec<_> = tabs
             .into_iter()
             .flat_map(Tabs::iter)
-            .map(path_to_text)
+            .map(TabContent::to_json)
             .collect();
         json!({
-            "tabs": paths,
+            "tabs": contents,
             "current": tabs.map(Tabs::position),
             "focused": id == focused,
         })
     };
-    folders.layout().fold(&pane, &|axis, share, first, second| {
-        json!({
-            "split": word(axis),
-            "share": f64::from((share.get() * 1000.0).round()) / 1000.0,
-            "first": first,
-            "second": second,
+    workspace
+        .layout()
+        .fold(&pane, &|axis, share, first, second| {
+            json!({
+                "split": word(axis),
+                "share": f64::from((share.get() * 1000.0).round()) / 1000.0,
+                "first": first,
+                "second": second,
+            })
         })
-    })
 }
 
 const fn word(axis: Axis) -> &'static str {
@@ -125,7 +126,7 @@ const fn word(axis: Axis) -> &'static str {
 
 /// Builds the panes while it walks through the tree of the file.
 struct Reader {
-    panes: Vec<Pane<AbsPath>>,
+    panes: Vec<Pane<TabContent>>,
     /// The position of the pane with the focus.
     focused: usize,
     understood: bool,
@@ -156,15 +157,15 @@ impl Reader {
 
     fn pane(&mut self, json: &Value) -> Option<Layout> {
         let listed = json["tabs"].as_array().into_iter().flatten();
-        let mut tabs: Option<Tabs<AbsPath>> = None;
+        let mut tabs: Option<Tabs<TabContent>> = None;
         for tab in listed {
-            let Some(folder) = tab.as_str().and_then(path_from_text) else {
+            let Some(content) = TabContent::from_json(tab) else {
                 self.understood = false;
                 continue;
             };
             match &mut tabs {
-                Some(tabs) => tabs.open(folder),
-                None => tabs = Some(Tabs::new(folder)),
+                Some(tabs) => tabs.open(content),
+                None => tabs = Some(Tabs::new(content)),
             }
         }
         let Some(mut tabs) = tabs else {
@@ -194,7 +195,7 @@ impl Reader {
         window
     }
 
-    fn finish(self, layout: Layout) -> Option<Workspace<AbsPath>> {
+    fn finish(self, layout: Layout) -> Option<Workspace<TabContent>> {
         let next = self.panes.len() as u64;
         let mut panes = self.panes.into_iter();
         let mut found = Tabs::new(panes.next()?);

@@ -62,7 +62,7 @@ fn save_screenshots_of_the_menu_and_a_new_name() {
         Appearance::Light,
         &tree.path(),
         |shell, _, cx| {
-            let view = shell.files.read(cx).view(cx).clone();
+            let view = shell.files.read(cx).view(cx).unwrap().clone();
             view.update(cx, BrowseView::show_grid);
         },
         |window, cx| keys(&["down", "right", "f2"], window, cx),
@@ -75,7 +75,14 @@ fn save_screenshots_of_questions() {
     let asks = |shell: &Shell, cx: &App| shell.questions.read(cx).asks();
     let copy = |names: [&'static str; 2]| {
         move |shell: &mut Shell, _: &mut Window, cx: &mut Context<Shell>| {
-            let folder = shell.files.read(cx).view(cx).read(cx).folder().clone();
+            let folder = shell
+                .files
+                .read(cx)
+                .view(cx)
+                .unwrap()
+                .read(cx)
+                .folder()
+                .clone();
             let path = |name: &str| folder.join(&EntryName::parse(name).unwrap());
             let request = Request::Copy {
                 items: NonEmpty::one(path(names[0])),
@@ -114,7 +121,14 @@ fn save_screenshots_of_questions() {
         Appearance::Light,
         &tree.path(),
         |shell, _, cx| {
-            let folder = shell.files.read(cx).view(cx).read(cx).folder().clone();
+            let folder = shell
+                .files
+                .read(cx)
+                .view(cx)
+                .unwrap()
+                .read(cx)
+                .folder()
+                .clone();
             let names = FILES.iter().filter_map(|line| line.split(" = ").next());
             let names = names.filter_map(|name| EntryName::parse(name).ok());
             let items = NonEmpty::from_items(names.map(|name| folder.join(&name))).unwrap();

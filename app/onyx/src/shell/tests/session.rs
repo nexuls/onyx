@@ -7,10 +7,10 @@ use super::transfers::press;
 use super::*;
 
 /// What would be in the file now.
-fn left(shell: &Entity<Shell>, cx: &mut TestAppContext) -> Workspace<AbsPath> {
+fn left(shell: &Entity<Shell>, cx: &mut TestAppContext) -> Workspace<TabContent> {
     cx.run_until_parked();
     let text = cx.update(|cx| shell.read(cx).memory.read(cx).session().to_text());
-    Session::parse(&text).0.folders.unwrap()
+    Session::parse(&text).0.tabs.unwrap()
 }
 
 #[gpui_kit::test]
@@ -52,29 +52,32 @@ fn a_window_for_one_folder_leaves_the_session_alone(cx: &mut TestAppContext) {
     let path = |name| AbsPath::parse(tree.at(name)).unwrap();
     let read = || Memory::read(Some(&path("settings")));
     let mut memory = read();
-    let usual = crate::start::Start::Usual(tree.path()).folders(&mut memory);
-    assert_eq!(usual, Workspace::new(tree.path()));
+    let usual = crate::start::Start::Usual(tree.path()).tabs(&mut memory);
+    assert_eq!(usual, Workspace::new(TabContent::Folder(tree.path())));
     let two = {
         let mut folders = usual;
-        folders.focused_mut().tabs.open(path("docs"));
+        folders
+            .focused_mut()
+            .tabs
+            .open(TabContent::Folder(path("docs")));
         folders
     };
     cx.update(|cx| {
-        memory.remember_folders(two.clone(), cx);
+        memory.remember_tabs(two.clone(), cx);
         memory.write_now(cx)
     })
     .detach();
     cx.run_until_parked();
 
     let mut memory = read();
-    let named = crate::start::Start::Named(path("docs")).folders(&mut memory);
-    assert_eq!(named, Workspace::new(path("docs")));
+    let named = crate::start::Start::Named(path("docs")).tabs(&mut memory);
+    assert_eq!(named, Workspace::new(TabContent::Folder(path("docs"))));
     cx.update(|cx| {
-        memory.remember_folders(named, cx);
+        memory.remember_tabs(named, cx);
         memory.write_now(cx)
     })
     .detach();
     cx.run_until_parked();
-    let left = crate::start::Start::Usual(tree.path()).folders(&mut read());
+    let left = crate::start::Start::Usual(tree.path()).tabs(&mut read());
     assert_eq!(left, two);
 }

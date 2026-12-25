@@ -16,7 +16,7 @@ use onyx_places_ui::{PlaceEvent, PlacesView};
 use onyx_transfer::Request;
 use onyx_transfer_ui::{Settled, TransferModel, TransferView};
 use onyx_trash::Source;
-use onyx_workbench::{Sidebar, Workspace};
+use onyx_workbench::{Sidebar, TabContent, Workspace};
 
 use self::dialog::Dialog;
 use crate::files::Files;
@@ -69,10 +69,10 @@ pub(crate) struct Shell {
 }
 
 impl Shell {
-    /// A window with these folders in its tabs. `home` is where `~` leads.
+    /// A window with these tabs. `home` is where `~` leads.
     pub(crate) fn new(
         models: Models,
-        folders: &Workspace<AbsPath>,
+        tabs: &Workspace<TabContent>,
         home: Option<AbsPath>,
         window: &mut Window,
         cx: &mut Context<Self>,
@@ -96,12 +96,11 @@ impl Shell {
             shell.update(cx, Self::may_close).unwrap_or(true)
         });
         let chrome = chrome::chrome(&cx.weak_entity());
-        let files =
-            cx.new(|cx| Files::new(folders, home.clone(), memory.clone(), chrome, window, cx));
+        let files = cx.new(|cx| Files::new(tabs, home.clone(), memory.clone(), chrome, window, cx));
         files.update(cx, |files, cx| files.focus(window, cx));
         let place_events = cx.subscribe_in(&places, window, Self::on_place_event);
         let file_changes = cx.observe(&files, |shell, files, cx| {
-            let folder = files.read(cx).view(cx).read(cx).folder().clone();
+            let folder = files.read(cx).folder(cx);
             let places = &shell.places;
             places.update(cx, |places, cx| places.set_folder(&folder, cx));
             cx.notify();

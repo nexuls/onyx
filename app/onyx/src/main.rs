@@ -9,6 +9,7 @@ mod menu;
 mod settings;
 mod shell;
 mod start;
+mod tab;
 mod terminal;
 
 use std::sync::Arc;
@@ -19,12 +20,11 @@ use gpui_kit::{
 };
 
 use onyx_appearance_ui::AppearanceModel;
-use onyx_core::AbsPath;
 use onyx_places_ui::PlacesView;
 use onyx_transfer::FileClipboard;
 use onyx_transfer_ui::TransferModel;
 use onyx_trash::{Source, Trash};
-use onyx_workbench::{WindowSize, Workspace};
+use onyx_workbench::{TabContent, WindowSize, Workspace};
 
 use memory::Memory;
 use shell::{Models, Shell};
@@ -78,12 +78,12 @@ fn main() {
                 let memory = memory.await;
                 let window = cx.update(|cx| {
                     let mut memory = memory;
-                    let folders = start.folders(&mut memory);
+                    let tabs = start.tabs(&mut memory);
                     let memory = cx.new(|_| memory);
                     let remembered = memory.clone();
                     cx.on_app_quit(move |cx| remembered.read(cx).write_now(cx))
                         .detach();
-                    open_window(appearance, memory, folders, cx)
+                    open_window(appearance, memory, tabs, cx)
                 });
                 // Without a window the app would keep running with nothing to show.
                 if let Err(error) = window.await {
@@ -98,7 +98,7 @@ fn main() {
 fn open_window(
     appearance: Entity<AppearanceModel>,
     memory: Entity<Memory>,
-    folders: Workspace<AbsPath>,
+    tabs: Workspace<TabContent>,
     cx: &mut App,
 ) -> Task<Result<(AnyWindowHandle, Entity<Shell>)>> {
     let options = WindowOptions {
@@ -112,7 +112,7 @@ fn open_window(
         let home = onyx_platform::home_folder();
         let places = cx.new(|cx| {
             let pins = memory.read(cx).pins().clone();
-            let folder = folders.focused().tabs.current().clone();
+            let folder = tabs.focused().tabs.current().folder();
             let mut places = PlacesView::new(folder, pins, Trash::CAN_BE_LISTED, cx);
             places.follow(cx);
             places
@@ -132,6 +132,6 @@ fn open_window(
             terminal: Arc::new(onyx_platform::open_terminal),
             apps: onyx_apps::service(),
         };
-        cx.new(|cx| Shell::new(models, &folders, home, window, cx))
+        cx.new(|cx| Shell::new(models, &tabs, home, window, cx))
     })
 }

@@ -79,7 +79,7 @@ fn save_screenshots_of_a_rubber_band() {
         Appearance::Light,
         &tree.path(),
         |shell, _, cx| {
-            let view = shell.files.read(cx).view(cx).clone();
+            let view = shell.files.read(cx).view(cx).unwrap().clone();
             view.update(cx, BrowseView::show_grid);
         },
         |window, cx| {
@@ -110,7 +110,7 @@ fn save_screenshots_of_files_in_hand() {
             look,
             &tree.path(),
             |shell, _, cx| {
-                let view = shell.files.read(cx).view(cx).clone();
+                let view = shell.files.read(cx).view(cx).unwrap().clone();
                 let names = ["song.flac", "video.mkv"];
                 let names = names.map(|name| EntryName::parse(name).unwrap());
                 view.update(cx, |view, cx| view.choose(names, cx));

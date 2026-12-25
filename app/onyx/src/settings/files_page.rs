@@ -31,7 +31,7 @@ const DIRECTIONS: [(Direction, &str); 2] = [
 
 impl SettingsView {
     pub(super) fn files_page(&self, cx: &mut Context<Self>) -> Div {
-        let now = self.files.read(cx).view(cx).read(cx).settings();
+        let now = self.files.read(cx).settings(cx);
         let hidden = switch("Show hidden files", now.show_hidden, {
             self.changes(|settings, shown| settings.show_hidden = shown)
         });

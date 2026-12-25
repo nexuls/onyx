@@ -92,7 +92,16 @@ async fn a_new_folder_gets_its_name_at_once(cx: &mut TestAppContext) {
     wait_for_status(&shell, "1 item", cx);
     press(window, main_key!("shift-n"), cx);
     let start = Instant::now();
-    while !cx.update(|cx| shell.read(cx).files.read(cx).view(cx).read(cx).is_naming()) {
+    while !cx.update(|cx| {
+        shell
+            .read(cx)
+            .files
+            .read(cx)
+            .view(cx)
+            .unwrap()
+            .read(cx)
+            .is_naming()
+    }) {
         cx.run_until_parked();
         assert!(start.elapsed() < Duration::from_secs(10), "no field");
         std::thread::sleep(Duration::from_millis(2));

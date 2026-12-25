@@ -31,7 +31,10 @@ impl Shell {
         macro_rules! about_folder {
             ($frame:expr, $($action:ident => $run:expr;)*) => {
                 $frame$(.on_action(cx.listener(|shell, _: &$action, _, cx| {
-                    let folder = shell.files.read(cx).view(cx).read(cx).folder().clone();
+                    let view = shell.files.read(cx).view(cx);
+                    let Some(folder) = view.map(|view| view.read(cx).folder().clone()) else {
+                        return;
+                    };
                     #[allow(clippy::redundant_closure_call, reason = "gives it its types")]
                     shell.transfers.update(cx, |model, cx| ($run)(model, folder, cx));
                 })))*
@@ -82,7 +85,9 @@ impl Shell {
         cx: &mut Context<Self>,
         run: impl FnOnce(&mut TransferModel, NonEmpty<AbsPath>, &mut Context<TransferModel>),
     ) {
-        let view = self.files.read(cx).view(cx).read(cx);
+        let Some(view) = self.files.read(cx).view(cx).map(|view| view.read(cx)) else {
+            return;
+        };
         // Some keys pass through the field for a new name, and must not reach
         // the file while its name is being typed.
         if view.is_naming() {

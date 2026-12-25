@@ -128,7 +128,10 @@ fn save_when(
         |shell, cx| {
             let folders = shell.files.read(cx).workspace().read(cx).workspace();
             let views = folders.panes().map(|pane| pane.tabs.current());
-            views.into_iter().all(|view| view.read(cx).is_settled()) && ready(shell, cx)
+            views.into_iter().all(|view| {
+                let files = view.read(cx).files();
+                files.is_none_or(|files| files.read(cx).is_settled())
+            }) && ready(shell, cx)
         },
         act,
     )
@@ -140,7 +143,7 @@ fn three_panes(shell: &mut Shell, window: &mut Window, cx: &mut Context<Shell>) 
     shell.with_files(window, cx, |files, window, cx| {
         files.new_tab(window, cx);
         files.split(Side::Right, window, cx);
-        let view = files.view(cx).clone();
+        let view = files.view(cx).unwrap().clone();
         view.update(cx, BrowseView::show_grid);
         files.split(Side::Bottom, window, cx);
     });
@@ -165,11 +168,11 @@ fn save_screenshots_of_one_pane() {
     );
     save("shell-light", Appearance::Light, &tree.path(), |_, _, _| {});
     save("grid", Appearance::Light, &tree.path(), |shell, _, cx| {
-        let view = shell.files.read(cx).view(cx).clone();
+        let view = shell.files.read(cx).view(cx).unwrap().clone();
         view.update(cx, BrowseView::show_grid);
     });
     save("columns", Appearance::Dark, &tree.path(), |shell, _, cx| {
-        let view = shell.files.read(cx).view(cx).clone();
+        let view = shell.files.read(cx).view(cx).unwrap().clone();
         view.update(cx, |view, cx| {
             let mut settings = view.settings();
             // Too narrow for its texts, and wider than it has to be.

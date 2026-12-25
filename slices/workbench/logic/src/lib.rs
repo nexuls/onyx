@@ -9,6 +9,7 @@
 
 mod area;
 mod closed_tabs;
+mod content;
 mod landing;
 mod layout;
 mod session;
@@ -18,6 +19,7 @@ mod workspace;
 
 pub use area::{Area, Axis, Share, Side};
 pub use closed_tabs::ClosedTabs;
+pub use content::TabContent;
 pub use landing::{Landing, strip_position};
 pub use layout::{Divider, Layout, PaneId, Placement, SplitId};
 pub use session::{Session, WindowSize};

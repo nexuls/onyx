@@ -105,7 +105,7 @@ async fn changes_reach_every_open_folder_and_are_remembered(cx: &mut TestAppCont
         let views: Vec<_> = folders.panes().flat_map(|pane| pane.tabs.iter()).collect();
         assert_eq!(views.len(), 3);
         for view in views {
-            let settings = view.read(cx).settings();
+            let settings = view.read(cx).files().unwrap().read(cx).settings();
             assert_eq!(settings.layout, Layout::Grid);
             assert!(settings.show_hidden);
         }
@@ -129,7 +129,7 @@ async fn tab_stays_in_the_dialog(cx: &mut TestAppContext) {
         let inside = cx.update_window(window, |_, window, cx| {
             let files = shell.read(cx).files.read(cx);
             let places = shell.read(cx).places.focus_handle(cx);
-            let view = files.view(cx).focus_handle(cx);
+            let view = files.view(cx).unwrap().focus_handle(cx);
             !view.contains_focused(window, cx) && !places.contains_focused(window, cx)
         });
         assert!(inside.unwrap());
