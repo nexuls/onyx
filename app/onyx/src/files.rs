@@ -5,19 +5,20 @@
 
 use std::collections::HashMap;
 
-use gpui_kit::assets::IconName;
 use gpui_kit::{
-    App, AppContext as _, Context, Entity, EntityId, EventEmitter, SharedString, Subscription,
-    Window,
+    App, AppContext as _, Context, Entity, EntityId, EventEmitter, Subscription, Window,
 };
 use onyx_browse::ViewSettings;
 use onyx_browse_ui::{BrowseEvent, BrowseView};
 use onyx_core::{AbsPath, NewName};
 use onyx_workbench::{ClosedTabs, PaneId, Side, Workspace};
-use onyx_workbench_ui::{Chrome, TabLabel, WorkspaceEvent, WorkspaceView};
+use onyx_workbench_ui::{Chrome, WorkspaceEvent, WorkspaceView};
 
+use self::label::label;
 use crate::memory::Memory;
 use crate::menu;
+
+mod label;
 
 /// The folders of a window.
 pub(crate) type Folders = WorkspaceView<BrowseView>;
@@ -280,20 +281,4 @@ impl Files {
             workspace.close(spot, window, cx);
         });
     }
-}
-
-fn label(view: &BrowseView, home: Option<&AbsPath>) -> TabLabel {
-    let folder = view.folder();
-    let is_home = home == Some(folder);
-    let title: SharedString = match folder.name() {
-        _ if is_home => "Home".into(),
-        Some(name) => name.display().to_string().into(),
-        None => folder.as_path().display().to_string().into(),
-    };
-    let icon = if is_home {
-        IconName::House
-    } else {
-        IconName::Folder
-    };
-    TabLabel { title, icon }
 }
