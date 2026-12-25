@@ -17,6 +17,7 @@ pub mod gtk;
 pub mod icon_theme;
 mod icons;
 mod ini;
+mod ink;
 pub mod kde;
 mod look;
 mod palette;

@@ -8,9 +8,9 @@ use std::rc::Rc;
 
 use gpui_kit::Pixels;
 use gpui_kit::component::ThemeConfig;
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 
-use crate::tokens::{Appearance, Palette, Vein, radius};
+use crate::tokens::{Appearance, Color, Palette, Vein, radius};
 
 /// The Kit theme for a palette.
 pub(crate) fn config(palette: &Palette) -> Rc<ThemeConfig> {
@@ -30,6 +30,7 @@ fn describe(palette: &Palette) -> Value {
         "radius": whole_pixels(radius::CONTROL),
         "radius.lg": whole_pixels(radius::PANEL),
         "colors": colors(palette),
+        "highlight": code(palette),
     })
 }
 
@@ -101,6 +102,52 @@ fn colors(palette: &Palette) -> Value {
         .collect()
 }
 
+/// The colours of code. Few, so that each of them means something.
+fn code(palette: &Palette) -> Value {
+    let color = |color: Color| json!({ "color": color.to_css() });
+    let ink = |vein| color(palette.ink(vein));
+    let quiet = color(palette.muted);
+    let plain = color(palette.text);
+    let comment = json!({ "color": palette.muted.to_css(), "font_style": "italic" });
+    let mut syntax = Map::new();
+    let mut paint = |names: &[&str], style: &Value| {
+        for name in names {
+            syntax.insert((*name).to_owned(), style.clone());
+        }
+    };
+    paint(&["comment", "comment_doc"], &comment);
+    paint(&["operator", "punctuation", "punctuation.bracket"], &quiet);
+    paint(&["punctuation.delimiter", "punctuation.special"], &quiet);
+    paint(&["variable", "embedded", "emphasis"], &plain);
+    paint(
+        &["keyword", "preproc", "tag", "tag.doctype"],
+        &ink(Vein::Orchid),
+    );
+    paint(&["string", "text.literal"], &ink(Vein::Jade));
+    paint(
+        &["number", "boolean", "constant", "string.escape"],
+        &ink(Vein::Amber),
+    );
+    paint(
+        &["string.regex", "string.special", "variable.special"],
+        &ink(Vein::Amber),
+    );
+    paint(&["function", "constructor", "title"], &ink(Vein::Azure));
+    paint(&["link_text", "link_uri", "label"], &ink(Vein::Azure));
+    paint(
+        &["type", "enum", "variant", "attribute", "property"],
+        &ink(Vein::Coral),
+    );
+    json!({
+        "editor.background": palette.sheet.to_css(),
+        "editor.foreground": palette.text.to_css(),
+        "editor.active_line.background": palette.hover.to_css(),
+        "editor.line_number": palette.muted.to_css(),
+        "editor.active_line_number": palette.text.to_css(),
+        "syntax": syntax,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -117,6 +164,14 @@ mod tests {
                 assert_eq!(&understood["colors"][key], value, "{key}");
             }
             assert_eq!(understood["mode"], ours["mode"]);
+            for (key, value) in ours["highlight"]["syntax"].as_object().unwrap() {
+                let style = &understood["highlight"]["syntax"][key];
+                assert!(
+                    style["color"].is_object() || style["color"].is_string(),
+                    "{key}"
+                );
+                assert_eq!(style["font_style"], value["font_style"], "{key}");
+            }
         }
     }
 }

@@ -38,7 +38,7 @@ onyx-workbench = { path = "slices/workbench/logic" }
 onyx-workbench-ui = { path = "slices/workbench/ui" }
 
 # User interface. `gpui-pre` is the feature that selects the official GPUI.
-gpui-kit = { version = "1.1.0", default-features = false, features = ["gpui-pre", "component", "assets", "x11"] }
+gpui-kit = { version = "1.1.0", default-features = false, features = ["gpui-pre", "component", "assets", "x11", "syntect"] }
 
 # Libraries
 anyhow = "1.0.105"

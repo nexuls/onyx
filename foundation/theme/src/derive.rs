@@ -15,7 +15,7 @@ use crate::{Appearance, Color, Palette};
 /// Higher than the 4.5 that text needs, so that text keeps some of its colour
 /// and does not have to become pure black or white.
 const BACKGROUND_CONTRAST: f32 = 7.0;
-const TEXT_CONTRAST: f32 = 4.5;
+pub(crate) const TEXT_CONTRAST: f32 = 4.5;
 const ICON_CONTRAST: f32 = 3.0;
 
 /// The colours most desktops let a theme choose.
@@ -103,7 +103,7 @@ fn background(color: Color, ink: Color) -> Color {
 }
 
 /// Moves a foreground towards the ink until it is readable on every background.
-fn legible(color: Color, backs: &[Color], minimum: f32, ink: Color) -> Color {
+pub(crate) fn legible(color: Color, backs: &[Color], minimum: f32, ink: Color) -> Color {
     first_step(color, ink, |color| {
         backs.iter().all(|&back| color.contrast(back) >= minimum)
     })
@@ -119,7 +119,7 @@ fn first_step(from: Color, to: Color, good: impl Fn(Color) -> bool) -> Color {
 }
 
 /// Black or white, whichever is easier to read. One of them always reaches 4.5.
-fn strongest_ink(back: Color) -> Color {
+pub(crate) fn strongest_ink(back: Color) -> Color {
     if back.contrast(Color::WHITE) > back.contrast(Color::BLACK) {
         Color::WHITE
     } else {
