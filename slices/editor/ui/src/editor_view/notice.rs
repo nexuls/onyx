@@ -103,7 +103,15 @@ impl EditorView {
                     .text_color(palette.danger.hsla()),
             )
             .child(div().flex_1().min_w(px(180.0)).child(words))
-            .children(buttons);
+            // In a narrow pane they move below the words, but stay together.
+            .child(
+                div()
+                    .flex()
+                    .flex_wrap()
+                    .gap(space::SMALL)
+                    .ml_auto()
+                    .children(buttons),
+            );
         Some(bar.into_any_element())
     }
 }
