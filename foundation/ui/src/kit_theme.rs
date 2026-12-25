@@ -57,6 +57,8 @@ fn colors(palette: &Palette) -> Value {
         ("accent.foreground", palette.text),
         ("secondary.background", palette.raised),
         ("secondary.foreground", palette.text),
+        // Also a tool that is switched on, which has to differ from the rest.
+        ("secondary.active.background", palette.hairline),
         ("primary.background", palette.accent),
         ("primary.foreground", palette.on_accent),
         ("ring", palette.accent),
