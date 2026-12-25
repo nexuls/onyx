@@ -18,7 +18,7 @@ use gpui_kit::{
     px, transparent_black,
 };
 use onyx_core::AbsPath;
-use onyx_ui::tokens::{motion, radius, space};
+use onyx_ui::tokens::{Color, Palette, motion, radius, space};
 use onyx_ui::{ActiveStrata as _, Hover, ToHsla as _, hover_on_base, scroll_fade};
 
 use super::Shell;
@@ -67,6 +67,7 @@ impl Shell {
             .rounded(radius::CONTROL + px(3.0))
             .border_1()
             .border_color(palette.hairline.hsla())
+            .bg(ground(&palette).hsla())
             .child(self.geode_heading(count, window, cx))
             .children(list);
         let around = div().flex_none().px(space::SMALL).pb(space::SMALL);
@@ -98,7 +99,7 @@ impl Shell {
             .overflow_y_scroll()
             .track_scroll(&self.geode_list)
             .children(lines);
-        let surface = cx.strata().palette().base.hsla();
+        let surface = ground(&cx.strata().palette()).hsla();
         // It keeps its height while it folds, so nothing in it is squeezed.
         let list = div().relative().h(height).child(list).child(scroll_fade(
             &self.geode_list,
@@ -194,6 +195,12 @@ impl Shell {
             .test_support()
             .into_any_element()
     }
+}
+
+/// What the list lies on: like the sheets with the files and texts, but dimmer,
+/// since it is not what the user works on.
+fn ground(palette: &Palette) -> Color {
+    palette.base.mix(palette.sheet, 0.6)
 }
 
 /// Names the folders, so that no two look the same.
