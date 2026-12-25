@@ -63,9 +63,11 @@ impl EventListener for Listener {
             }
             Event::Wakeup => Note::Changed,
             Event::ClipboardStore(ClipboardType::Clipboard, text) => Note::Copied(text),
-            Event::Exit | Event::ChildExit(_) => Note::Ended,
+            Event::Exit => Note::Ended,
             // A program must not read the clipboard, which may hold a password.
-            Event::ClipboardLoad(..)
+            // It comes before the last words were read, and `Exit` after them.
+            Event::ChildExit(_)
+            | Event::ClipboardLoad(..)
             | Event::ClipboardStore(ClipboardType::Selection, _)
             // Tabs are named after the folder, and nothing here blinks or rings.
             | Event::Title(_)
