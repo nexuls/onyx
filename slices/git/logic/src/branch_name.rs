@@ -7,7 +7,7 @@
 use std::fmt;
 
 /// The name of a branch, without `refs/heads/`. The branch need not exist.
-#[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[derive(Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct BranchName(Vec<u8>);
 
 /// Git would not accept the name.
@@ -56,6 +56,12 @@ impl BranchName {
 impl fmt::Display for BranchName {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(&String::from_utf8_lossy(&self.0))
+    }
+}
+
+impl fmt::Debug for BranchName {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "BranchName({})", self.0.escape_ascii())
     }
 }
 
