@@ -10,7 +10,7 @@ use gpui_kit::{
 };
 use onyx_core::NonEmpty;
 use onyx_geode::{Fold, Line};
-use onyx_ui::components::FileIcon;
+use onyx_ui::components::{FileIcon, MarkLetter};
 use onyx_ui::tokens::{RowSizes as _, radius, space};
 use onyx_ui::{
     ActiveStrata as _, CarriedFile, CarryFiles as _, FileTarget as _, ToHsla as _, hover_on_base,
@@ -53,11 +53,15 @@ impl TreeView {
         let indent = space::SMALL - px(1.0) + STEP * line.depth as f32;
         let hover = hover_on_base(&palette);
         let (path, pressed) = (line.path.clone(), line.path.clone());
+        let mark = self.mark(&line.path);
         let row = div()
             .id(("line", position))
             .role(Role::TreeItem)
             .aria_label(name.clone())
             .aria_selected(chosen)
+            .when_some(mark, |row, mark| {
+                row.aria_description(MarkLetter::words(mark))
+            })
             .when(!matches!(line.fold, Fold::Leaf), |row| {
                 row.aria_expanded(line.fold.is_open())
             })
@@ -88,7 +92,8 @@ impl TreeView {
                 }
             })
             .children((0..line.depth).map(guide))
-            .children(self.parts(line, name, cx));
+            .children(self.parts(line, name, cx))
+            .children(mark.map(MarkLetter::new));
         self.with_mouse(row, line, cx)
             .on_click(cx.listener(move |view, event: &ClickEvent, window, cx| {
                 view.click(path.clone(), event.click_count(), window, cx);

@@ -76,6 +76,7 @@ impl Render for TreeView {
                     .text_color(palette.danger.hsla())
                     .child(problem)
             }))
+            .children(self.branch_line(cx))
     }
 }
 

@@ -10,6 +10,7 @@ use gpui_kit::{
     Entity, Modifiers, MouseButton, MouseDownEvent, MouseUpEvent, TestAppContext,
     VisualTestContext, WindowOptions,
 };
+use onyx_core::{Mark, MarkedPaths, Marks};
 use onyx_testkit::Tree as Disk;
 
 use super::*;
@@ -192,4 +193,35 @@ async fn something_new_is_named_when_it_appears(cx: &mut TestAppContext) {
     setup.keys("f2 escape", cx);
     assert!(!cx.update(|cx| setup.view.read(cx).is_naming()));
     assert_eq!(setup.events.take(), []);
+}
+
+#[gpui_kit::test]
+async fn marks_and_the_branch_are_told(cx: &mut TestAppContext) {
+    let setup = Setup::new(&["docs/", "docs/a", "x"], cx).await;
+    setup.expect(&["docs", "x"], cx);
+    let changes = [(std::path::Path::new("docs/a"), Some(Mark::Changed))];
+    let paths = MarkedPaths::new(changes).into();
+    let versions = Versions {
+        marks: Marks::new(paths, setup.disk.path(), "".into()),
+        branch: "main".into(),
+    };
+    cx.update(|cx| {
+        setup
+            .view
+            .update(cx, |view, cx| view.set_versions(Some(versions), cx));
+    });
+    setup.keys("down right", cx);
+    setup.expect(&["docs", "a", "x"], cx);
+    let told = cx.update_window(setup.window, |_, window, _| {
+        let words = ["docs", "a", "x"].map(|name| {
+            let line = window.find_by_label(name);
+            line.description().map(str::to_owned)
+        });
+        let branch = window.find_by_label("Branch").value().map(str::to_owned);
+        (words, branch)
+    });
+    let (words, branch) = told.unwrap();
+    let words = words.each_ref().map(Option::as_deref);
+    assert_eq!(words, [Some("contains changes"), Some("changed"), None]);
+    assert_eq!(branch.as_deref(), Some("main"));
 }

@@ -7,7 +7,7 @@ use gpui_kit::{
     AnyWindowHandle, App, Context, EventEmitter, FocusHandle, Focusable, ScrollStrategy, Task,
     UniformListScrollHandle, Window,
 };
-use onyx_core::{AbsPath, NewName, NonEmpty};
+use onyx_core::{AbsPath, NewName, NonEmpty, Versions};
 use onyx_geode::{Feed, Fold, Line, Tree};
 use onyx_ui::FileDrop;
 
@@ -22,6 +22,7 @@ mod naming;
 mod render;
 #[cfg(test)]
 mod tests;
+mod versions;
 
 /// What the app has to do.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -71,6 +72,8 @@ pub struct TreeView {
     menu: Option<FillMenu>,
     /// Files that wait to be moved.
     cut: Rc<HashSet<AbsPath>>,
+    /// What version control says about the files, if it knows them.
+    versions: Option<Versions>,
     focus: FocusHandle,
     scroll: UniformListScrollHandle,
     window: AnyWindowHandle,
@@ -137,6 +140,7 @@ impl TreeView {
             naming: None,
             menu: None,
             cut: Rc::default(),
+            versions: None,
             // One stop for the whole tree. The arrow keys move in it.
             focus: cx.focus_handle().tab_stop(true),
             scroll: UniformListScrollHandle::new(),
