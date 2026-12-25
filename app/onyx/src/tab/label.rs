@@ -3,7 +3,7 @@
 use gpui_kit::SharedString;
 use gpui_kit::assets::IconName;
 use onyx_core::AbsPath;
-use onyx_workbench_ui::TabLabel;
+use onyx_workbench_ui::{TabLabel, TabState};
 
 /// The name of the folder. The home folder has one of its own.
 pub(super) fn of_folder(folder: &AbsPath, home: Option<&AbsPath>) -> TabLabel {
@@ -17,6 +17,7 @@ pub(super) fn of_folder(folder: &AbsPath, home: Option<&AbsPath>) -> TabLabel {
         title,
         icon,
         folder: Some(folder.clone()),
+        state: TabState::Idle,
     }
 }
 

@@ -11,9 +11,12 @@ use onyx_workbench::Side;
 
 use super::*;
 
+mod closing;
+
 /// Content that is only a name.
 struct Page {
     name: &'static str,
+    state: TabState,
     focus: FocusHandle,
 }
 
@@ -33,7 +36,8 @@ type Pages = WorkspaceView<Page>;
 
 fn page(name: &'static str, cx: &mut App) -> Entity<Page> {
     let focus = cx.focus_handle();
-    cx.new(|_| Page { name, focus })
+    let state = TabState::Idle;
+    cx.new(|_| Page { name, state, focus })
 }
 
 struct Screen {
@@ -60,6 +64,7 @@ impl Screen {
                     title: page.name.into(),
                     icon: gpui_kit::assets::IconName::Folder,
                     folder: None,
+                    state: page.state,
                 };
                 let view = cx.new(|_| WorkspaceView::new(Workspace::new(first), label, chrome));
                 view.update(cx, |view, cx| {

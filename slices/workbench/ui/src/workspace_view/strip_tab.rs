@@ -11,13 +11,14 @@ use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, ClickEvent, Context, MouseButton, Pixels, Role, Window, div, px};
 use onyx_ui::tokens::{radius, space};
 use onyx_ui::{ActiveStrata as _, Hover, ToHsla as _};
+use onyx_workbench::Spot;
 
 use super::dragging::Drag;
 use super::strip::Item;
 use super::{Content, WorkspaceView};
 use crate::dragged::DraggedTab;
 use crate::tab::{face, hit_area, lifted, surface};
-use crate::{CloseTab, NewTab, SplitDown, SplitRight};
+use crate::{CloseTab, NewTab, SplitDown, SplitRight, TabState};
 
 /// Narrower tabs have no room for a button beside their title.
 const ROOM_TO_CLOSE: Pixels = px(72.0);
@@ -67,7 +68,18 @@ impl<V: Content> WorkspaceView<V> {
         let only = self.workspace.count() == 1 && self.workspace.focused().tabs.count() == 1;
         // On the tab on screen the button is always there. On others it comes
         // with the pointer.
-        let close = if raised { 1.0 } else { hover.amount() };
+        // It takes the place of the dot when the pointer comes.
+        let unsaved = label.state == TabState::Unsaved;
+        let close = if raised && !unsaved {
+            1.0
+        } else {
+            hover.amount()
+        };
+        let name = if unsaved {
+            format!("{}, not saved", label.title).into()
+        } else {
+            label.title.clone()
+        };
         let has_close = !only && item.width >= ROOM_TO_CLOSE;
 
         let this = cx.weak_entity();
@@ -80,7 +92,7 @@ impl<V: Content> WorkspaceView<V> {
         let tab = div()
             .id(id)
             .role(Role::Tab)
-            .aria_label(label.title.clone())
+            .aria_label(name)
             .aria_selected(item.current)
             .size_full()
             .pl(space::MEDIUM - space::TIGHT)
@@ -132,21 +144,7 @@ impl<V: Content> WorkspaceView<V> {
             });
         Self::with_files(tab, item.view.entity_id(), label.folder.clone(), cx)
             .child(face(&label, palette.muted.hsla()))
-            .when(has_close, |tab| {
-                tab.child(
-                    div().flex_none().opacity(close).child(
-                        Button::new("close")
-                            .ghost()
-                            .xsmall()
-                            .icon(IconName::X)
-                            .tooltip("Close tab")
-                            .on_click(cx.listener(move |view, _, window, cx| {
-                                cx.stop_propagation();
-                                view.close(spot, window, cx);
-                            })),
-                    ),
-                )
-            })
+            .children(Self::end(spot, unsaved, close, has_close, cx))
             .test_support()
             .context_menu(|menu, _, _| {
                 menu.menu("New tab", Box::new(NewTab))
@@ -156,5 +154,39 @@ impl<V: Content> WorkspaceView<V> {
                     .separator()
                     .menu("Close tab", Box::new(CloseTab))
             })
+    }
+
+    /// The button to close, and the dot of something unsaved in its place.
+    fn end(
+        spot: Spot,
+        unsaved: bool,
+        close: f32,
+        has_close: bool,
+        cx: &mut Context<Self>,
+    ) -> impl IntoIterator<Item = AnyElement> + use<V> {
+        let dot = unsaved.then(|| {
+            div()
+                .absolute()
+                .right(px(11.0))
+                .size(px(7.0))
+                .rounded_full()
+                .bg(cx.strata().palette().accent.hsla())
+                .opacity(1.0 - close)
+                .into_any_element()
+        });
+        let button = has_close.then(|| {
+            let button = Button::new("close")
+                .ghost()
+                .xsmall()
+                .icon(IconName::X)
+                .tooltip("Close tab")
+                .on_click(cx.listener(move |view, _, window, cx| {
+                    cx.stop_propagation();
+                    view.close(spot, window, cx);
+                }));
+            let button = div().flex_none().opacity(close).child(button);
+            button.into_any_element()
+        });
+        dot.into_iter().chain(button)
     }
 }

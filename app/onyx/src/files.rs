@@ -143,6 +143,8 @@ impl Files {
                 self.closed.push(spot.position, (spot.pane, content));
             }
             WorkspaceEvent::FilesDropped { files, into } => Self::pass_on(files, into, cx),
+            // Nothing is ever lost with a folder.
+            WorkspaceEvent::CloseDoubted(_) => {}
             // As in a web browser.
             WorkspaceEvent::LastTabCloseWanted => cx.emit(FilesEvent::CloseWanted),
         }

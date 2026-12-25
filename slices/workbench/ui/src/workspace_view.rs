@@ -17,8 +17,8 @@ use self::dragging::Drag;
 use self::overlay::Overlay;
 use self::stage::Place;
 use self::strip::StripMotion;
-use crate::TabLabel;
 use crate::dragged::{DraggedDivider, DraggedTab};
+use crate::{TabLabel, TabState};
 
 mod dragging;
 mod files;
@@ -66,6 +66,9 @@ pub enum WorkspaceEvent<V> {
         /// The folder of that tab.
         into: AbsPath,
     },
+    /// The user wants to close a tab that would take something with it. It is
+    /// still open. Ask, and then call [`WorkspaceView::close_anyway`].
+    CloseDoubted(Entity<V>),
     /// The user closed the only tab there is. It is still open.
     LastTabCloseWanted,
 }
@@ -158,8 +161,30 @@ impl<V: Content> WorkspaceView<V> {
         window.focus(&handle, cx);
     }
 
-    /// Closes a tab, and its pane with the last one in it.
+    /// Closes a tab, and its pane with the last one in it. If something would be
+    /// lost with it, the app is told instead.
     pub fn close(&mut self, spot: Spot, window: &mut Window, cx: &mut Context<Self>) {
+        let pane = self.workspace.pane(spot.pane);
+        let view = pane.and_then(|pane| pane.tabs.iter().nth(spot.position));
+        let several = self.workspace.count() > 1 || pane.is_some_and(|pane| pane.tabs.count() > 1);
+        if let Some(view) = view.filter(|_| several).cloned()
+            && self.label(&view, cx).state != TabState::Idle
+        {
+            cx.emit(WorkspaceEvent::CloseDoubted(view));
+            return;
+        }
+        self.close_at(spot, window, cx);
+    }
+
+    /// Closes the tab of a view, whatever is lost with it.
+    pub fn close_anyway(&mut self, view: EntityId, window: &mut Window, cx: &mut Context<Self>) {
+        // It may have been closed while the user was thinking.
+        if let Some(spot) = self.workspace.find(|found| found.entity_id() == view) {
+            self.close_at(spot, window, cx);
+        }
+    }
+
+    fn close_at(&mut self, spot: Spot, window: &mut Window, cx: &mut Context<Self>) {
         match self.workspace.close(spot) {
             Closing::Closed(view) => {
                 self.focus(window, cx);

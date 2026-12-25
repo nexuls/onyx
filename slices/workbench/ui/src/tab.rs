@@ -28,6 +28,20 @@ pub struct TabLabel {
     pub icon: IconName,
     /// The folder on screen, which takes files that are dropped on the tab.
     pub folder: Option<AbsPath>,
+    /// What would be lost with it.
+    pub state: TabState,
+}
+
+/// Whether a tab can simply be closed.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum TabState {
+    /// Nothing would be lost.
+    #[default]
+    Idle,
+    /// It holds something that is not saved, and has a dot to say so.
+    Unsaved,
+    /// Something in it is still running.
+    Running,
 }
 
 /// Icon and title.

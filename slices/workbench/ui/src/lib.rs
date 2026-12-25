@@ -17,5 +17,5 @@ pub use actions::{
     PreviousTab, ReopenTab, SelectTab, SplitDown, SplitRight, ToggleSidebar, init,
 };
 pub use shortcuts::shortcuts;
-pub use tab::TabLabel;
+pub use tab::{TabLabel, TabState};
 pub use workspace_view::{Chrome, WorkspaceEvent, WorkspaceView};
