@@ -140,7 +140,12 @@ impl TreeView {
             .when(faint, |icon| icon.opacity(0.55))
             .child(icon);
         let text = div().flex().flex_1().min_w_0().child(text);
-        let text = text.when(faint, |text| text.text_color(palette.muted.hsla()));
+        let text = match self.mark(&line.path) {
+            Some(mark) => text
+                .text_color(MarkLetter::color(mark, cx))
+                .when(faint, |text| text.opacity(0.7)),
+            None => text.when(faint, |text| text.text_color(palette.muted.hsla())),
+        };
         let problem = problem.map(|problem| {
             let problem = div().flex_none().text_xs().child(problem);
             problem.text_color(palette.muted.hsla())

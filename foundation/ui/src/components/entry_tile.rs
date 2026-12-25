@@ -180,6 +180,9 @@ impl RenderOnce for EntryTile {
                     .overflow_hidden()
                     .text_ellipsis()
                     .line_clamp(2)
+                    .when_some(self.mark, |name, mark| {
+                        name.text_color(MarkLetter::color(mark, cx))
+                    })
                     .map(|name| match self.editor {
                         Some(editor) => name.child(editor),
                         None => name.child(self.name),

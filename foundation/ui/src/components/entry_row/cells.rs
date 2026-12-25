@@ -87,6 +87,10 @@ impl Cells {
         // The end of a name holds the extension, so its middle is left out.
         let name = one_line(&self.name);
         let from = TruncateFrom::Middle;
+        let mut style = style;
+        if let Some(mark) = self.mark {
+            style.color = MarkLetter::color(mark, cx);
+        }
         let line = fitted(name, end - start, from, &style, window, cx);
         lines.push((start, line));
 

@@ -35,7 +35,9 @@ impl MarkLetter {
         }
     }
 
-    pub(super) fn color(mark: Mark, cx: &App) -> Hsla {
+    /// Its colour, which the name of the file has as well.
+    #[must_use]
+    pub fn color(mark: Mark, cx: &App) -> Hsla {
         cx.strata().palette().mark(mark).hsla()
     }
 

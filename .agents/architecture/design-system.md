@@ -64,7 +64,7 @@ Planned: pinned places have their own colour, which also marks their tabs, so th
 
 File kinds use a separate, calmer set of hues on their icons: folder, image, audio, video, document, code, archive, other.
 
-Marks of version control are letters behind a name, drawn with `MarkLetter`: `M`, `A`, `R`, `U`, `!`, and a dot for a folder with changes in it. Their colours come from `palette.mark` and have the contrast of text on every row. Jade is not among them, since it stays with what is chosen or can be pressed.
+Marks of version control are letters behind a name, drawn with `MarkLetter`, and the name has the colour of its letter: `M`, `A`, `R`, `U`, `!`, and a dot for a folder with changes in it. Their colours come from `palette.mark` and have the contrast of text on every row. Jade is not among them, since it stays with what is chosen or can be pressed.
 
 ## Themes
 
