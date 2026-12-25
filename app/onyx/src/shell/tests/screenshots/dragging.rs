@@ -1,4 +1,4 @@
-//! Pictures of what is shown while the pointer drags something.
+//! Pictures of what is shown while the pointer drags something, or is above it.
 
 use gpui_kit::{MouseButton, MouseDownEvent, MouseMoveEvent, PlatformInput, Point, point};
 
@@ -120,5 +120,37 @@ fn save_screenshots_of_files_in_hand() {
                 hold(row, target, window, cx);
             },
         );
+    }
+}
+
+/// Above a tab that lies beside the one on screen, whose edges it must not touch.
+#[test]
+#[ignore = "writes files, and needs a graphics driver"]
+fn save_screenshots_of_a_tab_below_the_pointer() {
+    let tree = Tree::new(FILES);
+    for (name, look) in [
+        ("tab-hover-dark", Appearance::Dark),
+        ("tab-hover-light", Appearance::Light),
+    ] {
+        let add_tabs = |shell: &mut Shell, window: &mut Window, cx: &mut Context<Shell>| {
+            shell.files.update(cx, |files, cx| {
+                files.new_tab(window, cx);
+                files.new_tab(window, cx);
+                let middle = files.tabs(cx)[1].clone();
+                files.show(&middle, window, cx);
+            });
+        };
+        save_after(name, look, &tree.path(), add_tabs, |window, cx| {
+            cx.set_reduce_motion(true);
+            for x in [310.0, 320.0, 320.0] {
+                let position = point(px(x), px(28.0));
+                let pointer = MouseMoveEvent {
+                    position,
+                    ..MouseMoveEvent::default()
+                };
+                window.dispatch_event(PlatformInput::MouseMove(pointer), cx);
+                window.draw(cx).clear(cx);
+            }
+        });
     }
 }

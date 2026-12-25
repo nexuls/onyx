@@ -19,7 +19,7 @@ use super::dragging::Drag;
 use super::strip::Item;
 use super::{Content, WorkspaceEvent, WorkspaceView};
 use crate::dragged::DraggedTab;
-use crate::tab::{face, hit_area, lifted, surface};
+use crate::tab::{face, hit_area, lifted, shade, surface};
 use crate::{CloseTab, NewTab, SplitDown, SplitRight, TabState};
 
 /// Narrower tabs have no room for a button beside their title.
@@ -108,7 +108,7 @@ impl<V: Content> WorkspaceView<V> {
             .text_color(text.hsla())
             .when(item.held, |tab| lifted(tab, &palette))
             .when(!raised, |tab| {
-                tab.bg(palette.hover.hsla().opacity(hover.amount()))
+                tab.child(shade().bg(palette.hairline.hsla().opacity(hover.amount() * 0.6)))
             })
             .on_hover(hover.listener())
             // At once, so that a tab is on screen while it is dragged. The strip
