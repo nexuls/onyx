@@ -5203,6 +5203,7 @@ dependencies = [
  "onyx-editor",
  "onyx-editor-ui",
  "onyx-fs",
+ "onyx-geode-ui",
  "onyx-places",
  "onyx-places-ui",
  "onyx-platform",

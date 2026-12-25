@@ -5,11 +5,13 @@
 //! last tab is therefore not possible by accident: the caller has to decide what
 //! that means. [`Landing`] is where a dragged tab goes, [`ClosedTabs`] remembers
 //! what was closed, and [`Sidebar`] is the size of the area beside it all.
-//! [`Session`] is what the next start brings back.
+//! [`Session`] is what the next start brings back, also of the folders that were
+//! opened in Geode, which have tabs of their own.
 
 mod area;
 mod closed_tabs;
 mod content;
+mod geodes;
 mod landing;
 mod layout;
 mod session;
@@ -20,6 +22,7 @@ mod workspace;
 pub use area::{Area, Axis, Share, Side};
 pub use closed_tabs::ClosedTabs;
 pub use content::TabContent;
+pub use geodes::{Geode, Geodes};
 pub use landing::{Landing, strip_position};
 pub use layout::{Divider, Layout, PaneId, Placement, SplitId};
 pub use session::{Session, WindowSize};

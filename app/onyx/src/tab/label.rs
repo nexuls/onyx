@@ -54,8 +54,18 @@ pub(super) fn of_terminal(
     }
 }
 
+/// Where nothing is open yet.
+pub(super) fn of_start() -> TabLabel {
+    TabLabel {
+        title: "Start".into(),
+        icon: IconName::Gem,
+        folder: None,
+        state: TabState::Idle,
+    }
+}
+
 /// The last part of a path, or all of it for the root of a drive.
-fn name(path: &AbsPath) -> SharedString {
+pub(super) fn name(path: &AbsPath) -> SharedString {
     match path.name() {
         Some(name) => name.display().to_string().into(),
         None => path.as_path().display().to_string().into(),

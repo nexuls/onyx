@@ -16,6 +16,9 @@ use onyx_workbench::TabContent;
 use onyx_workbench_ui::TabLabel;
 
 mod label;
+mod start;
+
+use self::start::StartView;
 
 /// The view in one tab.
 pub(crate) enum TabView {
@@ -25,6 +28,8 @@ pub(crate) enum TabView {
     File(Entity<EditorView>),
     /// A shell.
     Terminal(Entity<TerminalView>),
+    /// Nothing yet, in Geode.
+    Start(Entity<StartView>),
 }
 
 impl TabView {
@@ -47,6 +52,10 @@ impl TabView {
                 let folder = folder.clone();
                 Self::Terminal(cx.new(|cx| TerminalView::new(shell, folder, cx)))
             }
+            TabContent::Start(folder) => {
+                let folder = folder.clone();
+                Self::Start(cx.new(|cx| StartView::new(folder, cx)))
+            }
             TabContent::Folder(folder) => {
                 let folder = folder.clone();
                 Self::Folder(cx.new(|cx| BrowseView::new(folder, home, settings, window, cx)))
@@ -58,7 +67,7 @@ impl TabView {
     pub(crate) const fn files(&self) -> Option<&Entity<BrowseView>> {
         match self {
             Self::Folder(view) => Some(view),
-            Self::File(_) | Self::Terminal(_) => None,
+            Self::File(_) | Self::Terminal(_) | Self::Start(_) => None,
         }
     }
 
@@ -66,7 +75,7 @@ impl TabView {
     pub(crate) const fn editor(&self) -> Option<&Entity<EditorView>> {
         match self {
             Self::File(view) => Some(view),
-            Self::Folder(_) | Self::Terminal(_) => None,
+            Self::Folder(_) | Self::Terminal(_) | Self::Start(_) => None,
         }
     }
 
@@ -75,7 +84,7 @@ impl TabView {
     pub(crate) const fn shell(&self) -> Option<&Entity<TerminalView>> {
         match self {
             Self::Terminal(view) => Some(view),
-            Self::Folder(_) | Self::File(_) => None,
+            Self::Folder(_) | Self::File(_) | Self::Start(_) => None,
         }
     }
 
@@ -90,6 +99,7 @@ impl TabView {
             Self::Folder(view) => TabContent::Folder(view.read(cx).folder().clone()),
             Self::File(view) => TabContent::File(view.read(cx).path().clone()),
             Self::Terminal(view) => TabContent::Terminal(view.read(cx).folder().clone()),
+            Self::Start(view) => TabContent::Start(view.read(cx).folder().clone()),
         }
     }
 
@@ -105,6 +115,7 @@ impl TabView {
                 let view = view.read(cx);
                 label::of_terminal(view.folder(), home, view.running())
             }
+            Self::Start(_) => label::of_start(),
         }
     }
 }
@@ -115,6 +126,7 @@ impl Focusable for TabView {
             Self::Folder(view) => view.focus_handle(cx),
             Self::File(view) => view.focus_handle(cx),
             Self::Terminal(view) => view.focus_handle(cx),
+            Self::Start(view) => view.focus_handle(cx),
         }
     }
 }
@@ -125,6 +137,7 @@ impl Render for TabView {
             Self::Folder(view) => view.clone().into_any_element(),
             Self::File(view) => view.clone().into_any_element(),
             Self::Terminal(view) => view.clone().into_any_element(),
+            Self::Start(view) => view.clone().into_any_element(),
         }
     }
 }

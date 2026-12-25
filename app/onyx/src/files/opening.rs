@@ -51,6 +51,8 @@ impl Files {
                 let view = view.clone();
                 cx.subscribe_in(&view, window, Self::on_terminal_event)
             }
+            // Its buttons are commands, which the window hears.
+            TabView::Start(_) => return,
         };
         self.events.insert(tab.entity_id(), events);
     }

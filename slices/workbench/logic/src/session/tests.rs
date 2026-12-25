@@ -27,6 +27,7 @@ fn session() -> Session {
     folders.focus(right);
     Session {
         tabs: Some(folders),
+        geodes: Geodes::default(),
         window: Some(WindowSize::new(900.4, 700.0, true)),
     }
 }
@@ -43,6 +44,7 @@ fn describe(folders: &Workspace<TabContent>) -> Vec<(String, crate::Area)> {
                 TabContent::Folder(path) => ("", path),
                 TabContent::File(path) => ("file:", path),
                 TabContent::Terminal(path) => ("terminal:", path),
+                TabContent::Start(path) => ("start:", path),
             };
             format!("{mark}{kind}{}", path.name().unwrap().display())
         });
@@ -64,7 +66,7 @@ fn a_session_comes_back_as_it_was() {
     // Written again, nothing changes any more.
     let again = Session {
         tabs: Some(after.clone()),
-        window: None,
+        ..Session::default()
     };
     assert_eq!(Session::parse(&again.to_text()), (again, true));
 }

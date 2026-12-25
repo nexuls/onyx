@@ -7,7 +7,7 @@
 use onyx_fs::Stored;
 use serde_json::{Value, json};
 
-use crate::{Axis, Layout, Pane, PaneId, Share, TabContent, Tabs, Workspace};
+use crate::{Axis, Geodes, Layout, Pane, PaneId, Share, TabContent, Tabs, Workspace};
 
 /// The version this build writes. Raise it when the meaning of a key changes.
 const VERSION: u64 = 1;
@@ -17,6 +17,8 @@ const VERSION: u64 = 1;
 pub struct Session {
     /// What its tabs show. Nothing before the first start.
     pub tabs: Option<Workspace<TabContent>>,
+    /// The folders that were opened in Geode.
+    pub geodes: Geodes,
     /// Its size, if one is known.
     pub window: Option<WindowSize>,
 }
@@ -61,16 +63,18 @@ impl Stored for Session {
 
     fn parse(text: &str) -> (Self, bool) {
         let json: Value = serde_json::from_str(text).unwrap_or_default();
-        let mut reader = Reader {
-            panes: Vec::new(),
-            focused: 0,
-            understood: json["version"] == VERSION,
+        let mut understood = json["version"] == VERSION;
+        let tabs = json.get("panes");
+        let tabs = tabs.and_then(|panes| read(panes, &mut understood));
+        let window = json.get("window");
+        let window = window.and_then(|window| read_window(window, &mut understood));
+        let geodes = Geodes::from_json(&json["geode"], &json["geodes"], &mut understood);
+        let session = Self {
+            tabs,
+            geodes,
+            window,
         };
-        let layout = json.get("panes").and_then(|panes| reader.layout(panes));
-        let window = json.get("window").and_then(|window| reader.window(window));
-        let understood = reader.understood;
-        let tabs = layout.and_then(|layout| reader.finish(layout));
-        (Self { tabs, window }, understood)
+        (session, understood)
     }
 
     fn to_text(&self) -> String {
@@ -85,11 +89,13 @@ impl Stored for Session {
                 "maximized": window.maximized,
             });
         }
+        self.geodes.write_to(&mut json);
         format!("{json:#}\n")
     }
 }
 
-fn write(workspace: &Workspace<TabContent>) -> Value {
+/// The panes and their tabs, for the file.
+pub(crate) fn write(workspace: &Workspace<TabContent>) -> Value {
     let focused = workspace.focused().id();
     let pane = |id| {
         // Every pane of the layout exists.
@@ -122,6 +128,30 @@ const fn word(axis: Axis) -> &'static str {
         Axis::Horizontal => "horizontal",
         Axis::Vertical => "vertical",
     }
+}
+
+/// Reads what [`write`] wrote. Sets `understood` to `false` if something in it made
+/// no sense.
+pub(crate) fn read(panes: &Value, understood: &mut bool) -> Option<Workspace<TabContent>> {
+    let mut reader = Reader {
+        panes: Vec::new(),
+        focused: 0,
+        understood: true,
+    };
+    let layout = reader.layout(panes);
+    *understood &= reader.understood;
+    reader.finish(layout?)
+}
+
+fn read_window(json: &Value, understood: &mut bool) -> Option<WindowSize> {
+    #[allow(clippy::cast_possible_truncation, reason = "pixels need no more")]
+    let side = |key: &str| Some(json[key].as_f64()? as f32);
+    let window = side("width").zip(side("height")).map(|(width, height)| {
+        let maximized = json["maximized"] == true;
+        WindowSize::new(width, height, maximized)
+    });
+    *understood &= window.is_some();
+    window
 }
 
 /// Builds the panes while it walks through the tree of the file.
@@ -182,17 +212,6 @@ impl Reader {
         let id = PaneId(self.panes.len() as u64);
         self.panes.push(Pane::new(id, tabs));
         Some(Layout::new(id))
-    }
-
-    fn window(&mut self, json: &Value) -> Option<WindowSize> {
-        #[allow(clippy::cast_possible_truncation, reason = "pixels need no more")]
-        let side = |key: &str| Some(json[key].as_f64()? as f32);
-        let window = side("width").zip(side("height")).map(|(width, height)| {
-            let maximized = json["maximized"] == true;
-            WindowSize::new(width, height, maximized)
-        });
-        self.understood &= window.is_some();
-        window
     }
 
     fn finish(self, layout: Layout) -> Option<Workspace<TabContent>> {

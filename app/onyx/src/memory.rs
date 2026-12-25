@@ -110,6 +110,7 @@ impl Memory {
     /// to look at one folder. It would take the place of all other tabs.
     pub(crate) fn keep_session(&mut self) {
         self.session.file = None;
+        self.session.now.geodes.leave();
     }
 
     /// What the last window looked like.
@@ -146,15 +147,18 @@ impl Memory {
 
     /// Notes the open tabs. Nobody draws them from here, so nobody is told.
     pub(crate) fn remember_tabs(&mut self, tabs: Workspace<TabContent>, cx: &App) {
-        let tabs = Some(tabs);
-        let window = self.session.now.window;
-        self.session.change(Session { tabs, window }, cx);
+        self.change_session(cx, |session| session.tabs = Some(tabs));
     }
 
     pub(crate) fn remember_window(&mut self, window: WindowSize, cx: &App) {
-        let window = Some(window);
-        let tabs = self.session.now.tabs.clone();
-        self.session.change(Session { tabs, window }, cx);
+        self.change_session(cx, |session| session.window = Some(window));
+    }
+
+    fn change_session<T>(&mut self, cx: &App, change: impl FnOnce(&mut Session) -> T) -> T {
+        let mut session = self.session.now.clone();
+        let told = change(&mut session);
+        self.session.change(session, cx);
+        told
     }
 
     /// Writes at once what still waits, because Onyx is about to end.
