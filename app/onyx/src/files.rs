@@ -18,11 +18,12 @@ use onyx_workbench::{ClosedTabs, PaneId, TabContent, Workspace};
 use onyx_workbench_ui::{Chrome, WorkspaceEvent, WorkspaceView};
 
 use crate::memory::Memory;
-use crate::tab::TabView;
+use crate::tab::{Surroundings, TabView};
 use crate::versions::Versioned;
 
 mod editing;
 mod folders;
+mod git;
 mod opening;
 mod peeking;
 mod shells;
@@ -101,8 +102,14 @@ impl Files {
     ) -> Self {
         let settings = memory.read(cx).view();
         let views = tabs.map(|content| {
-            let (home, shell) = (home.clone(), shell.clone());
-            cx.new(|cx| TabView::new(content, home, settings, shell, window, cx))
+            let surroundings = Surroundings {
+                home: home.clone(),
+                settings,
+                shell: shell.clone(),
+                repositories: repositories.clone(),
+                arrangement: Self::arrangement(&place),
+            };
+            cx.new(|cx| TabView::new(content, surroundings, window, cx))
         });
         let opened: Vec<_> = views
             .panes()

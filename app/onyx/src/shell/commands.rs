@@ -7,6 +7,7 @@ use gpui_kit::prelude::*;
 use gpui_kit::{Context, Entity, Focusable as _, Window};
 use onyx_core::AbsPath;
 use onyx_editor_ui::EditText;
+use onyx_git_ui::OpenRepository;
 use onyx_places_ui::TogglePin;
 use onyx_terminal_ui::OpenShell;
 use onyx_workbench::{Side, Workspace};
@@ -145,6 +146,9 @@ impl Shell {
                 shell.with_files(window, cx, |files, window, cx| {
                     files.open_shell(folder, window, cx);
                 });
+            }))
+            .on_action(cx.listener(|shell, _: &OpenRepository, window, cx| {
+                shell.with_files(window, cx, Files::open_repository);
             }))
             .on_action(cx.listener(|shell, _: &OpenTerminal, window, cx| {
                 shell.open_terminal(window, cx);

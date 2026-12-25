@@ -20,7 +20,7 @@ mod repository_view;
 mod testing;
 mod words;
 
-pub use actions::{init, shortcuts};
+pub use actions::{OpenRepository, init, shortcuts};
 pub use changes_view::{ChangesEvent, ChangesView};
 pub use diff_view::{Arrangement, DiffEvent, DiffView};
 pub use folder::FolderModel;

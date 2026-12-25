@@ -52,7 +52,12 @@ impl Shell {
         if let Some(geode) = &self.geode {
             let file = match files.current(cx).read(cx).content(cx) {
                 TabContent::File(file) => Some(file),
-                TabContent::Folder(_) | TabContent::Terminal(_) | TabContent::Start(_) => None,
+                TabContent::Folder(_)
+                | TabContent::Terminal(_)
+                | TabContent::Start(_)
+                | TabContent::Repository(_)
+                | TabContent::Changes(_)
+                | TabContent::Commit { .. } => None,
             };
             geode.tree.update(cx, |tree, cx| tree.set_current(file, cx));
         } else {

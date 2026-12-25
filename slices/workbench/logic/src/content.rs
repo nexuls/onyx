@@ -18,11 +18,25 @@ pub enum TabContent {
     Terminal(AbsPath),
     /// What Geode shows of a folder before anything is open in it.
     Start(AbsPath),
+    /// The changes and the history of the repository around a folder.
+    Repository(AbsPath),
+    /// What is not committed in the repository with this top folder.
+    Changes(AbsPath),
+    /// What a commit changed.
+    Commit {
+        /// The top folder of its repository.
+        repository: AbsPath,
+        /// Its number, as git writes it. Whoever opens it has to understand it.
+        id: String,
+    },
 }
 
 const FILE: &str = "file";
 const TERMINAL: &str = "terminal";
 const START: &str = "start";
+const REPOSITORY: &str = "repository";
+const CHANGES: &str = "changes";
+const COMMIT: &str = "commit";
 
 impl TabContent {
     /// The folder this is about: itself, the one a file is in, or the one a
@@ -30,7 +44,14 @@ impl TabContent {
     #[must_use]
     pub fn folder(&self) -> AbsPath {
         match self {
-            Self::Folder(path) | Self::Terminal(path) | Self::Start(path) => path.clone(),
+            Self::Folder(path)
+            | Self::Terminal(path)
+            | Self::Start(path)
+            | Self::Repository(path)
+            | Self::Changes(path)
+            | Self::Commit {
+                repository: path, ..
+            } => path.clone(),
             // Only the root of a drive has none, and that is no file.
             Self::File(path) => path.parent().unwrap_or_else(|| path.clone()),
         }
@@ -44,16 +65,30 @@ impl TabContent {
             Self::File(path) => json!({ FILE: path_to_text(path) }),
             Self::Terminal(path) => json!({ TERMINAL: path_to_text(path) }),
             Self::Start(path) => json!({ START: path_to_text(path) }),
+            Self::Repository(path) => json!({ REPOSITORY: path_to_text(path) }),
+            Self::Changes(path) => json!({ CHANGES: path_to_text(path) }),
+            Self::Commit { repository, id } => {
+                json!({ COMMIT: id, REPOSITORY: path_to_text(repository) })
+            }
         }
     }
 
     pub(crate) fn from_json(json: &Value) -> Option<Self> {
         let path = |json: &Value| json.as_str().and_then(path_from_text);
+        // Only a commit has two entries, one of which is also a kind of its own.
+        if let Some(id) = json.get(COMMIT) {
+            return Some(Self::Commit {
+                repository: path(json.get(REPOSITORY)?)?,
+                id: id.as_str()?.to_owned(),
+            });
+        }
         path(json)
             .map(Self::Folder)
             .or_else(|| path(json.get(FILE)?).map(Self::File))
             .or_else(|| path(json.get(TERMINAL)?).map(Self::Terminal))
             .or_else(|| path(json.get(START)?).map(Self::Start))
+            .or_else(|| path(json.get(REPOSITORY)?).map(Self::Repository))
+            .or_else(|| path(json.get(CHANGES)?).map(Self::Changes))
     }
 }
 
@@ -68,12 +103,23 @@ mod tests {
             TabContent::Folder(path.clone()),
             TabContent::File(path.clone()),
             TabContent::Terminal(path.clone()),
-            TabContent::Start(path),
+            TabContent::Start(path.clone()),
+            TabContent::Repository(path.clone()),
+            TabContent::Changes(path.clone()),
+            TabContent::Commit {
+                repository: path,
+                id: "1a2b".into(),
+            },
         ] {
             let json = content.to_json();
             assert_eq!(TabContent::from_json(&json), Some(content));
         }
-        for wrong in [json!("docs"), json!({ "file": 1 }), json!({ "new": "/" })] {
+        for wrong in [
+            json!("docs"),
+            json!({ "file": 1 }),
+            json!({ "new": "/" }),
+            json!({ "commit": "1a2b" }),
+        ] {
             assert_eq!(TabContent::from_json(&wrong), None, "{wrong}");
         }
     }

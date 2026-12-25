@@ -50,6 +50,7 @@ pub(super) fn all_shortcuts() -> Vec<ShortcutGroup> {
     groups.extend(onyx_places_ui::shortcuts());
     groups.extend(onyx_geode_ui::shortcuts());
     groups.extend(onyx_editor_ui::shortcuts());
+    groups.extend(onyx_git_ui::shortcuts());
     groups.extend(onyx_terminal_ui::shortcuts());
     groups.extend(onyx_trash_ui::shortcuts());
     groups.extend(onyx_apps_ui::shortcuts());

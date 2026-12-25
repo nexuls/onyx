@@ -8,7 +8,7 @@ use onyx_workbench::{Side, TabContent};
 
 use super::{Files, FilesEvent, Links, Place};
 use crate::menu;
-use crate::tab::{TabView, name_of};
+use crate::tab::{Surroundings, TabView, name_of};
 use crate::versions::Versioned;
 use onyx_browse_ui::Tool;
 use onyx_geode_ui::OpenHereInGeode;
@@ -23,9 +23,14 @@ impl Files {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Entity<TabView> {
-        let (home, settings) = (self.home.clone(), self.settings(cx));
-        let shell = self.shell.clone();
-        let tab = cx.new(|cx| TabView::new(content, home, settings, shell, window, cx));
+        let surroundings = Surroundings {
+            home: self.home.clone(),
+            settings: self.settings(cx),
+            shell: self.shell.clone(),
+            repositories: self.repositories.clone(),
+            arrangement: Self::arrangement(&self.place),
+        };
+        let tab = cx.new(|cx| TabView::new(content, surroundings, window, cx));
         self.listen(&tab, window, cx);
         tab
     }
@@ -68,6 +73,14 @@ impl Files {
             TabView::Terminal(view) => {
                 let view = view.clone();
                 cx.subscribe_in(&view, window, Self::on_terminal_event)
+            }
+            TabView::Repository(view) => {
+                let view = view.clone();
+                cx.subscribe_in(&view, window, Self::follow_repository)
+            }
+            TabView::Changes(view) => {
+                let view = view.clone();
+                cx.subscribe_in(&view, window, Self::on_changes_event)
             }
             // Its buttons are commands, which the window hears.
             TabView::Start(_) => return,

@@ -67,6 +67,11 @@ impl Versioned {
         self.folder.update(cx, |model, cx| model.go_to(folder, cx));
     }
 
+    /// The top folder of the repository, if there is one.
+    pub(crate) fn root(&self, cx: &App) -> Option<AbsPath> {
+        self.folder.read(cx).root(cx).cloned()
+    }
+
     /// The user asked to look again.
     pub(crate) fn refresh(&self, cx: &mut App) {
         self.folder.update(cx, FolderModel::refresh);

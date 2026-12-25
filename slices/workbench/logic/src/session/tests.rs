@@ -45,6 +45,9 @@ fn describe(folders: &Workspace<TabContent>) -> Vec<(String, crate::Area)> {
                 TabContent::File(path) => ("file:", path),
                 TabContent::Terminal(path) => ("terminal:", path),
                 TabContent::Start(path) => ("start:", path),
+                TabContent::Repository(path) => ("repository:", path),
+                TabContent::Changes(path) => ("changes:", path),
+                TabContent::Commit { repository, .. } => ("commit:", repository),
             };
             format!("{mark}{kind}{}", path.name().unwrap().display())
         });

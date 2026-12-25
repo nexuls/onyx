@@ -1,0 +1,133 @@
+//! Tests of the tabs with commits, changes and whole repositories.
+
+use onyx_fs::Stored as _;
+use onyx_git::{Area, RepoPath};
+use onyx_git_ui::{RepositoryEvent, RepositoryView};
+use onyx_testkit::Repo;
+use onyx_workbench::Session;
+
+use super::geode::titles;
+use super::transfers::press;
+use super::*;
+use crate::tab::TabView;
+
+fn repo() -> Repo {
+    let repo = Repo::new();
+    repo.write("docs/a", "one\n");
+    repo.write("x", "one\n");
+    repo.commit("First");
+    repo.write("x", "two\n");
+    repo
+}
+
+#[track_caller]
+fn wait_until(what: &str, cx: &mut TestAppContext, done: impl Fn(&mut App) -> bool) {
+    let start = Instant::now();
+    loop {
+        cx.run_until_parked();
+        if cx.update(&done) {
+            return;
+        }
+        assert!(start.elapsed() < Duration::from_secs(20), "no {what}");
+        std::thread::sleep(Duration::from_millis(2));
+    }
+}
+
+/// Waits until something with this label is on screen.
+#[track_caller]
+fn wait_for_label(window: AnyWindowHandle, label: &str, cx: &mut TestAppContext) {
+    wait_until(label, cx, |cx| {
+        let found = cx.update_window(window, |_, window, cx| {
+            window.draw(cx).clear(cx);
+            window.try_find_by_label(label).is_some()
+        });
+        found.unwrap()
+    });
+}
+
+/// The repository in the current tab, once it was read.
+#[track_caller]
+fn repository(shell: &Entity<Shell>, cx: &mut TestAppContext) -> Entity<RepositoryView> {
+    let current = |cx: &App| {
+        let tab = shell.read(cx).files.read(cx).current(cx).read(cx);
+        let TabView::Repository(view) = tab else {
+            return None;
+        };
+        Some(view.clone())
+    };
+    wait_until("repository", cx, |cx| {
+        current(cx).is_some_and(|view| view.read(cx).is_settled(cx))
+    });
+    cx.update(|cx| current(cx).unwrap())
+}
+
+fn head(repo: &Repo) -> String {
+    let id = String::from_utf8(repo.git(&["rev-parse", "HEAD"])).unwrap();
+    id.trim().to_owned()
+}
+
+#[gpui_kit::test]
+async fn the_history_leads_to_commits(cx: &mut TestAppContext) {
+    let repo = repo();
+    let (window, shell) = open(repo.path(), cx).await;
+    wait_for_status(&shell, "2 items, 1 hidden", cx);
+    // From a folder below, it is still the whole repository.
+    press(window, "down enter", cx);
+    wait_for_status(&shell, "1 item", cx);
+    wait_for_label(window, "Branch", cx);
+    press(window, main_key!("alt-g"), cx);
+    let view = repository(&shell, cx);
+    let top = titles(&shell, cx)[1].clone();
+    let root = repo.path();
+    assert_eq!(root.as_path().file_name(), Some(top.as_ref().as_ref()));
+
+    // The keys are in the history already.
+    press(window, "down enter", cx);
+    wait_for_label(window, "First", cx);
+    let commit = format!("{} First", &head(&repo)[..7]);
+    let all = ["docs".into(), top, SharedString::from(commit)];
+    assert_eq!(titles(&shell, cx), all);
+
+    // Nothing has two tabs.
+    let mut show = |event: RepositoryEvent| {
+        cx.update(|cx| view.update(cx, |_, cx| cx.emit(event)));
+        tabs(&shell, cx)
+    };
+    let id = onyx_git::CommitId::parse(head(&repo).as_bytes()).unwrap();
+    assert_eq!(show(RepositoryEvent::CommitOpened(id)), (all.to_vec(), 2));
+    let change = RepositoryEvent::ChangeOpened(Area::Files, RepoPath::parse("x").unwrap());
+    assert_eq!(show(change.clone()).1, 3);
+    assert_eq!(show(change).1, 3);
+    press(window, "ctrl-tab", cx);
+    assert_eq!(tabs(&shell, cx).1, 0);
+    press(window, main_key!("alt-g"), cx);
+    assert_eq!(tabs(&shell, cx).1, 1);
+}
+
+#[gpui_kit::test]
+async fn tabs_of_git_come_back(cx: &mut TestAppContext) {
+    let repo = repo();
+    let root = repo.path();
+    let mut open = Workspace::new(TabContent::Repository(root.clone()));
+    let of = |id: String| TabContent::Commit {
+        repository: root.clone(),
+        id,
+    };
+    let tabs = &mut open.focused_mut().tabs;
+    tabs.open(of("1".repeat(40)));
+    tabs.open(of(head(&repo)));
+    tabs.open(TabContent::Changes(root.clone()));
+    let text = |shell: &Entity<Shell>, cx: &mut TestAppContext| {
+        cx.run_until_parked();
+        cx.update(|cx| shell.read(cx).memory.read(cx).session().to_text())
+    };
+    let (window, shell) = open_with(root.clone(), open.clone(), cx).await;
+    wait_for_label(window, "x, 1 added, 1 removed", cx);
+    press(window, "ctrl-tab", cx);
+    repository(&shell, cx);
+    // It was dropped from the repository in the meantime.
+    press(window, "ctrl-tab", cx);
+    wait_for_label(window, "This commit does not exist any more.", cx);
+    press(window, "ctrl-tab ctrl-tab", cx);
+    assert_eq!(Session::parse(&text(&shell, cx)).0.tabs.unwrap(), open);
+}

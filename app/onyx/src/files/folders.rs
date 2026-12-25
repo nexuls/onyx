@@ -9,6 +9,7 @@ use onyx_browse_ui::{BrowseEvent, BrowseView};
 use onyx_core::AbsPath;
 use onyx_workbench::TabContent;
 
+use super::git::look_again;
 use super::{Files, FilesEvent};
 use crate::versions::Versioned;
 
@@ -54,7 +55,11 @@ impl Files {
     pub(crate) fn refresh_if_not_live(&mut self, cx: &mut Context<Self>) {
         // Every pane may show a folder, not only the focused one.
         let panes = self.workspace.read(cx).workspace().panes();
-        let views = panes.map(|pane| pane.tabs.current().read(cx).files().cloned());
+        let tabs: Vec<_> = panes.map(|pane| pane.tabs.current().clone()).collect();
+        for tab in &tabs {
+            look_again(tab, cx);
+        }
+        let views = tabs.iter().map(|tab| tab.read(cx).files().cloned());
         let views: Vec<_> = views.collect();
         for view in views.into_iter().flatten() {
             view.update(cx, |view, _| view.refresh_if_not_live());
@@ -67,13 +72,14 @@ impl Files {
     /// Looks again when another tab comes to the front. The user may have made a
     /// repository in a terminal beside it.
     pub(super) fn note_front(&mut self, cx: &mut Context<Self>) {
-        let front = self.current(cx).entity_id();
-        if self.front.replace(front) != Some(front)
-            && let Some(versions) = self
-                .links
-                .get(&front)
-                .and_then(|links| links.versions.as_ref())
-        {
+        let tab = self.current(cx).clone();
+        let front = tab.entity_id();
+        if self.front.replace(front) == Some(front) {
+            return;
+        }
+        look_again(&tab, cx);
+        let links = self.links.get(&front);
+        if let Some(versions) = links.and_then(|links| links.versions.as_ref()) {
             versions.look_again(cx);
         }
     }

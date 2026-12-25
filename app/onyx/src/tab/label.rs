@@ -3,6 +3,7 @@
 use gpui_kit::SharedString;
 use gpui_kit::assets::IconName;
 use onyx_core::AbsPath;
+use onyx_git::DiffOf;
 use onyx_ui::Logo;
 use onyx_workbench_ui::{TabLabel, TabState};
 
@@ -56,6 +57,30 @@ pub(super) fn of_start() -> TabLabel {
     TabLabel {
         title: "Start".into(),
         icon: Logo::Geode.into(),
+        folder: None,
+        state: TabState::Idle,
+    }
+}
+
+/// The folder, with the sign for a repository.
+pub(super) fn of_repository(folder: &AbsPath) -> TabLabel {
+    TabLabel {
+        title: name(folder),
+        icon: IconName::GitBranch.into(),
+        folder: None,
+        state: TabState::Idle,
+    }
+}
+
+/// A commit, or what is not committed.
+pub(super) fn of_changes(title: SharedString, of: &DiffOf) -> TabLabel {
+    let icon = match of {
+        DiffOf::Current => IconName::FileDiff,
+        DiffOf::Commit(_) => IconName::GitCommitHorizontal,
+    };
+    TabLabel {
+        title,
+        icon: icon.into(),
         folder: None,
         state: TabState::Idle,
     }

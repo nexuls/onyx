@@ -19,6 +19,8 @@ pub(crate) const COMMITS: &str = "GitCommits";
 actions!(
     git,
     [
+        /// Shows the changes and the history of the repository around here.
+        OpenRepository,
         PreviousCommit,
         NextCommit,
         PageUp,
@@ -60,6 +62,7 @@ actions!(
 
 /// Binds the keys. Call once at the start.
 pub fn init(cx: &mut App) {
+    cx.bind_keys([KeyBinding::new(main_key!("alt-g"), OpenRepository, None)]);
     let commits = Some(COMMITS);
     // The field would take this one for itself.
     let search = Some("GitHistory > Input");
@@ -120,6 +123,16 @@ pub fn init(cx: &mut App) {
 pub fn shortcuts() -> Vec<ShortcutGroup> {
     vec![
         ShortcutGroup {
+            title: "Git",
+            shortcuts: vec![
+                Shortcut::new("Show the changes and the history", OpenRepository),
+                Shortcut::new("Read everything again", ReadAgain),
+                Shortcut::new("Previous or next changed file", PreviousEntry).and(NextEntry),
+                Shortcut::new("First or last changed file", FirstEntry).and(LastEntry),
+                Shortcut::new("Show what changed in the file", OpenEntry),
+            ],
+        },
+        ShortcutGroup {
             title: "Changed files",
             shortcuts: vec![
                 Shortcut::new("Up or down", LineUp).and(LineDown),
@@ -130,6 +143,7 @@ pub fn shortcuts() -> Vec<ShortcutGroup> {
                 Shortcut::new("Fold or unfold the file", FoldFile),
                 Shortcut::new("Open the file", OpenFile),
                 Shortcut::new("Copy the chosen lines", CopyLines),
+                Shortcut::new("Choose no lines", Unchoose),
             ],
         },
         ShortcutGroup {

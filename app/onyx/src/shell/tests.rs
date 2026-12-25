@@ -25,6 +25,7 @@ mod dragging;
 mod editing;
 mod geode;
 mod geodes;
+mod git;
 mod pins;
 mod screenshots;
 mod session;
@@ -137,10 +138,8 @@ fn wait_for_status(shell: &Entity<Shell>, wanted: &str, cx: &mut TestAppContext)
             return;
         }
         let spent = start.elapsed();
-        assert!(
-            spent < Duration::from_secs(10),
-            "{status:?}, not {wanted:?}"
-        );
+        let in_time = spent < Duration::from_secs(10);
+        assert!(in_time, "{status:?}, not {wanted:?}");
         std::thread::sleep(Duration::from_millis(2));
     }
 }
