@@ -9,7 +9,7 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     AnyElement, App, Div, ElementId, InteractiveElement, Interactivity, IntoElement,
     ParentElement as _, Pixels, RenderOnce, Role, SharedString, Stateful,
-    StatefulInteractiveElement, Styled as _, Window, div, px, transparent_black,
+    StatefulInteractiveElement, Styled as _, Window, div, transparent_black,
 };
 use onyx_core::Category;
 
@@ -28,8 +28,8 @@ pub struct EntryRow {
     base: Stateful<Div>,
     category: Category,
     name: SharedString,
-    size: Option<SharedString>,
-    modified: Option<SharedString>,
+    size: Option<(Pixels, SharedString)>,
+    modified: Option<(Pixels, SharedString)>,
     selected: bool,
     cursor: bool,
     faint: bool,
@@ -37,11 +37,6 @@ pub struct EntryRow {
 }
 
 impl EntryRow {
-    /// The width of the size column, for headers above it.
-    pub const SIZE_WIDTH: Pixels = px(88.0);
-    /// The width of the date column.
-    pub const DATE_WIDTH: Pixels = px(136.0);
-
     /// A row for an entry. The id must follow the entry, not its position, so
     /// that the row keeps its state when the list is sorted again.
     pub fn new(
@@ -62,17 +57,17 @@ impl EntryRow {
         }
     }
 
-    /// The text of the size column. Leave it out where there is no such column.
+    /// The width and text of the size column. Leave it out where there is none.
     #[must_use]
-    pub fn size(mut self, size: impl Into<SharedString>) -> Self {
-        self.size = Some(size.into());
+    pub fn size(mut self, width: Pixels, text: impl Into<SharedString>) -> Self {
+        self.size = Some((width, text.into()));
         self
     }
 
-    /// The text of the date column. Leave it out where there is no such column.
+    /// The width and text of the date column. Leave it out where there is none.
     #[must_use]
-    pub fn modified(mut self, modified: impl Into<SharedString>) -> Self {
-        self.modified = Some(modified.into());
+    pub fn modified(mut self, width: Pixels, text: impl Into<SharedString>) -> Self {
+        self.modified = Some((width, text.into()));
         self
     }
 
@@ -127,8 +122,8 @@ impl RenderOnce for EntryRow {
         // The place of the name, a little wider for the frame of a field.
         let start = space::SMALL * 2.0 + strata.density.icon_size() - space::TIGHT;
         let columns = [
-            self.size.as_ref().map(|_| Self::SIZE_WIDTH),
-            self.modified.as_ref().map(|_| Self::DATE_WIDTH),
+            self.size.as_ref().map(|(width, _)| *width),
+            self.modified.as_ref().map(|(width, _)| *width),
         ];
         let taken = columns.into_iter().flatten();
         let end = taken.fold(space::SMALL, |end, width| end + width + space::SMALL);

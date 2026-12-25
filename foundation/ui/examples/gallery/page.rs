@@ -147,8 +147,8 @@ fn rows(palette: &Palette) -> impl IntoElement {
             .children(entries.into_iter().enumerate().map(
                 |(index, (category, name, size, modified))| {
                     EntryRow::new(name, category, name)
-                        .size(size)
-                        .modified(modified)
+                        .size(px(88.0), size)
+                        .modified(px(136.0), modified)
                         .selected(index == 1)
                 },
             )),

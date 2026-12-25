@@ -5,7 +5,7 @@
 use onyx_fs::Stored;
 use serde_json::{Value, json};
 
-use crate::{Direction, Order, SortBy};
+use crate::{Column, ColumnWidths, Direction, Order, SortBy};
 
 /// The version this build writes. Raise it when the meaning of a key changes.
 const VERSION: u64 = 1;
@@ -21,6 +21,8 @@ pub struct ViewSettings {
     pub order: Order,
     /// Whether hidden entries are shown.
     pub show_hidden: bool,
+    /// The columns of the list.
+    pub columns: ColumnWidths,
 }
 
 /// How entries are laid out.
@@ -117,6 +119,7 @@ impl Stored for ViewSettings {
                     usual.show_hidden
                 }),
             },
+            columns: read_columns(&json, &mut understood),
         };
         (settings, understood)
     }
@@ -129,6 +132,10 @@ impl Stored for ViewSettings {
             "sort": word(COLUMNS, self.order.by),
             "direction": word(DIRECTIONS, self.order.direction),
             "hidden": self.show_hidden,
+            "columns": {
+                "size": self.columns.get(Column::Size),
+                "modified": self.columns.get(Column::Modified),
+            },
         });
         format!("{json:#}\n")
     }
@@ -142,6 +149,19 @@ fn read<T: Copy>(json: &Value, key: &str, words: Words<T>, usual: T, understood:
     let known = words.iter().find(|(_, word)| value.as_str() == Some(word));
     *understood &= known.is_some();
     known.map_or(usual, |(choice, _)| *choice)
+}
+
+fn read_columns(json: &Value, understood: &mut bool) -> ColumnWidths {
+    let mut widths = ColumnWidths::default();
+    for (column, key) in [(Column::Size, "size"), (Column::Modified, "modified")] {
+        let Some(value) = json.get("columns").and_then(|columns| columns.get(key)) else {
+            continue;
+        };
+        let width = value.as_u64().and_then(|width| u16::try_from(width).ok());
+        *understood &= width.is_some();
+        widths = width.map_or(widths, |width| widths.with(column, width));
+    }
+    widths
 }
 
 /// Every choice has a word, which a test makes sure of.
@@ -168,6 +188,7 @@ mod tests {
                                 direction: *direction,
                             },
                             show_hidden: *layout == Layout::Grid,
+                            columns: ColumnWidths::default().with(Column::Size, 120),
                         };
                         let text = settings.to_text();
                         assert_eq!(ViewSettings::parse(&text), (settings, true), "{text}");
@@ -179,12 +200,15 @@ mod tests {
 
     #[test]
     fn one_bad_value_does_not_lose_the_others() {
-        let text = r#"{"version": 1, "layout": "grid", "tiles": 9, "hidden": true}"#;
+        let text = r#"{"version": 1, "layout": "grid", "tiles": 9, "hidden": true,
+            "columns": {"size": "wide", "modified": 200}}"#;
         let (settings, understood) = ViewSettings::parse(text);
         assert!(!understood);
         assert_eq!(settings.layout, Layout::Grid);
         assert_eq!(settings.tile_size, TileSize::Medium);
         assert!(settings.show_hidden);
+        let wanted = ColumnWidths::default().with(Column::Modified, 200);
+        assert_eq!(settings.columns, wanted);
     }
 
     #[test]

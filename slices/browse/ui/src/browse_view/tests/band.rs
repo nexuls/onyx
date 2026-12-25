@@ -15,7 +15,7 @@ impl Screen<'_> {
     }
 
     /// Presses at a point and moves in steps, as a real hand does.
-    fn pull(&mut self, from: Point<Pixels>, to: Point<Pixels>, modifiers: Modifiers) {
+    pub(super) fn pull(&mut self, from: Point<Pixels>, to: Point<Pixels>, modifiers: Modifiers) {
         self.send(MouseDownEvent {
             button: MouseButton::Left,
             position: from,
@@ -33,7 +33,7 @@ impl Screen<'_> {
         }
     }
 
-    fn release(&mut self, position: Point<Pixels>, modifiers: Modifiers) {
+    pub(super) fn release(&mut self, position: Point<Pixels>, modifiers: Modifiers) {
         self.send(MouseUpEvent {
             button: MouseButton::Left,
             position,
@@ -42,7 +42,7 @@ impl Screen<'_> {
         });
     }
 
-    fn center(&mut self, label: &'static str) -> Point<Pixels> {
+    pub(super) fn center(&mut self, label: &'static str) -> Point<Pixels> {
         let found = self.cx.update_window(self.window, |_, window, _| {
             window.find_by_label(label).bounds().center()
         });

@@ -14,6 +14,7 @@ use onyx_ui::main_key;
 use super::*;
 
 mod band;
+mod columns;
 mod naming;
 
 /// A view in a window. The folder is read on a real thread, so tests wait.

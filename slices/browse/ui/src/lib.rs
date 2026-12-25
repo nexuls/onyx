@@ -10,6 +10,7 @@ mod browse_view;
 mod entries;
 mod event;
 mod grid;
+mod header;
 mod list;
 mod path_bar;
 mod shortcuts;

@@ -4,14 +4,13 @@
 //! share a line and how high a line is. A list is the case with one.
 
 use gpui_kit::{App, Context, Pixels, px};
-use onyx_browse::{Layout, TileSize, ViewSettings};
+use onyx_browse::{Column, ColumnWidths, Columns, Layout, TileSize, ViewSettings};
 use onyx_ui::ActiveStrata as _;
 use onyx_ui::components::EntryTile;
 use onyx_ui::tokens::{RowSizes as _, space};
 
 use super::BrowseView;
 use crate::BrowseEvent;
-use crate::list::Columns;
 
 /// The layout the user chose.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -65,6 +64,16 @@ impl Arrangement {
     }
 }
 
+/// Whole pixels, as columns are measured.
+#[allow(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    reason = "too large and negative numbers go to the nearest"
+)]
+fn whole(width: Pixels) -> u16 {
+    f32::from(width) as u16
+}
+
 impl BrowseView {
     /// How this view shows folders, to open another in the same way.
     #[must_use]
@@ -77,6 +86,7 @@ impl BrowseView {
             tile_size: self.tile_size,
             order: self.options.order,
             show_hidden: self.options.show_hidden,
+            columns: self.column_widths,
         }
     }
 
@@ -91,8 +101,8 @@ impl BrowseView {
 
     /// Takes the width of the list, which is known only after layout.
     pub(crate) fn set_width(&mut self, width: Pixels, cx: &mut Context<Self>) {
-        let before = (self.columns(), Columns::for_width(self.width));
-        let after = (self.arrangement.columns(width), Columns::for_width(width));
+        let shown = |width| (self.arrangement.columns(width), self.columns_for(width));
+        let (before, after) = (shown(self.width), shown(width));
         // While a pane moves the width differs in every frame, but rarely
         // enough to show anything else.
         if before == after {
@@ -113,8 +123,44 @@ impl BrowseView {
         self.feed.set_options(self.options.clone());
         self.arrange(cx, |view| {
             view.tile_size = settings.tile_size;
+            view.column_widths = settings.columns;
             view.arrangement = Arrangement::new(settings);
         });
+    }
+
+    /// The columns that there is room for at the moment.
+    pub(crate) fn shown_columns(&self) -> Columns {
+        self.columns_for(self.width)
+    }
+
+    fn columns_for(&self, width: Pixels) -> Columns {
+        self.column_widths.fitting(whole(width))
+    }
+
+    /// Lets a column follow the pointer.
+    pub(crate) fn drag_column(&mut self, column: Column, width: Pixels, cx: &mut Context<Self>) {
+        let list = whole(self.width);
+        self.set_columns(self.column_widths.drag(column, whole(width), list), cx);
+    }
+
+    /// Makes a column a little wider, or narrower.
+    pub(crate) fn stretch_column(&mut self, column: Column, wider: bool, cx: &mut Context<Self>) {
+        const STEP: f32 = 8.0;
+        let step = if wider { STEP } else { -STEP };
+        let width = f32::from(self.column_widths.get(column)) + step;
+        self.drag_column(column, px(width), cx);
+    }
+
+    pub(crate) fn reset_column(&mut self, column: Column, cx: &mut Context<Self>) {
+        self.set_columns(self.column_widths.reset(column), cx);
+    }
+
+    fn set_columns(&mut self, widths: ColumnWidths, cx: &mut Context<Self>) {
+        if self.column_widths != widths {
+            self.column_widths = widths;
+            cx.emit(BrowseEvent::SettingsChanged);
+            cx.notify();
+        }
     }
 
     /// Shows rows with details.

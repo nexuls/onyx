@@ -13,7 +13,6 @@ use gpui_kit::{
 };
 use onyx_core::Category;
 
-use super::EntryRow;
 use crate::components::FileIcon;
 use crate::tokens::{RowSizes as _, space};
 use crate::{ActiveStrata as _, ToHsla as _};
@@ -26,8 +25,9 @@ static FIGURES: LazyLock<FontFeatures> =
 pub(super) struct Cells {
     pub(super) category: Category,
     pub(super) name: SharedString,
-    pub(super) size: Option<SharedString>,
-    pub(super) modified: Option<SharedString>,
+    /// The width of the column and its text.
+    pub(super) size: Option<(Pixels, SharedString)>,
+    pub(super) modified: Option<(Pixels, SharedString)>,
 }
 
 /// Where everything goes, and what it looks like.
@@ -61,23 +61,22 @@ impl Cells {
         // The columns take their room from the right, and the name gets the rest.
         let mut end = bounds.right();
         let muted = cx.strata().palette().muted.hsla();
-        let columns = [
-            (self.modified, EntryRow::DATE_WIDTH),
-            (self.size, EntryRow::SIZE_WIDTH),
-        ];
-        for (text, width) in columns {
-            let Some(text) = text else { continue };
+        for (width, text) in [self.modified, self.size].into_iter().flatten() {
             let mut style = style.clone();
             style.color = muted;
             style.font_features = FIGURES.clone();
-            let line = shape(text, &style, window);
+            let line = fitted(text, width, TruncateFrom::End, &style, window, cx);
             lines.push((end - line.width(), line));
             end -= width + space::SMALL;
         }
 
         let icon = cx.strata().density.icon_size();
         let start = bounds.left() + icon + space::SMALL;
-        lines.push((start, name(&self.name, end - start, &style, window, cx)));
+        // The end of a name holds the extension, so its middle is left out.
+        let name = one_line(&self.name);
+        let from = TruncateFrom::Middle;
+        let line = fitted(name, end - start, from, &style, window, cx);
+        lines.push((start, line));
 
         let top = bounds.top() + (bounds.size.height - icon) / 2.0;
         let square = Bounds::new(point(bounds.left(), top), size(icon, icon));
@@ -126,24 +125,23 @@ fn mark(category: Category, square: Bounds<Pixels>, window: &mut Window, cx: &mu
     Mark::Picture(picture)
 }
 
-/// Shortens the middle of a name that is too long, because its end holds the
-/// extension.
-fn name(
-    name: &SharedString,
+/// Shortens a text that is too long for its place.
+fn fitted(
+    text: SharedString,
     room: Pixels,
+    from: TruncateFrom,
     style: &TextStyle,
     window: &Window,
     cx: &App,
 ) -> ShapedLine {
-    let name = one_line(name);
-    let whole = shape(name.clone(), style, window);
+    let whole = shape(text.clone(), style, window);
     if whole.width() <= room {
         return whole;
     }
     let size = style.font_size.to_pixels(window.rem_size());
     let mut wrapper = cx.text_system().line_wrapper(style.font(), size);
     let room = room.max(px(0.0));
-    let (short, _) = wrapper.truncate_line(name, room, "…", &[], TruncateFrom::Middle);
+    let (short, _) = wrapper.truncate_line(text, room, "…", &[], from);
     shape(short, style, window)
 }
 

@@ -9,7 +9,8 @@ use gpui_kit::{
     MouseDownEvent, Pixels, SharedString, Subscription, Task, UniformListScrollHandle, Window, px,
 };
 use onyx_browse::{
-    Feed, Filter, History, Listing, Options, Selection, Snapshot, TileSize, ViewSettings, Visit,
+    ColumnWidths, Feed, Filter, History, Listing, Options, Selection, Snapshot, TileSize,
+    ViewSettings, Visit,
 };
 use onyx_core::{AbsPath, EntryName};
 
@@ -62,6 +63,8 @@ pub struct BrowseView {
     pub(crate) arrangement: Arrangement,
     /// Kept while the list is shown, for the way back.
     tile_size: TileSize,
+    /// The widths of the columns beside the name.
+    column_widths: ColumnWidths,
     /// The width of the list at the last layout.
     width: Pixels,
     pub(crate) scroll: UniformListScrollHandle,
@@ -142,6 +145,7 @@ impl BrowseView {
             scrolled: None,
             arrangement: Arrangement::new(settings),
             tile_size: settings.tile_size,
+            column_widths: settings.columns,
             // Until the first layout, as in a usual window.
             width: px(800.0),
             scroll: UniformListScrollHandle::new(),

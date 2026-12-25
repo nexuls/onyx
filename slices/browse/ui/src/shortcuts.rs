@@ -6,8 +6,8 @@ use crate::actions::{
     ClearSelection, CloseField, CursorDown, CursorFirst, CursorLast, CursorLeft, CursorPageDown,
     CursorPageUp, CursorRight, CursorUp, EditPath, Enlarge, ExtendDown, ExtendFirst, ExtendLast,
     ExtendLeft, ExtendPageDown, ExtendPageUp, ExtendRight, ExtendUp, FilterEntries, GoBack,
-    GoForward, GoUp, LeaveHeader, NextColumn, Open, OpenInNewTab, PreviousColumn, Refresh, Rename,
-    SelectAll, ShowGrid, ShowList, Shrink, ToggleHidden,
+    GoForward, GoUp, LeaveHeader, NarrowColumn, NextColumn, Open, OpenInNewTab, PreviousColumn,
+    Refresh, Rename, SelectAll, ShowGrid, ShowList, Shrink, ToggleHidden, WidenColumn,
 };
 
 /// The commands of this slice, in words.
@@ -47,6 +47,7 @@ pub fn shortcuts() -> Vec<ShortcutGroup> {
         Shortcut::new("Smaller tiles", Shrink),
         Shortcut::new("Show or hide hidden files", ToggleHidden),
         Shortcut::new("Previous or next column header", PreviousColumn).and(NextColumn),
+        Shortcut::new("Narrower or wider column", NarrowColumn).and(WidenColumn),
         Shortcut::new("From the header back to the files", LeaveHeader),
     ];
     vec![

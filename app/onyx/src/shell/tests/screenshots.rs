@@ -3,6 +3,7 @@
 use std::path::PathBuf;
 
 use gpui_kit::{Keystroke, Pixels, Size, px, size};
+use onyx_browse::Column;
 use onyx_browse_ui::BrowseView;
 use onyx_core::{ByteSize, Capacity, Volume, VolumeKind};
 use onyx_theme::Look;
@@ -165,6 +166,16 @@ fn save_screenshots_of_one_pane() {
     save("grid", Appearance::Light, &tree.path(), |shell, _, cx| {
         let view = shell.files.read(cx).view(cx).clone();
         view.update(cx, BrowseView::show_grid);
+    });
+    save("columns", Appearance::Dark, &tree.path(), |shell, _, cx| {
+        let view = shell.files.read(cx).view(cx).clone();
+        view.update(cx, |view, cx| {
+            let mut settings = view.settings();
+            // Too narrow for its texts, and wider than it has to be.
+            let narrow = settings.columns.with(Column::Modified, 64);
+            settings.columns = narrow.with(Column::Size, 200);
+            view.show_as(settings, cx);
+        });
     });
 }
 
