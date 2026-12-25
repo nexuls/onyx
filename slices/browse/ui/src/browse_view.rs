@@ -1,5 +1,7 @@
 //! [`BrowseView`]: shows one folder at a time and walks between folders.
 
+use std::time::Instant;
+
 use gpui_kit::{
     AnyWindowHandle, App, AppContext as _, Context, Entity, EventEmitter, FocusHandle, Focusable,
     MouseDownEvent, Pixels, SharedString, Subscription, Task, UniformListScrollHandle, Window, px,
@@ -21,6 +23,7 @@ use crate::{BrowseEvent, words};
 mod arrangement;
 mod band;
 mod commands;
+mod edge;
 mod filter;
 mod menu;
 mod naming;
@@ -46,6 +49,8 @@ pub struct BrowseView {
     pressed: MouseDownEvent,
     /// The box drawn with the mouse, while it is.
     band: Option<Band>,
+    /// The last step of scrolling, while it is held at an end.
+    scrolled: Option<Instant>,
     pub(crate) arrangement: Arrangement,
     /// Kept while the list is shown, for the way back.
     tile_size: TileSize,
@@ -117,6 +122,7 @@ impl BrowseView {
             typing: Typing::default(),
             pressed: MouseDownEvent::default(),
             band: None,
+            scrolled: None,
             arrangement: Arrangement::new(settings),
             tile_size: settings.tile_size,
             // Until the first layout, as in a usual window.

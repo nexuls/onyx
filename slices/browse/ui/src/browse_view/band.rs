@@ -5,8 +5,6 @@
 //! It is kept in places on the page, not on the screen, so it stays on its
 //! entries while the page scrolls below the pointer.
 
-use std::time::{Duration, Instant};
-
 use gpui_kit::prelude::*;
 use gpui_kit::{
     App, BorderStyle, Bounds, Context, DragMoveEvent, Modifiers, MouseButton, MouseDownEvent,
@@ -19,12 +17,6 @@ use super::BrowseView;
 
 /// A hand is never quite still while it clicks. Below this it is no band.
 const LEAST: Pixels = px(6.0);
-/// Closer to the upper or lower end than this, the page scrolls.
-const EDGE: Pixels = px(24.0);
-/// How fast it scrolls: this many times the way into the edge, each second.
-const SPEED: f32 = 15.0;
-/// After a slow frame the page must not jump.
-const LONGEST_FRAME: Duration = Duration::from_millis(50);
 
 /// The band being drawn.
 pub(super) struct Band {
@@ -37,8 +29,6 @@ pub(super) struct Band {
     click: Click,
     /// What it touched last. `None` until it is large enough to count.
     touched: Option<Vec<usize>>,
-    /// The last step of scrolling, while the pointer is at an end.
-    scrolled: Option<Instant>,
 }
 
 impl Band {
@@ -78,7 +68,7 @@ impl BrowseView {
                     if let Some(band) = &mut view.band {
                         band.pointer = event.event.position;
                         view.stretch_band(cx);
-                        view.scroll_with_band(window, cx);
+                        view.scroll_at_edge(window, cx);
                     }
                 }),
             )
@@ -116,7 +106,6 @@ impl BrowseView {
             before: self.selection.clone(),
             click: how(self.pressed.modifiers, cx),
             touched: None,
-            scrolled: None,
         });
     }
 
@@ -126,16 +115,22 @@ impl BrowseView {
         };
         cx.notify();
         // GPUI sends no click after a drag, however short that was.
-        if band.touched.is_none()
-            && let Some(position) = self.lattice(cx).at(band.start)
-        {
+        if band.touched.is_none() {
+            self.click_where_pressed(cx);
+        }
+    }
+
+    /// Makes up for a click that GPUI swallowed.
+    fn click_where_pressed(&mut self, cx: &mut Context<Self>) {
+        let place = self.on_page(self.pressed.position);
+        if let Some(position) = self.lattice(cx).at(place) {
             let (held, count) = (self.pressed.modifiers, self.pressed.click_count);
             self.click_row(position, held, count, cx);
         }
     }
 
     /// Selects what the band touches now.
-    fn stretch_band(&mut self, cx: &mut Context<Self>) {
+    pub(super) fn stretch_band(&mut self, cx: &mut Context<Self>) {
         let Some(mut band) = self.band.take() else {
             return;
         };
@@ -156,59 +151,10 @@ impl BrowseView {
         self.band = Some(band);
     }
 
-    /// How fast the page should move, in pixels each second. The pointer rests at
-    /// the upper or lower end, and further out is faster.
-    fn scroll_speed(&self) -> Option<Pixels> {
+    /// Where the band is held, once it is one.
+    pub(super) fn band_end(&self) -> Option<Point<Pixels>> {
         let band = self.band.as_ref()?;
-        band.touched.as_ref()?;
-        let area = self.list_area();
-        let above = (area.top() + EDGE - band.pointer.y).max(px(0.0));
-        let below = (band.pointer.y - area.bottom() + EDGE).max(px(0.0));
-        (above != below).then(|| (above - below) * SPEED)
-    }
-
-    /// Starts to scroll if the pointer is at an end. Without this the mouse
-    /// would have to keep moving.
-    fn scroll_with_band(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let wanted = self.scroll_speed().is_some();
-        if let Some(band) = &mut self.band
-            && band.scrolled.is_none()
-            && wanted
-        {
-            band.scrolled = Some(Instant::now());
-            cx.on_next_frame(window, Self::scroll_step);
-        }
-    }
-
-    /// One frame of scrolling, which asks for the next.
-    fn scroll_step(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let speed = self.scroll_speed();
-        let Some(last) = self.band.as_mut().and_then(|band| band.scrolled.take()) else {
-            return;
-        };
-        let Some(speed) = speed else {
-            return;
-        };
-        let now = Instant::now();
-        let spent = (now - last).min(LONGEST_FRAME);
-        let handle = self.scroll.0.borrow().base_handle.clone();
-        let (before, end) = (handle.offset(), -handle.max_offset().y);
-        let y = before.y + speed * spent.as_secs_f32();
-        let y = y.max(end).min(px(0.0));
-        handle.set_offset(point(before.x, y));
-        self.stretch_band(cx);
-        // At the end of the page there is nothing left to do.
-        let ended = if speed > px(0.0) {
-            y >= px(0.0)
-        } else {
-            y <= end
-        };
-        if !ended {
-            if let Some(band) = &mut self.band {
-                band.scrolled = Some(now);
-            }
-            cx.on_next_frame(window, Self::scroll_step);
-        }
+        band.touched.as_ref().map(|_| band.pointer)
     }
 
     /// The box, to lay over the entries.
