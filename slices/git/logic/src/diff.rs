@@ -14,10 +14,12 @@ mod header;
 mod hunks;
 mod parse;
 mod quoted;
+mod rows;
 mod sheet;
 mod shown;
 mod words;
 
+pub use rows::{Columns, Pair, Row};
 pub use sheet::{Sheet, SheetHunk, SheetLine};
 
 /// Which changes to look at.
