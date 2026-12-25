@@ -92,6 +92,7 @@ impl Shell {
         );
         frame
             .on_action(cx.listener(Self::close_tab))
+            .on_action(cx.listener(Self::choose_app))
             .on_action(cx.listener(|shell, tab: &SelectTab, window, cx| {
                 shell.arrange(window, cx, |folders| {
                     let tabs = &mut folders.focused_mut().tabs;

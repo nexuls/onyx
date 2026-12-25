@@ -5,10 +5,12 @@
 //! things go. What fills the areas comes from the slices.
 
 use std::rc::Rc;
+use std::sync::Arc;
 
 use gpui_kit::prelude::*;
 use gpui_kit::{Context, Entity, Focusable as _, Subscription, Window};
 use onyx_appearance_ui::AppearanceModel;
+use onyx_apps::AppService;
 use onyx_core::AbsPath;
 use onyx_places_ui::{PlaceEvent, PlacesView};
 use onyx_transfer::Request;
@@ -23,6 +25,7 @@ use crate::settings::Page;
 use crate::start;
 use crate::terminal::Terminal;
 
+mod apps;
 mod chrome;
 mod commands;
 mod dialog;
@@ -39,6 +42,7 @@ pub(crate) struct Models {
     /// Where to look for what was thrown away.
     pub(crate) trash: Source,
     pub(crate) terminal: Terminal,
+    pub(crate) apps: Arc<dyn AppService>,
 }
 
 /// The root view of a window.
@@ -49,6 +53,7 @@ pub(crate) struct Shell {
     transfers: Entity<TransferModel>,
     trash: Source,
     terminal: Terminal,
+    apps: Arc<dyn AppService>,
     home: Option<AbsPath>,
     /// Shows the jobs above everything else, and asks about them.
     questions: Entity<TransferView>,
@@ -79,6 +84,7 @@ impl Shell {
             transfers,
             trash,
             terminal,
+            apps,
         } = models;
         let questions = cx.new(|cx| TransferView::new(transfers.clone(), window, cx));
         // Whatever had the keys before the question may be gone.
@@ -136,6 +142,7 @@ impl Shell {
             transfers,
             trash,
             terminal,
+            apps,
             home,
             questions,
             appearance,

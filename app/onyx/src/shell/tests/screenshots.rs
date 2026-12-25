@@ -12,6 +12,7 @@ use onyx_workbench::Side;
 
 use super::*;
 
+mod apps;
 mod dragging;
 mod settings;
 mod transfers;

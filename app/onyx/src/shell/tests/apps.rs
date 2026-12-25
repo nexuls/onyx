@@ -1,0 +1,87 @@
+//! Tests of opening files with another app.
+
+use onyx_apps::{App as Installed, AppError, AppService, Offer};
+use onyx_core::NonEmpty;
+
+use super::super::dialog::Content;
+use super::transfers::press;
+use super::*;
+
+/// Starts nothing, but leaves a folder with the name of the app beside the file.
+/// One app is always gone.
+pub(super) struct Pretended;
+
+impl AppService for Pretended {
+    fn offer(&self, _: &NonEmpty<AbsPath>) -> Result<Offer, AppError> {
+        let app = |title: &str| Installed {
+            id: title.into(),
+            title: title.into(),
+            icon: None,
+        };
+        Ok(Offer {
+            usual: Some(app("Text Editor")),
+            fitting: vec![app("Notes"), app("Writer")],
+            others: ["Image Viewer", "Music Player", "Web Browser"]
+                .map(app)
+                .into(),
+        })
+    }
+
+    fn open(&self, app: &Installed, files: &NonEmpty<AbsPath>) -> Result<(), AppError> {
+        if app.title == "Writer" {
+            return Err(AppError::Gone);
+        }
+        let name = format!("{} {}", app.title, files.count());
+        let folder = files.first().parent().unwrap();
+        onyx_fs::create_folder(&folder.join(&EntryName::parse(name).unwrap())).unwrap();
+        Ok(())
+    }
+}
+
+/// Waits until the apps are listed.
+pub(super) fn are_listed(shell: &Shell, cx: &App) -> bool {
+    match shell.content() {
+        Some(Content::Apps(view)) => view.read(cx).is_ready(),
+        Some(Content::Settings(_) | Content::Trash(_)) | None => false,
+    }
+}
+
+#[track_caller]
+fn wait_for_apps(shell: &Entity<Shell>, cx: &mut TestAppContext) {
+    let start = Instant::now();
+    while !cx.update(|cx| are_listed(shell.read(cx), cx)) {
+        cx.run_until_parked();
+        assert!(start.elapsed() < Duration::from_secs(10), "no apps");
+        std::thread::sleep(Duration::from_millis(2));
+    }
+}
+
+#[gpui_kit::test]
+async fn files_open_with_the_chosen_app(cx: &mut TestAppContext) {
+    let tree = Tree::new(&["a = 1", "b = 2"]);
+    let (window, shell) = open(tree.path(), cx).await;
+    wait_for_status(&shell, "2 items", cx);
+    // Nothing is chosen, so there is nothing to ask about.
+    press(window, "shift-enter", cx);
+    assert!(cx.update(|cx| shell.read(cx).content().is_none()));
+    press(window, main_key!("a"), cx);
+    press(window, "shift-enter", cx);
+    wait_for_apps(&shell, cx);
+    press(window, "down enter", cx);
+    cx.run_until_parked();
+    assert!(tree.at("Notes 2").exists());
+    // The files have the keys again.
+    assert!(cx.update(|cx| shell.read(cx).content().is_none()));
+    wait_for_status(&shell, "2 items selected, 2 bytes", cx);
+
+    press(window, "home shift-enter", cx);
+    wait_for_apps(&shell, cx);
+    press(window, "down down enter", cx);
+    cx.run_until_parked();
+    cx.update_window(window, |_, window, cx| {
+        window.draw(cx).clear(cx);
+        let title = "Writer could not be opened";
+        assert!(window.try_find_by_label(title).is_some());
+    })
+    .unwrap();
+}

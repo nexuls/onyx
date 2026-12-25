@@ -7,6 +7,7 @@ use gpui_kit::assets::IconName;
 use gpui_kit::component::menu::PopupMenu;
 use gpui_kit::prelude::*;
 use gpui_kit::{Context, Entity, WeakEntity, Window};
+use onyx_apps_ui::OpenWith;
 use onyx_browse_ui::{BrowseView, Open, OpenInNewTab, Refresh, Rename, SelectAll};
 use onyx_places_ui::TogglePin;
 use onyx_transfer_ui::{
@@ -61,15 +62,23 @@ fn with_terminal(menu: PopupMenu) -> PopupMenu {
     menu.menu_with_icon("Open a terminal here", icon, Box::new(OpenTerminal))
 }
 
+fn with_apps(menu: PopupMenu) -> PopupMenu {
+    menu.menu_with_icon("Open with…", IconName::AppWindow, Box::new(OpenWith))
+}
+
 fn about_items(menu: PopupMenu, count: usize, folder: Option<Folder>) -> PopupMenu {
     menu.when(count == 1, |menu| {
         menu.menu_with_icon("Open", IconName::ExternalLink, Box::new(Open))
+            .when(onyx_apps::CAN_BE_LISTED, with_apps)
             .when_some(folder, |menu, folder| {
                 let icon = IconName::Plus;
                 let menu = menu.menu_with_icon("Open in a new tab", icon, Box::new(OpenInNewTab));
                 with_terminal(with_pin(menu, folder.pinned))
             })
             .separator()
+    })
+    .when(count > 1 && onyx_apps::CAN_BE_LISTED, |menu| {
+        with_apps(menu).separator()
     })
     .menu_with_icon("Cut", IconName::Scissors, Box::new(Cut))
     .menu_with_icon("Copy", IconName::Copy, Box::new(Copy))

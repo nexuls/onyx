@@ -5106,6 +5106,8 @@ dependencies = [
  "log",
  "onyx-appearance",
  "onyx-appearance-ui",
+ "onyx-apps",
+ "onyx-apps-ui",
  "onyx-browse",
  "onyx-browse-ui",
  "onyx-core",

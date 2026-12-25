@@ -47,6 +47,7 @@ fn main() {
             onyx_browse_ui::init(cx);
             onyx_transfer_ui::init(onyx_browse_ui::LIST_KEYS, onyx_browse_ui::VIEW_KEYS, cx);
             onyx_places_ui::init(cx);
+            onyx_apps_ui::init(onyx_browse_ui::LIST_KEYS, cx);
             onyx_trash_ui::init(cx);
             onyx_workbench_ui::init(cx);
             settings::init(cx);
@@ -129,6 +130,7 @@ fn open_window(
             transfers,
             trash,
             terminal: Arc::new(onyx_platform::open_terminal),
+            apps: onyx_apps::service(),
         };
         cx.new(|cx| Shell::new(models, &folders, home, window, cx))
     })

@@ -1,10 +1,11 @@
-//! The settings or the trash, on a card over the dimmed window.
+//! The settings, the trash or the choice of an app, on a card over the dimmed window.
 //!
 //! The window stays visible behind it, so a theme can be judged by what it does
 //! to real files, and a file that is put back can be seen to arrive.
 
 use gpui_kit::prelude::*;
-use gpui_kit::{AnyElement, Context, Entity, MouseButton, Subscription, Window, div, px};
+use gpui_kit::{AnyElement, Context, Entity, MouseButton, Pixels, Subscription, Window, div, px};
+use onyx_apps_ui::AppsView;
 use onyx_transfer::Request;
 use onyx_trash_ui::{TrashEvent, TrashView};
 use onyx_ui::tokens::{motion, radius, space};
@@ -24,6 +25,7 @@ pub(super) struct Dialog {
 pub(super) enum Content {
     Settings(Entity<SettingsView>),
     Trash(Entity<TrashView>),
+    Apps(Entity<AppsView>),
 }
 
 impl Content {
@@ -31,6 +33,7 @@ impl Content {
         match self {
             Self::Settings(view) => view.update(cx, |view, cx| view.focus(window, cx)),
             Self::Trash(view) => view.update(cx, |view, cx| view.focus(window, cx)),
+            Self::Apps(view) => view.update(cx, |view, cx| view.focus(window, cx)),
         }
     }
 
@@ -38,6 +41,15 @@ impl Content {
         match self {
             Self::Settings(view) => view.clone().into_any_element(),
             Self::Trash(view) => view.clone().into_any_element(),
+            Self::Apps(view) => view.clone().into_any_element(),
+        }
+    }
+
+    /// How large the card is if the window has the room.
+    const fn size(&self) -> (Pixels, Pixels) {
+        match self {
+            Self::Settings(_) | Self::Trash(_) => (px(800.0), px(640.0)),
+            Self::Apps(_) => (px(440.0), px(520.0)),
         }
     }
 }
@@ -111,7 +123,7 @@ impl Shell {
     }
 
     /// In place of the one that is open, if there is one.
-    fn show_dialog(
+    pub(super) fn show_dialog(
         &mut self,
         content: Content,
         events: Subscription,
@@ -185,13 +197,14 @@ impl Shell {
             return None;
         }
         let palette = cx.strata().palette();
+        let (width, height) = dialog.content.size();
         let card = div()
             .relative()
             // Comes up a little while it appears.
             .top(px(12.0) * (1.0 - strength))
             .size_full()
-            .max_w(px(800.0))
-            .max_h(px(640.0))
+            .max_w(width)
+            .max_h(height)
             .overflow_hidden()
             .rounded(radius::CARD)
             .border_1()
