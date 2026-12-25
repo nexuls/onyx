@@ -15,7 +15,7 @@ use jiff::ZonedDateTime;
 use onyx_browse::{Direction, Order, SortBy};
 use onyx_ui::components::EntryRow;
 use onyx_ui::tokens::{radius, space};
-use onyx_ui::{ActiveStrata as _, ToHsla as _};
+use onyx_ui::{ActiveStrata as _, ToHsla as _, date_in_words};
 
 use crate::actions::{HEADER, LeaveHeader, NextColumn, PreviousColumn};
 use crate::browse_view::{Arrangement, icon_side};
@@ -103,7 +103,7 @@ fn rows(
     let visible = range.filter_map(|position| Some((position, rows.get(position)?)));
     visible
         .map(|(position, row)| {
-            let modified = row.modified.map(|time| words::date(time, &now));
+            let modified = row.modified.map(|time| date_in_words(time, &now));
             let name = entry_id(row);
             let target = view.is_target(&row.name);
             let element = EntryRow::new(name.clone(), row.category, name)

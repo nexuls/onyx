@@ -5291,6 +5291,7 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "gpui-kit",
+ "jiff 1.1.1",
  "log",
  "onyx-core",
  "onyx-theme",

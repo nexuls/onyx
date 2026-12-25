@@ -17,6 +17,7 @@ test-support = ["gpui-kit/test-support", "dep:anyhow"]
 [dependencies]
 anyhow = { workspace = true, optional = true }
 gpui-kit.workspace = true
+jiff.workspace = true
 log.workspace = true
 onyx-core.workspace = true
 onyx-theme.workspace = true

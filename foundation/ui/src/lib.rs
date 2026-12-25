@@ -9,6 +9,7 @@
 
 mod carry;
 pub mod components;
+mod dates;
 mod glide;
 mod hover;
 mod keys;
@@ -22,6 +23,7 @@ pub mod tokens;
 pub use carry::{
     CarriedFile, CarriedFiles, CarryFiles, FileDrop, FileTarget, Held, Wish, let_go_of_files,
 };
+pub use dates::date_in_words;
 pub use glide::Glide;
 /// Icons for the app: pass it to `with_assets`.
 ///
