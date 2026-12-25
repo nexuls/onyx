@@ -7,7 +7,7 @@ use onyx_fs::{read_file, rewrite, write_new};
 use crate::{Form, NotText, Unwritable};
 
 /// Larger files make the editor slow, and are rarely written by people.
-const MOST: u64 = 16 << 20;
+pub(crate) const MOST: u64 = 16 << 20;
 
 /// A text and where it came from.
 #[derive(Clone, Debug)]

@@ -4,7 +4,8 @@
 //! that text is stored: its [`Encoding`] and its [`LineEnding`]. Whatever could
 //! not be written back byte for byte is never offered for editing. [`FileWatch`]
 //! notices when another program touches the file, and [`language`] guesses what
-//! it is written in, as [`Indent`] does for its indentation.
+//! it is written in, as [`Indent`] does for its indentation. [`opens_as_text`]
+//! tells which files belong here at all.
 //!
 //! The text itself is changed in the interface, which has an editor for that.
 
@@ -14,6 +15,7 @@ mod form;
 mod indent;
 mod language;
 mod line_ending;
+mod sniff;
 mod watch;
 
 pub use document::{Document, OnDisk, OpenError, SaveError, Saving, save};
@@ -23,4 +25,5 @@ pub use indent::Indent;
 pub use language::language;
 pub use line_ending::LineEnding;
 pub use onyx_fs::Seen;
+pub use sniff::opens_as_text;
 pub use watch::FileWatch;
