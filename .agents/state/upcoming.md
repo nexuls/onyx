@@ -10,7 +10,7 @@ The working queue, in order. Take from the top. Details are in the linked plan.
 - [x] 4. First domain types
 - [x] 5. Theme and gallery
 - [x] 6. App shell
-- [ ] 7. Continuous integration: runs on GitHub. A run of an M1 commit passed on Linux and failed in three places, see [bugs](#bugs). Nothing newer has run to its end
+- [ ] 7. Continuous integration: paused by the user on 2026-12-25, to be taken up later. It runs only when started by hand, see `.github/workflows/ci.yml`. A run of an M1 commit passed on Linux and failed in three places, see [bugs](#bugs). Nothing newer has run to its end
 
 ## Also now: [M1 browse](../plans/m1-browse.md#still-open)
 
@@ -26,7 +26,7 @@ Every feature is built. What is left is trying it with other programs:
 
 ## Waiting for the user
 
-- Whether a crate under MPL-2.0 is allowed. CI rejects it, see [bugs](#bugs).
+- Whether a crate under MPL-2.0 is allowed. It matters again when CI is turned on, see [bugs](#bugs).
 
 ## To investigate
 
