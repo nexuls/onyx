@@ -77,7 +77,7 @@ impl<V: Content> WorkspaceView<V> {
             width: item.width,
             in_strip: Rc::clone(&self.in_strip),
         };
-        div()
+        let tab = div()
             .id(id)
             .role(Role::Tab)
             .aria_label(label.title.clone())
@@ -129,7 +129,8 @@ impl<V: Content> WorkspaceView<V> {
                     cx.notify();
                 });
                 cx.new(|_| dragged.clone())
-            })
+            });
+        Self::with_files(tab, item.view.entity_id(), label.folder.clone(), cx)
             .child(face(&label, palette.muted.hsla()))
             .when(has_close, |tab| {
                 tab.child(

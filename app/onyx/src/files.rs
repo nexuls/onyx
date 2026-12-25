@@ -148,6 +148,7 @@ impl Files {
                 let folder = view.read(cx).folder().clone();
                 self.closed.push(spot.position, (spot.pane, folder));
             }
+            WorkspaceEvent::FilesDropped { files, into } => Self::pass_on(files, into, cx),
             // As in a web browser.
             WorkspaceEvent::LastTabCloseWanted => cx.emit(FilesEvent::CloseWanted),
         }

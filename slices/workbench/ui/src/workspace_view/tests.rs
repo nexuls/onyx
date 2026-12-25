@@ -59,6 +59,7 @@ impl Screen {
                 let label = |page: &Page, _: &App| TabLabel {
                     title: page.name.into(),
                     icon: gpui_kit::assets::IconName::Folder,
+                    folder: None,
                 };
                 let view = cx.new(|_| WorkspaceView::new(first, label, chrome));
                 view.update(cx, |view, cx| {

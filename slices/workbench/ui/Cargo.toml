@@ -13,6 +13,7 @@ workspace = true
 [dependencies]
 gpui-kit.workspace = true
 onyx-workbench.workspace = true
+onyx-core.workspace = true
 onyx-ui.workspace = true
 
 [dev-dependencies]

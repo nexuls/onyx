@@ -7,8 +7,10 @@ use std::rc::Rc;
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, App, Bounds, Context, Entity, EntityId, EventEmitter, Focusable, Pixels, Render,
-    Window, canvas, div,
+    Task, Window, canvas, div,
 };
+use onyx_core::AbsPath;
+use onyx_ui::{FileDrop, Glide};
 use onyx_workbench::{Closing, PaneId, Spot, Workspace};
 
 use self::dragging::Drag;
@@ -17,9 +19,9 @@ use self::stage::Place;
 use self::strip::StripMotion;
 use crate::TabLabel;
 use crate::dragged::{DraggedDivider, DraggedTab};
-use onyx_ui::Glide;
 
 mod dragging;
+mod files;
 mod overlay;
 mod pane;
 mod stage;
@@ -57,6 +59,13 @@ pub enum WorkspaceEvent<V> {
     NewTabWanted,
     /// A tab was closed. This was its place.
     Closed(Spot, Entity<V>),
+    /// Files were dropped on the tab of a view.
+    FilesDropped {
+        /// What was dropped.
+        files: FileDrop,
+        /// The folder of that tab.
+        into: AbsPath,
+    },
     /// The user closed the only tab there is. It is still open.
     LastTabCloseWanted,
 }
@@ -69,6 +78,8 @@ pub struct WorkspaceView<V> {
     drag: Option<Drag>,
     /// Shared with the tab under the pointer, which hides inside a strip.
     in_strip: Rc<Cell<bool>>,
+    /// The tab that files are held above, and what brings it on screen soon.
+    lingering: Option<(EntityId, Task<()>)>,
     /// A border follows the pointer, so panes must not lag behind it.
     resizing: bool,
 
@@ -99,6 +110,7 @@ impl<V: Content> WorkspaceView<V> {
             describe: Rc::new(describe),
             chrome,
             drag: None,
+            lingering: None,
             in_strip: Rc::default(),
             resizing: false,
             bounds: Bounds::default(),

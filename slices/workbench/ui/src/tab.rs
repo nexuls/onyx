@@ -8,6 +8,7 @@ use gpui_kit::assets::IconName;
 use gpui_kit::component::{Icon, Sizable as _};
 use gpui_kit::prelude::*;
 use gpui_kit::{Div, Hsla, Pixels, SharedString, div, px};
+use onyx_core::AbsPath;
 use onyx_ui::ToHsla as _;
 use onyx_ui::tokens::{Palette, bar, radius, space};
 
@@ -25,6 +26,8 @@ pub struct TabLabel {
     pub title: SharedString,
     /// The kind of content.
     pub icon: IconName,
+    /// The folder on screen, which takes files that are dropped on the tab.
+    pub folder: Option<AbsPath>,
 }
 
 /// Icon and title.

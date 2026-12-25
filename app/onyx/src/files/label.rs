@@ -20,5 +20,9 @@ pub(super) fn label(view: &BrowseView, home: Option<&AbsPath>) -> TabLabel {
     } else {
         IconName::Folder
     };
-    TabLabel { title, icon }
+    TabLabel {
+        title,
+        icon,
+        folder: Some(folder.clone()),
+    }
 }
