@@ -89,6 +89,11 @@ fn worktrees_and_submodules_are_repositories() {
         let found = around(&at(&repo, name), &repo).unwrap();
         assert!(found.root().as_path().ends_with(name));
         assert!(found.read(&Read::Status, &Control::default()).is_ok());
+        // Each has a state of its own, kept elsewhere.
+        assert_eq!(found.unfinished(&Control::default()).unwrap(), None);
+        repo.git(&["-C", name, "bisect", "start"]);
+        let state = found.unfinished(&Control::default()).unwrap();
+        assert_eq!(state, Some(crate::Unfinished::Bisect));
     }
 }
 

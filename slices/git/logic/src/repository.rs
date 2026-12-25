@@ -6,7 +6,7 @@ use onyx_jobs::Control;
 use crate::os_bytes::os_string;
 use crate::process::run;
 use crate::settings::Settings;
-use crate::{Git, GitError, Read, Status};
+use crate::{Git, GitError, Read, Status, Unfinished};
 
 /// A repository with files in a folder. It may be gone by now.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -63,9 +63,7 @@ impl Repository {
             }
             Err(error) => return Err(error.into()),
         };
-        // Only the last line break is not part of the name.
-        let root = answer.strip_suffix(b"\n").unwrap_or(&answer);
-        let root = os_string(root).and_then(|root| AbsPath::parse(root).ok());
+        let root = path(&answer);
         // With `core.worktree` a repository can claim any folder, such as the whole
         // disk. An ordinary one has its `.git` there, also as a submodule or as a
         // further worktree, where it is a file.
@@ -92,6 +90,24 @@ impl Repository {
         Status::parse(&self.read(&Read::Status, control)?)
     }
 
+    /// The merge, rebase or other work that was stopped half way, if there is one.
+    /// Blocks.
+    ///
+    /// # Errors
+    ///
+    /// Fails when git cannot tell where it keeps such things.
+    pub fn unfinished(&self, control: &Control) -> Result<Option<Unfinished>, GitError> {
+        let data = self.folder("--git-dir", control)?;
+        Ok(Unfinished::find(&data))
+    }
+
+    /// Asks where git keeps something.
+    fn folder(&self, which: &str, control: &Control) -> Result<AbsPath, GitError> {
+        let mut command = self.git.reads_in(&self.root, &Settings::always());
+        command.args(["rev-parse", "--path-format=absolute", which]);
+        path(&run(&mut command, control)?).ok_or(GitError::Misunderstood)
+    }
+
     /// Asks it something, without running programs that it names. Blocks.
     ///
     /// # Errors
@@ -106,6 +122,12 @@ impl Repository {
         let mut command = self.git.reads_in(&self.root, &settings);
         run(command.args(read.arguments()), control)
     }
+}
+
+/// A path that git wrote. Only the last line break is not part of it.
+fn path(answer: &[u8]) -> Option<AbsPath> {
+    let path = answer.strip_suffix(b"\n").unwrap_or(answer);
+    AbsPath::parse(os_string(path)?).ok()
 }
 
 #[cfg(test)]
