@@ -15,3 +15,6 @@
 
 # Driver screenshots and recordings made while verifying UI
 /.screenshots/
+
+# Left behind by assets/brand/build.py
+__pycache__/
