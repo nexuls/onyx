@@ -12,7 +12,7 @@ use gpui_kit::component::{Disableable as _, Sizable as _};
 use gpui_kit::prelude::*;
 use gpui_kit::{Action, Anchor, Context, Focusable as _, Role, WeakEntity, div, px};
 use onyx_ui::tokens::space;
-use onyx_ui::{ActiveStrata as _, MenuCommands as _, ToHsla as _, menu_row};
+use onyx_ui::{MenuCommands as _, menu_row};
 
 use super::{EditorEvent, EditorView};
 use crate::actions::{CONTEXT, GoToLine, Save, ToggleWrap};
@@ -22,14 +22,13 @@ const TEXT: &str = "Input";
 
 impl EditorView {
     pub(super) fn toolbar(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
-        let palette = cx.strata().palette();
         let unsaved = self.is_unsaved(cx);
         let save = Self::tool("save", IconName::Save, "Save", Save, CONTEXT, cx);
         let find = Self::tool("find", IconName::Search, "Find", Search, TEXT, cx);
         let view = cx.weak_entity();
         let more = Button::new("more")
             .ghost()
-            .small()
+            .xsmall()
             .icon(IconName::Ellipsis)
             .accessibility_label("More")
             .tooltip("More")
@@ -40,13 +39,11 @@ impl EditorView {
             .aria_label("Text tools")
             .test_support()
             .flex_none()
-            .h(px(40.0))
+            .h(px(32.0))
             .px(space::SMALL)
             .flex()
             .items_center()
             .gap(space::TIGHT)
-            .border_b_1()
-            .border_color(palette.hairline.hsla())
             .child(self.crumbs(cx))
             .child(save.disabled(!unsaved))
             .child(find)
@@ -64,7 +61,7 @@ impl EditorView {
     ) -> Button {
         Button::new(id)
             .ghost()
-            .small()
+            .xsmall()
             .flex_none()
             .icon(icon)
             .accessibility_label(words)
