@@ -17,7 +17,7 @@ from letters import WORDS
 from shapes import SIZE, crystal, stone
 
 HERE = Path(__file__).parent
-# From the Strata palette, by what lies behind the logo.
+# By what lies behind the logo. The jade is also the accent of Strata.
 INK = {"dark": "#f2eee6", "light": "#161412"}
 JADE = {"dark": "#5fc9a2", "light": "#0f7355"}
 TILE = {"dark": "#0c0b0a", "light": "#f2eee6"}

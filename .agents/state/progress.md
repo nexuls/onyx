@@ -8,6 +8,12 @@ Newest entry first. Each entry says what changed, how it was checked, and what w
 
 ## Log
 
+### 2026-12-25: Strata in bluish zinc
+
+- **Strata** changed from the black and ivory of the logo to zinc with a blue cast, near GitHub, as the user asked. The jade of the logo stays as its accent and gives it a tone of its own. Folders are steel blue, documents grey. Strata Light follows.
+- **The logo files** keep their ivory. In the app the logo takes the text colour of the theme, so it is cool there.
+- **Checked:** `cargo xtask check`, and pictures of the explorer, Geode and the settings.
+
 ### 2026-12-25: The list of geodes folds
 
 - **Open folders of Geode** are in a frame of their own, the same in the explorer and in Geode, from the first folder on. Its heading has the logo, how many there are, and the plus. Pressing it folds the list, which is remembered for the next start. The lines have no logo any more.

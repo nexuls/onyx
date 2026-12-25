@@ -2,7 +2,7 @@
 
 Onyx is a banded stone: dark layers with thin, bright veins. The interface borrows that structure. Surfaces are layers with clear depth, and colour appears as thin veins that mean something.
 
-Its colours are those of the [logo](../../assets/brand/README.md): the black of the tile is the ground, the ivory of the stone is what is read, and the jade of the crystal marks what is chosen or can be pressed, and folders. The look is dark, modern and clean. Strata Light has the colours the logo takes on paper.
+Its greys are zinc with a blue cast, near the look of GitHub. Its own tone comes from the jade of the crystal in the [logo](../../assets/brand/README.md), which marks what is chosen or can be pressed. Folders are steel blue. The look is dark, modern and clean, and Strata Light is the same on a light ground.
 
 This direction may change. Colours are in `foundation/theme/src/palette/strata.rs`, sizes in `foundation/ui/src/tokens`, and the [gallery](../../AGENTS.md#commands) shows the result.
 
@@ -49,7 +49,7 @@ Why it is built this way is in [0008](../decisions/0008-panes-as-cards.md).
 | `layer.raised` | cards, toolbars, inline rename |
 | `layer.float` | menus, popovers, palette, dialogs |
 
-Dark theme layers get lighter as they rise. Light theme layers stay near white and separate with a hairline and a soft shadow. Blacks and greys lean slightly warm, like the ivory of the logo.
+Dark theme layers get lighter as they rise. Light theme layers stay near white and separate with a hairline and a soft shadow. All greys lean towards blue.
 
 ## Veins
 
@@ -71,7 +71,7 @@ Strata is the look of Onyx, but the user may choose another. The settings (Ctrl+
 For a view this means:
 
 - Any colour may change at any time. Take it from `cx.strata().palette()` on every render and do not store it.
-- Do not assume dark or light, warm greys, or that `raised` differs visibly from `sheet`. Add a hairline where an edge matters.
+- Do not assume dark or light, bluish greys, or that `raised` differs visibly from `sheet`. Add a hairline where an edge matters.
 - Show files with `FileIcon`, which uses the chosen pack.
 - Strata is dark whatever the system prefers. Who wants light and dark by the system chooses "System".
 - To add a built-in theme, add a variant and a few colours in `built_in.rs`. One that has to match its original, like the GitHub themes, is a full palette beside `palette/strata.rs`.
