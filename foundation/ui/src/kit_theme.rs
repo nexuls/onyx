@@ -98,9 +98,12 @@ fn colors(palette: &Palette) -> Value {
         ("table.row.border", palette.sheet),
         ("window.border", palette.hairline),
     ];
+    let colors = colors.map(|(name, color)| (name, color.to_css()));
+    // Scrollbars lie on several surfaces, so only their handle has a colour.
+    let clear = ("scrollbar.background", "#00000000".to_owned());
+    let colors = colors.into_iter().chain([clear]);
     colors
-        .into_iter()
-        .map(|(name, color)| (name.to_owned(), Value::from(color.to_css())))
+        .map(|(name, color)| (name.to_owned(), Value::from(color)))
         .collect()
 }
 
