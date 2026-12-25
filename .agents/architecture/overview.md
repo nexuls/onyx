@@ -59,7 +59,7 @@ The foundation crates have one internal rule: `fs`, `jobs` and `platform` depend
 
 Example: the user drops three files on a folder.
 
-1. `onyx-browse-ui` receives the drop and emits `BrowseEvent::Dropped { sources, target, intent }`.
+1. `onyx-browse-ui` receives the drop and emits `BrowseEvent::FilesDropped { files, into }`.
 2. The app crate translates that into a `Request` for the transfer slice.
 3. `onyx-transfer` starts it as a job on its own thread. What cannot be done, such as copying a folder into itself, is reported by name and does not stop the rest.
 4. The job works through `onyx-fs`. Progress and questions arrive over channels; of the progress only the latest is kept.

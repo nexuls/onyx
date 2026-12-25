@@ -35,6 +35,12 @@ Some file systems do not support the exclusive rename flag. The fallback must ke
 - Check free space first as a courtesy. Still handle "disk full" at any write.
 - Names differing only by case collide on some volumes. Treat the OS's answer as final.
 
+## Dropped files
+
+- Within a volume they move, to another one they are copied. Ctrl asks for a copy and Shift for a move (Option and Command on macOS).
+- If the volumes cannot be looked at, they are copied, because that leaves the originals alone.
+- Files from other apps are always copied. The other app was promised a copy.
+
 ## Replace
 
 When the user chooses "replace", the old item goes to the trash first and the new one is then renamed in without overwriting. A crash between those steps leaves the old file in the trash and the new one under its temporary name, so nothing is lost. If the volume has no trash, nothing is replaced and the job reports it.

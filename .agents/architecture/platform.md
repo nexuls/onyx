@@ -49,7 +49,7 @@ Found by reading the 0.3.0 sources on 2026-12-24. Check again after each upgrade
 | --- | --- | --- |
 | File clipboard, Wayland | Reads text and images only; sends only text | We need our own adapter, [0004](../decisions/0004-file-clipboard.md) |
 | File clipboard, X11 | `text/uri-list` is commented out | Same |
-| Drag files out, Wayland | Supported (`external_drag_payload`) | Use it |
+| Drag files out, Wayland | Supported (`external_drag_payload`) | Used by `CarryFiles` in `onyx-ui` |
 | Drag files out, X11 | Not implemented; the default returns `false` | Dragging out is unavailable on X11 until fixed upstream |
 | Screenshot of a live window | Fails on both Wayland and X11 (run, not only read) | Use off-screen rendering, [testing](../guides/testing.md#seeing-the-ui) |
 | Video surface | The `surface` element accepts frames only on Apple systems | Linux and Windows video must upload frames as images, or needs upstream work |
