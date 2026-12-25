@@ -5200,6 +5200,7 @@ dependencies = [
  "onyx-browse",
  "onyx-browse-ui",
  "onyx-core",
+ "onyx-editor",
  "onyx-editor-ui",
  "onyx-fs",
  "onyx-places",

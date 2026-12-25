@@ -128,7 +128,7 @@ impl Files {
                 self.memory
                     .update(cx, |memory, cx| memory.remember_view(settings, cx));
             }
-            BrowseEvent::FileOpened(file) => cx.open_with_system(file.as_path()),
+            BrowseEvent::FileOpened(file) => Self::open_file(file.clone(), window, cx),
             BrowseEvent::RenameWanted { item, name } => cx.emit(FilesEvent::RenameWanted {
                 item: item.clone(),
                 name: name.clone(),

@@ -62,8 +62,9 @@ async fn a_file_opens_once_and_asks_before_it_closes(cx: &mut TestAppContext) {
     press(window, main_key!("e"), cx);
     wait_for_text(&shell, false, cx);
     assert_eq!(tabs(&shell, cx).0[1], "a.txt");
+    // So does Enter, and finds the tab that is open.
     press(window, "ctrl-tab", cx);
-    press(window, main_key!("e"), cx);
+    press(window, "enter", cx);
     wait_for_text(&shell, false, cx);
     assert_eq!(tabs(&shell, cx).0.len(), 2);
 

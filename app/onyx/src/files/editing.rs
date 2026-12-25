@@ -1,8 +1,9 @@
 //! Opens files as text, and knows what would be lost with a tab.
 
-use gpui_kit::{App, Context, Entity, Window};
+use gpui_kit::{App, AppContext as _, Context, Entity, Window};
 use onyx_browse_ui::BrowseView;
 use onyx_core::AbsPath;
+use onyx_editor::opens_as_text;
 use onyx_editor_ui::{EditorEvent, EditorView};
 use onyx_workbench::TabContent;
 use onyx_workbench_ui::TabState;
@@ -12,6 +13,25 @@ use crate::closing::Losses;
 use crate::tab::TabView;
 
 impl Files {
+    /// Opens a file as people expect: a text here, and anything else with its
+    /// usual app. Which of them it is only the disk knows.
+    pub(crate) fn open_file(file: AbsPath, window: &Window, cx: &mut Context<Self>) {
+        let looked = file.clone();
+        let is_text = cx.background_spawn(async move { opens_as_text(&looked) });
+        cx.spawn_in(window, async move |files, cx| {
+            let is_text = is_text.await;
+            // Fails when the window has closed.
+            let _ = files.update_in(cx, |files, window, cx| {
+                if is_text {
+                    files.edit(file, window, cx);
+                } else {
+                    cx.open_with_system(file.as_path());
+                }
+            });
+        })
+        .detach();
+    }
+
     /// Shows a file in the editor, in the tab that has it or in a new one.
     pub(crate) fn edit(&mut self, file: AbsPath, window: &mut Window, cx: &mut Context<Self>) {
         // Two editors for one file would overwrite each other.
