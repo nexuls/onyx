@@ -10,6 +10,7 @@ use std::sync::Arc;
 use std::sync::mpsc::{Sender, channel};
 use std::thread;
 
+use onyx_core::MarkedPaths;
 use onyx_jobs::Control;
 
 use crate::{GitError, Repository, Status, Unfinished};
@@ -29,6 +30,8 @@ pub struct State {
     pub status: Status,
     /// What was stopped half way.
     pub unfinished: Option<Unfinished>,
+    /// What lists and trees show of the changed files.
+    pub marks: Arc<MarkedPaths>,
 }
 
 /// A repository at one moment. Cheap to clone.

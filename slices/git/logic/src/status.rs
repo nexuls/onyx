@@ -6,6 +6,7 @@
 
 use crate::{BranchName, CommitId, RepoPath};
 
+mod marks;
 mod parse;
 
 /// The branch and the changed files.

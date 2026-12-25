@@ -139,8 +139,11 @@ impl<P: FnMut(Snapshot)> Worker<P> {
         if work.folders || work.refresh || watches.are_outdated() {
             watches.update(&self.repository, &self.control)?;
         }
+        let status = self.repository.status(&self.control)?;
         Ok(State {
-            status: self.repository.status(&self.control)?,
+            // Worked out here, since there can be very many.
+            marks: Arc::new(status.marks()),
+            status,
             unfinished: Unfinished::find(&data.own),
         })
     }

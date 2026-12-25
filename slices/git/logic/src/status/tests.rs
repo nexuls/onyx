@@ -1,5 +1,6 @@
 //! Tests of [`Status`], mostly against real repositories.
 
+use onyx_core::{Mark, Marks};
 use onyx_jobs::Control;
 use onyx_testkit::Repo;
 use proptest::prelude::*;
@@ -203,5 +204,44 @@ proptest! {
         parts in prop::collection::vec("[12u?#] ?(R\\.|UU|branch\\.ab|N\\.\\.\\.|[+0-9a/ -]{0,6})( [0-9a.]{0,4}){0,10}", 0..5)
     ) {
         let _ = Status::parse((parts.join("\0") + "\0").as_bytes());
+    }
+}
+
+#[test]
+fn files_that_are_there_get_a_mark_and_folders_tell_of_the_others() {
+    let repo = Repo::new();
+    for name in ["from/old", "gone/a", "twice/a", "kept/a", "same/a", "to/a"] {
+        repo.write(name, &format!("some lines\nof {name}\n"));
+    }
+    repo.commit("First");
+    repo.git(&["mv", "from/old", "to/new"]);
+    repo.git(&["rm", "--quiet", "gone/a"]);
+    repo.git(&["rm", "--quiet", "--cached", "kept/a"]);
+    repo.write("twice/a", "1");
+    repo.write("twice/b", "1");
+    repo.git(&["add", "twice"]);
+    repo.write("twice/b", "2");
+    repo.rename("twice/a", ".git/away");
+    repo.write("folder/a", "");
+
+    let marks = Marks::new(status(&repo).marks().into(), repo.path(), "".into());
+    for (name, mark) in [
+        ("from", Some(Mark::Inside)),
+        ("to", Some(Mark::Inside)),
+        ("to/new", Some(Mark::Renamed)),
+        ("gone", Some(Mark::Inside)),
+        ("gone/a", None),
+        ("kept/a", Some(Mark::New)),
+        ("twice/a", None),
+        ("twice/b", Some(Mark::Added)),
+        ("folder", Some(Mark::New)),
+        ("folder/a", Some(Mark::New)),
+        ("same", None),
+    ] {
+        assert_eq!(
+            marks.of(&path(name).in_folder(&repo.path())),
+            mark,
+            "{name}"
+        );
     }
 }
