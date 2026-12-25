@@ -14,6 +14,11 @@ mod header;
 mod hunks;
 mod parse;
 mod quoted;
+mod sheet;
+mod shown;
+mod words;
+
+pub use sheet::{Sheet, SheetHunk, SheetLine};
 
 /// Which changes to look at.
 #[derive(Clone, Debug, PartialEq, Eq)]

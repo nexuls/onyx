@@ -23,6 +23,18 @@ fn path(path: &str) -> RepoPath {
     RepoPath::parse(path).unwrap()
 }
 
+/// The sheet of a file with these hunks.
+pub(super) fn sheet(hunks: &str) -> Sheet {
+    let answer = format!("diff --git a/a b/a\n{hunks}");
+    let diff = Diff::parse(answer.as_bytes()).unwrap();
+    let Content::Text(patch) = &diff.files[0].content else {
+        // Without hunks there is no text.
+        let (lines, hunks) = (Vec::new(), Vec::new());
+        return Sheet { lines, hunks };
+    };
+    Sheet::new(patch)
+}
+
 /// The lines of a file as a person would write them down.
 fn written(file: &FileDiff) -> Vec<String> {
     let Content::Text(patch) = &file.content else {
