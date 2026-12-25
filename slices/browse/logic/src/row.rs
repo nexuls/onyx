@@ -2,9 +2,7 @@
 
 use std::ops::Deref;
 
-use onyx_core::Entry;
-
-use crate::name_key::NameKey;
+use onyx_core::{Entry, NameKey};
 
 /// An entry prepared for the list. Reads like the [`Entry`] itself.
 #[derive(Debug)]

@@ -11,11 +11,12 @@
 
 /// A name prepared for sorting.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
-pub(crate) struct NameKey(Box<[u8]>);
+pub struct NameKey(Box<[u8]>);
 
 impl NameKey {
     /// Builds the key from a name in lower case.
-    pub(crate) fn new(folded: &str) -> Self {
+    #[must_use]
+    pub fn new(folded: &str) -> Self {
         let mut key = Vec::with_capacity(folded.len() + 4);
         let mut rest = folded.as_bytes();
         while let Some(&byte) = rest.first() {

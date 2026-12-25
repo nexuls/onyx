@@ -14,7 +14,6 @@ mod contents;
 mod feed;
 mod history;
 mod lattice;
-mod name_key;
 mod order;
 mod path_input;
 mod row;

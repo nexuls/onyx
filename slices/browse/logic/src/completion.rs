@@ -3,10 +3,9 @@
 use std::ops::ControlFlow;
 use std::path::is_separator;
 
-use onyx_core::AbsPath;
+use onyx_core::{AbsPath, NameKey};
 use onyx_fs::read_folder;
 
-use crate::name_key::NameKey;
 use crate::parse_path_input;
 
 /// A path whose last name is not finished.
