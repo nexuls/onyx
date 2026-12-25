@@ -8,8 +8,8 @@ use gpui_kit::{Context, Entity, Window};
 use onyx_core::{AbsPath, NameRules, NewName, NonEmpty};
 use onyx_transfer::{Intent, Request};
 use onyx_transfer_ui::{
-    Copy, Cut, DeleteForGood, Duplicate, MoveToTrash, NewFile, NewFolder, Paste, Redo,
-    TransferEvent, TransferModel, Undo,
+    Copy, CreateLink, Cut, DeleteForGood, Duplicate, MoveToTrash, NewFile, NewFolder, Paste,
+    PasteAsLinks, Redo, TransferEvent, TransferModel, Undo,
 };
 use onyx_ui::FileDrop;
 
@@ -48,9 +48,15 @@ impl Shell {
                     model.run(Request::Copy { items, into }, cx);
                 }
             };
+            CreateLink => |model, items, cx| {
+                if let Some(into) = items.first().parent() {
+                    model.run(Request::Link { items, into }, cx);
+                }
+            };
         );
         let frame = about_folder!(frame,
             Paste => |model: &mut Model, folder, cx| model.paste(folder, cx);
+            PasteAsLinks => |model: &mut Model, folder, cx| model.paste_links(folder, cx);
             NewFolder => |model: &mut Model, folder, cx| {
                 if let Some(name) = name("New folder") {
                     model.run(Request::CreateFolder { folder, name }, cx);

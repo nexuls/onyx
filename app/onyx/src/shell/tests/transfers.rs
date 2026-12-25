@@ -51,6 +51,40 @@ async fn files_travel_between_folders(cx: &mut TestAppContext) {
     wait_for_files(&tree, &["docs/", "docs/a.txt = 1", "docs/b.txt = 2"], cx);
 }
 
+#[cfg(unix)]
+#[gpui_kit::test]
+async fn links_are_made_beside_files_and_elsewhere(cx: &mut TestAppContext) {
+    let tree = Tree::new(&["docs/", "a = 1"]);
+    let (window, shell) = open(tree.path(), cx).await;
+    wait_for_status(&shell, "2 items", cx);
+    press(window, "end", cx);
+    press(window, main_key!("shift-l"), cx);
+    let wait_for_link = |link, cx: &mut TestAppContext| {
+        let start = Instant::now();
+        while std::fs::read_link(tree.at(link)).ok() != Some(tree.at("a")) {
+            cx.run_until_parked();
+            assert!(start.elapsed() < Duration::from_secs(10), "{link}");
+            std::thread::sleep(Duration::from_millis(2));
+        }
+    };
+    wait_for_link("Link to a", cx);
+
+    // Files that were cut stay, and can be pasted after that.
+    press(window, "home down", cx);
+    press(window, main_key!("x"), cx);
+    press(window, "home enter", cx);
+    wait_for_status(&shell, "0 items", cx);
+    press(window, main_key!("shift-v"), cx);
+    wait_for_link("docs/a", cx);
+    // Selected as soon as it is there.
+    wait_for_status(&shell, "1 item selected, 1 byte", cx);
+    press(window, main_key!("z"), cx);
+    wait_for_status(&shell, "0 items", cx);
+    press(window, main_key!("v"), cx);
+    wait_for_status(&shell, "1 item selected, 1 byte", cx);
+    assert!(!tree.at("a").exists());
+}
+
 #[gpui_kit::test]
 async fn a_new_folder_gets_its_name_at_once(cx: &mut TestAppContext) {
     let tree = Tree::new(&["a = 1"]);

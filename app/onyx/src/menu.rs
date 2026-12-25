@@ -10,7 +10,8 @@ use gpui_kit::{Context, Entity, WeakEntity, Window};
 use onyx_browse_ui::{BrowseView, Open, OpenInNewTab, Refresh, Rename, SelectAll};
 use onyx_places_ui::TogglePin;
 use onyx_transfer_ui::{
-    Copy, Cut, DeleteForGood, Duplicate, MoveToTrash, NewFile, NewFolder, Paste,
+    Copy, CreateLink, Cut, DeleteForGood, Duplicate, MoveToTrash, NewFile, NewFolder, Paste,
+    PasteAsLinks,
 };
 
 use crate::memory::Memory;
@@ -73,6 +74,7 @@ fn about_items(menu: PopupMenu, count: usize, folder: Option<Folder>) -> PopupMe
     .menu_with_icon("Cut", IconName::Scissors, Box::new(Cut))
     .menu_with_icon("Copy", IconName::Copy, Box::new(Copy))
     .menu_with_icon("Duplicate", IconName::CopyPlus, Box::new(Duplicate))
+    .menu_with_icon("Create a link", IconName::Link, Box::new(CreateLink))
     .when(count == 1, |menu| {
         menu.menu_with_icon("Rename", IconName::PencilLine, Box::new(Rename))
     })
@@ -87,6 +89,7 @@ fn about_folder(menu: PopupMenu, pinned: bool) -> PopupMenu {
         .menu_with_icon("New empty file", IconName::FilePlus, Box::new(NewFile))
         .separator()
         .menu_with_icon("Paste", IconName::ClipboardPaste, Box::new(Paste))
+        .menu_with_icon("Paste as links", IconName::Link, Box::new(PasteAsLinks))
         .menu("Select everything", Box::new(SelectAll))
         .separator();
     with_terminal(with_pin(menu, pinned)).menu_with_icon(
