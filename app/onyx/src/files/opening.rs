@@ -20,7 +20,8 @@ impl Files {
         cx: &mut Context<Self>,
     ) -> Entity<TabView> {
         let (home, settings) = (self.home.clone(), self.settings(cx));
-        let tab = cx.new(|cx| TabView::new(content, home, settings, window, cx));
+        let shell = self.shell.clone();
+        let tab = cx.new(|cx| TabView::new(content, home, settings, shell, window, cx));
         self.listen(&tab, window, cx);
         tab
     }
@@ -45,6 +46,10 @@ impl Files {
             TabView::File(view) => {
                 let view = view.clone();
                 cx.subscribe_in(&view, window, Self::on_editor_event)
+            }
+            TabView::Terminal(view) => {
+                let view = view.clone();
+                cx.subscribe_in(&view, window, Self::on_terminal_event)
             }
         };
         self.events.insert(tab.entity_id(), events);

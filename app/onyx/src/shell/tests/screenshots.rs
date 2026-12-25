@@ -17,6 +17,8 @@ mod apps;
 mod dragging;
 mod editing;
 mod settings;
+#[cfg(unix)]
+mod shells;
 mod transfers;
 #[cfg(target_os = "linux")]
 mod trash;

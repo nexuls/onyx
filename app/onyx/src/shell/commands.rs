@@ -8,6 +8,7 @@ use gpui_kit::{Context, Entity, Window};
 use onyx_core::AbsPath;
 use onyx_editor_ui::EditText;
 use onyx_places_ui::TogglePin;
+use onyx_terminal_ui::OpenShell;
 use onyx_workbench::{Side, Workspace};
 use onyx_workbench_ui::{
     CloseTab, FocusSidebar, MoveTabBack, MoveTabForward, NewTab, NextPane, NextTab, PreviousPane,
@@ -128,6 +129,12 @@ impl Shell {
                 shell.open_settings(Some(Page::Shortcuts), window, cx);
             }))
             .on_action(cx.listener(|shell, _: &TogglePin, _, cx| shell.toggle_pin(cx)))
+            .on_action(cx.listener(|shell, _: &OpenShell, window, cx| {
+                let folder = shell.folder_in_question(cx);
+                shell.with_files(window, cx, |files, window, cx| {
+                    files.open_shell(folder, window, cx);
+                });
+            }))
             .on_action(cx.listener(|shell, _: &OpenTerminal, _, cx| shell.open_terminal(cx)))
             .on_action(cx.listener(|shell, _: &ToggleSidebar, _, cx| shell.toggle_sidebar(cx)))
             .on_action(cx.listener(|shell, _: &FocusSidebar, window, cx| {

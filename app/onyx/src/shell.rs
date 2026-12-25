@@ -13,6 +13,7 @@ use onyx_appearance_ui::AppearanceModel;
 use onyx_apps::AppService;
 use onyx_core::AbsPath;
 use onyx_places_ui::{PlaceEvent, PlacesView};
+use onyx_terminal::Program;
 use onyx_transfer::Request;
 use onyx_transfer_ui::{Settled, TransferModel, TransferView};
 use onyx_trash::Source;
@@ -43,6 +44,8 @@ pub(crate) struct Models {
     /// Where to look for what was thrown away.
     pub(crate) trash: Source,
     pub(crate) terminal: Terminal,
+    /// What runs in the tabs that are terminals.
+    pub(crate) shell: Program,
     pub(crate) apps: Arc<dyn AppService>,
 }
 
@@ -85,6 +88,7 @@ impl Shell {
             transfers,
             trash,
             terminal,
+            shell: program,
             apps,
         } = models;
         let questions = cx.new(|cx| TransferView::new(transfers.clone(), window, cx));
@@ -98,7 +102,10 @@ impl Shell {
             may_close.unwrap_or(true)
         });
         let chrome = chrome::chrome(&cx.weak_entity());
-        let files = cx.new(|cx| Files::new(tabs, home.clone(), memory.clone(), chrome, window, cx));
+        let files = cx.new(|cx| {
+            let (home, memory) = (home.clone(), memory.clone());
+            Files::new(tabs, home, memory, program, chrome, window, cx)
+        });
         files.update(cx, |files, cx| files.focus(window, cx));
         let place_events = cx.subscribe_in(&places, window, Self::on_place_event);
         let file_changes = cx.observe(&files, |shell, files, cx| {

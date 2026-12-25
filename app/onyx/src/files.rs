@@ -12,6 +12,7 @@ use gpui_kit::{
 use onyx_browse::ViewSettings;
 use onyx_browse_ui::{BrowseEvent, BrowseView};
 use onyx_core::{AbsPath, NewName};
+use onyx_terminal::Program;
 use onyx_ui::FileDrop;
 use onyx_workbench::{ClosedTabs, PaneId, TabContent, Workspace};
 use onyx_workbench_ui::{Chrome, WorkspaceEvent, WorkspaceView};
@@ -21,6 +22,7 @@ use crate::tab::TabView;
 
 mod editing;
 mod opening;
+mod shells;
 
 pub(crate) use editing::losses;
 
@@ -30,6 +32,8 @@ pub(crate) struct Files {
     closed: ClosedTabs<(PaneId, TabContent)>,
     home: Option<AbsPath>,
     memory: Entity<Memory>,
+    /// What runs in a terminal.
+    shell: Program,
     /// Files that were cut, wherever they are.
     cut: Rc<HashSet<AbsPath>>,
     /// What each open view reports. An entry goes with its tab.
@@ -59,14 +63,15 @@ impl Files {
         tabs: &Workspace<TabContent>,
         home: Option<AbsPath>,
         memory: Entity<Memory>,
+        shell: Program,
         chrome: Chrome,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
         let settings = memory.read(cx).view();
         let views = tabs.map(|content| {
-            let home = home.clone();
-            cx.new(|cx| TabView::new(content, home, settings, window, cx))
+            let (home, shell) = (home.clone(), shell.clone());
+            cx.new(|cx| TabView::new(content, home, settings, shell, window, cx))
         });
         let opened: Vec<_> = views
             .panes()
@@ -96,6 +101,7 @@ impl Files {
             closed: ClosedTabs::default(),
             home,
             memory,
+            shell,
             cut: Rc::default(),
             events: HashMap::new(),
             _workspace_events: events,

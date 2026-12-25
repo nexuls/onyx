@@ -35,6 +35,25 @@ pub(super) fn of_file(file: &AbsPath, unsaved: bool) -> TabLabel {
     }
 }
 
+/// The name of the program that runs, or else of the folder. Closing would end
+/// the program.
+pub(super) fn of_terminal(
+    folder: &AbsPath,
+    home: Option<&AbsPath>,
+    running: Option<&str>,
+) -> TabLabel {
+    let (title, state) = match running {
+        Some(program) => (program.to_owned().into(), TabState::Running),
+        None => (of_folder(folder, home).title, TabState::Idle),
+    };
+    TabLabel {
+        title,
+        icon: IconName::SquareTerminal,
+        folder: None,
+        state,
+    }
+}
+
 /// The last part of a path, or all of it for the root of a drive.
 fn name(path: &AbsPath) -> SharedString {
     match path.name() {

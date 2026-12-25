@@ -11,13 +11,13 @@ use onyx_apps_ui::OpenWith;
 use onyx_browse_ui::{BrowseView, Open, OpenInNewTab, Refresh, Rename, SelectAll};
 use onyx_editor_ui::EditText;
 use onyx_places_ui::TogglePin;
+use onyx_terminal_ui::OpenShell;
 use onyx_transfer_ui::{
     Copy, CreateLink, Cut, DeleteForGood, Duplicate, MoveToTrash, NewFile, NewFolder, Paste,
     PasteAsLinks,
 };
 
 use crate::memory::Memory;
-use crate::terminal::OpenTerminal;
 
 /// Fills the menu of one folder view. `memory` knows what is pinned.
 pub(crate) fn fill(
@@ -60,7 +60,7 @@ fn with_pin(menu: PopupMenu, pinned: bool) -> PopupMenu {
 
 fn with_terminal(menu: PopupMenu) -> PopupMenu {
     let icon = IconName::SquareTerminal;
-    menu.menu_with_icon("Open a terminal here", icon, Box::new(OpenTerminal))
+    menu.menu_with_icon("Open a terminal here", icon, Box::new(OpenShell))
 }
 
 fn with_apps(menu: PopupMenu) -> PopupMenu {

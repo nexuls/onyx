@@ -25,6 +25,8 @@ mod pins;
 mod screenshots;
 mod session;
 mod settings;
+#[cfg(unix)]
+mod shells;
 mod terminal;
 mod transfers;
 #[cfg(target_os = "linux")]
@@ -71,6 +73,7 @@ fn shell_with(
         transfers,
         trash,
         terminal: Arc::new(terminal::pretend),
+        shell: Program::Other("/bin/sh".into(), vec!["-i".into()]),
         apps: Arc::new(apps::Pretended),
     };
     Shell::new(models, tabs, None, window, cx)

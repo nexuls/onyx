@@ -25,10 +25,10 @@ async fn a_terminal_opens_in_the_folder_in_question(cx: &mut TestAppContext) {
         cx.run_until_parked();
         [tree.at("docs/terminal"), tree.at("terminal")].map(|mark| mark.exists())
     };
-    press(window, "down f4", cx);
+    press(window, "down shift-f4", cx);
     assert_eq!(marks(cx), [true, false]);
     // One that is chosen, but does not work.
-    press(window, "down f4", cx);
+    press(window, "down shift-f4", cx);
     cx.run_until_parked();
     let title = "The terminal could not be opened";
     cx.update_window(window, |_, window, cx| {
@@ -37,6 +37,6 @@ async fn a_terminal_opens_in_the_folder_in_question(cx: &mut TestAppContext) {
     })
     .unwrap();
     // A file is no folder to open one in.
-    press(window, "end f4", cx);
+    press(window, "end shift-f4", cx);
     assert_eq!(marks(cx), [true, true]);
 }

@@ -23,6 +23,7 @@ use gpui_kit::{
 
 use onyx_appearance_ui::AppearanceModel;
 use onyx_places_ui::PlacesView;
+use onyx_terminal::Program;
 use onyx_transfer::FileClipboard;
 use onyx_transfer_ui::TransferModel;
 use onyx_trash::{Source, Trash};
@@ -125,6 +126,7 @@ fn open_window(
             transfers,
             trash,
             terminal: Arc::new(onyx_platform::open_terminal),
+            shell: Program::UsersShell,
             apps: onyx_apps::service(),
         };
         cx.new(|cx| Shell::new(models, &tabs, home, window, cx))

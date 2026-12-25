@@ -10,6 +10,8 @@ use onyx_browse::ViewSettings;
 use onyx_browse_ui::BrowseView;
 use onyx_core::AbsPath;
 use onyx_editor_ui::EditorView;
+use onyx_terminal::Program;
+use onyx_terminal_ui::TerminalView;
 use onyx_workbench::TabContent;
 use onyx_workbench_ui::TabLabel;
 
@@ -21,14 +23,18 @@ pub(crate) enum TabView {
     Folder(Entity<BrowseView>),
     /// The text of a file.
     File(Entity<EditorView>),
+    /// A shell.
+    Terminal(Entity<TerminalView>),
 }
 
 impl TabView {
-    /// Makes the view for something. `settings` say how a folder looks.
+    /// Makes the view for something. `settings` say how a folder looks,
+    /// and `shell` what runs in a terminal.
     pub(crate) fn new(
         content: &TabContent,
         home: Option<AbsPath>,
         settings: ViewSettings,
+        shell: Program,
         window: &mut Window,
         cx: &mut App,
     ) -> Self {
@@ -37,7 +43,11 @@ impl TabView {
                 let file = file.clone();
                 Self::File(cx.new(|cx| EditorView::new(file, window, cx)))
             }
-            TabContent::Folder(folder) | TabContent::Terminal(folder) => {
+            TabContent::Terminal(folder) => {
+                let folder = folder.clone();
+                Self::Terminal(cx.new(|cx| TerminalView::new(shell, folder, cx)))
+            }
+            TabContent::Folder(folder) => {
                 let folder = folder.clone();
                 Self::Folder(cx.new(|cx| BrowseView::new(folder, home, settings, window, cx)))
             }
@@ -48,7 +58,7 @@ impl TabView {
     pub(crate) const fn files(&self) -> Option<&Entity<BrowseView>> {
         match self {
             Self::Folder(view) => Some(view),
-            Self::File(_) => None,
+            Self::File(_) | Self::Terminal(_) => None,
         }
     }
 
@@ -56,7 +66,16 @@ impl TabView {
     pub(crate) const fn editor(&self) -> Option<&Entity<EditorView>> {
         match self {
             Self::File(view) => Some(view),
-            Self::Folder(_) => None,
+            Self::Folder(_) | Self::Terminal(_) => None,
+        }
+    }
+
+    /// The terminal, if this is one.
+    #[cfg(test)]
+    pub(crate) const fn shell(&self) -> Option<&Entity<TerminalView>> {
+        match self {
+            Self::Terminal(view) => Some(view),
+            Self::Folder(_) | Self::File(_) => None,
         }
     }
 
@@ -70,6 +89,7 @@ impl TabView {
         match self {
             Self::Folder(view) => TabContent::Folder(view.read(cx).folder().clone()),
             Self::File(view) => TabContent::File(view.read(cx).path().clone()),
+            Self::Terminal(view) => TabContent::Terminal(view.read(cx).folder().clone()),
         }
     }
 
@@ -81,6 +101,10 @@ impl TabView {
                 let view = view.read(cx);
                 label::of_file(view.path(), view.is_unsaved(cx))
             }
+            Self::Terminal(view) => {
+                let view = view.read(cx);
+                label::of_terminal(view.folder(), home, view.running())
+            }
         }
     }
 }
@@ -90,6 +114,7 @@ impl Focusable for TabView {
         match self {
             Self::Folder(view) => view.focus_handle(cx),
             Self::File(view) => view.focus_handle(cx),
+            Self::Terminal(view) => view.focus_handle(cx),
         }
     }
 }
@@ -99,6 +124,7 @@ impl Render for TabView {
         match self {
             Self::Folder(view) => view.clone().into_any_element(),
             Self::File(view) => view.clone().into_any_element(),
+            Self::Terminal(view) => view.clone().into_any_element(),
         }
     }
 }
