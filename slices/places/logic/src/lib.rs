@@ -1,5 +1,5 @@
-//! Where a user may want to go: standard folders, folders they pinned, and
-//! volumes.
+//! Where a user may want to go: standard folders, the trash, folders they pinned,
+//! and volumes.
 //!
 //! [`follow`] keeps an eye on the folders and volumes of the system from its own
 //! thread and publishes a new [`Places`] whenever something changed, for example

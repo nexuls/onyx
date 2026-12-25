@@ -99,7 +99,10 @@ impl Shell {
                 self.files
                     .update(cx, |files, cx| files.choose(paths, *made, cx));
             }
-            TransferEvent::Finished => self.files.update(cx, Files::refresh_if_not_live),
+            TransferEvent::Finished => {
+                self.files.update(cx, Files::refresh_if_not_live);
+                self.refresh_trash(cx);
+            }
             TransferEvent::ReadyToClose => window.remove_window(),
         }
     }

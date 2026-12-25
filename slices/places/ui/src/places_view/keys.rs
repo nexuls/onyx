@@ -81,9 +81,16 @@ impl PlacesView {
         cx.notify();
     }
 
+    /// Goes to the place at the cursor. The trash has no tab of its own.
     pub(super) fn choose(&self, event: fn(AbsPath) -> PlaceEvent, cx: &mut Context<Self>) {
-        if let Some(spot) = self.board.spots().nth(self.cursor()) {
-            cx.emit(event(spot.folder().clone()));
+        match self.board.spots().nth(self.cursor()) {
+            Some(Spot::Trash) => cx.emit(PlaceEvent::TrashWanted),
+            Some(spot) => {
+                if let Some(folder) = spot.folder() {
+                    cx.emit(event(folder.clone()));
+                }
+            }
+            None => {}
         }
     }
 
@@ -91,7 +98,7 @@ impl PlacesView {
     fn pin_at_cursor(&self) -> Option<AbsPath> {
         match self.board.spots().nth(self.cursor())? {
             Spot::Pinned(folder) => Some(folder.clone()),
-            Spot::Standard(..) | Spot::Drive(_) => None,
+            Spot::Standard(..) | Spot::Trash | Spot::Drive(_) => None,
         }
     }
 

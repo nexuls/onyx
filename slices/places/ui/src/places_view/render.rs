@@ -17,7 +17,7 @@ use super::{PlaceEvent, PlacesView};
 /// What is written above the first place of its kind.
 pub(super) const fn title(spot: Spot<'_>) -> Option<&'static str> {
     match spot {
-        Spot::Standard(..) => None,
+        Spot::Standard(..) | Spot::Trash => None,
         Spot::Pinned(_) => Some("Pinned"),
         Spot::Drive(_) => Some("Drives"),
     }

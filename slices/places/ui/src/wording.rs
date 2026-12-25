@@ -9,6 +9,7 @@ use onyx_places::Spot;
 pub(crate) fn face(spot: Spot<'_>) -> (IconName, SharedString) {
     match spot {
         Spot::Standard(kind, _) => (folder_icon(kind), folder_name(kind).into()),
+        Spot::Trash => (IconName::Trash, "Trash".into()),
         Spot::Pinned(folder) => {
             let name = folder.name().map(|name| name.display().to_string());
             let name = name.unwrap_or_else(|| folder.as_path().display().to_string());
@@ -22,10 +23,12 @@ pub(crate) fn face(spot: Spot<'_>) -> (IconName, SharedString) {
 pub(crate) fn line_id(spot: Spot<'_>) -> ElementId {
     let section = match spot {
         Spot::Standard(..) => "folder",
+        Spot::Trash => "trash",
         Spot::Pinned(_) => "pin",
         Spot::Drive(_) => "drive",
     };
-    let path = spot.folder().as_path().display();
+    let path = spot.folder().map(|folder| folder.as_path().display());
+    let path = path.map_or_default(|path| path.to_string());
     ElementId::from(SharedString::from(format!("{section} {path}")))
 }
 

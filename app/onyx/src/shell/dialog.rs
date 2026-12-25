@@ -1,27 +1,50 @@
-//! The settings, on a card over the dimmed window.
+//! The settings or the trash, on a card over the dimmed window.
 //!
 //! The window stays visible behind it, so a theme can be judged by what it does
-//! to real files.
+//! to real files, and a file that is put back can be seen to arrive.
 
 use gpui_kit::prelude::*;
-use gpui_kit::{Context, Entity, MouseButton, Subscription, Window, div, px};
+use gpui_kit::{AnyElement, Context, Entity, MouseButton, Subscription, Window, div, px};
+use onyx_transfer::Request;
+use onyx_trash_ui::{TrashEvent, TrashView};
 use onyx_ui::tokens::{motion, radius, space};
 use onyx_ui::{ActiveStrata as _, Glide, ToHsla as _};
 
 use super::Shell;
 use crate::settings::{Page, SettingsEvent, SettingsView};
 
-/// The settings on screen, or on their way out.
+/// What lies over the files, or is on its way out.
 pub(super) struct Dialog {
-    view: Entity<SettingsView>,
+    content: Content,
     leaving: bool,
     strength: Glide<f32>,
     _events: Subscription,
 }
 
+pub(super) enum Content {
+    Settings(Entity<SettingsView>),
+    Trash(Entity<TrashView>),
+}
+
+impl Content {
+    fn focus(&self, window: &mut Window, cx: &mut Context<Shell>) {
+        match self {
+            Self::Settings(view) => view.update(cx, |view, cx| view.focus(window, cx)),
+            Self::Trash(view) => view.update(cx, |view, cx| view.focus(window, cx)),
+        }
+    }
+
+    fn element(&self) -> AnyElement {
+        match self {
+            Self::Settings(view) => view.clone().into_any_element(),
+            Self::Trash(view) => view.clone().into_any_element(),
+        }
+    }
+}
+
 impl Shell {
     pub(super) fn toggle_settings(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.has_dialog() {
+        if matches!(self.content(), Some(Content::Settings(_))) {
             self.close_dialog(window, cx);
         } else {
             self.open_settings(None, window, cx);
@@ -38,8 +61,8 @@ impl Shell {
         if self.questions.read(cx).asks() {
             return;
         }
-        if let Some(dialog) = self.dialog.as_ref().filter(|dialog| !dialog.leaving) {
-            dialog.view.update(cx, |view, cx| {
+        if let Some(Content::Settings(view)) = self.content() {
+            view.clone().update(cx, |view, cx| {
                 if let Some(page) = page {
                     view.show(page, window, cx);
                 }
@@ -57,8 +80,47 @@ impl Shell {
             SettingsEvent::Closed => shell.close_dialog(window, cx),
             SettingsEvent::SidebarToggled => shell.toggle_sidebar(cx),
         });
+        self.show_dialog(Content::Settings(view), events, window, cx);
+    }
+
+    pub(super) fn open_trash(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.questions.read(cx).asks() {
+            return;
+        }
+        if matches!(self.content(), Some(Content::Trash(_))) {
+            return;
+        }
+        let view = cx.new(|cx| TrashView::new(&self.trash, self.home.clone(), cx));
+        view.update(cx, |view, cx| view.focus(window, cx));
+        let events = cx.subscribe_in(&view, window, |shell, _, event, window, cx| match event {
+            TrashEvent::Closed => shell.close_dialog(window, cx),
+            TrashEvent::RestoreWanted(items) => {
+                let request = Request::Restore(items.clone());
+                shell
+                    .transfers
+                    .update(cx, |model, cx| model.run(request, cx));
+            }
+            TrashEvent::EraseWanted(items) => {
+                let items = items.clone();
+                shell
+                    .transfers
+                    .update(cx, |model, cx| model.erase(items, cx));
+            }
+        });
+        self.show_dialog(Content::Trash(view), events, window, cx);
+    }
+
+    /// In place of the one that is open, if there is one.
+    fn show_dialog(
+        &mut self,
+        content: Content,
+        events: Subscription,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.note_settings_page(cx);
         self.dialog = Some(Dialog {
-            view,
+            content,
             leaving: false,
             strength: Glide::from(0.0, window, cx),
             _events: events,
@@ -66,25 +128,43 @@ impl Shell {
         cx.notify();
     }
 
-    /// Gives the keys to the dialog, if there is one.
-    pub(super) fn focus_dialog(&self, window: &mut Window, cx: &mut Context<Self>) -> bool {
+    /// What covers the files. One that fades out no longer does.
+    pub(super) fn content(&self) -> Option<&Content> {
         let dialog = self.dialog.as_ref().filter(|dialog| !dialog.leaving);
-        if let Some(dialog) = dialog {
-            dialog.view.update(cx, |view, cx| view.focus(window, cx));
-        }
-        dialog.is_some()
+        dialog.map(|dialog| &dialog.content)
     }
 
-    /// Whether something covers the files. One that fades out no longer does.
+    /// The trash must look again after files were thrown away.
+    pub(super) fn refresh_trash(&self, cx: &Context<Self>) {
+        if let Some(Content::Trash(view)) = self.content() {
+            view.read(cx).refresh();
+        }
+    }
+
+    fn note_settings_page(&mut self, cx: &Context<Self>) {
+        if let Some(Content::Settings(view)) = self.content() {
+            self.settings_page = view.read(cx).chosen();
+        }
+    }
+
+    /// Gives the keys to the dialog, if there is one.
+    pub(super) fn focus_dialog(&self, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        let content = self.content();
+        if let Some(content) = content {
+            content.focus(window, cx);
+        }
+        content.is_some()
+    }
+
     pub(super) fn has_dialog(&self) -> bool {
-        self.dialog.as_ref().is_some_and(|dialog| !dialog.leaving)
+        self.content().is_some()
     }
 
     pub(super) fn close_dialog(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.has_dialog() {
+            self.note_settings_page(cx);
             if let Some(dialog) = &mut self.dialog {
                 dialog.leaving = true;
-                self.settings_page = dialog.view.read(cx).chosen();
             }
             self.files.update(cx, |files, cx| files.focus(window, cx));
             cx.notify();
@@ -120,7 +200,7 @@ impl Shell {
             .shadow_lg()
             // Only a press beside the card closes it.
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-            .child(dialog.view.clone());
+            .child(dialog.content.element());
         let shade = div()
             .id("shade")
             .absolute()

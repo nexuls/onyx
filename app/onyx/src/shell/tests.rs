@@ -11,7 +11,8 @@ use onyx_core::{AbsPath, EntryName, StandardFolder};
 use onyx_places::{Pins, Places};
 use onyx_testkit::Tree;
 use onyx_theme::Appearance;
-use onyx_transfer::{PrivateClipboard, Trash};
+use onyx_transfer::PrivateClipboard;
+use onyx_trash::{Mounts, Trash};
 use onyx_ui::main_key;
 
 use super::*;
@@ -21,6 +22,8 @@ mod pins;
 mod screenshots;
 mod settings;
 mod transfers;
+#[cfg(target_os = "linux")]
+mod trash;
 
 /// The model without a settings file, so that nothing of the user is touched.
 fn model(service: Arc<dyn ThemeService>, cx: &mut App) -> Entity<AppearanceModel> {
@@ -32,6 +35,7 @@ fn bind_keys(cx: &mut App) {
     onyx_browse_ui::init(cx);
     onyx_transfer_ui::init(onyx_browse_ui::LIST_KEYS, onyx_browse_ui::VIEW_KEYS, cx);
     onyx_places_ui::init(cx);
+    onyx_trash_ui::init(cx);
     onyx_workbench_ui::init(cx);
     crate::settings::init(cx);
 }
@@ -43,21 +47,21 @@ fn shell(
     cx: &mut Context<Shell>,
 ) -> Shell {
     let model = model(service, cx);
-    let places = cx.new(|cx| PlacesView::new(folder.clone(), Pins::default(), cx));
+    let places = cx.new(|cx| PlacesView::new(folder.clone(), Pins::default(), true, cx));
     let memory = cx.new(|_| Memory::read(None));
     // Neither the trash nor the clipboard of whoever runs the tests.
-    let trash = folder.join(&EntryName::parse(".trash").unwrap());
-    let transfers = cx.new(|_| {
-        TransferModel::new(
-            Arc::new(PrivateClipboard::default()),
-            Trash::new(Some(trash)),
-        )
-    });
+    let trash = Source {
+        trash: Trash::new(Some(folder.join(&EntryName::parse(".trash").unwrap()))),
+        mounts: Mounts::default,
+    };
+    let clipboard = Arc::new(PrivateClipboard::default());
+    let transfers = cx.new(|_| TransferModel::new(clipboard, trash.trash.clone()));
     let models = Models {
         appearance: model,
         places,
         memory,
         transfers,
+        trash,
     };
     Shell::new(models, folder.clone(), None, window, cx)
 }

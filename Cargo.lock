@@ -5117,6 +5117,8 @@ dependencies = [
  "onyx-theme",
  "onyx-transfer",
  "onyx-transfer-ui",
+ "onyx-trash",
+ "onyx-trash-ui",
  "onyx-ui",
  "onyx-workbench",
  "onyx-workbench-ui",

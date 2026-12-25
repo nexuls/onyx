@@ -28,7 +28,7 @@ async fn open(
         onyx_ui::init(cx);
         crate::init(cx);
         gpui_kit::open_window(WindowOptions::default(), cx, |window, cx| {
-            let view = cx.new(|cx| PlacesView::new(path("home/Music/live"), pins(&[]), cx));
+            let view = cx.new(|cx| PlacesView::new(path("home/Music/live"), pins(&[]), true, cx));
             window.focus(&view.focus_handle(cx), cx);
             view
         })
@@ -104,8 +104,9 @@ async fn pinned_folders_are_moved_and_removed_with_keys(cx: &mut TestAppContext)
         });
     });
     while events.try_recv().is_ok() {}
-    // Home and Music are above them.
-    cx.simulate_keystrokes(window, "home down down down alt-up");
+    // Home, Music and the trash are above them.
+    cx.simulate_keystrokes(window, "home down down enter down down alt-up");
+    assert_eq!(events.try_recv().unwrap(), PlaceEvent::TrashWanted);
     let changed = PlaceEvent::PinsChanged(pins(&["b", "a", "c"]));
     assert_eq!(events.try_recv().unwrap(), changed);
     // The cursor went along, and stays there when the folder goes.

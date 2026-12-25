@@ -9,7 +9,9 @@ use gpui_kit::{Context, Entity, Focusable as _, Subscription, Window};
 use onyx_appearance_ui::AppearanceModel;
 use onyx_core::AbsPath;
 use onyx_places_ui::{PlaceEvent, PlacesView};
+use onyx_transfer::Request;
 use onyx_transfer_ui::{Settled, TransferModel, TransferView};
+use onyx_trash::Source;
 use onyx_workbench::Sidebar;
 
 use self::dialog::Dialog;
@@ -30,6 +32,8 @@ pub(crate) struct Models {
     pub(crate) places: Entity<PlacesView>,
     pub(crate) memory: Entity<Memory>,
     pub(crate) transfers: Entity<TransferModel>,
+    /// Where to look for what was thrown away.
+    pub(crate) trash: Source,
 }
 
 /// The root view of a window.
@@ -38,6 +42,8 @@ pub(crate) struct Shell {
     files: Entity<Files>,
     places: Entity<PlacesView>,
     transfers: Entity<TransferModel>,
+    trash: Source,
+    home: Option<AbsPath>,
     /// Shows the jobs above everything else, and asks about them.
     questions: Entity<TransferView>,
     sidebar: Sidebar,
@@ -65,6 +71,7 @@ impl Shell {
             places,
             memory,
             transfers,
+            trash,
         } = models;
         let questions = cx.new(|cx| TransferView::new(transfers.clone(), window, cx));
         // Whatever had the keys before the question may be gone.
@@ -76,7 +83,8 @@ impl Shell {
             shell.update(cx, Self::may_close).unwrap_or(true)
         });
         let chrome = chrome::chrome(&cx.weak_entity());
-        let files = cx.new(|cx| Files::new(folder, home, memory.clone(), chrome, window, cx));
+        let files =
+            cx.new(|cx| Files::new(folder, home.clone(), memory.clone(), chrome, window, cx));
         files.update(cx, |files, cx| files.focus(window, cx));
         let place_events = cx.subscribe_in(&places, window, Self::on_place_event);
         let file_changes = cx.observe(&files, |shell, files, cx| {
@@ -104,6 +112,8 @@ impl Shell {
             files,
             places,
             transfers,
+            trash,
+            home,
             questions,
             appearance,
             sidebar_shown: if sidebar.is_open() { 1.0 } else { 0.0 },
@@ -132,6 +142,12 @@ impl Shell {
                 self.with_files(window, cx, |files, window, cx| files.focus(window, cx));
             }
             PlaceEvent::FilesDropped { files, into } => self.drop_files(files, into, cx),
+            PlaceEvent::FilesThrownAway(files) => {
+                let request = Request::Trash(files.items.clone());
+                self.transfers
+                    .update(cx, |model, cx| model.run(request, cx));
+            }
+            PlaceEvent::TrashWanted => self.open_trash(window, cx),
             PlaceEvent::PinsChanged(pins) => {
                 let pins = pins.clone();
                 self.memory

@@ -48,6 +48,7 @@ pub(super) fn all_shortcuts() -> Vec<ShortcutGroup> {
     groups.extend(onyx_transfer_ui::shortcuts());
     groups.extend(onyx_workbench_ui::shortcuts());
     groups.extend(onyx_places_ui::shortcuts());
+    groups.extend(onyx_trash_ui::shortcuts());
     groups.push(ShortcutGroup {
         title: "Settings and help",
         shortcuts: vec![

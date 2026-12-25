@@ -35,6 +35,10 @@ pub enum PlaceEvent {
     Chosen(AbsPath),
     /// Go there in a new tab.
     NewTabWanted(AbsPath),
+    /// Show the trash.
+    TrashWanted,
+    /// Files were dropped on the trash.
+    FilesThrownAway(FileDrop),
     /// The user pinned, moved or removed folders.
     PinsChanged(Pins),
     /// Files were dropped on a place.
@@ -52,6 +56,7 @@ pub enum PlaceEvent {
 #[derive(Clone, Debug, PartialEq, Eq)]
 enum Line {
     Standard(AbsPath),
+    Trash,
     Pinned(AbsPath),
     Drive(AbsPath),
 }
@@ -60,6 +65,7 @@ impl Line {
     fn of(spot: Spot<'_>) -> Self {
         match spot {
             Spot::Standard(_, folder) => Self::Standard(folder.clone()),
+            Spot::Trash => Self::Trash,
             Spot::Pinned(folder) => Self::Pinned(folder.clone()),
             Spot::Drive(volume) => Self::Drive(volume.folder.clone()),
         }
@@ -75,13 +81,15 @@ impl Focusable for PlacesView {
 }
 
 impl PlacesView {
-    /// A sidebar without places, until some are shown or followed.
+    /// A sidebar without places, until some are shown or followed. `trash` says
+    /// whether there is one to look into.
     #[must_use]
-    pub fn new(folder: AbsPath, pins: Pins, cx: &App) -> Self {
+    pub fn new(folder: AbsPath, pins: Pins, trash: bool, cx: &App) -> Self {
         Self {
             board: Board {
                 places: Places::default(),
                 pins,
+                trash,
             },
             folder,
             cursor: None,

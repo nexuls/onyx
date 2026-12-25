@@ -11,6 +11,8 @@ pub struct Board {
     pub places: Places,
     /// What the user added.
     pub pins: Pins,
+    /// Whether there is a trash to look into.
+    pub trash: bool,
 }
 
 /// One line of the sidebar. The same folder may be there twice, for example as
@@ -19,6 +21,8 @@ pub struct Board {
 pub enum Spot<'a> {
     /// Home, Documents and so on.
     Standard(StandardFolder, &'a AbsPath),
+    /// What was thrown away.
+    Trash,
     /// A folder the user pinned.
     Pinned(&'a AbsPath),
     /// A mounted volume.
@@ -26,12 +30,13 @@ pub enum Spot<'a> {
 }
 
 impl<'a> Spot<'a> {
-    /// The folder to go to.
+    /// The folder to go to. The trash is no folder.
     #[must_use]
-    pub const fn folder(self) -> &'a AbsPath {
+    pub const fn folder(self) -> Option<&'a AbsPath> {
         match self {
-            Self::Standard(_, folder) | Self::Pinned(folder) => folder,
-            Self::Drive(volume) => &volume.folder,
+            Self::Standard(_, folder) | Self::Pinned(folder) => Some(folder),
+            Self::Drive(volume) => Some(&volume.folder),
+            Self::Trash => None,
         }
     }
 }
@@ -41,9 +46,10 @@ impl Board {
     pub fn spots(&self) -> impl Iterator<Item = Spot<'_>> {
         let folders = self.places.folders.iter();
         let folders = folders.map(|(kind, folder)| Spot::Standard(*kind, folder));
+        let trash = self.trash.then_some(Spot::Trash);
         let pins = self.pins.iter().map(Spot::Pinned);
         let drives = self.places.volumes.iter().map(Spot::Drive);
-        folders.chain(pins).chain(drives)
+        folders.chain(trash).chain(pins).chain(drives)
     }
 
     /// The closest line that holds a folder, or is it, by its position. Inside
@@ -52,7 +58,7 @@ impl Board {
     #[must_use]
     pub fn around(&self, folder: &AbsPath) -> Option<usize> {
         let depth = |spot: Spot<'_>| {
-            let place = spot.folder().as_path();
+            let place = spot.folder()?.as_path();
             let inside = folder.as_path().starts_with(place);
             inside.then(|| place.components().count())
         };
@@ -89,15 +95,20 @@ mod tests {
                 capacity: None,
             }],
         };
-        let board = Board { places, pins };
+        let board = Board {
+            places,
+            pins,
+            trash: true,
+        };
         for (folder, position) in [
             ("/home/me/Music/live", 1),
-            ("/home/me/Music/live/2026/may", 2),
+            ("/home/me/Music/live/2026/may", 3),
             // Only whole names count.
             ("/home/me/Music2", 0),
-            ("/etc", 4),
+            ("/etc", 5),
         ] {
             assert_eq!(board.around(&path(folder)), Some(position), "{folder}");
         }
+        assert_eq!(board.spots().nth(2), Some(Spot::Trash));
     }
 }

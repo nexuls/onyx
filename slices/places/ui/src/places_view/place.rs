@@ -13,7 +13,7 @@ use onyx_core::{AbsPath, Volume};
 use onyx_places::Spot;
 use onyx_ui::components::CapacityBar;
 use onyx_ui::tokens::{Vein, radius, space};
-use onyx_ui::{ActiveStrata as _, FileTarget as _, ToHsla as _};
+use onyx_ui::{ActiveStrata as _, FileTarget as _, Held, ToHsla as _};
 
 use super::{PlaceEvent, PlacesView};
 use crate::wording::{face, line_id};
@@ -64,6 +64,7 @@ pub(super) fn place(
     let (icon, name) = face(spot);
     let line = line(line_id(spot), icon, &name, state, cx);
     match spot {
+        Spot::Trash => trash(line, cx),
         Spot::Standard(_, folder) => leads_to(line, folder, cx),
         Spot::Pinned(folder) => pinned(leads_to(line, folder, cx), folder, name, cx),
         Spot::Drive(volume) => leads_to(line, &volume.folder, cx).children(capacity(volume, drive)),
@@ -148,6 +149,18 @@ fn leads_to(line: Stateful<Div>, folder: &AbsPath, cx: &Context<PlacesView>) -> 
             cx.emit(PlaceEvent::NewTabWanted(wanted.clone()));
         }
     }))
+}
+
+fn trash(line: Stateful<Div>, cx: &Context<PlacesView>) -> Stateful<Div> {
+    let this = cx.weak_entity();
+    // What another app holds is only lent.
+    line.take_files(
+        |held, _| matches!(held, Held::Own(_)),
+        move |files, _, cx| {
+            let _ = this.update(cx, |_, cx| cx.emit(PlaceEvent::FilesThrownAway(files)));
+        },
+    )
+    .on_click(cx.listener(|_, _, _, cx| cx.emit(PlaceEvent::TrashWanted)))
 }
 
 /// Can be dragged to another place among the pinned ones, and taken away.

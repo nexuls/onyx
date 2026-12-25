@@ -20,8 +20,8 @@ async fn a_folder_is_pinned_from_the_list(cx: &mut TestAppContext) {
     press(window, main_key!("shift-b"), cx);
     let docs = AbsPath::parse(tree.at("docs")).unwrap();
     assert_eq!(pins(cx), [docs]);
-    // The only place here.
-    press(window, "shift-f9 enter", cx);
+    // The place below the trash.
+    press(window, "shift-f9 end enter", cx);
     wait_for_status(&shell, "1 item", cx);
     // Nothing is chosen now, so it is about the folder on screen.
     press(window, main_key!("shift-b"), cx);

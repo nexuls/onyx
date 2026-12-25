@@ -14,6 +14,8 @@ use super::*;
 mod dragging;
 mod settings;
 mod transfers;
+#[cfg(target_os = "linux")]
+mod trash;
 
 const FILES: &[&str] = &[
     "Documents/",

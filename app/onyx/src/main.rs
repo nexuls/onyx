@@ -21,8 +21,9 @@ use gpui_kit::{
 use onyx_appearance_ui::AppearanceModel;
 use onyx_core::AbsPath;
 use onyx_places_ui::PlacesView;
-use onyx_transfer::{FileClipboard, Trash};
+use onyx_transfer::FileClipboard;
 use onyx_transfer_ui::TransferModel;
+use onyx_trash::{Source, Trash};
 
 use memory::Memory;
 use shell::{Models, Shell};
@@ -44,6 +45,7 @@ fn main() {
             onyx_browse_ui::init(cx);
             onyx_transfer_ui::init(onyx_browse_ui::LIST_KEYS, onyx_browse_ui::VIEW_KEYS, cx);
             onyx_places_ui::init(cx);
+            onyx_trash_ui::init(cx);
             onyx_workbench_ui::init(cx);
             settings::init(cx);
 
@@ -108,17 +110,22 @@ fn open_window(
         let home = onyx_platform::home_folder();
         let places = cx.new(|cx| {
             let pins = memory.read(cx).pins().clone();
-            let mut places = PlacesView::new(folder.clone(), pins, cx);
+            let mut places = PlacesView::new(folder.clone(), pins, Trash::CAN_BE_LISTED, cx);
             places.follow(cx);
             places
         });
-        let trash = Trash::new(onyx_platform::trash_folder());
-        let transfers = cx.new(|_| TransferModel::new(Arc::new(FileClipboard::default()), trash));
+        let trash = Source {
+            trash: Trash::new(onyx_platform::trash_folder()),
+            mounts: onyx_platform::volumes::mounts,
+        };
+        let clipboard = Arc::new(FileClipboard::default());
+        let transfers = cx.new(|_| TransferModel::new(clipboard, trash.trash.clone()));
         let models = Models {
             appearance,
             places,
             memory,
             transfers,
+            trash,
         };
         cx.new(|cx| Shell::new(models, folder, home, window, cx))
     })
