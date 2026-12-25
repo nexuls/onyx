@@ -88,3 +88,37 @@ fn save_screenshots_of_a_rubber_band() {
         },
     );
 }
+
+#[test]
+#[ignore = "writes files, and needs a graphics driver"]
+fn save_screenshots_of_files_in_hand() {
+    let tree = Tree::new(FILES);
+    for (name, look, target) in [
+        (
+            "files-folder",
+            Appearance::Dark,
+            point(px(420.0), px(180.0)),
+        ),
+        (
+            "files-place",
+            Appearance::Light,
+            point(px(100.0), px(137.0)),
+        ),
+    ] {
+        save_after(
+            name,
+            look,
+            &tree.path(),
+            |shell, _, cx| {
+                let view = shell.files.read(cx).view(cx).clone();
+                let names = ["song.flac", "video.mkv"];
+                let names = names.map(|name| EntryName::parse(name).unwrap());
+                view.update(cx, |view, cx| view.choose(names, cx));
+            },
+            |window, cx| {
+                let row = window.find_by_label("video.mkv").bounds().center();
+                hold(row, target, window, cx);
+            },
+        );
+    }
+}

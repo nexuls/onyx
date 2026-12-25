@@ -12,7 +12,7 @@ fn list(tree: &Tree) -> Vec<String> {
 }
 
 #[track_caller]
-fn wait_for_files(tree: &Tree, wanted: &[&str], cx: &mut TestAppContext) {
+pub(super) fn wait_for_files(tree: &Tree, wanted: &[&str], cx: &mut TestAppContext) {
     let start = Instant::now();
     loop {
         cx.run_until_parked();
@@ -25,7 +25,7 @@ fn wait_for_files(tree: &Tree, wanted: &[&str], cx: &mut TestAppContext) {
     }
 }
 
-fn press(window: AnyWindowHandle, keys: &str, cx: &mut TestAppContext) {
+pub(super) fn press(window: AnyWindowHandle, keys: &str, cx: &mut TestAppContext) {
     cx.simulate_keystrokes(window, keys);
     cx.run_until_parked();
 }

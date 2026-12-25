@@ -16,6 +16,7 @@ use onyx_ui::main_key;
 
 use super::*;
 
+mod dragging;
 mod screenshots;
 mod settings;
 mod transfers;
