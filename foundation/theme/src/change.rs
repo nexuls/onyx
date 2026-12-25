@@ -27,13 +27,13 @@ impl Palette {
     /// only a hint of the colour.
     #[must_use]
     pub fn edited_line(&self, edited: Edited) -> Color {
-        self.wash(edited, 0.11)
+        self.wash(edited, 0.13)
     }
 
     /// Behind the words that differ in such a line.
     #[must_use]
     pub fn edited_word(&self, edited: Edited) -> Color {
-        self.wash(edited, 0.30)
+        self.wash(edited, 0.34)
     }
 
     /// Any colour, moved until it can be read as text on a certain background.
@@ -42,11 +42,12 @@ impl Palette {
         legible(color, &[back], TEXT_CONTRAST, strongest_ink(back))
     }
 
-    /// The sheet with some of the colour, as long as text can be read on it.
+    /// The sheet with some of the colour, as long as plain text can be read on it.
+    /// Other colours need [`readable_on`](Self::readable_on).
     fn wash(&self, edited: Edited, share: f32) -> Color {
         let wanted = self.sheet.mix(self.edited(edited), share);
         first_step(wanted, self.sheet, |back| {
-            self.text.contrast(back) >= TEXT_CONTRAST && self.muted.contrast(back) >= TEXT_CONTRAST
+            self.text.contrast(back) >= TEXT_CONTRAST
         })
     }
 }
