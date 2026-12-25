@@ -61,6 +61,8 @@ pub(crate) enum FilesEvent {
     FilesDropped { files: FileDrop, into: AbsPath },
     /// The user wants to close a tab, and something would be lost with it.
     TabCloseDoubted(Entity<TabView>),
+    /// The user chose a folder that Geode shows in its tree.
+    FolderWanted(AbsPath),
     /// The user closed the last tab.
     CloseWanted,
 }

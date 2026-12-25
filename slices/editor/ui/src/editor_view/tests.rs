@@ -196,13 +196,16 @@ async fn the_buttons_do_what_the_keys_do(cx: &mut TestAppContext) {
         cx.simulate_click(place, Modifiers::default());
         cx.run_until_parked();
     };
+    click("More", cx);
     click("Undo", cx);
     setup.wait(cx, "no change", |view, cx| !view.is_unsaved(cx));
+    click("More", cx);
     click("Do again", cx);
     setup.wait(cx, "the change again", EditorView::is_unsaved);
     click("Save", cx);
     setup.wait(cx, "saving", |view, cx| !view.is_unsaved(cx));
     assert_eq!(setup.read("a.txt"), "xone\n");
+    click("More", cx);
     click("Go to a line", cx);
     assert!(cx.update(|cx| setup.view.read(cx).line.is_some()));
 }

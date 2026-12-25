@@ -18,6 +18,7 @@ use onyx_workbench_ui::TabLabel;
 mod label;
 mod start;
 
+pub(crate) use self::label::name as name_of;
 use self::start::StartView;
 
 /// The view in one tab.

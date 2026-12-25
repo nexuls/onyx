@@ -215,6 +215,22 @@ impl Shell {
         });
     }
 
+    /// Goes to a folder in the tree.
+    pub(super) fn show_in_tree(
+        &mut self,
+        folder: &AbsPath,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if let Some(geode) = &self.geode {
+            let folder = folder.clone();
+            geode
+                .tree
+                .update(cx, |tree, cx| tree.choose(folder, false, cx));
+            self.focus_sidebar(window, cx);
+        }
+    }
+
     pub(super) fn show_cut(&self, cut: &Rc<HashSet<AbsPath>>, cx: &mut Context<Self>) {
         for files in self.all_files() {
             files.update(cx, |files, cx| files.show_cut(cut, cx));

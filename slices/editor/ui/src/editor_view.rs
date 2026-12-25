@@ -9,6 +9,7 @@ use onyx_editor::{Document, Form, Indent, OpenError, Seen, language};
 
 use self::notice::Notice;
 
+mod crumbs;
 mod disk;
 mod line;
 mod notice;
@@ -28,11 +29,15 @@ pub enum EditorEvent {
     UnsavedChanged,
     /// The file is no text. The user wants the usual app for it.
     OtherAppWanted(AbsPath),
+    /// The user chose a folder on the way to the file.
+    FolderWanted(AbsPath),
 }
 
 /// One text file.
 pub struct EditorView {
     path: AbsPath,
+    /// Where the way to the file starts, and what that folder is called.
+    start: Option<(AbsPath, SharedString)>,
     editor: Entity<EditorState>,
     state: State,
     notice: Option<Notice>,
@@ -90,6 +95,7 @@ impl EditorView {
         let mut view = Self {
             following: Self::follow(path.clone(), window, cx),
             path,
+            start: None,
             editor,
             state: State::Opening,
             notice: None,
@@ -107,6 +113,11 @@ impl EditorView {
     #[must_use]
     pub const fn path(&self) -> &AbsPath {
         &self.path
+    }
+
+    /// Shows the way to the file only from this folder on, if it is inside.
+    pub fn start_way_at(&mut self, folder: AbsPath, name: SharedString) {
+        self.start = Some((folder, name));
     }
 
     /// Whether the text would be lost now.

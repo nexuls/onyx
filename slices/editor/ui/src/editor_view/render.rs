@@ -19,7 +19,8 @@ impl Render for EditorView {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let body = match &self.state {
             // Nearly always shorter than anyone could read.
-            State::Opening => div().flex_1().into_any_element(),
+            // The rest is there at once, so that nothing jumps when files change.
+            State::Opening => div().flex_1().child(self.toolbar(cx)).into_any_element(),
             State::Failed(error) => Self::failure(error, cx),
             State::Open(open) => {
                 let foot = self.foot(open, cx);

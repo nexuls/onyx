@@ -65,7 +65,7 @@ pub(super) fn of_start() -> TabLabel {
 }
 
 /// The last part of a path, or all of it for the root of a drive.
-pub(super) fn name(path: &AbsPath) -> SharedString {
+pub(crate) fn name(path: &AbsPath) -> SharedString {
     match path.name() {
         Some(name) => name.display().to_string().into(),
         None => path.as_path().display().to_string().into(),

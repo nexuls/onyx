@@ -8,7 +8,7 @@ use onyx_editor_ui::{EditorEvent, EditorView};
 use onyx_workbench::TabContent;
 use onyx_workbench_ui::TabState;
 
-use super::Files;
+use super::{Files, FilesEvent, Place};
 use crate::closing::Losses;
 use crate::tab::TabView;
 
@@ -99,10 +99,16 @@ impl Files {
         &mut self,
         _: &Entity<EditorView>,
         event: &EditorEvent,
-        _: &mut Window,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) {
         match event {
+            EditorEvent::FolderWanted(folder) => match &self.place {
+                Place::Explorer => {
+                    self.open_in_front(&TabContent::Folder(folder.clone()), window, cx);
+                }
+                Place::Geode(_) => cx.emit(FilesEvent::FolderWanted(folder.clone())),
+            },
             EditorEvent::UnsavedChanged => self.workspace.update(cx, |_, cx| cx.notify()),
             EditorEvent::OtherAppWanted(file) => cx.open_with_system(file.as_path()),
         }

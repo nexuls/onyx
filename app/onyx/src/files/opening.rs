@@ -9,7 +9,7 @@ use onyx_workbench::{Side, TabContent};
 
 use super::{Files, FilesEvent, Place};
 use crate::menu;
-use crate::tab::TabView;
+use crate::tab::{TabView, name_of};
 use onyx_browse_ui::Tool;
 use onyx_geode_ui::ToggleGeode;
 
@@ -53,6 +53,13 @@ impl Files {
             }
             TabView::File(view) => {
                 let view = view.clone();
+                let start = match &self.place {
+                    Place::Explorer => self.home.clone().map(|home| (home, "Home".into())),
+                    Place::Geode(folder) => Some((folder.clone(), name_of(folder))),
+                };
+                if let Some((folder, name)) = start {
+                    view.update(cx, |view, _| view.start_way_at(folder, name));
+                }
                 cx.subscribe_in(&view, window, Self::on_editor_event)
             }
             TabView::Terminal(view) => {
