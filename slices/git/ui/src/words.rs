@@ -41,7 +41,7 @@ pub(crate) fn branch(state: &State) -> String {
 
 #[cfg(test)]
 mod tests {
-    use onyx_git::{BranchName, CommitId, Distance, Status, Upstream};
+    use onyx_git::{BranchName, CommitId, Distance, References, Status, Upstream};
 
     use super::*;
 
@@ -85,6 +85,7 @@ mod tests {
                 marks: status.marks().into(),
                 status,
                 unfinished,
+                references: References::default(),
             };
             assert_eq!(branch(&state), wanted);
         }

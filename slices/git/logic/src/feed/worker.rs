@@ -10,8 +10,8 @@ use onyx_jobs::{Control, State as Brake};
 
 use super::places::{Data, Places, Signal};
 use super::watches::{Watches, Way};
-use super::{Snapshot, State};
-use crate::{GitError, Repository, Unfinished};
+use super::{References, Snapshot, State};
+use crate::{GitError, Read, Repository, Unfinished};
 
 /// This silence means that a program is done with its changes. Git touches several
 /// files for one command.
@@ -140,34 +140,37 @@ impl<P: FnMut(Snapshot)> Worker<P> {
             watches.update(&self.repository, &self.control)?;
         }
         let status = self.repository.status(&self.control)?;
+        let references = self.repository.read(&Read::References, &self.control)?;
         Ok(State {
             // Worked out here, since there can be very many.
             marks: Arc::new(status.marks()),
             status,
             unfinished: Unfinished::find(&data.own),
+            references: References(references.into()),
         })
     }
 
-    /// Publishes a state, unless it is the same as before.
+    /// Publishes a state, and says when it is the same as before.
     fn tell(&mut self, state: Result<State, GitError>, watches: &Watches) -> Result<(), Closed> {
         if self.is_closed() {
             return Err(Closed);
         }
         let live = watches.are_complete();
-        let same = self.last.as_ref().is_some_and(|last| {
-            last.live == live
-                && match (&last.state, &state) {
-                    (Ok(old), Ok(new)) => **old == *new,
-                    (Err(old), Err(new)) => old.to_string() == new.to_string(),
-                    _ => false,
-                }
-        });
-        if !same {
-            let state = state.map(Arc::new).map_err(Arc::new);
-            let snapshot = Snapshot { state, live };
-            self.last = Some(snapshot.clone());
-            (self.publish)(snapshot);
-        }
+        let last = self.last.as_ref();
+        let state = match (last.map(|last| &last.state), state) {
+            (Some(Ok(old)), Ok(new)) if **old == new => Ok(Arc::clone(old)),
+            (Some(Err(old)), Err(new)) if old.to_string() == new.to_string() => {
+                Err(Arc::clone(old))
+            }
+            (_, state) => state.map(Arc::new).map_err(Arc::new),
+        };
+        let snapshot = Snapshot {
+            state,
+            live,
+            reading: last.map_or(0, |last| last.reading + 1),
+        };
+        self.last = Some(snapshot.clone());
+        (self.publish)(snapshot);
         Ok(())
     }
 

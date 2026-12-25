@@ -30,9 +30,16 @@ pub struct State {
     pub status: Status,
     /// What was stopped half way.
     pub unfinished: Option<Unfinished>,
+    /// Where all branches and tags are.
+    pub references: References,
     /// What lists and trees show of the changed files.
     pub marks: Arc<MarkedPaths>,
 }
+
+/// Where all branches and tags were at one moment. Only good for telling that one of
+/// them has moved, since then the history is another one.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct References(Arc<[u8]>);
 
 /// A repository at one moment. Cheap to clone.
 #[derive(Clone, Debug)]
@@ -42,6 +49,9 @@ pub struct Snapshot {
     /// Whether changes are noticed. Otherwise call [`Feed::refresh`] now and then,
     /// for example when the window gets the focus.
     pub live: bool,
+    /// Counts how often it was read. A file that was changed already can change again,
+    /// and then the state is the same but its diff is not.
+    pub reading: u64,
 }
 
 /// Follows a repository. Dropping it stops the work, also a git that is running.
@@ -53,7 +63,8 @@ pub struct Feed {
 
 impl Feed {
     /// Starts to follow a repository. `publish` is called on another thread, at first
-    /// as soon as the state is known, and then whenever it is another one.
+    /// as soon as the state is known, and then after every change. An unchanged state is
+    /// the same [`Arc`].
     pub fn open(repository: Repository, publish: impl FnMut(Snapshot) + Send + 'static) -> Self {
         Self::open_in(Way::of_system(), repository, publish)
     }

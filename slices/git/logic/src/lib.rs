@@ -34,7 +34,7 @@ pub use diff::{
     Sheet, SheetHunk, SheetLine, Side, Token,
 };
 pub use error::GitError;
-pub use feed::{Feed, Snapshot, State};
+pub use feed::{Feed, References, Snapshot, State};
 pub use git::Git;
 pub use history::{
     BLOCK, Block, Commit, Details, GraphLine, GraphRow, History, HistoryOf, Hue, Part, Reference,

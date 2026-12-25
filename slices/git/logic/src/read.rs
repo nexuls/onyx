@@ -22,6 +22,9 @@ pub enum Read {
     /// The path of every file that is neither in the index nor ignored. Another
     /// repository is one entry, which ends with a slash.
     NewFiles,
+    /// Every branch and tag, also those of servers, with the commit it points at. Each
+    /// on a line of its own.
+    References,
     /// What changed in the files and is not staged.
     Unstaged,
     /// What is staged for the next commit.
@@ -95,6 +98,13 @@ impl Read {
                 "--others",
                 "--exclude-standard",
                 "--directory",
+            ],
+            Self::References => vec![
+                "for-each-ref",
+                "--format=%(objectname) %(refname)",
+                "refs/heads/",
+                "refs/remotes/",
+                "refs/tags/",
             ],
             Self::NewFiles => vec!["ls-files", "-z", "--others", "--exclude-standard"],
             Self::Unstaged => [&["diff"], &DIFF[..]].concat(),

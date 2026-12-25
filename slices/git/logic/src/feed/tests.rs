@@ -123,6 +123,35 @@ fn changes_made_elsewhere_arrive() {
     }
 }
 
+/// The state stays the same, but what is made of it does not.
+#[test]
+fn every_change_is_told_and_so_is_a_branch_that_moves() {
+    let repo = Repo::new();
+    repo.write("a", "one\n");
+    repo.commit("First");
+    repo.commit("Second");
+    repo.write("a", "two\n");
+    let followed = Followed::new(Way::of_system(), &repo, "");
+    let next = || followed.news.recv_timeout(PATIENCE).unwrap();
+    let mut before = next();
+    repo.write("a", "six\n");
+    let mut after = next();
+    // One change can be told in several parts.
+    while let Ok(news) = followed.news.recv_timeout(Duration::from_millis(300)) {
+        (before, after) = (after, news);
+    }
+    let state = |news: &Snapshot| Arc::clone(news.state.as_ref().unwrap());
+    assert!(Arc::ptr_eq(&state(&before), &state(&after)));
+    assert!(before.reading < after.reading);
+    // The last ones that were seen.
+    let seen = std::cell::RefCell::new(state(&after).references.clone());
+    let moved = |state: &State| seen.replace(state.references.clone()) != state.references;
+    repo.git(&["branch", "side", "HEAD~1"]);
+    followed.wait_for_state("a new branch", moved);
+    repo.git(&["branch", "--force", "side", "HEAD"]);
+    followed.wait_for_state("a branch elsewhere", moved);
+}
+
 #[test]
 fn folders_that_come_later_are_followed() {
     for way in WAYS {
@@ -211,7 +240,12 @@ fn reading_is_not_a_change() {
     let (sender, changes) = channel();
     let mut watch = PathsWatch::start(move |change| _ = sender.send(change)).unwrap();
     watch.add(repository.root(), Reach::Below).unwrap();
-    for question in [Read::Status, Read::KnownFiles, Read::NewFolders] {
+    for question in [
+        Read::Status,
+        Read::KnownFiles,
+        Read::NewFolders,
+        Read::References,
+    ] {
         repository.read(&question, &control).unwrap();
     }
     repository.unfinished(&control).unwrap();

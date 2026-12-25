@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use gpui_kit::{AppContext as _, Context, Entity, Task, WeakEntity};
+use gpui_kit::{AppContext as _, Context, Entity, EventEmitter, Task, WeakEntity};
 use onyx_core::AbsPath;
 use onyx_git::{Feed, FindGit, Repository, Snapshot, State};
 
@@ -46,12 +46,19 @@ impl Repositories {
     }
 }
 
-/// A repository that is followed. It tells when something changed.
+/// A repository that is followed. It notifies when its state is another one.
 pub(crate) struct RepositoryModel {
     feed: Feed,
     snapshot: Option<Snapshot>,
     _updates: Task<()>,
 }
+
+/// Something changed in the repository. Its state can still be the same, for example
+/// when a changed file was changed again.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct WasRead;
+
+impl EventEmitter<WasRead> for RepositoryModel {}
 
 impl RepositoryModel {
     fn new(repository: Repository, cx: &Context<Self>) -> Self {
@@ -64,11 +71,7 @@ impl RepositoryModel {
         let updates = cx.spawn(async move |model, cx| {
             while let Ok(snapshot) = news.recv().await {
                 let told = model.update(cx, |model: &mut Self, cx| {
-                    if let Err(error) = &snapshot.state {
-                        log::debug!("a repository cannot be read: {error}");
-                    }
-                    model.snapshot = Some(snapshot);
-                    cx.notify();
+                    model.take(snapshot, cx);
                 });
                 if told.is_err() {
                     return;
@@ -79,6 +82,25 @@ impl RepositoryModel {
             feed,
             snapshot: None,
             _updates: updates,
+        }
+    }
+
+    fn take(&mut self, snapshot: Snapshot, cx: &mut Context<Self>) {
+        let same = self.snapshot.as_ref().is_some_and(|known| {
+            known.live == snapshot.live
+                && match (&known.state, &snapshot.state) {
+                    (Ok(old), Ok(new)) => Arc::ptr_eq(old, new),
+                    (Err(old), Err(new)) => Arc::ptr_eq(old, new),
+                    _ => false,
+                }
+        });
+        self.snapshot = Some(snapshot);
+        cx.emit(WasRead);
+        if !same {
+            if let Some(Err(error)) = self.snapshot.as_ref().map(|known| &known.state) {
+                log::debug!("a repository cannot be read: {error}");
+            }
+            cx.notify();
         }
     }
 
