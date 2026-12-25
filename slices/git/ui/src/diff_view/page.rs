@@ -13,6 +13,8 @@ use super::metrics::Heights;
 /// All files below each other.
 pub(super) struct Page {
     pub(super) files: Vec<FilePart>,
+    /// The file to show, or else all of them.
+    pub(super) only: Option<usize>,
     /// The length of the highest number of a line.
     pub(super) digits: usize,
     /// The length of the longest line, in letters.
@@ -56,6 +58,7 @@ impl Page {
         });
         let mut page = Self {
             files: files.collect(),
+            only: None,
             digits: 0,
             longest: 0,
         };
@@ -93,12 +96,27 @@ impl Page {
     }
 
     pub(super) fn height(&self, heights: &Heights) -> Pixels {
-        self.files.iter().map(|part| height(part, heights)).sum()
+        self.top(self.files.len(), heights)
+    }
+
+    /// The height of a file, with the space below it. Nothing if it is not shown.
+    fn height_of(&self, file: usize, part: &FilePart, heights: &Heights) -> Pixels {
+        if self.shows(file) {
+            height(part, heights)
+        } else {
+            Pixels::ZERO
+        }
+    }
+
+    pub(super) fn shows(&self, file: usize) -> bool {
+        self.only.is_none_or(|only| only == file)
     }
 
     pub(super) fn top(&self, file: usize, heights: &Heights) -> Pixels {
-        let above = self.files.iter().take(file);
-        above.map(|part| height(part, heights)).sum()
+        let above = self.files.iter().enumerate().take(file);
+        above
+            .map(|(file, part)| self.height_of(file, part, heights))
+            .sum()
     }
 
     /// Everything between two heights.
@@ -106,12 +124,12 @@ impl Page {
         let mut sights = Vec::new();
         let mut top = Pixels::ZERO;
         for (file, part) in self.files.iter().enumerate() {
-            let height = height(part, heights);
+            let height = self.height_of(file, part, heights);
             let end = top + height;
             if top >= view.end {
                 break;
             }
-            if end > view.start {
+            if end > view.start && self.shows(file) {
                 // It leaves together with the last line.
                 let last = height - heights.heading - gap(part, heights);
                 let hidden = (view.start - top).clamp(Pixels::ZERO, last);
@@ -176,7 +194,7 @@ impl Page {
     }
 }
 
-fn row_top(row: usize, heights: &Heights) -> Pixels {
+pub(super) fn row_top(row: usize, heights: &Heights) -> Pixels {
     heights.heading + heights.row * row
 }
 
@@ -204,7 +222,7 @@ fn height(part: &FilePart, heights: &Heights) -> Pixels {
     clippy::cast_sign_loss,
     reason = "the conversion ends at zero, and that is what is wanted"
 )]
-fn rows(height: Pixels, row: Pixels) -> usize {
+pub(super) fn rows(height: Pixels, row: Pixels) -> usize {
     (height / row).max(0.0) as usize
 }
 

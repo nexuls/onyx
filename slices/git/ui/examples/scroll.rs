@@ -13,8 +13,8 @@ use gpui_kit::{
     App, HeadlessAppContext, PlatformInput, Result, ScrollDelta, ScrollEvent, WindowHandle, point,
     px, size,
 };
-use onyx_git::{Columns, DiffOf, Git, Look};
-use onyx_git_ui::DiffView;
+use onyx_git::{Columns, Comparison, Diff, DiffOf, Git, Look, Repository};
+use onyx_git_ui::{Arrangement, DiffView};
 use onyx_testkit::Repo;
 
 const FILES: usize = 25;
@@ -54,10 +54,12 @@ fn main() -> Result<()> {
         onyx_ui::init(cx);
     });
     let start = Instant::now();
+    let diff = read(repository, DiffOf::Current)?;
+    println!("read after {:.0?}", start.elapsed());
     let window = cx.open_window(size(px(1400.0), px(1000.0)), |_, cx| {
         cx.new(|cx| {
-            let mut view = DiffView::new(Columns::One, cx);
-            view.open(repository, DiffOf::Current, cx);
+            let mut view = DiffView::new(Columns::One, Arrangement::Below, cx);
+            view.show(diff, cx);
             view
         })
     })?;
@@ -113,4 +115,12 @@ fn measure(
     }
     times.sort_unstable();
     Ok(times)
+}
+
+fn read(repository: Repository, of: DiffOf) -> Result<Diff> {
+    let (sender, answer) = std::sync::mpsc::channel();
+    let _comparison = Comparison::start(repository, of, move |compared| {
+        let _ = sender.send(compared);
+    });
+    Ok(answer.recv()??.map_or_default(|compared| compared.diff))
 }

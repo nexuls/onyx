@@ -3,9 +3,11 @@
 use std::rc::Rc;
 
 use gpui_kit::prelude::*;
-use gpui_kit::{AnyElement, Pixels, Role, SharedString, canvas, div};
+use gpui_kit::{AnyElement, Pixels, Role, SharedString, canvas, div, relative};
 use onyx_git::{Pair, Row, Sheet, Side};
+use onyx_ui::ToHsla as _;
 
+use super::choosing::Half;
 use super::file::Lines;
 use super::paint::{Code, Drawing, Painter, Style};
 
@@ -15,15 +17,27 @@ pub(super) fn row(
     place: usize,
     top: Pixels,
     height: Pixels,
+    chosen: Option<Half>,
     style: &Rc<Style>,
 ) -> Option<AnyElement> {
     let row = *lines.rows.get(place)?;
     let drawing = drawing(lines, row)?;
+    // Above the text, so it has to let it through.
+    let chosen_ink = style.inks.palette.accent.hsla().opacity(0.16);
+    let ground = chosen.map(|half| {
+        let ground = div().absolute().top_0().h_full().bg(chosen_ink);
+        match half {
+            Half::Whole => ground.left_0().w_full(),
+            Half::Old => ground.left_0().w(relative(0.5)),
+            Half::New => ground.right_0().w(relative(0.5)),
+        }
+    });
     let style = Rc::clone(style);
     let element = div()
         .id(("row", place))
         .role(role(&drawing))
         .aria_label(words(&drawing))
+        .when(chosen.is_some(), |row| row.aria_selected(true))
         .absolute()
         .top(top)
         .left_0()
@@ -34,7 +48,7 @@ pub(super) fn row(
         Painter { style, window, cx }.draw(&drawing, bounds);
     };
     let canvas = canvas(|_, _, _| {}, paint).size_full();
-    Some(element.child(canvas).into_any_element())
+    Some(element.child(canvas).children(ground).into_any_element())
 }
 
 fn drawing(lines: &Lines, row: Row) -> Option<Drawing> {

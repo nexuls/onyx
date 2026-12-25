@@ -7,19 +7,24 @@ use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::scroll::{ScrollableElement as _, ScrollbarAxis};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, Axis, Context, Div, Pixels, Role, SharedString, Window, canvas, div, relative,
+    AnyElement, Axis, Context, Div, MouseButton, Pixels, Role, SharedString, Window, canvas, div,
+    relative,
 };
 use onyx_git::Columns;
 use onyx_ui::tokens::space;
 use onyx_ui::{ActiveStrata as _, ToHsla as _, edge_fade};
 
-use super::heading::{heading, note};
+use super::heading::note;
 use super::inks::Inks;
 use super::metrics::{Heights, Widths};
 use super::page::{Page, Sight};
 use super::paint::Style;
 use super::row::row;
 use super::{DiffView, Loading, State};
+use crate::actions::{
+    CopyLines, DIFF, FoldFile, LineDown, LineUp, LookLeft, LookRight, NextChange, NextFile,
+    OpenFile, PageDown, PageUp, PreviousChange, PreviousFile, ToEnd, ToStart, Unchoose,
+};
 
 impl Render for DiffView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
@@ -34,6 +39,7 @@ impl Render for DiffView {
             .id("diff")
             .role(Role::Document)
             .aria_label("Changed files")
+            .key_context(DIFF)
             .track_focus(&self.focus)
             .test_support()
             .relative()
@@ -41,6 +47,7 @@ impl Render for DiffView {
             .overflow_hidden()
             .bg(palette.sheet.hsla())
             .text_color(palette.text.hsla());
+        let view = with_commands(view, cx);
         match content {
             Some(words) => view.child(message(words).text_color(palette.muted.hsla())),
             None => view.children(self.draw_page(window, cx)),
@@ -70,7 +77,8 @@ impl DiffView {
         let heights = Heights::new(cx);
         let widths = Widths::new(page.digits, window, cx);
         // The first frame does not know its height. Too many rows are no harm.
-        let height = self.height.unwrap_or(window.viewport_size().height);
+        let height = self.bounds.map(|bounds| bounds.size.height);
+        let height = height.unwrap_or(window.viewport_size().height);
         let all = page.height(&heights);
         // The offset is corrected only after this, for example when a file was folded.
         let most = (all - height).max(Pixels::ZERO);
@@ -93,9 +101,9 @@ impl DiffView {
             widths,
             across,
         });
-        let files = sights
-            .iter()
-            .filter_map(|sight| draw_file(page, sight, sight.top - from, &heights, &style, cx));
+        let files = sights.iter().filter_map(|sight| {
+            self.draw_file(page, sight, sight.top - from, &heights, &style, cx)
+        });
         let files: Vec<_> = files.collect();
         let below = most - from;
         let fade = move |_: &_| (Pixels::ZERO, below);
@@ -115,6 +123,16 @@ impl DiffView {
                     .absolute()
                     .inset_0()
                     .overflow_hidden()
+                    .on_mouse_down(
+                        MouseButton::Left,
+                        cx.listener(|view, event, window, cx| {
+                            window.focus(&view.focus, cx);
+                            view.start_choosing(event, cx);
+                        }),
+                    )
+                    .on_mouse_move(cx.listener(|view, event, _, cx| {
+                        view.go_on_choosing(event, cx);
+                    }))
                     .children(files)
                     .child(edge_fade(Axis::Vertical, palette.sheet.hsla(), fade)),
             )
@@ -141,13 +159,12 @@ impl DiffView {
 
     /// A view that has become higher shows more rows in the next frame.
     fn measure(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
-        let (view, known) = (cx.weak_entity(), self.height);
+        let (view, known) = (cx.weak_entity(), self.bounds);
         let measure = move |bounds: gpui_kit::Bounds<Pixels>, _: &mut Window, cx: &mut _| {
-            let height = bounds.size.height;
-            if known != Some(height) {
+            if known != Some(bounds) {
                 // Fails when the view is gone.
                 let _ = view.update(cx, |view: &mut Self, cx| {
-                    view.height = Some(height);
+                    view.bounds = Some(bounds);
                     cx.notify();
                 });
             }
@@ -156,43 +173,68 @@ impl DiffView {
     }
 }
 
-fn draw_file(
-    page: &Page,
-    sight: &Sight,
-    top: Pixels,
-    heights: &Heights,
-    style: &Rc<Style>,
-    cx: &Context<DiffView>,
-) -> Option<AnyElement> {
-    let part = page.files.get(sight.file)?;
-    let rows = part.lines().into_iter().flat_map(|lines| {
-        sight.rows.clone().filter_map(|place| {
-            let top = heights.heading + heights.row * place;
-            row(lines, place, top, heights.row, style)
-        })
-    });
-    let note = (!part.folded).then(|| note(sight.file, part, cx)).flatten();
-    let note = note.map(|note| {
-        let place = div().absolute().top(heights.heading).left_0().w_full();
-        place.h(heights.note).child(note)
-    });
-    // Above the rows, since it stays in view while they move.
-    let heading = div()
-        .absolute()
-        .top(sight.heading)
-        .left_0()
-        .w_full()
-        .h(heights.heading)
-        .child(heading(sight.file, part, cx));
-    let file = div()
-        .id(("file", sight.file))
-        .absolute()
-        .top(top)
-        .left_0()
-        .w_full()
-        .h(sight.height)
-        .children(rows)
-        .children(note)
-        .child(heading);
-    Some(file.into_any_element())
+impl DiffView {
+    fn draw_file(
+        &self,
+        page: &Page,
+        sight: &Sight,
+        top: Pixels,
+        heights: &Heights,
+        style: &Rc<Style>,
+        cx: &Context<Self>,
+    ) -> Option<AnyElement> {
+        let part = page.files.get(sight.file)?;
+        let rows = part.lines().into_iter().flat_map(|lines| {
+            sight.rows.clone().filter_map(|place| {
+                let top = heights.heading + heights.row * place;
+                let chosen = self.chosen.as_ref();
+                let chosen = chosen.and_then(|chosen| chosen.part_of(&part.file, place));
+                row(lines, place, top, heights.row, chosen, style)
+            })
+        });
+        let note = (!part.folded).then(|| note(sight.file, part, cx)).flatten();
+        let note = note.map(|note| {
+            let place = div().absolute().top(heights.heading).left_0().w_full();
+            place.h(heights.note).child(note)
+        });
+        // Above the rows, since it stays in view while they move.
+        let heading = div()
+            .absolute()
+            .top(sight.heading)
+            .left_0()
+            .w_full()
+            .h(heights.heading)
+            .child(self.heading(sight.file, part, cx));
+        let file = div()
+            .id(("file", sight.file))
+            .absolute()
+            .top(top)
+            .left_0()
+            .w_full()
+            .h(sight.height)
+            .children(rows)
+            .children(note)
+            .child(heading);
+        Some(file.into_any_element())
+    }
+}
+
+/// Connects the keys.
+fn with_commands<E: InteractiveElement>(view: E, cx: &Context<DiffView>) -> E {
+    view.on_action(cx.listener(|view, _: &LineUp, _, cx| view.scroll_lines(false, cx)))
+        .on_action(cx.listener(|view, _: &LineDown, _, cx| view.scroll_lines(true, cx)))
+        .on_action(cx.listener(|view, _: &PageUp, _, cx| view.scroll_page(false, cx)))
+        .on_action(cx.listener(|view, _: &PageDown, _, cx| view.scroll_page(true, cx)))
+        .on_action(cx.listener(|view, _: &ToStart, _, cx| view.scroll_to_end(false, cx)))
+        .on_action(cx.listener(|view, _: &ToEnd, _, cx| view.scroll_to_end(true, cx)))
+        .on_action(cx.listener(|view, _: &LookLeft, _, cx| view.scroll_across(false, cx)))
+        .on_action(cx.listener(|view, _: &LookRight, _, cx| view.scroll_across(true, cx)))
+        .on_action(cx.listener(|view, _: &PreviousFile, _, cx| view.step_file(false, cx)))
+        .on_action(cx.listener(|view, _: &NextFile, _, cx| view.step_file(true, cx)))
+        .on_action(cx.listener(|view, _: &PreviousChange, _, cx| view.step_change(false, cx)))
+        .on_action(cx.listener(|view, _: &NextChange, _, cx| view.step_change(true, cx)))
+        .on_action(cx.listener(|view, _: &FoldFile, _, cx| view.toggle_file(cx)))
+        .on_action(cx.listener(|view, _: &OpenFile, _, cx| view.open_file(None, cx)))
+        .on_action(cx.listener(|view, _: &CopyLines, _, cx| view.copy(cx)))
+        .on_action(cx.listener(|view, _: &Unchoose, _, cx| view.choose_nothing(cx)))
 }

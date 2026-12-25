@@ -5,6 +5,8 @@ use onyx_ui::{Shortcut, ShortcutGroup, main_key};
 
 /// Set on all of a history.
 pub(crate) const HISTORY: &str = "GitHistory";
+/// Set on a diff.
+pub(crate) const DIFF: &str = "GitDiff";
 /// Set on its commits, but not on the search.
 pub(crate) const COMMITS: &str = "GitCommits";
 
@@ -22,7 +24,24 @@ actions!(
         /// Moves the focus to the search field.
         SearchCommits,
         /// Goes back to the commits, all of them.
-        LeaveSearch
+        LeaveSearch,
+        LineUp,
+        LineDown,
+        ToStart,
+        ToEnd,
+        LookLeft,
+        LookRight,
+        PreviousFile,
+        NextFile,
+        PreviousChange,
+        NextChange,
+        /// Hides the lines of a file, or shows them again.
+        FoldFile,
+        /// Opens a changed file to work with it.
+        OpenFile,
+        CopyLines,
+        /// Forgets which lines were chosen.
+        Unchoose
     ]
 );
 
@@ -42,20 +61,54 @@ pub fn init(cx: &mut App) {
         KeyBinding::new(main_key!("f"), SearchCommits, Some(HISTORY)),
         KeyBinding::new("escape", LeaveSearch, search),
     ]);
+    let diff = Some(DIFF);
+    cx.bind_keys([
+        KeyBinding::new("up", LineUp, diff),
+        KeyBinding::new("down", LineDown, diff),
+        KeyBinding::new("pageup", PageUp, diff),
+        KeyBinding::new("pagedown", PageDown, diff),
+        KeyBinding::new("home", ToStart, diff),
+        KeyBinding::new("end", ToEnd, diff),
+        KeyBinding::new("left", LookLeft, diff),
+        KeyBinding::new("right", LookRight, diff),
+        KeyBinding::new("alt-up", PreviousFile, diff),
+        KeyBinding::new("alt-down", NextFile, diff),
+        KeyBinding::new("shift-f7", PreviousChange, diff),
+        KeyBinding::new("f7", NextChange, diff),
+        KeyBinding::new("space", FoldFile, diff),
+        KeyBinding::new("enter", OpenFile, diff),
+        KeyBinding::new(main_key!("c"), CopyLines, diff),
+        KeyBinding::new("escape", Unchoose, diff),
+    ]);
 }
 
 /// The commands of this slice, in words.
 #[must_use]
 pub fn shortcuts() -> Vec<ShortcutGroup> {
-    vec![ShortcutGroup {
-        title: "The history of a repository",
-        shortcuts: vec![
-            Shortcut::new("Previous or next commit", PreviousCommit).and(NextCommit),
-            Shortcut::new("A page up or down", PageUp).and(PageDown),
-            Shortcut::new("First or last commit", FirstCommit).and(LastCommit),
-            Shortcut::new("Show what a commit changed", OpenCommit),
-            Shortcut::new("Search the commits", SearchCommits),
-            Shortcut::new("Back to all commits", LeaveSearch),
-        ],
-    }]
+    vec![
+        ShortcutGroup {
+            title: "Changed files",
+            shortcuts: vec![
+                Shortcut::new("Up or down", LineUp).and(LineDown),
+                Shortcut::new("Start or end", ToStart).and(ToEnd),
+                Shortcut::new("Left or right in long lines", LookLeft).and(LookRight),
+                Shortcut::new("Previous or next file", PreviousFile).and(NextFile),
+                Shortcut::new("Previous or next change", PreviousChange).and(NextChange),
+                Shortcut::new("Fold or unfold the file", FoldFile),
+                Shortcut::new("Open the file", OpenFile),
+                Shortcut::new("Copy the chosen lines", CopyLines),
+            ],
+        },
+        ShortcutGroup {
+            title: "The history of a repository",
+            shortcuts: vec![
+                Shortcut::new("Previous or next commit", PreviousCommit).and(NextCommit),
+                Shortcut::new("A page up or down", PageUp).and(PageDown),
+                Shortcut::new("First or last commit", FirstCommit).and(LastCommit),
+                Shortcut::new("Show what a commit changed", OpenCommit),
+                Shortcut::new("Search the commits", SearchCommits),
+                Shortcut::new("Back to all commits", LeaveSearch),
+            ],
+        },
+    ]
 }

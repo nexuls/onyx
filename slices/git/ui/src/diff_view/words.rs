@@ -1,6 +1,6 @@
 //! What is said about a changed file.
 
-use onyx_git::{Area, CommitId, Content, Edit, FileDiff, GitError, Mode, RepoPath};
+use onyx_git::{Area, CommitId, Content, Edit, FileDiff, Mode, RepoPath};
 
 /// The path of a file in two parts, the first of which ends with a slash.
 pub(super) fn folder_and_name(path: &RepoPath) -> (String, String) {
@@ -87,21 +87,6 @@ fn submodule(old: Option<&CommitId>, new: Option<&CommitId>) -> String {
         (None, Some(new)) => format!("The commit {} is checked out.", new.short()),
         (Some(old), None) => format!("The commit {} was checked out.", old.short()),
         (None, None) => "Another repository is in this folder.".into(),
-    }
-}
-
-/// Why there is no diff.
-pub(super) fn failure(error: &GitError) -> String {
-    match error {
-        GitError::Failed { words } if !words.is_empty() => {
-            format!("The changes could not be read. Git says: {words}")
-        }
-        GitError::Failed { .. }
-        | GitError::Start(_)
-        | GitError::Answer(_)
-        | GitError::Cancelled
-        | GitError::Misunderstood
-        | GitError::Unprotected => format!("The changes could not be read: {error}."),
     }
 }
 

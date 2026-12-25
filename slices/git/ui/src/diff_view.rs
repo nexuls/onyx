@@ -4,22 +4,29 @@
 //! them happens once, off the UI thread. A frame only finds out which rows are in
 //! sight and draws those.
 
-use std::sync::Arc;
 use std::time::Duration;
 
 use gpui_kit::prelude::*;
-use gpui_kit::{App, Context, FocusHandle, Focusable, Pixels, ScrollHandle, SharedString, Task};
-use onyx_git::{Columns, Comparison, Diff, DiffOf, Repository};
+use gpui_kit::{
+    App, Bounds, Context, EventEmitter, FocusHandle, Focusable, Pixels, ScrollHandle, SharedString,
+    Task,
+};
+use onyx_git::{Area, Changed, Columns, Diff, RepoPath};
 
-use self::file::{FilePart, Large, Prepared};
+use self::choosing::Chosen;
+use self::file::{Large, Prepared};
 use self::inks::Inks;
+use self::moving::Stop;
 use self::page::Page;
 
+mod choosing;
 mod coloring;
 mod file;
+mod folding;
 mod heading;
 mod inks;
 mod metrics;
+mod moving;
 mod page;
 mod paint;
 mod render;
@@ -31,16 +38,47 @@ mod words;
 /// Quicker answers never show that they are awaited.
 const PATIENCE: Duration = Duration::from_millis(150);
 
-/// Changed files below each other.
+/// How the files of a diff are laid out.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Arrangement {
+    /// All below each other, as on a page.
+    Below,
+    /// One at a time, beside a list of them.
+    Beside,
+}
+
+/// What happened in a diff.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum DiffEvent {
+    /// Another diff is on screen, or none.
+    Shown,
+    /// Another file is on screen, among those of the same diff.
+    FileShown,
+    /// The user wants to work with a file.
+    FileWanted(RepoPath),
+}
+
+/// A file of a diff, which can have one part that is staged and one that is not.
+pub(crate) type FileKey = (Area, RepoPath);
+
+/// Changed files below each other, or one of them.
 pub struct DiffView {
     state: State,
+    arrangement: Arrangement,
+    /// The files, as a list shows them.
+    changed: Vec<Changed>,
+    /// The file to show as soon as it is there.
+    wanted: Option<FileKey>,
+    /// Where the keys went, if nothing was scrolled since then.
+    stop: Option<Stop>,
+    chosen: Option<Chosen>,
     /// What will be shown next, while it is read or prepared.
     next: Option<Task<()>>,
     columns: Columns,
     /// How far everything is scrolled. The lines are drawn above what it scrolls.
     scroll: ScrollHandle,
-    /// The height of the last frame.
-    height: Option<Pixels>,
+    /// Where the last frame was.
+    bounds: Option<Bounds<Pixels>>,
     /// Kept, since working them out takes a while. Belong to one palette.
     inks: Option<Inks>,
     focus: FocusHandle,
@@ -62,6 +100,8 @@ enum Loading {
     Long,
 }
 
+impl EventEmitter<DiffEvent> for DiffView {}
+
 impl Focusable for DiffView {
     fn focus_handle(&self, _: &App) -> FocusHandle {
         self.focus.clone()
@@ -71,7 +111,7 @@ impl Focusable for DiffView {
 impl DiffView {
     /// A view that waits for a diff.
     #[must_use]
-    pub fn new(columns: Columns, cx: &mut Context<Self>) -> Self {
+    pub fn new(columns: Columns, arrangement: Arrangement, cx: &mut Context<Self>) -> Self {
         let patience = cx.background_executor().timer(PATIENCE);
         cx.spawn(async move |view, cx| {
             patience.await;
@@ -86,50 +126,35 @@ impl DiffView {
         .detach();
         Self {
             state: State::Loading(Loading::Quietly),
+            arrangement,
+            changed: Vec::new(),
+            wanted: None,
+            stop: None,
+            chosen: None,
             next: None,
             columns,
             scroll: ScrollHandle::new(),
-            height: None,
+            bounds: None,
             inks: None,
             focus: cx.focus_handle().tab_stop(true),
         }
     }
 
-    /// Reads a diff and shows it. Until it is there, what is on screen stays. A newer
-    /// version of the same diff keeps what is folded, and its place.
-    pub fn open(&mut self, repository: Repository, of: DiffOf, cx: &mut Context<Self>) {
-        let (sender, answer) = async_channel::bounded(1);
-        let comparison = Comparison::start(repository, of, move |compared| {
-            // Fails when nobody waits any more.
-            let _ = sender.send_blocking(compared);
-        });
-        self.next = Some(cx.spawn(async move |view, cx| {
-            let answer = answer.recv().await;
-            drop(comparison);
-            // Fails when the view is gone.
-            let _ = view.update(cx, |view, cx| match answer {
-                Ok(Ok(Some(compared))) => view.show(compared.diff, cx),
-                Ok(Ok(None)) => view.fail("This commit does not exist any more.", cx),
-                Ok(Err(error)) => {
-                    log::warn!("could not read a diff: {error}");
-                    view.fail(words::failure(&error), cx);
-                }
-                Err(_) => view.fail("The changes could not be read.", cx),
-            });
-        }));
-    }
-
-    /// Shows a diff that was read elsewhere, in the same way.
+    /// Shows a diff. Until it is prepared, what is on screen stays. A newer version of
+    /// the same diff keeps what is folded, and its place.
     pub fn show(&mut self, diff: Diff, cx: &mut Context<Self>) {
         let known = match &self.state {
             State::Ready(page) => page.sheets(),
             State::Loading(_) | State::Failed(_) => Vec::new(),
         };
-        let work = cx.background_spawn(async move { Prepared::all(diff, &known, Large::Folded) });
+        let work = cx.background_spawn(async move {
+            let changed = diff.changed();
+            (changed, Prepared::all(diff, &known, Large::Folded))
+        });
         self.next = Some(cx.spawn(async move |view, cx| {
-            let files = work.await;
+            let (changed, files) = work.await;
             // Fails when the view is gone.
-            let _ = view.update(cx, |view, cx| view.take(&files, cx));
+            let _ = view.update(cx, |view, cx| view.take(changed, &files, cx));
         }));
     }
 
@@ -137,20 +162,38 @@ impl DiffView {
     pub fn fail(&mut self, words: impl Into<SharedString>, cx: &mut Context<Self>) {
         self.next = None;
         self.state = State::Failed(words.into());
+        self.changed.clear();
+        cx.emit(DiffEvent::Shown);
         cx.notify();
     }
 
-    fn take(&mut self, files: &[Prepared], cx: &mut Context<Self>) {
+    fn take(&mut self, changed: Vec<Changed>, files: &[Prepared], cx: &mut Context<Self>) {
         let columns = self.columns;
         self.next = None;
+        let on_screen = self.file_on_screen();
+        self.changed = changed;
         self.keep_place(cx, |view| {
             let nothing = State::Loading(Loading::Quietly);
             let old = match std::mem::replace(&mut view.state, nothing) {
                 State::Ready(page) => page.files,
                 State::Loading(_) | State::Failed(_) => Vec::new(),
             };
-            view.state = State::Ready(Page::new(files, old, columns));
+            let mut page = Page::new(files, old, columns);
+            if view.arrangement == Arrangement::Beside {
+                page.only = Some(on_screen.map_or(0, |file| view.nearest(&file)));
+            }
+            view.state = State::Ready(page);
         });
+        if let Some(file) = self.wanted.take() {
+            self.show_file(&file, cx);
+        }
+        cx.emit(DiffEvent::Shown);
+    }
+
+    /// The files of the diff, as a list shows them.
+    #[must_use]
+    pub fn changed(&self) -> &[Changed] {
+        &self.changed
     }
 
     /// Whether the diff is on screen, or the reason why there is none.
@@ -171,68 +214,12 @@ impl DiffView {
             return;
         }
         self.columns = columns;
+        self.chosen = None;
         self.keep_place(cx, |view| {
             if let State::Ready(page) = &mut view.state {
                 page.lay_out(columns);
             }
         });
-    }
-
-    /// Folds a file or shows its lines, by its place in the diff.
-    pub fn toggle(&mut self, file: usize, cx: &mut Context<Self>) {
-        let State::Ready(page) = &mut self.state else {
-            return;
-        };
-        let Some(part) = page.files.get_mut(file) else {
-            return;
-        };
-        part.folded = !part.folded;
-        // Its heading may have stayed in view while its start is far above.
-        let heights = metrics::Heights::new(cx);
-        let top = page.top(file, &heights);
-        if part_is_above(&self.scroll, top) {
-            self.scroll_to(top);
-        }
-        cx.notify();
-    }
-
-    /// Shows a file that was left folded because of its size.
-    pub(crate) fn unfold_large(&mut self, file: usize, cx: &mut Context<Self>) {
-        let State::Ready(page) = &mut self.state else {
-            return;
-        };
-        let Some(part) = page.files.get_mut(file) else {
-            return;
-        };
-        let diff = Diff {
-            files: vec![Arc::clone(&part.file)],
-            staged: None,
-        };
-        let work = cx.background_spawn(async move { Prepared::all(diff, &[], Large::Shown) });
-        let task = cx.spawn(async move |view, cx| {
-            let mut files = work.await;
-            // Fails when the view is gone.
-            let _ = view.update(cx, |view, cx| {
-                if let Some(prepared) = files.pop() {
-                    view.replace(&prepared, cx);
-                }
-            });
-        });
-        part.prepare(task);
-        cx.notify();
-    }
-
-    fn replace(&mut self, prepared: &Prepared, cx: &mut Context<Self>) {
-        let columns = self.columns;
-        if let State::Ready(page) = &mut self.state {
-            // The diff may be another one by now.
-            let mut parts = page.files.iter_mut();
-            if let Some(part) = parts.find(|part| Arc::ptr_eq(&part.file, &prepared.file)) {
-                *part = FilePart::new(prepared, None, columns);
-                page.measure();
-            }
-        }
-        cx.notify();
     }
 
     /// Changes the page, and scrolls so that the line at the top is there again.
@@ -255,8 +242,4 @@ impl DiffView {
         let across = self.scroll.offset().x;
         self.scroll.set_offset(gpui_kit::point(across, -top));
     }
-}
-
-fn part_is_above(scroll: &ScrollHandle, top: Pixels) -> bool {
-    -scroll.offset().y > top
 }

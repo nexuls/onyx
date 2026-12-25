@@ -7,23 +7,30 @@ use gpui_kit::{
     AnyWindowHandle, Entity, Modifiers, Role, TestAppContext, VisualTestContext, Window,
     WindowOptions,
 };
-use onyx_git::{Git, Look};
+use onyx_git::{Comparison, DiffOf, Git, Look};
 use onyx_testkit::Repo;
+use std::sync::Arc;
 
 use super::file::{Body, LARGE};
 use super::metrics::Heights;
 use super::page::Place;
 use super::*;
 
-struct Setup {
-    repo: Repo,
-    window: AnyWindowHandle,
-    view: Entity<DiffView>,
+mod keys;
+
+pub(super) struct Setup {
+    pub(super) repo: Repo,
+    pub(super) window: AnyWindowHandle,
+    pub(super) view: Entity<DiffView>,
 }
 
 impl Setup {
     /// A repository with three files, each of which has changed in its lines 1 and 90.
     async fn new(cx: &mut TestAppContext) -> Self {
+        Self::arranged(Arrangement::Below, cx).await
+    }
+
+    pub(super) async fn arranged(arrangement: Arrangement, cx: &mut TestAppContext) -> Self {
         let repo = Repo::new();
         for name in ["a.rs", "b.rs", "c.rs"] {
             repo.write(name, &code("old"));
@@ -36,29 +43,34 @@ impl Setup {
         let opening = cx.update(|cx| {
             gpui_kit::init(cx);
             onyx_ui::init(cx);
-            gpui_kit::open_window(WindowOptions::default(), cx, |_, cx| {
-                cx.new(|cx| DiffView::new(Columns::One, cx))
+            crate::init(cx);
+            gpui_kit::open_window(WindowOptions::default(), cx, move |_, cx| {
+                cx.new(|cx| DiffView::new(Columns::One, arrangement, cx))
             })
         });
         let (window, view) = opening.await.unwrap();
         let setup = Self { repo, window, view };
-        setup.open(cx).await;
+        setup.open(cx);
         setup
     }
 
     /// Reads the changes, and waits until they are on screen.
-    async fn open(&self, cx: &mut TestAppContext) {
+    pub(super) fn open(&self, cx: &mut TestAppContext) {
         let git = Git::find().unwrap();
         let git = git.with_users_settings(self.repo.settings());
-        let (sender, found) = async_channel::bounded(1);
+        let (sender, found) = std::sync::mpsc::channel();
         let find_git = Arc::new(move || Some(git.clone()));
         let _look = Look::start(self.repo.path(), find_git, move |found| {
-            sender.send_blocking(found).unwrap();
+            sender.send(found).unwrap();
         });
-        let (repository, _) = found.recv().await.unwrap().unwrap();
-        self.view.update(cx, |view, cx| {
-            view.open(repository, DiffOf::Current, cx);
+        let (repository, _) = found.recv().unwrap().unwrap();
+        let (sender, answer) = std::sync::mpsc::channel();
+        let _comparison = Comparison::start(repository, DiffOf::Current, move |compared| {
+            sender.send(compared).unwrap();
         });
+        let compared = answer.recv().unwrap().unwrap().unwrap();
+        self.view
+            .update(cx, |view, cx| view.show(compared.diff, cx));
         while !self.view.read_with(cx, |view, _| view.is_settled()) {
             cx.run_until_parked();
             std::thread::yield_now();
@@ -66,14 +78,14 @@ impl Setup {
         self.draw(cx);
     }
 
-    fn draw(&self, cx: &mut TestAppContext) {
+    pub(super) fn draw(&self, cx: &mut TestAppContext) {
         cx.run_until_parked();
         let draw = |_, window: &mut Window, cx: &mut App| window.draw(cx).clear(cx);
         cx.update_window(self.window, draw).unwrap();
         cx.run_until_parked();
     }
 
-    fn page<T>(&self, cx: &TestAppContext, read: impl FnOnce(&Page) -> T) -> T {
+    pub(super) fn page<T>(&self, cx: &TestAppContext, read: impl FnOnce(&Page) -> T) -> T {
         self.view.read_with(cx, |view, _| {
             let State::Ready(page) = &view.state else {
                 panic!("no page");
@@ -162,7 +174,7 @@ async fn the_line_at_the_top_stays_there(cx: &mut TestAppContext) {
     }
     // The file above has no changes any more.
     setup.repo.write("a.rs", &code("old"));
-    setup.open(cx).await;
+    setup.open(cx);
     assert_eq!(setup.page(cx, |page| page.files.len()), 2);
     assert_eq!(setup.place(cx), before);
 }
@@ -174,7 +186,7 @@ async fn a_newer_diff_keeps_what_is_known(cx: &mut TestAppContext) {
     let sheets = |cx: &TestAppContext| setup.page(cx, Page::sheets);
     let before = sheets(cx);
     setup.repo.write("b.rs", &code("newer"));
-    setup.open(cx).await;
+    setup.open(cx);
     let after = sheets(cx);
     let same = |file: usize| Arc::ptr_eq(&before[file].1, &after[file].1);
     assert_eq!([same(0), same(1), same(2)], [true, false, true]);
@@ -185,7 +197,7 @@ async fn a_newer_diff_keeps_what_is_known(cx: &mut TestAppContext) {
 async fn a_very_large_file_waits_for_the_user(cx: &mut TestAppContext) {
     let setup = Setup::new(cx).await;
     setup.repo.write("a.rs", &"x\n".repeat(LARGE + 1));
-    setup.open(cx).await;
+    setup.open(cx);
     let is_large = |page: &Page| matches!(page.files[0].body, Body::Large(_));
     assert!(setup.page(cx, is_large));
     setup.click("Show it", cx);
@@ -220,7 +232,7 @@ fn waiting_is_only_mentioned_after_a_while(cx: &mut TestAppContext) {
     let view = cx.update(|cx| {
         gpui_kit::init(cx);
         onyx_ui::init(cx);
-        cx.new(|cx| DiffView::new(Columns::One, cx))
+        cx.new(|cx| DiffView::new(Columns::One, Arrangement::Below, cx))
     });
     let loading = |cx: &TestAppContext| {
         view.read_with(cx, |view, _| match view.state {

@@ -15,7 +15,7 @@ mod repositories;
 mod words;
 
 pub use actions::{init, shortcuts};
-pub use diff_view::DiffView;
+pub use diff_view::{Arrangement, DiffEvent, DiffView};
 pub use folder::FolderModel;
 pub use history_view::{HistoryEvent, HistoryView};
 pub use repositories::Repositories;
