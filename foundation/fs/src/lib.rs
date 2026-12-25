@@ -14,6 +14,7 @@ mod stored_path;
 mod trash;
 mod watch;
 mod watch_many;
+mod watch_paths;
 
 pub use change::{
     ChangeError, ConfirmedDelete, Copied, Copying, Deleted, FileContent, ReadFileError,
@@ -28,3 +29,4 @@ pub use stored_path::{path_from_text, path_to_text};
 pub use trash::{ConfirmedErase, Trash, TrashEntry, TrashFolder, TrashedItem, erase};
 pub use watch::{FolderWatch, Hint, WatchError};
 pub use watch_many::FoldersWatch;
+pub use watch_paths::{Change, PathsWatch, Reach};
