@@ -9,12 +9,12 @@ use gpui_kit::component::menu::ContextMenuExt as _;
 use gpui_kit::component::{Icon, Sizable as _};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, Context, ElementInputHandler, MouseButton, MouseMoveEvent, MouseUpEvent, Role,
-    SharedString, Window, canvas, div, px,
+    AnyElement, Axis, Context, ElementInputHandler, Hsla, MouseButton, MouseMoveEvent,
+    MouseUpEvent, Role, SharedString, Window, canvas, div, px,
 };
 use onyx_theme::Palette;
 use onyx_ui::tokens::space;
-use onyx_ui::{ActiveStrata as _, FileTarget as _, MenuCommands as _, ToHsla as _};
+use onyx_ui::{ActiveStrata as _, FileTarget as _, MenuCommands as _, ToHsla as _, edge_fade};
 
 use super::grid::Grid;
 use super::paint::Paint;
@@ -110,6 +110,7 @@ impl TerminalView {
         let screen = Rc::clone(&self.screen);
         let focused = self.focus.is_focused(window) && window.is_window_active();
         let composed = self.composed.clone();
+        let surface = palette.sheet.hsla();
         let palette = palette.clone();
         let focus = self.focus.clone();
         let picture = canvas(
@@ -153,8 +154,26 @@ impl TerminalView {
         div()
             .flex_1()
             .min_h_0()
+            .relative()
             .p(space::SMALL)
             .child(picture.size_full())
+            .children(self.fade(surface))
+    }
+
+    /// Over the lines only: some of the area below them is left when not all of
+    /// another one fits.
+    #[allow(clippy::cast_precision_loss, reason = "a screen has few lines")]
+    fn fade(&self, surface: Hsla) -> Option<impl IntoElement + use<>> {
+        let line = self.grid.as_ref()?.cell.height;
+        let height = |lines: usize| line * lines as f32;
+        let beyond = (height(self.screen.above), height(self.screen.below));
+        let fade = edge_fade(Axis::Vertical, surface, move |_| beyond);
+        let lines = div()
+            .absolute()
+            .top(space::SMALL)
+            .left(space::SMALL)
+            .right(space::SMALL);
+        Some(lines.h(height(self.screen.rows.len())).child(fade))
     }
 
     /// The shell is over, and nobody has left it.
