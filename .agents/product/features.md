@@ -35,6 +35,16 @@ Milestones are described in the [roadmap](../plans/roadmap.md).
 | WRK-05 | Sidebar that can be resized and closed | M1 | done |
 | WRK-06 | Tabs that hold anything: folders, files, terminals; reopened and restored alike | M3 | done |
 
+## Geode, a folder as a workspace (`geode`)
+
+| ID | Feature | Milestone | Status |
+| --- | --- | --- | --- |
+| GEO-01 | Turn the window into a workspace for one folder, with a tree in the sidebar, and back | M3 | done |
+| GEO-02 | Tabs and panes of its own, which return with the folder; those of the explorer stay as they are | M3 | done |
+| GEO-03 | Change files in the tree: new, rename, copy, move, trash, drag and drop | M3 | done |
+| GEO-04 | Mark the file on screen in the tree, and follow files that are moved or renamed | M3 | done |
+| GEO-05 | Choose several files in the tree, and find a line by typing | later | later |
+
 ## Places: sidebar and volumes (`places`)
 
 | ID | Feature | Milestone | Status |
@@ -102,6 +112,9 @@ Milestones are described in the [roadmap](../plans/roadmap.md).
 | EDT-02 | Keep encoding and line endings; atomic save | M3 | done |
 | EDT-03 | Warn when the file changed on disk or has unsaved edits | M3 | done |
 | EDT-04 | Syntax highlighting and line numbers | M3 | done |
+| EDT-05 | Enter or a double click opens text files here, and all others with their usual app | M3 | done |
+| EDT-06 | A toolbar for the commands of the editor | M3 | done |
+| EDT-07 | Follow a file that Onyx moves or renames while it is open | M3 | done |
 
 ## Terminal (`terminal`)
 

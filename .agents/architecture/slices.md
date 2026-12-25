@@ -14,6 +14,7 @@ A slice is one user-facing capability with everything it needs: types, rules, si
 | `apps` | Choosing the app that opens a file | M1 |
 | `editor` | One text file: its form on the disk, editing, saving, changes from outside | M3 |
 | `terminal` | One shell: its screen, its keys, what runs in it | M3 |
+| `geode` | One folder as a tree, for working in it | M3 |
 | `git` | Status, log, diffs, commits, pull and push | M4 |
 | `remote` | Connections to SFTP, S3 and FTP servers | M5 |
 | `properties` | Metadata, permissions, ownership, checksums | M6 |

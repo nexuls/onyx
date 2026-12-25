@@ -50,7 +50,7 @@ It needs a detailed plan first.
 | Folders of the list could open when dragged files rest on them, as tabs do | when someone misses it |
 | The trash could open in a tab, with its own menu, and files could be dragged out of it | when someone misses it |
 | Files in the trash without a note of where they were are not listed | when someone misses them |
-| The editor could follow a file that is renamed while it is open | when someone misses it |
+| Several chosen files and typing to find a line, in the tree of Geode | when someone misses it |
 | Search and links in a terminal | when someone misses them |
 | Steps of the path bar shrink to "…" in very narrow panes | when someone is bothered |
 | Do the system colours look right in real Plasma and GNOME sessions? | before the daily use checkpoint |

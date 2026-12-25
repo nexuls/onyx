@@ -53,13 +53,14 @@
 
 ## Not included
 
-- Autocomplete, language servers, opening a whole project. Not planned at all.
+- Autocomplete and language servers. Not planned at all. Opening a whole folder was not planned either, but the user asked for it after M3, see [Geode](../decisions/0010-geode.md).
 - Getting unsaved text back after a crash. Worth a feature of its own if someone misses it.
 - Themes for the terminal other than the one in use.
 
 ## Still open
 
-- A file that is renamed or moved while it is open: the tab says that the file is gone, but does not follow it.
+- A file that another program renames or moves while it is open: the tab says that the file is gone, but does not follow it. It follows when Onyx does it.
+- The tree of Geode has no choice of several files, and no search by typing.
 - On Windows nothing tells which program runs in a shell, so closing such a tab does not ask.
 - Not tried with a person at the keyboard: input methods for Chinese, Japanese and Korean, and dropping files on a terminal.
 - No search in the text of a terminal, and links in it cannot be clicked.

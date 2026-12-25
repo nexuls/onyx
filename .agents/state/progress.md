@@ -1,12 +1,22 @@
 # Progress
 
-**Now:** Onyx browses files: panes with draggable tabs, list and grid, sidebar with drives, live updates. Files open with the usual app or another one. It copies, moves, links, renames, trashes and deletes them, and takes that back. Text files are edited in tabs, and shells run in others. Open tabs and pinned folders return at the next start.
+**Now:** Onyx browses files: panes with draggable tabs, list and grid, sidebar with drives, live updates. Files open with the usual app or another one. It copies, moves, links, renames, trashes and deletes them, and takes that back. Text files are edited in tabs, and shells run in others. Geode turns the window into a workspace for one folder. Open tabs and pinned folders return at the next start.
 **Milestone:** [M3](../plans/m3-workspace-tools.md), built. [M1](../plans/m1-browse.md) and [M2](../plans/m2-transfer.md) are built as well; M2 was not yet tried with other file managers. CI from M0 is paused, and not all of it passes, see [bugs](upcoming.md#bugs).
 **Next step:** trying M2 with other file managers, or planning [M4](../plans/roadmap.md#m4-git), see [upcoming](upcoming.md).
 
 Newest entry first. Each entry says what changed, how it was checked, and what was left open.
 
 ## Log
+
+### 2026-12-25: Geode, and text files that open here
+
+- The user asked for a folder as a workspace, like in an IDE, with a way back to the explorer. It is called **Geode** ([0010](../decisions/0010-geode.md)). The gem in the toolbar, the menu of a folder or Ctrl+Shift+G opens it. The close button beside its name, or the same key, leads back.
+- The sidebar shows the folder as a tree with live updates, where files are made, renamed, moved and deleted. Files and terminals open in tabs. Tabs, panes and unfolded folders return with the folder. New crates: `onyx-geode` and `onyx-geode-ui`.
+- **Text files** open in the editor with Enter or a double click, all others still with their usual app. The content decides, but pictures, sound, video, archives and PDF never open here, whatever they hold. The editor has a **toolbar**, and follows a file that Onyx renames or moves, with its unsaved text.
+- **Fixed on the way:** the last words of a shell could be missing when it ended by itself.
+- **Checked:** `cargo xtask check`. In the running app, with a home folder of its own: opening Geode with its button, a file from the tree, renaming it while its text was unsaved and saving it after, a terminal, and a second start that brought all of it back. The close button led to the explorer. Looked at pictures in both themes.
+- **Not checked:** folders with very many files in the tree, dragging files in the tree by hand, Windows and macOS (the crates below the interface compile for both).
+- **Left open:** one file at a time can be chosen in the tree, and typing does not find a line. Git marks belong to M4.
 
 ### 2026-12-25: M3, text files and terminals in tabs
 
