@@ -25,7 +25,7 @@ pub(super) struct Desktop {
 }
 
 impl Folders {
-    pub(super) fn from_env() -> Self {
+    pub(crate) fn from_env() -> Self {
         let path = |folder: onyx_core::AbsPath| folder.as_path().to_path_buf();
         let home = from_env("HOME");
         let own = from_env("XDG_DATA_HOME")

@@ -41,6 +41,13 @@ pub fn open_terminal(folder: &AbsPath) -> Result<(), TerminalError> {
     start(ways(folder), folder)
 }
 
+/// Runs a command in a new terminal window, which starts in this folder.
+#[cfg(all(unix, not(target_os = "macos")))]
+pub(crate) fn run_in_terminal(command: &[OsString], folder: &AbsPath) -> Result<(), TerminalError> {
+    let wanted = std::env::var_os("TERMINAL");
+    start(linux::around(wanted, command), folder)
+}
+
 fn start(ways: Vec<Way>, folder: &AbsPath) -> Result<(), TerminalError> {
     // A missing folder would look just like a missing program below.
     std::fs::read_dir(folder.as_path())?;

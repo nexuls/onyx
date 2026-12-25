@@ -20,13 +20,21 @@ pub struct IconTheme {
     folders: Vec<Folder>,
 }
 
+/// What the icons of a folder are for, as far as Onyx asks for it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Holds {
+    /// Types of files.
+    FileTypes,
+    /// Installed apps.
+    Apps,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct Folder {
     path: String,
     /// The smallest and largest size the icons are meant for, in pixels.
     sizes: (u32, u32),
-    /// Whether it holds the icons of file types.
-    file_types: bool,
+    holds: Option<Holds>,
 }
 
 impl IconTheme {
@@ -72,10 +80,10 @@ impl IconTheme {
         self.sorted_for(size, |_| true)
     }
 
-    /// Those of [`folders_for`](Self::folders_for) that hold icons of file types.
+    /// Those of [`folders_for`](Self::folders_for) that hold icons of one kind.
     #[must_use]
-    pub fn file_type_folders_for(&self, size: u32) -> Vec<&str> {
-        self.sorted_for(size, |folder| folder.file_types)
+    pub fn folders_with(&self, icons: Holds, size: u32) -> Vec<&str> {
+        self.sorted_for(size, |folder| folder.holds == Some(icons))
     }
 
     fn sorted_for(&self, size: u32, wanted: impl Fn(&Folder) -> bool) -> Vec<&str> {
@@ -123,9 +131,11 @@ impl Folder {
         Some(Self {
             path: path.to_owned(),
             sizes,
-            file_types: ini
-                .get(path, "Context")
-                .is_some_and(|context| context.eq_ignore_ascii_case("MimeTypes")),
+            holds: match ini.get(path, "Context").map(str::to_lowercase).as_deref() {
+                Some("mimetypes") => Some(Holds::FileTypes),
+                Some("applications") => Some(Holds::Apps),
+                _ => None,
+            },
         })
     }
 }
@@ -171,7 +181,10 @@ Size=48
         assert_eq!(theme.folders_for(200)[0], "scalable/places");
         // Between two sizes, the larger one is shrunk.
         assert_eq!(theme.folders_for(32)[0], "48x48/places");
-        assert_eq!(theme.file_type_folders_for(48), ["scalable/places"]);
+        assert_eq!(
+            theme.folders_with(Holds::FileTypes, 48),
+            ["scalable/places"]
+        );
     }
 
     #[test]

@@ -19,21 +19,22 @@ mod style_sheet;
 mod tests;
 
 use desktop::Desktop;
+pub(crate) use icons::AppIcons;
 
 /// Larger files are not theme files, and reading them would waste memory.
 const MAX_FILE_SIZE: u64 = 4 * 1024 * 1024;
 
 /// Reads themes from the folders of one user.
-pub(super) struct Themes {
+pub(crate) struct Themes {
     folders: Folders,
     desktop: Desktop,
 }
 
 /// Where to look. Folders of the user come before those of the system.
-struct Folders {
-    config: Option<PathBuf>,
-    home: Option<PathBuf>,
-    data: Vec<PathBuf>,
+pub(crate) struct Folders {
+    pub(crate) config: Option<PathBuf>,
+    pub(crate) home: Option<PathBuf>,
+    pub(crate) data: Vec<PathBuf>,
 }
 
 impl Folders {
@@ -71,11 +72,17 @@ impl Folders {
 }
 
 impl Themes {
-    pub(super) fn from_env() -> Self {
+    pub(crate) fn from_env() -> Self {
         Self {
             folders: Folders::from_env(),
             desktop: Desktop::from_env(),
         }
+    }
+
+    /// The icons of apps in the pack of the desktop.
+    pub(crate) fn app_icons(&self) -> AppIcons {
+        let pack = self.desktop.icon_theme(&self.folders);
+        AppIcons::new(&self.folders, pack.as_deref())
     }
 
     /// The text of a theme and the colours in it.

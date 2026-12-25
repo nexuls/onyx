@@ -22,10 +22,31 @@ const KNOWN: [&str; 14] = [
 ];
 
 pub(super) fn ways(wanted: Option<OsString>, folder: &AbsPath) -> Vec<Way> {
-    let wanted = wanted.filter(|wanted| !wanted.is_empty());
-    let known = KNOWN.iter().map(OsString::from);
-    let programs = wanted.into_iter().chain(known);
+    let programs = programs(wanted);
     programs.map(|program| told(&program, folder)).collect()
+}
+
+fn programs(wanted: Option<OsString>) -> impl Iterator<Item = OsString> {
+    let wanted = wanted.filter(|wanted| !wanted.is_empty());
+    wanted.into_iter().chain(KNOWN.iter().map(OsString::from))
+}
+
+/// The ways to run a command in a new terminal, for apps without a window.
+pub(super) fn around(wanted: Option<OsString>, command: &[OsString]) -> Vec<Way> {
+    let ways = programs(wanted).map(|program| {
+        let name = std::path::Path::new(&program).file_name();
+        let before: &[&str] = match name.and_then(OsStr::to_str) {
+            Some("xdg-terminal-exec") => &[],
+            Some("gnome-terminal" | "kgx" | "ptyxis") => &["--"],
+            Some("wezterm") => &["start", "--"],
+            // Its `-e` takes the whole command as one text.
+            Some("xfce4-terminal") => &["-x"],
+            _ => &["-e"],
+        };
+        let before = before.iter().map(OsString::from);
+        (program, before.chain(command.iter().cloned()).collect())
+    });
+    ways.collect()
 }
 
 /// Most terminals begin in the folder they are started in. Some hand the wish

@@ -7,7 +7,7 @@
 use onyx_theme::{Appearance, PackIcons, PackName, SystemColors, ThemeId};
 
 #[cfg(all(unix, not(target_os = "macos")))]
-mod freedesktop;
+pub(crate) mod freedesktop;
 
 /// A theme the user can choose.
 #[derive(Clone, Debug, PartialEq, Eq)]

@@ -1,9 +1,9 @@
 //! Finds icon packs, and the icons of categories and file types in them.
 
 use std::collections::{HashMap, HashSet};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
-use onyx_theme::icon_theme::IconTheme;
+use onyx_theme::icon_theme::{Holds, IconTheme};
 use onyx_theme::{PackIcons, PackName, icon_names};
 
 use super::{Folders, names, read};
@@ -59,7 +59,7 @@ impl Pack {
     /// each in every folder would take far longer than reading the folders.
     fn type_icons(&self) -> HashMap<String, PathBuf> {
         let mut icons = HashMap::new();
-        for inner in self.theme.file_type_folders_for(SIZE) {
+        for inner in self.theme.folders_with(Holds::FileTypes, SIZE) {
             for folder in self.folders.iter().map(|folder| folder.join(inner)) {
                 let names = names(&folder);
                 for ending in ENDINGS {
@@ -134,6 +134,43 @@ pub(super) fn find_all(folders: &Folders, name: &str) -> Result<PackIcons, Theme
         files.next().cloned()
     };
     Ok(icons.with_types(types.of_files.clone(), file))
+}
+
+/// The icons of apps: from this pack, those it inherits from, or the folder where
+/// each app puts its own.
+pub(crate) struct AppIcons(Vec<PathBuf>);
+
+impl AppIcons {
+    pub(crate) fn new(folders: &Folders, pack: Option<&str>) -> Self {
+        let mut packs = pack.map_or_else(Vec::new, |pack| family(folders, pack));
+        packs.extend(Pack::load(folders, "hicolor"));
+        let inside = packs.iter().flat_map(|pack| {
+            let inner = pack.theme.folders_with(Holds::Apps, SIZE).into_iter();
+            inner.flat_map(|inner| pack.folders.iter().map(move |folder| folder.join(inner)))
+        });
+        // Where they were before there were packs.
+        let old = folders.data.iter().map(|data| data.join("pixmaps"));
+        // Packs name far more folders than there are.
+        Self(inside.chain(old).filter(|folder| folder.is_dir()).collect())
+    }
+
+    /// The file for what an app calls its icon: a name, or a whole path.
+    pub(crate) fn find(&self, icon: &str) -> Option<PathBuf> {
+        let path = Path::new(icon);
+        if path.is_absolute() {
+            return path.is_file().then(|| path.to_owned());
+        }
+        // Anything else that is not a plain name could lead somewhere else.
+        if path.components().count() != 1 || icon == ".." {
+            return None;
+        }
+        let names = ENDINGS.map(|ending| format!("{icon}.{ending}"));
+        let mut files = self
+            .0
+            .iter()
+            .flat_map(|folder| names.iter().map(|name| folder.join(name)));
+        files.find(|file| file.is_file())
+    }
 }
 
 /// The pack and everything it inherits from, nearest first, each only once.
