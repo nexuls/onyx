@@ -28,7 +28,7 @@ mod vantage;
 pub use branch_name::{BranchName, BranchNameError};
 pub use changed::{Area, Changed, Extent};
 pub use commit_id::{CommitId, CommitIdError};
-pub use comparison::Comparison;
+pub use comparison::{Compared, Comparison};
 pub use diff::{
     Colors, Columns, Content, Counts, Diff, DiffOf, FileDiff, Hunk, Line, Mode, Pair, Patch, Row,
     Sheet, SheetHunk, SheetLine, Side, Token,

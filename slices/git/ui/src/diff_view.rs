@@ -99,16 +99,17 @@ impl DiffView {
     /// version of the same diff keeps what is folded, and its place.
     pub fn open(&mut self, repository: Repository, of: DiffOf, cx: &mut Context<Self>) {
         let (sender, answer) = async_channel::bounded(1);
-        let comparison = Comparison::start(repository, of, move |diff| {
+        let comparison = Comparison::start(repository, of, move |compared| {
             // Fails when nobody waits any more.
-            let _ = sender.send_blocking(diff);
+            let _ = sender.send_blocking(compared);
         });
         self.next = Some(cx.spawn(async move |view, cx| {
             let answer = answer.recv().await;
             drop(comparison);
             // Fails when the view is gone.
             let _ = view.update(cx, |view, cx| match answer {
-                Ok(Ok(diff)) => view.show(diff, cx),
+                Ok(Ok(Some(compared))) => view.show(compared.diff, cx),
+                Ok(Ok(None)) => view.fail("This commit does not exist any more.", cx),
                 Ok(Err(error)) => {
                     log::warn!("could not read a diff: {error}");
                     view.fail(words::failure(&error), cx);
