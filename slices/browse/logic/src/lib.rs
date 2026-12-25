@@ -9,6 +9,7 @@
 //! [`Lattice`] tells which entries a box on the page touches.
 
 mod columns;
+mod completion;
 mod contents;
 mod feed;
 mod history;
@@ -22,6 +23,7 @@ mod selection;
 mod view_settings;
 
 pub use columns::{Column, ColumnWidths, Columns};
+pub use completion::{Unfinished, folders_in};
 pub use contents::{Filter, Options};
 pub use feed::{Feed, Listing, Snapshot};
 pub use history::{History, Visit};
