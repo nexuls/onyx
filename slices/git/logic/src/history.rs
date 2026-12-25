@@ -7,6 +7,7 @@
 
 use std::sync::Arc;
 use std::thread;
+use std::time::{Duration, Instant};
 
 use onyx_jobs::Control;
 
@@ -38,6 +39,9 @@ pub enum HistoryOf {
 
 /// So many commits are in each block but the last.
 pub const BLOCK: usize = 256;
+
+/// A block that is not full is handed over this often while it grows.
+const PULSE: Duration = Duration::from_millis(50);
 
 /// Commits in a row.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -120,6 +124,10 @@ fn read(
             blocks.publish();
         } else if understood.is_ok() {
             understood = records.push(chunk, |commit| blocks.push(commit));
+            // The commits of a file come one by one, and never pause for long.
+            if blocks.last.is_none_or(|last| last.elapsed() > PULSE) {
+                blocks.publish();
+            }
         }
     })?;
     blocks.publish();
@@ -135,6 +143,8 @@ struct Blocks<'a, F> {
     lanes: Option<Lanes>,
     /// How much of the block is known elsewhere.
     published: usize,
+    /// When something was handed over.
+    last: Option<Instant>,
 }
 
 impl<'a, F: FnMut(Part)> Blocks<'a, F> {
@@ -148,6 +158,7 @@ impl<'a, F: FnMut(Part)> Blocks<'a, F> {
             },
             lanes,
             published: 0,
+            last: None,
         }
     }
 
@@ -166,6 +177,7 @@ impl<'a, F: FnMut(Part)> Blocks<'a, F> {
             (self.publish)(Part::Block(self.place, full.into()));
             self.place += 1;
             self.published = 0;
+            self.last = Some(Instant::now());
         }
     }
 
@@ -173,6 +185,7 @@ impl<'a, F: FnMut(Part)> Blocks<'a, F> {
     fn publish(&mut self) {
         if self.block.commits.len() > self.published {
             self.published = self.block.commits.len();
+            self.last = Some(Instant::now());
             let block = Arc::new(self.block.clone());
             (self.publish)(Part::Block(self.place, block));
         }

@@ -187,3 +187,19 @@ fn the_graph_goes_on_from_block_to_block() {
     let read = blocks(find(&repo), HistoryOf::Folder(folder));
     assert_eq!(read[0].graph(), None);
 }
+
+#[cfg(unix)]
+#[test]
+fn commits_that_come_one_by_one_are_shown_soon() {
+    let repo = Repo::new();
+    repo.commit("Again");
+    // It is never quiet for long.
+    let script = "case \"$*\" in *' log '*) while git \"$@\"; do sleep 0.002; done;; esac
+        exec git \"$@\"";
+    repo.script("steady", script);
+    let steady = find(&repo).with_git(Git::at(repo.at("steady")));
+    let (_history, parts) = start(steady, HistoryOf::CurrentBranch);
+    let grown = std::iter::from_fn(|| parts.recv_timeout(Duration::from_secs(20)).ok())
+        .find(|part| matches!(part, Part::Block(_, block) if block.commits.len() > 2));
+    assert!(matches!(grown, Some(Part::Block(0, block)) if block.commits.len() < BLOCK));
+}
