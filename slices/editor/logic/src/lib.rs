@@ -1,0 +1,24 @@
+//! Text files: opening them, and saving them in the form they had.
+//!
+//! A [`Document`] is a file that is certainly text, and its [`Form`] says how
+//! that text is stored: its [`Encoding`] and its [`LineEnding`]. Whatever could
+//! not be written back byte for byte is never offered for editing. [`FileWatch`]
+//! notices when another program touches the file, and [`language`] guesses what
+//! it is written in.
+//!
+//! The text itself is changed in the interface, which has an editor for that.
+
+mod document;
+mod encoding;
+mod form;
+mod language;
+mod line_ending;
+mod watch;
+
+pub use document::{Document, OpenError, SaveError, Saving, save};
+pub use encoding::Encoding;
+pub use form::{Form, NotText, Unwritable};
+pub use language::language;
+pub use line_ending::LineEnding;
+pub use onyx_fs::Seen;
+pub use watch::FileWatch;

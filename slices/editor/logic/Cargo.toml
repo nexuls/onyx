@@ -1,0 +1,20 @@
+[package]
+name = "onyx-editor"
+description = "Reads and writes text files without changing their form"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+onyx-core.workspace = true
+onyx-fs.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+onyx-testkit.workspace = true
+proptest.workspace = true

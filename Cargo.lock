@@ -5205,6 +5205,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "onyx-editor"
+version = "0.1.0"
+dependencies = [
+ "onyx-core",
+ "onyx-fs",
+ "onyx-testkit",
+ "proptest",
+ "thiserror 2.0.24",
+]
+
+[[package]]
 name = "onyx-fs"
 version = "0.1.0"
 dependencies = [
