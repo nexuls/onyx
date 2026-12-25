@@ -1,11 +1,11 @@
-//! [`scroll_fade`]: lets content fade out where it goes on beyond an edge.
+//! [`scroll_fade`] and [`edge_fade`]: let content fade out where it goes on beyond an edge.
 //!
 //! A hard cut looks like the end of a list. The fade is as long as the way that is
 //! left to scroll, up to a limit, so it is gone when an edge is reached.
 
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    Axis, Bounds, Hsla, IntoElement, Pixels, ScrollHandle, canvas, fill, linear_color_stop,
+    App, Axis, Bounds, Hsla, IntoElement, Pixels, ScrollHandle, canvas, fill, linear_color_stop,
     linear_gradient, point, px, size,
 };
 
@@ -21,19 +21,32 @@ const CURVE: [f32; 5] = [1.0, 0.844, 0.5, 0.156, 0.0];
 #[must_use]
 pub fn scroll_fade(handle: &ScrollHandle, axis: Axis, surface: Hsla) -> impl IntoElement + use<> {
     let handle = handle.clone();
+    edge_fade(axis, surface, move |_| {
+        let (offset, most) = (handle.offset(), handle.max_offset());
+        // Counts down from 0 while the content moves, to `most` below it.
+        let (offset, most) = match axis {
+            Axis::Horizontal => (offset.x, most.x),
+            Axis::Vertical => (offset.y, most.y),
+        };
+        (-offset, most + offset)
+    })
+}
+
+/// The same for what scrolls without a `ScrollHandle`. `beyond` tells how far the
+/// content goes on before the start and after the end of the area.
+pub fn edge_fade(
+    axis: Axis,
+    surface: Hsla,
+    beyond: impl FnOnce(&App) -> (Pixels, Pixels) + 'static,
+) -> impl IntoElement {
     // Drawn with the content, whose position is known only then. It takes no
     // part in clicks.
     canvas(
         |_, _, _| {},
-        move |bounds, (), window, _| {
-            let (offset, most) = (handle.offset(), handle.max_offset());
-            let (offset, most) = match axis {
-                Axis::Horizontal => (offset.x, most.x),
-                Axis::Vertical => (offset.y, most.y),
-            };
-            let (start, end) = lengths(offset, most);
-            for (length, at_end) in [(start, false), (end, true)] {
-                for (part, from, to) in parts(bounds, axis, length, at_end) {
+        move |bounds, (), window, cx| {
+            let (start, end) = beyond(cx);
+            for (left, at_end) in [(start, false), (end, true)] {
+                for (part, from, to) in parts(bounds, axis, length(left), at_end) {
                     let angle = match axis {
                         Axis::Horizontal => 90.0,
                         Axis::Vertical => 180.0,
@@ -49,11 +62,10 @@ pub fn scroll_fade(handle: &ScrollHandle, axis: Axis, surface: Hsla) -> impl Int
     .inset_0()
 }
 
-/// How long the fades are at the start and at the end. `offset` counts down from 0
-/// while the content moves, to `most` below it.
-fn lengths(offset: Pixels, most: Pixels) -> (Pixels, Pixels) {
-    let length = |left: Pixels| left.clamp(px(0.0), LONGEST).floor();
-    (length(-offset), length(most + offset))
+/// How long a fade is, with so much `left` to scroll. It is less than nothing while
+/// the content is pulled beyond its end.
+fn length(left: Pixels) -> Pixels {
+    left.clamp(px(0.0), LONGEST).floor()
 }
 
 /// The pieces of one fade, each with its strength at its start and its end. A
@@ -101,12 +113,10 @@ mod tests {
 
     #[test]
     fn a_fade_is_as_long_as_the_way_that_is_left() {
-        assert_eq!(lengths(px(0.0), px(0.0)), (px(0.0), px(0.0)));
-        assert_eq!(lengths(px(0.0), px(100.0)), (px(0.0), LONGEST));
-        assert_eq!(lengths(px(-10.0), px(100.0)), (px(10.0), LONGEST));
-        assert_eq!(lengths(px(-95.0), px(100.0)), (LONGEST, px(5.0)));
-        // Pulled beyond its end.
-        assert_eq!(lengths(px(-104.0), px(100.0)), (LONGEST, px(0.0)));
+        assert_eq!(length(px(0.0)), px(0.0));
+        assert_eq!(length(px(10.5)), px(10.0));
+        assert_eq!(length(px(100.0)), LONGEST);
+        assert_eq!(length(px(-4.0)), px(0.0));
     }
 
     #[test]

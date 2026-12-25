@@ -11,6 +11,7 @@ use self::notice::Notice;
 
 mod crumbs;
 mod disk;
+mod edges;
 mod line;
 mod notice;
 mod render;
@@ -86,7 +87,11 @@ impl Focusable for EditorView {
 impl EditorView {
     /// Opens a file. It is read in the background.
     pub fn new(path: AbsPath, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let editor = cx.new(|cx| EditorState::new(window, cx).soft_wrap(true));
+        let editor = cx.new(|cx| {
+            let mut editor = EditorState::new(window, cx).soft_wrap(true);
+            editor.set_scrollbar_renderer(Some(edges::renderer(cx.weak_entity())));
+            editor
+        });
         let edits = cx.subscribe(&editor, |view, _, event, cx| {
             if matches!(event, InputEvent::Change) {
                 view.note_change(cx);

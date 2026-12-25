@@ -26,7 +26,7 @@ pub use carry::{
     CarriedFile, CarriedFiles, CarryFiles, FileDrop, FileTarget, Held, Wish, let_go_of_files,
 };
 pub use dates::date_in_words;
-pub use fade::scroll_fade;
+pub use fade::{edge_fade, scroll_fade};
 pub use glide::Glide;
 /// Icons for the app: pass it to `with_assets`.
 ///
