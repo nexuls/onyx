@@ -15,6 +15,7 @@ mod folder;
 mod history_view;
 mod letter;
 mod repositories;
+mod repository_view;
 #[cfg(test)]
 mod testing;
 mod words;
@@ -25,3 +26,4 @@ pub use diff_view::{Arrangement, DiffEvent, DiffView};
 pub use folder::FolderModel;
 pub use history_view::{HistoryEvent, HistoryView};
 pub use repositories::Repositories;
+pub use repository_view::{RepositoryEvent, RepositoryView};

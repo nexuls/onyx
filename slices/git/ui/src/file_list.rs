@@ -4,9 +4,12 @@
 //! says what the user chose, since each of the two does something else with it.
 
 use gpui_kit::{
-    App, Context, EventEmitter, FocusHandle, Focusable, ScrollStrategy, UniformListScrollHandle,
+    App, Context, EventEmitter, FocusHandle, Focusable, Pixels, ScrollStrategy,
+    UniformListScrollHandle,
 };
 use onyx_git::{Area, Changed};
+use onyx_ui::ActiveStrata as _;
+use onyx_ui::tokens::RowSizes as _;
 
 use crate::diff_view::FileKey;
 
@@ -86,6 +89,15 @@ impl FileList {
             self.show_chosen();
             cx.notify();
         }
+    }
+
+    pub(crate) const fn is_empty(&self) -> bool {
+        self.files.is_empty()
+    }
+
+    /// How high it is without scrolling.
+    pub(crate) fn height(&self, cx: &App) -> Pixels {
+        cx.strata().density.row_height() * self.lines.len()
     }
 
     fn key(&self, line: usize) -> Option<FileKey> {
