@@ -6,6 +6,7 @@
 
 use crate::{BranchName, CommitId, RepoPath};
 
+mod choices;
 mod marks;
 mod parse;
 
