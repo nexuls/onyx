@@ -14,6 +14,7 @@ Do not rewrite an accepted decision. Write a new one, and mark the old one `Supe
 | [0006](0006-system-themes.md) | Take colours and icons from system themes, not widgets | Accepted | System themes: user; how: agent |
 | [0007](0007-one-thread-per-open-folder.md) | One thread for each open folder, which lists, watches and sorts | Accepted | Live updates: user; how: agent |
 | [0008](0008-panes-as-cards.md) | Panes as cards in a binary tree, without a title bar | Accepted | Layout and panes: user; how: agent |
+| [0009](0009-terminal-engine.md) | `alacritty_terminal` behind the terminal tab | Accepted | A terminal tab: user; engine: agent |
 
 "Agent" marks a default the user has not reviewed in detail. Raise it again if it causes friction.
 

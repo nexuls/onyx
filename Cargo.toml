@@ -28,6 +28,7 @@ onyx-jobs = { path = "foundation/jobs" }
 onyx-places = { path = "slices/places/logic" }
 onyx-places-ui = { path = "slices/places/ui" }
 onyx-platform = { path = "foundation/platform" }
+onyx-terminal = { path = "slices/terminal/logic" }
 onyx-testkit = { path = "foundation/testkit" }
 onyx-theme = { path = "foundation/theme" }
 onyx-transfer = { path = "slices/transfer/logic" }
@@ -42,6 +43,7 @@ onyx-workbench-ui = { path = "slices/workbench/ui" }
 gpui-kit = { version = "1.1.0", default-features = false, features = ["gpui-pre", "component", "assets", "x11", "syntect"] }
 
 # Libraries
+alacritty_terminal = "0.26.0"
 anyhow = "1.0.105"
 arboard = { version = "3.7.0", default-features = false }
 async-channel = "2.5.0"

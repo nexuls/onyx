@@ -1,0 +1,23 @@
+[package]
+name = "onyx-terminal"
+description = "Runs a shell and keeps the screen it writes to"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+alacritty_terminal.workspace = true
+onyx-core.workspace = true
+onyx-theme.workspace = true
+thiserror.workspace = true
+
+[target.'cfg(unix)'.dependencies]
+rustix = { workspace = true, features = ["termios"] }
+
+[dev-dependencies]
+onyx-testkit.workspace = true
