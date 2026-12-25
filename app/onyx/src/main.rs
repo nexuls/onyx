@@ -4,6 +4,7 @@
 //! each other. Rules about files belong in the slices, not here.
 
 mod files;
+mod keys;
 mod memory;
 mod menu;
 mod settings;
@@ -44,14 +45,7 @@ fn main() {
         .run(|cx| {
             gpui_kit::init(cx);
             onyx_ui::init(cx);
-            onyx_browse_ui::init(cx);
-            onyx_transfer_ui::init(onyx_browse_ui::LIST_KEYS, onyx_browse_ui::VIEW_KEYS, cx);
-            onyx_places_ui::init(cx);
-            onyx_apps_ui::init(onyx_browse_ui::LIST_KEYS, cx);
-            onyx_trash_ui::init(cx);
-            onyx_workbench_ui::init(cx);
-            settings::init(cx);
-            terminal::init(cx);
+            keys::init(cx);
 
             // One window for now, so closing it ends the app.
             cx.on_window_closed(|cx, _| {

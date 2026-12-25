@@ -16,6 +16,7 @@ use onyx_trash::{Mounts, Trash};
 use onyx_ui::main_key;
 
 use super::*;
+use crate::keys::init as bind_keys;
 
 mod apps;
 mod dragging;
@@ -32,17 +33,6 @@ mod trash;
 fn model(service: Arc<dyn ThemeService>, cx: &mut App) -> Entity<AppearanceModel> {
     let loaded = Loaded::read(service, None, Appearance::Dark);
     cx.new(|cx| AppearanceModel::new(loaded, cx))
-}
-
-fn bind_keys(cx: &mut App) {
-    onyx_browse_ui::init(cx);
-    onyx_transfer_ui::init(onyx_browse_ui::LIST_KEYS, onyx_browse_ui::VIEW_KEYS, cx);
-    onyx_places_ui::init(cx);
-    onyx_apps_ui::init(onyx_browse_ui::LIST_KEYS, cx);
-    onyx_trash_ui::init(cx);
-    onyx_workbench_ui::init(cx);
-    crate::settings::init(cx);
-    crate::terminal::init(cx);
 }
 
 fn shell(

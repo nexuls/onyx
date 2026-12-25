@@ -9,16 +9,7 @@ use onyx_ui::Shortcut;
 use super::*;
 
 fn bind_keys(cx: &mut TestAppContext) {
-    cx.update(|cx| {
-        onyx_browse_ui::init(cx);
-        onyx_transfer_ui::init(onyx_browse_ui::LIST_KEYS, onyx_browse_ui::VIEW_KEYS, cx);
-        onyx_places_ui::init(cx);
-        onyx_apps_ui::init(onyx_browse_ui::LIST_KEYS, cx);
-        onyx_trash_ui::init(cx);
-        onyx_workbench_ui::init(cx);
-        init(cx);
-        crate::terminal::init(cx);
-    });
+    cx.update(crate::keys::init);
 }
 
 #[gpui_kit::test]
