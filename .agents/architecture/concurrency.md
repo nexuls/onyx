@@ -10,6 +10,7 @@ The UI thread draws and reacts. Everything that can wait on a disk, network or l
 | An open folder | its own thread, a `Feed` ([0007](../decisions/0007-one-thread-per-open-folder.md)) | list, watch, sort and filter |
 | What is in its folders | one more thread for each `Feed`, the `Counter` | count entries, which may wait for another drive |
 | An open repository | its own thread, a `Feed` of `onyx-git` | run git to read the state, watch files and the data of git |
+| Looking for the repository around a folder | its own short thread, a `Look` of `onyx-git` | look for `.git`, run git once |
 | Blocking I/O, short | shared I/O pool (not built yet, planned with M3) | read properties, load a preview |
 | Blocking I/O, long | a job from `onyx-jobs`, with its own thread | copy, delete, checksum, extract, search |
 

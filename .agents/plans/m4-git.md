@@ -74,7 +74,7 @@ In order. Each one ends with the project building and tests passing. After task 
 - It watches the folder and the data of git, gathers events, and never runs two reads of the status at once. Worktrees, whose data lies elsewhere, work too.
 - **Done when:** changes made in a terminal show up by themselves, and Onyx reading never disturbs a git command running beside it.
 
-### 3. Marks in listings
+### 3. Marks in listings (done on 2026-12-26)
 
 - One feed for each repository, shared by all tabs that show it and closed with the last one.
 - A type for the mark in `onyx-core`, since `browse` and `geode` both draw it. The app hands the marks over; neither slice knows `git`.

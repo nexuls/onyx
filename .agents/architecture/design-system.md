@@ -64,6 +64,8 @@ Planned: pinned places have their own colour, which also marks their tabs, so th
 
 File kinds use a separate, calmer set of hues on their icons: folder, image, audio, video, document, code, archive, other.
 
+Marks of version control are letters behind a name, drawn with `MarkLetter`: `M`, `A`, `R`, `U`, `!`, and a dot for a folder with changes in it. Their colours come from `palette.mark` and have the contrast of text on every row. Jade is not among them, since it stays with what is chosen or can be pressed.
+
 ## Themes
 
 Strata is the look of Onyx, but the user may choose another. The settings (Ctrl+comma) offer the system's colours, the built-in themes, and every installed GTK, KDE and Qt theme. Icons are chosen separately. How this works is in [0006](../decisions/0006-system-themes.md).

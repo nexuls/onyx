@@ -1,12 +1,24 @@
 # Progress
 
-**Now:** Onyx browses files: panes with draggable tabs, list and grid, sidebar with drives, live updates. Files open with the usual app or another one. It copies, moves, links, renames, trashes and deletes them, and takes that back. Text files are edited in tabs, and shells run in others. Geode turns the window into a workspace for one folder. Open tabs and pinned folders return at the next start.
+**Now:** Onyx browses files: panes with draggable tabs, list and grid, sidebar with drives, live updates. Files open with the usual app or another one. It copies, moves, links, renames, trashes and deletes them, and takes that back. In a git repository it marks changed files and names the branch. Text files are edited in tabs, and shells run in others. Geode turns the window into a workspace for one folder. Open tabs and pinned folders return at the next start.
 **Milestone:** [M3](../plans/m3-workspace-tools.md), built. [M1](../plans/m1-browse.md) and [M2](../plans/m2-transfer.md) are built as well; M2 was not yet tried with other file managers. CI from M0 is paused, and not all of it passes, see [bugs](upcoming.md#bugs).
 **Next step:** trying M2 with other file managers, or going on with [M4](../plans/m4-git.md), see [upcoming](upcoming.md).
 
 Newest entry first. Each entry says what changed, how it was checked, and what was left open.
 
 ## Log
+
+### 2026-12-26: Marks on changed files
+
+- **Lists, grids and the tree of Geode** mark what changed since the last commit: `M` changed, `A` added, `R` renamed, `U` not under version control, `!` in conflict, and a dot on a folder with changes in it. The letters have colours, and screen readers get words.
+- **The branch** is at the end of the line below the files, and below the tree in Geode, with the commits to push and pull and a merge or rebase that was stopped: `main ↑2 ↓1 · merging`.
+- **One repository is read once,** however many tabs show it. In the running app three tabs and Geode had one thread for it.
+- **Nothing waits for git.** Where no `.git` is on the way up, git is not even started. A test lists folders while git takes ten seconds.
+- **Folders reached through a link** have the same marks, although git knows them by another path.
+- **Checked:** `cargo xtask check`, pictures on dark and light, and the running app while files were changed, committed and a branch was made in a terminal. The new tests ran 12 times, three programs at once.
+- **Measured** in a release build with 100,000 files, for half of the frames and 99 of 100: scrolling slowly in a list takes 0.7 and 1.0 ms, and with a mark on every file 0.8 and 1.3 ms. In the grid it is 1.4 and 2.3 ms, and with marks 2.1 and 3.1 ms.
+- **Not checked:** running on Windows and macOS.
+- **Left open:** a file that git ignores in a folder that is wholly new gets a `U` as well, since git names only the folder. Nothing happens yet when the branch is pressed; that comes with the git tab in task 6. A new repository is noticed when its tab or the window comes to the front, or with F5.
 
 ### 2026-12-26: The state of a repository, kept current
 

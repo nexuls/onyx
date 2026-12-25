@@ -132,7 +132,7 @@ Milestones are described in the [roadmap](../plans/roadmap.md).
 
 | ID | Feature | Milestone | Status |
 | --- | --- | --- | --- |
-| GIT-01 | Branch and changed files marked in listings | M4 | planned |
+| GIT-01 | Branch and changed files marked in listings | M4 | done |
 | GIT-02 | History of a repository, a folder or a file, with search | M4 | planned |
 | GIT-03 | A commit: message, author, changed files | M4 | planned |
 | GIT-04 | Diff of a file: not staged, staged, or in a commit; one column or side by side | M4 | planned |
