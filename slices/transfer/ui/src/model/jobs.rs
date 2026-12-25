@@ -232,6 +232,16 @@ impl TransferModel {
         self.leave_if_ready(cx);
     }
 
+    /// Shows trouble that another part of the app had. It stays until it is read.
+    pub fn report(
+        &mut self,
+        title: impl Into<String>,
+        line: impl Into<String>,
+        cx: &mut Context<Self>,
+    ) {
+        self.notify(Notice::trouble(title, line), cx);
+    }
+
     /// Shows a notice.
     pub(crate) fn notify(&mut self, notice: Notice, cx: &mut Context<Self>) {
         let id = self.next();
