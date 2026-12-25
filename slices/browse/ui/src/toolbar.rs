@@ -4,7 +4,7 @@ use gpui_kit::assets::IconName;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::{Disableable as _, Selectable as _, Sizable as _};
 use gpui_kit::prelude::*;
-use gpui_kit::{Context, Entity, div};
+use gpui_kit::{Action, Context, Entity, SharedString, div};
 use onyx_ui::tokens::space;
 
 use crate::BrowseView;
@@ -22,14 +22,38 @@ pub(crate) struct Toolbar {
     pub(crate) arrangement: Arrangement,
 }
 
+/// A button that the app adds. It sends a command, which the app hears.
+pub struct Tool {
+    /// How it looks.
+    pub icon: IconName,
+    /// What it does, in words.
+    pub words: SharedString,
+    /// The command.
+    pub action: Box<dyn Action>,
+}
+
 pub(crate) fn toolbar(
     toolbar: &Toolbar,
     path_bar: Entity<PathBar>,
+    tool: Option<&Tool>,
     cx: &mut Context<BrowseView>,
 ) -> impl IntoElement + use<> {
     let button = |id: &'static str, icon, tooltip: &'static str| {
         Button::new(id).ghost().small().icon(icon).tooltip(tooltip)
     };
+    let tool = tool.map(|tool| {
+        let action = tool.action.boxed_clone();
+        Button::new("app-tool")
+            .ghost()
+            .small()
+            .icon(tool.icon)
+            .accessibility_label(tool.words.clone())
+            .tooltip_with_action(tool.words.clone(), &*tool.action, None)
+            .on_click(cx.listener(move |view, _, window, cx| {
+                window.focus(&view.focus, cx);
+                window.dispatch_action(action.boxed_clone(), cx);
+            }))
+    });
     div()
         .flex_none()
         .p(space::SMALL)
@@ -69,4 +93,5 @@ pub(crate) fn toolbar(
             Arrangement::Grid(_) => button("list", IconName::List, "Show as list")
                 .on_click(cx.listener(|view, _, _, cx| view.show_list(cx))),
         })
+        .children(tool)
 }

@@ -25,3 +25,4 @@ pub use actions::{Open, OpenInNewTab, Refresh, Rename, SelectAll, init};
 pub use browse_view::BrowseView;
 pub use event::BrowseEvent;
 pub use shortcuts::shortcuts;
+pub use toolbar::Tool;

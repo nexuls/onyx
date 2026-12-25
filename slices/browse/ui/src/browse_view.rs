@@ -21,6 +21,7 @@ use self::filter::FilterField;
 use self::menu::FillMenu;
 use self::naming::Naming;
 use crate::path_bar::{PathBar, PathBarEvent};
+use crate::toolbar::Tool;
 use crate::typing::Typing;
 use crate::{BrowseEvent, words};
 
@@ -75,6 +76,8 @@ pub struct BrowseView {
     /// A new entry that the user should name as soon as it appears.
     naming_next: Option<EntryName>,
     menu: Option<FillMenu>,
+    /// A button of the app beside those of this slice.
+    pub(crate) tool: Option<Tool>,
     /// Files that wait to be moved, here or in other folders.
     cut: Rc<HashSet<AbsPath>>,
     window: AnyWindowHandle,
@@ -155,11 +158,18 @@ impl BrowseView {
             naming: None,
             naming_next: None,
             menu: None,
+            tool: None,
             cut: Rc::default(),
             window: window.window_handle(),
             updates,
             _path_bar_events: events,
         }
+    }
+
+    /// Puts a button of the app beside the path. This slice does not know what it
+    /// is for.
+    pub fn set_tool(&mut self, tool: Tool) {
+        self.tool = Some(tool);
     }
 
     /// The folder on screen.

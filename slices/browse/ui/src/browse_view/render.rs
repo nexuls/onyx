@@ -78,7 +78,12 @@ impl Render for BrowseView {
                 cx.listener(|view, _, _, cx| view.go_forward(cx)),
             );
         with_commands(view, cx)
-            .child(toolbar::toolbar(&toolbar, self.path_bar.clone(), cx))
+            .child(toolbar::toolbar(
+                &toolbar,
+                self.path_bar.clone(),
+                self.tool.as_ref(),
+                cx,
+            ))
             .children(field)
             .child(list)
             .child(status::footer(self.status(), cx))
