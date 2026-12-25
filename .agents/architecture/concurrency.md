@@ -2,12 +2,13 @@
 
 The UI thread draws and reacts. Everything that can wait on a disk, network or lock runs elsewhere.
 
-## Four kinds of work
+## Kinds of work
 
 | Work | Runs on | Examples |
 | --- | --- | --- |
 | Short, CPU only | GPUI background executor | highlighting |
 | An open folder | its own thread, a `Feed` ([0007](../decisions/0007-one-thread-per-open-folder.md)) | list, watch, sort and filter |
+| What is in its folders | one more thread for each `Feed`, the `Counter` | count entries, which may wait for another drive |
 | Blocking I/O, short | shared I/O pool (not built yet, planned with M3) | read properties, load a preview |
 | Blocking I/O, long | a job from `onyx-jobs`, with its own thread | copy, delete, checksum, extract, search |
 

@@ -23,6 +23,7 @@ Milestones are described in the [roadmap](../plans/roadmap.md).
 | BRW-11 | Miller column view | M9 | planned |
 | BRW-12 | Group by kind, date or size; remember view per folder | M9 | planned |
 | BRW-13 | Folder size calculation on request | M6 | planned |
+| BRW-14 | Number of entries in each folder, in the size column | M1 | done |
 
 ## Workbench: tabs, panes, windows (`workbench`)
 

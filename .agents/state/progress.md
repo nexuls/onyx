@@ -8,6 +8,14 @@ Newest entry first. Each entry says what changed, how it was checked, and what w
 
 ## Log
 
+### 2026-12-25: Numbers of entries, clearer drives
+
+- **The size column** says how many entries a folder has. Hidden ones count while they are shown. Sorting by size sorts folders by that number. A thread of its own counts, so a slow drive cannot hold up the list, and folders on network drives or waiting to be mounted are not looked into.
+- **On Linux** the numbers follow what happens inside the folders, for the first 1000 of them. Elsewhere they are made again when the folder is listed again or the system reports it.
+- **Drives** have their icon in a field of their colour, the free space beside the name, and a tooltip with the rest. Amber is the last colour, since it looked like a warning.
+- **Checked:** `cargo xtask check`, `cargo check` of the logic for Windows and macOS, the tests of the feed 40 times. In the running app: numbers that changed with files made by another program, hidden files, real drives. Pictures on dark and light.
+- **Not checked:** a folder with a real network drive in it.
+
 ### 2026-12-25: Strata in bluish zinc
 
 - **Strata** changed from the black and ivory of the logo to zinc with a blue cast, near GitHub, as the user asked. The jade of the logo stays as its accent and gives it a tone of its own. Folders are steel blue, documents grey. Strata Light follows.
