@@ -1,5 +1,7 @@
 //! [`BrowseView`]: shows one folder at a time and walks between folders.
 
+use std::collections::HashSet;
+use std::rc::Rc;
 use std::time::Instant;
 
 use gpui_kit::{
@@ -70,6 +72,8 @@ pub struct BrowseView {
     /// A new entry that the user should name as soon as it appears.
     naming_next: Option<EntryName>,
     menu: Option<FillMenu>,
+    /// Files that wait to be moved, here or in other folders.
+    cut: Rc<HashSet<AbsPath>>,
     window: AnyWindowHandle,
     /// Brings the snapshots of the current feed. Replacing it drops the old
     /// one, so a slow folder can never show up in place of a later one.
@@ -147,6 +151,7 @@ impl BrowseView {
             naming: None,
             naming_next: None,
             menu: None,
+            cut: Rc::default(),
             window: window.window_handle(),
             updates,
             _path_bar_events: events,
@@ -228,6 +233,16 @@ impl BrowseView {
         self.path_bar.update(cx, |bar, cx| bar.show(folder, cx));
         cx.emit(BrowseEvent::FolderChanged);
         cx.notify();
+    }
+
+    /// Draws these files fainter, because they were cut.
+    pub fn set_cut(&mut self, cut: Rc<HashSet<AbsPath>>, cx: &mut Context<Self>) {
+        self.cut = cut;
+        cx.notify();
+    }
+
+    pub(crate) fn is_cut(&self, name: &EntryName) -> bool {
+        !self.cut.is_empty() && self.cut.contains(&self.folder().join(name))
     }
 
     fn update_status(&mut self) {
