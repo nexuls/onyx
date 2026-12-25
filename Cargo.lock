@@ -5337,6 +5337,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "onyx-geode"
+version = "0.1.0"
+dependencies = [
+ "log",
+ "onyx-core",
+ "onyx-fs",
+ "onyx-testkit",
+]
+
+[[package]]
 name = "onyx-jobs"
 version = "0.1.0"
 dependencies = [
