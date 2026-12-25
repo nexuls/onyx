@@ -10,9 +10,9 @@ use gpui_kit::{
     ParentElement as _, Pixels, RenderOnce, Role, SharedString, Stateful,
     StatefulInteractiveElement, Styled as _, Window, div, px, transparent_black,
 };
-use onyx_core::Category;
+use onyx_core::{Category, Mark};
 
-use super::FileIcon;
+use super::{FileIcon, MarkLetter};
 use crate::tokens::{radius, space};
 use crate::{ActiveStrata as _, ToHsla as _};
 
@@ -31,6 +31,7 @@ pub struct EntryTile {
     selected: bool,
     cursor: bool,
     faint: bool,
+    mark: Option<Mark>,
     editor: Option<AnyElement>,
 }
 
@@ -51,6 +52,7 @@ impl EntryTile {
             selected: false,
             cursor: false,
             faint: false,
+            mark: None,
             editor: None,
         }
     }
@@ -95,6 +97,13 @@ impl EntryTile {
         self
     }
 
+    /// Shows what version control says about the entry.
+    #[must_use]
+    pub fn mark(mut self, mark: Option<Mark>) -> Self {
+        self.mark = mark;
+        self
+    }
+
     /// Puts something in the place of the name, such as a field to change it.
     #[must_use]
     pub fn editor(mut self, editor: impl IntoElement) -> Self {
@@ -123,6 +132,9 @@ impl RenderOnce for EntryTile {
             .role(Role::GridCell)
             .aria_label(self.name.clone())
             .aria_selected(self.selected)
+            .when_some(self.mark, |tile, mark| {
+                tile.aria_description(MarkLetter::words(mark))
+            })
             .h(Self::height(self.icon))
             .flex_1()
             .min_w_0()
@@ -143,11 +155,16 @@ impl RenderOnce for EntryTile {
                     tile.hover(|tile| tile.bg(palette.hover.hsla()))
                 }
             })
+            .relative()
             .child(
                 FileIcon::new(self.category)
                     .named(self.name.clone())
                     .size(self.icon),
             )
+            .children(self.mark.map(|mark| {
+                let corner = div().absolute().top(space::TIGHT).right(space::TIGHT);
+                corner.child(MarkLetter::new(mark))
+            }))
             .child(
                 div()
                     .h(NAME_HEIGHT)

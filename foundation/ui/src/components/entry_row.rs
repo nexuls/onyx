@@ -11,10 +11,10 @@ use gpui_kit::{
     ParentElement as _, Pixels, RenderOnce, Role, SharedString, Stateful,
     StatefulInteractiveElement, Styled as _, Window, div, transparent_black,
 };
-use onyx_core::Category;
+use onyx_core::{Category, Mark};
 
 use self::cells::Cells;
-use super::FileIcon;
+use super::{FileIcon, MarkLetter};
 use crate::tokens::{RowSizes as _, radius, space};
 use crate::{ActiveStrata as _, ToHsla as _};
 
@@ -34,6 +34,7 @@ pub struct EntryRow {
     selected: bool,
     cursor: bool,
     faint: bool,
+    mark: Option<Mark>,
     editor: Option<AnyElement>,
 }
 
@@ -54,6 +55,7 @@ impl EntryRow {
             selected: false,
             cursor: false,
             faint: false,
+            mark: None,
             editor: None,
         }
     }
@@ -93,6 +95,13 @@ impl EntryRow {
         self
     }
 
+    /// Shows what version control says about the entry.
+    #[must_use]
+    pub fn mark(mut self, mark: Option<Mark>) -> Self {
+        self.mark = mark;
+        self
+    }
+
     /// Puts something in the place of the name, such as a field to change it.
     #[must_use]
     pub fn editor(mut self, editor: impl IntoElement) -> Self {
@@ -127,7 +136,10 @@ impl RenderOnce for EntryRow {
             self.modified.as_ref().map(|(width, _)| *width),
         ];
         let taken = columns.into_iter().flatten();
-        let end = taken.fold(space::SMALL, |end, width| end + width + space::SMALL);
+        let marked = self.mark.map(|_| MarkLetter::WIDTH);
+        let end = taken
+            .chain(marked)
+            .fold(space::SMALL, |end, width| end + width + space::SMALL);
         let editor = self.editor.map(|editor| {
             let place = div().absolute().top_0().bottom_0().left(start).right(end);
             place.flex().items_center().child(editor)
@@ -141,12 +153,16 @@ impl RenderOnce for EntryRow {
             name,
             size: self.size,
             modified: self.modified,
+            mark: self.mark,
         };
 
         self.base
             .role(Role::Row)
             .aria_label(self.name)
             .aria_selected(self.selected)
+            .when_some(self.mark, |row, mark| {
+                row.aria_description(MarkLetter::words(mark))
+            })
             .relative()
             .h(strata.density.row_height())
             .w_full()

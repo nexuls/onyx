@@ -8,11 +8,12 @@ use std::sync::{Arc, LazyLock};
 
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, AvailableSpace, Bounds, FontFeatures, Hsla, Pixels, ShapedLine, SharedString,
-    TextAlign, TextStyle, TransformationMatrix, TruncateFrom, Window, canvas, div, point, px, size,
+    AnyElement, App, AvailableSpace, Bounds, FontFeatures, FontWeight, Hsla, Pixels, ShapedLine,
+    SharedString, TextAlign, TextStyle, TransformationMatrix, TruncateFrom, Window, canvas, div,
+    point, px, size,
 };
 
-use crate::components::FileIcon;
+use crate::components::{FileIcon, MarkLetter};
 use crate::tokens::{RowSizes as _, space};
 use crate::{ActiveStrata as _, ToHsla as _};
 
@@ -27,6 +28,8 @@ pub(super) struct Cells {
     /// The width of the column and its text.
     pub(super) size: Option<(Pixels, SharedString)>,
     pub(super) modified: Option<(Pixels, SharedString)>,
+    /// A letter between the name and the columns.
+    pub(super) mark: Option<onyx_core::Mark>,
 }
 
 /// Where everything goes, and what it looks like.
@@ -55,7 +58,7 @@ impl Cells {
 
     fn place(self, bounds: Bounds<Pixels>, window: &mut Window, cx: &mut App) -> Placed {
         let style = window.text_style();
-        let mut lines = Vec::with_capacity(3);
+        let mut lines = Vec::with_capacity(4);
 
         // The columns take their room from the right, and the name gets the rest.
         let mut end = bounds.right();
@@ -67,6 +70,16 @@ impl Cells {
             let line = fitted(text, width, TruncateFrom::End, &style, window, cx);
             lines.push((end - line.width(), line));
             end -= width + space::SMALL;
+        }
+        if let Some(mark) = self.mark {
+            let mut style = style.clone();
+            style.color = MarkLetter::color(mark, cx);
+            style.font_weight = FontWeight::MEDIUM;
+            let line = shape(MarkLetter::text(mark).into(), &style, window);
+            // In the middle of its place, so that letters of any width are in line.
+            let left = end - (MarkLetter::WIDTH + line.width()) / 2.0;
+            lines.push((left, line));
+            end -= MarkLetter::WIDTH + space::SMALL;
         }
 
         let icon = cx.strata().density.icon_size();

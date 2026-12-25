@@ -3,7 +3,7 @@
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::prelude::*;
 use gpui_kit::{App, Axis, Context, KeyBinding, NoAction, SharedString, Window, div, px};
-use onyx_core::{ByteSize, Capacity, Category};
+use onyx_core::{ByteSize, Capacity, Category, Mark};
 use onyx_ui::components::{
     CapacityBar, EntryRow, FileIcon, KeyCaps, ResizeHandle, Segments, SettingsGroup, SettingsRow,
     VeinBand,
@@ -157,19 +157,19 @@ fn rows(palette: &Palette) -> impl IntoElement {
             "30 Nov 2026",
         ),
         (Category::Audio, "日本の歌.flac", "31.7 MB", "3 Mar 2024"),
+        (Category::Document, "notes.md", "2.0 KB", "3 Mar 2024"),
     ];
-    section("Rows", palette).child(
-        sheet(palette)
-            .p(space::SMALL)
-            .children(entries.into_iter().enumerate().map(
-                |(index, (category, name, size, modified))| {
-                    EntryRow::new(name, category, name)
-                        .size(px(88.0), size)
-                        .modified(px(136.0), modified)
-                        .selected(index == 1)
-                },
-            )),
-    )
+    section("Rows", palette).child(sheet(palette).p(space::SMALL).children(
+        entries.into_iter().zip(Mark::ALL).enumerate().map(
+            |(index, ((category, name, size, modified), mark))| {
+                EntryRow::new(name, category, name)
+                    .size(px(88.0), size)
+                    .modified(px(136.0), modified)
+                    .selected(index == 1)
+                    .mark(Some(mark))
+            },
+        ),
+    ))
 }
 
 fn controls(palette: &Palette) -> impl IntoElement {
