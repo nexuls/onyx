@@ -78,6 +78,27 @@ impl Repo {
         self.git(&["commit", "--quiet", "--allow-empty", "-m", message]);
     }
 
+    /// Adds empty commits to `main`, faster than one by one. The first has the subject
+    /// `Commit 1`.
+    pub fn many_commits(&self, count: usize) {
+        use std::fmt::Write as _;
+        let mut commits = String::new();
+        for number in 1..=count {
+            let subject = format!("Commit {number}");
+            let length = subject.len();
+            writeln!(
+                commits,
+                "commit refs/heads/main\ncommitter Ada <a@b> {number} +0000\ndata {length}\n{subject}"
+            )
+            .expect("writing to text does not fail");
+        }
+        self.0.write("commits", &commits);
+        let commits = std::fs::File::open(self.0.at("commits")).expect("it was just written");
+        let mut import = self.command(&["fast-import", "--quiet"]);
+        let imported = import.stdin(commits).status();
+        assert!(imported.expect("git is installed").success());
+    }
+
     /// Runs git in it, and returns what it wrote.
     #[expect(clippy::must_use_candidate, reason = "most commands say nothing")]
     pub fn git(&self, arguments: &[&str]) -> Vec<u8> {
@@ -93,6 +114,10 @@ impl Repo {
     /// Runs git in it, also when it may fail.
     #[must_use]
     pub fn try_git(&self, arguments: &[&str]) -> Output {
+        self.command(arguments).output().expect("git is installed")
+    }
+
+    fn command(&self, arguments: &[&str]) -> Command {
         let mut command = Command::new("git");
         for (name, _) in std::env::vars_os() {
             if name.as_encoded_bytes().starts_with(b"GIT_") {
@@ -107,9 +132,8 @@ impl Repo {
             .env("LC_ALL", "C")
             .arg("-C")
             .arg(self.path().as_path())
-            .args(arguments)
-            .output()
-            .expect("git is installed")
+            .args(arguments);
+        command
     }
 }
 
