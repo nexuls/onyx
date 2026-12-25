@@ -1,12 +1,23 @@
 # Progress
 
-**Now:** Onyx browses files: panes with draggable tabs, list and grid, sidebar with drives, live updates. Files open with the usual app or another one. It copies, moves, links, renames, trashes and deletes them, and takes that back. In a git repository it marks changed files and names the branch; the view for diffs is built, but no tab shows it yet. Text files are edited in tabs, and shells run in others. Geode turns the window into a workspace for one folder. Open tabs and pinned folders return at the next start.
+**Now:** Onyx browses files: panes with draggable tabs, list and grid, sidebar with drives, live updates. Files open with the usual app or another one. It copies, moves, links, renames, trashes and deletes them, and takes that back. In a git repository it marks changed files and names the branch; the views for diffs and for the history with its graph are built, but no tab shows them yet. Text files are edited in tabs, and shells run in others. Geode turns the window into a workspace for one folder. Open tabs and pinned folders return at the next start.
 **Milestone:** [M3](../plans/m3-workspace-tools.md), built. [M1](../plans/m1-browse.md) and [M2](../plans/m2-transfer.md) are built as well; M2 was not yet tried with other file managers. CI from M0 is paused, and not all of it passes, see [bugs](upcoming.md#bugs).
 **Next step:** trying M2 with other file managers, or going on with [M4](../plans/m4-git.md), see [upcoming](upcoming.md).
 
 Newest entry first. Each entry says what changed, how it was checked, and what was left open.
 
 ## Log
+
+### 2026-12-26: Graph and history
+
+- **The history** of all branches, the current one, a folder or a file is read once, as a stream. A file is followed through its older names. Stashes and notes are left out.
+- **The graph** is worked out from commit to commit, with merges of any number of parents and histories that have nothing in common. A branch stays in its column, and lines meet at the commit they lead to.
+- **`HistoryView`** is one list for a sidebar and a tab: graph, branches and tags, subject, author, date and id. A narrow one leaves out columns. Search by subject, author, branch, tag or start of an id.
+- **Reading again** keeps the place and the chosen commit.
+- **Checked:** `cargo xtask check`, `cargo check` of the logic for Windows and macOS, cases drawn by hand and random histories, pictures on dark and light in both widths, and an example window with 100,000 commits, used with mouse and keys. The new tests ran 72 times, six programs at once. Before that, one of them had failed once in 24 runs, because it did not wait for the second commit; the test was wrong.
+- **Measured** in a release build with 100,000 commits: git hands over the first ones after 0.49 s, all after 0.77 s. The view shows the first rows after 0.56 to 0.73 s. Half of the frames and the slowest: scrolling slowly 0.8 and 1.5 ms, by whole pages 1.7 and 2.4 ms. A search takes 13 ms, off the UI thread.
+- **Not checked:** running on Windows and macOS.
+- **Left open:** no tab shows it before task 6, and its keys are not in the settings until then. The search does not look at the rest of a message. A graph with more lines than fit draws the last ones on top of each other.
 
 ### 2026-12-26: Diffs
 

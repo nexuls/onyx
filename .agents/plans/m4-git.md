@@ -88,12 +88,13 @@ In order. Each one ends with the project building and tests passing. After task 
 - **Done when:** a diff of 50,000 lines scrolls without dropped frames in a release build.
 - Left for task 6: files that git does not know yet, which are in no diff of git, and choosing text to copy it.
 
-### 5. Graph and history
+### 5. Graph and history (done on 2026-12-26)
 
 - Logic: from commits and their parents to lanes, as a pure function that continues from one batch to the next. Merges with more than two parents, several roots, and branches that end.
 - Interface: the graph beside subject, branches, tags, author and age. Lines keep their colour as long as they run. It is one list for the narrow sidebar and the wide tab; the narrow one leaves out columns.
 - History of all branches or the current one, of a folder, and of a file. Search by message, author or start of an id.
 - **Done when:** lanes match hand-drawn cases and random histories keep the rules (every parent connected, no two lines in one place), and the first rows of 100,000 commits appear in under a second.
+- Left for task 6: reading a history again when a branch has moved, and the keys in the app. The search looks at subjects, not at the rest of a message.
 
 ### 6. The tabs
 

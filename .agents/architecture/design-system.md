@@ -68,6 +68,8 @@ Marks of version control are letters behind a name, drawn with `MarkLetter`, and
 
 Changed lines have a hint of green or red behind them, and the words that differ more of it: `palette.edited_line` and `palette.edited_word`. A `+` or `−` says the same without colour. Text on them goes through `palette.readable_on`, since the colours of code are made for the sheet.
 
+Lines in the graph of a history have the colours of the veins, only to tell neighbours apart. The same colour far away means nothing. A merge has a hollow dot, and the commit that is checked out has a ring.
+
 ## Themes
 
 Strata is the look of Onyx, but the user may choose another. The settings (Ctrl+comma) offer the system's colours, the built-in themes, and every installed GTK, KDE and Qt theme. Icons are chosen separately. How this works is in [0006](../decisions/0006-system-themes.md).

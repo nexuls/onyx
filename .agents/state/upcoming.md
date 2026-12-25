@@ -37,6 +37,8 @@ Every feature is built. What is left is trying two things by hand:
 - [x] 2. State of a repository, kept current
 - [x] 3. Marks in listings
 - [x] 4. Diffs
+- [x] 5. Graph and history
+- [ ] 6. The tabs
 
 ## Waiting for the user
 
