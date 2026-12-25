@@ -78,14 +78,18 @@ pub fn read_folder(
 /// Looks at one entry of a folder again. Returns `None` when it is gone.
 #[must_use]
 pub fn read_entry(folder: &AbsPath, name: &EntryName) -> Option<Entry> {
-    let path = folder.join(name);
-    match fs::symlink_metadata(path.as_path()) {
-        Ok(metadata) => Some(describe(path.as_path(), name.clone(), &metadata)),
+    look_at(folder.join(name).as_path(), name.clone())
+}
+
+/// Describes what is at a path as an entry with another name.
+pub(crate) fn look_at(path: &Path, name: EntryName) -> Option<Entry> {
+    match fs::symlink_metadata(path) {
+        Ok(metadata) => Some(describe(path, name, &metadata)),
         // Without its folder the entry is gone too.
         Err(error) if matches!(error.kind(), ErrorKind::NotFound | ErrorKind::NotADirectory) => {
             None
         }
-        Err(_) => Some(unreadable(name.clone(), None)),
+        Err(_) => Some(unreadable(name, None)),
     }
 }
 

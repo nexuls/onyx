@@ -18,6 +18,12 @@ use onyx_core::{AbsPath, EntryName, percent_encode};
 
 use crate::change::{ChangeError, Stamp, rename, volume_of};
 
+mod erase;
+mod list;
+
+pub use erase::erase;
+pub use list::TrashFolder;
+
 /// The trash of the user, on every volume.
 #[derive(Clone, Debug)]
 pub struct Trash {
@@ -26,7 +32,7 @@ pub struct Trash {
 }
 
 /// Something in the trash that can be put back.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TrashedItem {
     original: AbsPath,
     file: AbsPath,
@@ -35,6 +41,7 @@ pub struct TrashedItem {
 }
 
 /// The folder that holds `files` and `info`, and how paths are written in it.
+#[derive(Clone, Debug)]
 struct Place {
     folder: PathBuf,
     /// On volumes that may be mounted elsewhere next time, paths begin here.
@@ -208,6 +215,12 @@ impl TrashedItem {
         &self.original
     }
 
+    /// Its place in the trash, which no other item there has.
+    #[must_use]
+    pub const fn place(&self) -> &AbsPath {
+        &self.file
+    }
+
     /// Puts it back where it was.
     ///
     /// # Errors
@@ -215,10 +228,7 @@ impl TrashedItem {
     /// Fails when it is no longer in the trash, when its name is taken again, or
     /// when its folder is gone. It then stays where it is.
     pub fn restore(&self) -> Result<(), ChangeError> {
-        if !Stamp::of(&self.file)?.is_unchanged(&self.stamp) {
-            // The trash was emptied, and the name used again.
-            return Err(ChangeError::Missing);
-        }
+        self.still_there()?;
         rename(&self.file, &self.original)?;
         // Harmless when it stays: other programs ignore it without its file.
         let _ = fs::remove_file(self.info.as_path());
