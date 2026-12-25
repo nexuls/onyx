@@ -6,7 +6,7 @@ use onyx_core::AbsPath;
 use onyx_jobs::Control;
 
 use crate::os_bytes::os_string;
-use crate::process::run;
+use crate::process::{run, stream};
 use crate::settings::Settings;
 use crate::{Diff, DiffOf, Git, GitError, Read, Status, Unfinished};
 
@@ -152,12 +152,28 @@ impl Repository {
     /// Fails when git does, when the job is cancelled, and when it is not certain that
     /// the repository runs nothing.
     pub fn read(&self, read: &Read, control: &Control) -> Result<Vec<u8>, GitError> {
+        run(&mut self.question(read, control)?, control)
+    }
+
+    /// As [`read`](Self::read), but hands over the answer while git still writes it.
+    /// An empty chunk says that nothing came for a moment.
+    pub(crate) fn stream(
+        &self,
+        read: &Read,
+        control: &Control,
+        take: impl FnMut(&[u8]),
+    ) -> Result<(), GitError> {
+        stream(&mut self.question(read, control)?, control, take)
+    }
+
+    fn question(&self, read: &Read, control: &Control) -> Result<Command, GitError> {
         // Listed each time, since they can change. This itself runs nothing.
         let mut list = self.command(&Settings::always());
         let list = run(list.args(Settings::LIST), control)?;
         let settings = Settings::for_repository(&list)?;
         let mut command = self.command(&settings);
-        run(command.args(read.arguments()), control)
+        command.args(read.arguments());
+        Ok(command)
     }
 }
 

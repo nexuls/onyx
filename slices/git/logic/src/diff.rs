@@ -23,6 +23,7 @@ mod words;
 pub use colors::{Colors, Token};
 pub use rows::{Columns, Pair, Row};
 pub use sheet::{Sheet, SheetHunk, SheetLine};
+pub(crate) use shown::{LineEnds, shown};
 
 /// Which changes to look at.
 #[derive(Clone, Debug, PartialEq, Eq)]

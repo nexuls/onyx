@@ -14,7 +14,7 @@ const CUT: char = '…';
 
 /// What to do with a carriage return at the end of a line.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum LineEnds {
+pub(crate) enum LineEnds {
     /// All lines have one, so it says nothing.
     Alike,
     /// Only some have one, and that may be all that changed.
@@ -22,7 +22,7 @@ pub(super) enum LineEnds {
 }
 
 /// The text of a line. Bytes that are no UTF-8 are replaced by a sign.
-pub(super) fn shown(bytes: &[u8], ends: LineEnds) -> String {
+pub(crate) fn shown(bytes: &[u8], ends: LineEnds) -> String {
     let (bytes, end) = match bytes.strip_suffix(b"\r") {
         Some(bytes) => (bytes, ends == LineEnds::Mixed),
         None => (bytes, false),
