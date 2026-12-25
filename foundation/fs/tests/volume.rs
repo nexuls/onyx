@@ -22,7 +22,10 @@ use std::ops::ControlFlow;
 use std::path::PathBuf;
 
 use onyx_core::AbsPath;
-use onyx_fs::{ChangeError, Copying, Trash, copy_file, create_folder, rename};
+use onyx_fs::{
+    ChangeError, Copying, RewriteError, Trash, copy_file, create_folder, read_file, rename,
+    rewrite, write_new,
+};
 use onyx_testkit::Tree;
 
 /// A new folder on the volume.
@@ -124,4 +127,24 @@ fn the_volume_has_its_own_trash() {
     assert!(!tree.at("home").exists());
     item.restore().unwrap();
     assert_eq!(fs::read_to_string(volume.0.join("a")).unwrap(), "text");
+}
+
+#[test]
+#[ignore = "needs a volume, see the top"]
+fn saving_on_a_full_drive_keeps_the_old_content() {
+    let volume = Volume::new("saving");
+    let file = volume.at("a");
+    let before = write_new(&file, &vec![b'a'; 300 << 10]).unwrap();
+    let result = rewrite(&file, &before, &vec![b'b'; 2 << 20]);
+    assert!(matches!(
+        result,
+        Err(RewriteError::Untouched(ChangeError::Full))
+    ));
+    let result = write_new(&volume.at("b"), &vec![b'b'; 2 << 20]);
+    assert!(matches!(result, Err(ChangeError::Full)));
+    assert!(before.is_current(&file).unwrap());
+    assert_eq!(volume.count(), 1);
+    rewrite(&file, &before, b"short").unwrap();
+    assert_eq!(read_file(&file, 10).unwrap().bytes, b"short");
+    assert_eq!(volume.count(), 1);
 }

@@ -22,7 +22,7 @@ All destructive work goes through these `onyx-fs` functions. Slices do not call 
 | Rename, fail if the target exists | `renameat2` + `RENAME_NOREPLACE` | `renamex_np` + `RENAME_EXCL` | `MoveFileExW` without replace |
 | Create, fail if it exists | `O_CREAT` + `O_EXCL` | same | `CREATE_NEW` |
 | Fast copy | reflink, then `copy_file_range`, then a loop | `clonefile` | `CopyFileExW` |
-| Atomic save | temporary sibling, sync, rename | same | `ReplaceFileW` |
+| New content for a file | temporary sibling, sync, then `renameat2` + `RENAME_EXCHANGE` | sibling, sync, then write into the file | same as macOS |
 
 Some file systems do not support the exclusive rename flag. The fallback must keep rule 1: for files, hard-link then unlink where possible; otherwise tell the user that the volume cannot guarantee it. Test this on FAT and network mounts.
 
@@ -46,6 +46,16 @@ Some file systems do not support the exclusive rename flag. The fallback must ke
 When the user chooses "replace", the old item goes to the trash first and the new one is then renamed in without overwriting. A crash between those steps leaves the old file in the trash and the new one under its temporary name, so nothing is lost. If the volume has no trash, nothing is replaced and the job reports it.
 
 "Merge" applies to folders only and asks again for each colliding file, unless the user picked "apply to all".
+
+## Saving a text
+
+`rewrite` in `onyx-fs` is the only way in which a file of the user gets new content.
+
+- It needs a `Seen`, which only reading the file gives. If the content on the disk is another one now, nothing is written and the user decides.
+- The new content is complete and synced under a hidden name before the old file is touched.
+- On Linux both files are then exchanged in one step. If the old one changed in the last moment, they are exchanged back.
+- Where an exchange would lose something, the content is written into the file: with several hard links, with another owner, in a folder that cannot be changed, and on Windows and macOS because of access rules and tags. If that stops half way, the hidden file stays and the message names it.
+- A file that is write-protected is refused, although replacing it would work.
 
 ## Undo
 

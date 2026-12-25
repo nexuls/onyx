@@ -14,6 +14,24 @@ pub(super) fn copy_all(from: &File, seen: &Metadata, to: &File) -> bool {
     copy_permissions(seen, to) && extra && times
 }
 
+/// Gives a new file what the one it replaces has: owner, permissions and extra
+/// attributes, but not the times. Returns whether nothing is missing.
+#[cfg(target_os = "linux")]
+pub(super) fn take_over(from: &File, seen: &Metadata, to: &File) -> bool {
+    use std::os::unix::fs::MetadataExt as _;
+
+    use rustix::fs::{Gid, Uid, fchown};
+
+    let owner = |metadata: &Metadata| (metadata.uid(), metadata.gid());
+    let (user, group) = owner(seen);
+    let has_owner = to.metadata().is_ok_and(|now| owner(&now) == (user, group))
+        || fchown(to, Some(Uid::from_raw(user)), Some(Gid::from_raw(group))).is_ok();
+    // Bits that run a program as its owner are left out, so they would be lost.
+    let special = seen.mode() & 0o7000 != 0;
+    // Permissions last: they may forbid the rest.
+    has_owner && !special && copy_extra(from, to) && copy_permissions(seen, to)
+}
+
 fn copy_times(seen: &Metadata, to: &File) -> bool {
     let Ok(modified) = seen.modified() else {
         return true;
