@@ -148,13 +148,14 @@ pub(crate) fn lifted<E: Styled>(tab: E, palette: &Palette) -> E {
         .shadow_md()
 }
 
-/// What the pointer lights up on the other tabs. It keeps away from its
-/// neighbours, since the tab on screen flares out over the lower corner of them.
+/// What the pointer lights up on the other tabs: all of the height, so that there
+/// is as much below the words as above. It keeps away from the sides, since the tab
+/// on screen flares out over the lower corner of its neighbours.
 pub(crate) fn shade() -> Div {
     div()
         .absolute()
-        .top(px(1.0))
-        .bottom(TAB_HEIGHT + ABOVE + FLARE - bar::HEADER + px(1.0))
+        .top_0()
+        .bottom_0()
         .left(px(4.0))
         .right(px(4.0))
         .rounded(radius::CONTROL)
