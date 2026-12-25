@@ -1,5 +1,5 @@
 //! Measures how long a folder with 100,000 files takes to draw, as rows and as
-//! tiles.
+//! tiles, and also with a mark of version control on each of them.
 //!
 //! A new width in every frame is what happens while the sidebar opens or a border
 //! is dragged. Run it before and after a change to anything in a row or tile:
@@ -8,6 +8,7 @@
 //! cargo run --release -p onyx-browse-ui --example draw
 //! ```
 
+use std::path::Path;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -19,6 +20,7 @@ use gpui_kit::{
 };
 use onyx_browse::{Layout, ViewSettings};
 use onyx_browse_ui::BrowseView;
+use onyx_core::{Mark, MarkedPaths, Marks, Versions};
 use onyx_testkit::Tree;
 
 const FILES: usize = 100_000;
@@ -81,14 +83,31 @@ fn main() -> Result<()> {
     }
 
     println!("half of the frames, 99 of 100, and the slowest:");
-    for layout in [Layout::List, Layout::Grid] {
+    let changes = names
+        .iter()
+        .map(|name| (Path::new(name), Some(Mark::Changed)));
+    let versions = Versions {
+        marks: Marks::new(MarkedPaths::new(changes).into(), tree.path(), "".into()),
+        branch: "main".into(),
+    };
+    let rounds = [
+        (Layout::List, None),
+        (Layout::List, Some(&versions)),
+        (Layout::Grid, None),
+        (Layout::Grid, Some(&versions)),
+    ];
+    for (layout, versions) in rounds {
         window.update(&mut cx, |pane, _, cx| {
             let settings = ViewSettings {
                 layout,
                 ..ViewSettings::default()
             };
-            pane.view.update(cx, |view, cx| view.show_as(settings, cx));
+            pane.view.update(cx, |view, cx| {
+                view.show_as(settings, cx);
+                view.set_versions(versions.cloned(), cx);
+            });
         })?;
+        let marked = versions.map_or("", |_| " with marks");
         // Fills the caches first.
         measure(&mut cx, window, Change::Nothing)?;
         for (name, change) in [
@@ -102,7 +121,7 @@ fn main() -> Result<()> {
             let times = measure(&mut cx, window, change)?;
             let at = |share: usize| times[(times.len() - 1) * share / 100];
             let (half, most, all) = (at(50), at(99), at(100));
-            println!("{layout:?}, {name}: {half:.2?} {most:.2?} {all:.2?}");
+            println!("{layout:?}{marked}, {name}: {half:.2?} {most:.2?} {all:.2?}");
         }
     }
     Ok(())
