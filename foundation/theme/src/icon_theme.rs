@@ -6,7 +6,7 @@
 
 use std::path::{Component, Path};
 
-use crate::ini::Ini;
+use crate::ini::Sections;
 
 /// The parts of `index.theme` that a lookup needs.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -33,7 +33,7 @@ impl IconTheme {
     /// Reads `index.theme`, or returns `None` when it is not an icon theme.
     #[must_use]
     pub fn parse(text: &str) -> Option<Self> {
-        let ini = Ini::new(text);
+        let ini = Sections::read(text);
         let main = |key| ini.get("Icon Theme", key);
         let list = |key| {
             let text: &str = main(key).unwrap_or_default();
@@ -46,7 +46,7 @@ impl IconTheme {
         let folders = list("Directories")
             .chain(list("ScaledDirectories"))
             .filter(|path| stays_inside(path))
-            .filter_map(|path| Folder::parse(path, ini))
+            .filter_map(|path| Folder::parse(path, &ini))
             .collect();
         Some(Self {
             title: main("Name")?.to_owned(),
@@ -98,7 +98,7 @@ impl IconTheme {
 }
 
 impl Folder {
-    fn parse(path: &str, ini: Ini<'_>) -> Option<Self> {
+    fn parse(path: &str, ini: &Sections<'_>) -> Option<Self> {
         let number = |key| {
             ini.get(path, key)
                 .and_then(|value| value.parse::<u32>().ok())
