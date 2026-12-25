@@ -3,6 +3,7 @@
 use onyx_testkit::Tree;
 
 use super::*;
+use crate::copy_link;
 
 fn path(tree: &Tree, name: &str) -> AbsPath {
     AbsPath::parse(tree.at(name)).unwrap()

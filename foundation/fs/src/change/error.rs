@@ -32,6 +32,9 @@ pub enum ChangeError {
     /// The drive has no trash, or the user may not use it.
     #[error("there is no trash that could take it")]
     NoTrash,
+    /// The drive cannot store links.
+    #[error("the drive cannot store links")]
+    NoLinks,
     /// The work was stopped from outside.
     #[error("it was cancelled")]
     Stopped,

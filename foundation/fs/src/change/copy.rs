@@ -1,4 +1,4 @@
-//! Copies one file, link or empty folder.
+//! Copies one file, and what belongs to a folder.
 //!
 //! The content first goes into a hidden file beside the target, and gets its
 //! real name only when it is complete. A crash, a full drive or the user can
@@ -179,29 +179,6 @@ fn report(length: usize, each: &mut dyn FnMut(u64) -> ControlFlow<()>) -> Result
         ControlFlow::Continue(()) => Ok(()),
         ControlFlow::Break(()) => Err(ChangeError::Stopped),
     }
-}
-
-/// Makes a link that leads to the same place, under a name that must be free.
-///
-/// # Errors
-///
-/// Fails when the name is taken, or the volume knows no links.
-pub fn copy_link(from: &AbsPath, to: &AbsPath) -> Result<Copied, ChangeError> {
-    let source = Stamp::of(from)?;
-    let leads_to = fs::read_link(from.as_path())?;
-    #[cfg(unix)]
-    std::os::unix::fs::symlink(&leads_to, to.as_path())?;
-    #[cfg(windows)]
-    if fs::metadata(from.as_path()).is_ok_and(|target| target.is_dir()) {
-        std::os::windows::fs::symlink_dir(&leads_to, to.as_path())?;
-    } else {
-        std::os::windows::fs::symlink_file(&leads_to, to.as_path())?;
-    }
-    Ok(Copied {
-        source,
-        target: Stamp::of(to)?,
-        kept_all: true,
-    })
 }
 
 /// Gives a copied folder the times and permissions of its source. Done once its
