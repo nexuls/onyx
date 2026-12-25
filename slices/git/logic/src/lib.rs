@@ -15,6 +15,7 @@ mod feed;
 mod git;
 mod history;
 mod look;
+mod looks;
 mod os_bytes;
 mod process;
 mod read;
@@ -41,6 +42,7 @@ pub use history::{
     Search,
 };
 pub use look::{FindGit, Look};
+pub use looks::Looks;
 pub use read::Read;
 pub use repo_path::{RepoPath, RepoPathError};
 pub use repository::{FindError, Repository};
