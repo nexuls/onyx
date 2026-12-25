@@ -1,11 +1,12 @@
-//! Copies, cuts and pastes files. The system may take its time to answer, so
-//! every call happens elsewhere.
+//! Files that come from the clipboard or from the hand of the user. The system may
+//! take its time to answer, so every call happens elsewhere.
 
 use std::sync::Arc;
 
 use gpui_kit::{AppContext as _, Context};
 use onyx_core::{AbsPath, NonEmpty};
-use onyx_transfer::{FileClip, Intent, Request};
+use onyx_transfer::{FileClip, Intent, Request, intent_for};
+use onyx_ui::{FileDrop, Wish};
 
 use super::TransferModel;
 use super::jobs::Purpose;
@@ -69,6 +70,51 @@ impl TransferModel {
             cut,
         };
         self.start(request, title, purpose, cx);
+    }
+
+    /// Moves or copies files that were dropped on a folder.
+    pub fn drop_files(&mut self, files: FileDrop, into: AbsPath, cx: &mut Context<Self>) {
+        let FileDrop { items, wish } = files;
+        let intent = match wish {
+            Wish::Copy => Intent::Copy,
+            Wish::Move => Intent::Move,
+            Wish::Usual => return Self::ask_the_drives(items, into, cx),
+        };
+        self.put(items, into, intent, cx);
+    }
+
+    fn ask_the_drives(items: NonEmpty<AbsPath>, into: AbsPath, cx: &mut Context<Self>) {
+        // A thread of its own, because a drive that is gone may never answer.
+        let (sender, answer) = async_channel::bounded(1);
+        let thread = std::thread::Builder::new().name("dropped files".into());
+        let asked = thread.spawn(move || {
+            let intent = intent_for(&items, &into);
+            // Fails when the window has closed.
+            let _ = sender.send_blocking((items, into, intent));
+        });
+        if let Err(error) = asked {
+            log::error!("the dropped files stay where they are: {error}");
+        }
+        cx.spawn(async move |model, cx| {
+            if let Ok((items, into, intent)) = answer.recv().await {
+                let _ = model.update(cx, |model, cx| model.put(items, into, intent, cx));
+            }
+        })
+        .detach();
+    }
+
+    fn put(
+        &mut self,
+        items: NonEmpty<AbsPath>,
+        into: AbsPath,
+        intent: Intent,
+        cx: &mut Context<Self>,
+    ) {
+        let request = match intent {
+            Intent::Copy => Request::Copy { items, into },
+            Intent::Move => Request::Move { items, into },
+        };
+        self.run(request, cx);
     }
 
     /// Files that were cut are pasted only once.

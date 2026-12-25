@@ -65,6 +65,18 @@ pub fn init(list: &'static str, view: &'static str, cx: &mut App) {
     ]);
 }
 
+/// What is held while files are dropped, as [`onyx_ui::Wish`] reads it.
+const COPY_HELD: &str = if cfg!(target_os = "macos") {
+    "Hold Option"
+} else {
+    "Hold Ctrl"
+};
+const MOVE_HELD: &str = if cfg!(target_os = "macos") {
+    "Hold Command"
+} else {
+    "Hold Shift"
+};
+
 /// The commands of this slice, in words.
 #[must_use]
 pub fn shortcuts() -> Vec<ShortcutGroup> {
@@ -81,6 +93,8 @@ pub fn shortcuts() -> Vec<ShortcutGroup> {
             Shortcut::new("New empty file", NewFile),
             Shortcut::new("Undo", Undo),
             Shortcut::new("Do again", Redo),
+            Shortcut::words("Copy dragged files", COPY_HELD),
+            Shortcut::words("Move dragged files", MOVE_HELD),
             Shortcut::new("Leave a question", Dismiss),
         ],
     }]
