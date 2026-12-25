@@ -85,6 +85,22 @@ impl AbsPath {
             .and_then(|name| EntryName::parse(name).ok())
     }
 
+    /// Whether this is inside a folder, at any depth. A folder is not inside itself.
+    #[must_use]
+    pub fn is_below(&self, folder: &Self) -> bool {
+        self != folder && self.0.starts_with(&folder.0)
+    }
+
+    /// Where this lies after `from` became `to`. `None` if it did not move along.
+    #[must_use]
+    pub fn moved_along(&self, from: &Self, to: &Self) -> Option<Self> {
+        if self == from {
+            return Some(to.clone());
+        }
+        let rest = self.0.strip_prefix(&from.0).ok()?;
+        Some(Self(to.0.join(rest)))
+    }
+
     /// The path for passing to the operating system.
     #[must_use]
     pub fn as_path(&self) -> &Path {
@@ -135,6 +151,22 @@ mod tests {
         let root = AbsPath::parse("/").unwrap();
         assert_eq!(root.parent(), None);
         assert_eq!(root.name(), None);
+    }
+
+    #[test]
+    fn what_is_in_a_folder_moves_along_with_it() {
+        let path = |text| AbsPath::parse(text).unwrap();
+        let (from, to) = (path("/a/b"), path("/c"));
+        for (before, after) in [
+            ("/a/b", Some("/c")),
+            ("/a/b/d/e", Some("/c/d/e")),
+            ("/a/bc", None),
+            ("/a", None),
+        ] {
+            let moved = path(before).moved_along(&from, &to);
+            assert_eq!(moved, after.map(path), "{before}");
+        }
+        assert!(path("/a/b").is_below(&path("/a")) && !from.is_below(&from));
     }
 
     proptest! {
