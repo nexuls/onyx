@@ -19,6 +19,7 @@ pub struct ResizeHandle {
     id: ElementId,
     label: SharedString,
     axis: Axis,
+    whole: bool,
 }
 
 impl ResizeHandle {
@@ -31,7 +32,15 @@ impl ResizeHandle {
             id,
             label: label.into(),
             axis,
+            whole: false,
         }
+    }
+
+    /// The line is as long as the handle, for handles that are short themselves.
+    #[must_use]
+    pub fn whole(mut self) -> Self {
+        self.whole = true;
+        self
     }
 }
 
@@ -56,6 +65,8 @@ impl RenderOnce for ResizeHandle {
         let line = div().rounded_full().bg(color.opacity(0.7 * hover.amount()));
         // Short, so that it reads as a grip and not as another border.
         let line = match self.axis {
+            Axis::Horizontal if self.whole => line.w(px(2.0)).h_full(),
+            Axis::Vertical if self.whole => line.h(px(2.0)).w_full(),
             Axis::Horizontal => line.w(px(3.0)).h(relative(0.12)).min_h(px(32.0)),
             Axis::Vertical => line.h(px(3.0)).w(relative(0.12)).min_w(px(32.0)),
         };
