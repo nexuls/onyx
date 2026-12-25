@@ -10,6 +10,7 @@ use onyx_core::AbsPath;
 use onyx_workbench::TabContent;
 
 use super::{Files, FilesEvent};
+use crate::versions::Versioned;
 
 impl Files {
     pub(super) fn on_browse_event(
@@ -20,8 +21,19 @@ impl Files {
         cx: &mut Context<Self>,
     ) {
         match event {
-            // The tab says something else now.
-            BrowseEvent::FolderChanged => self.workspace.update(cx, |_, cx| cx.notify()),
+            BrowseEvent::FolderChanged => {
+                let folder = view.read(cx).folder().clone();
+                if let Some(versions) = self.versions(view, cx) {
+                    versions.go_to(folder, cx);
+                }
+                // The tab says something else now.
+                self.workspace.update(cx, |_, cx| cx.notify());
+            }
+            BrowseEvent::Refreshed => {
+                if let Some(versions) = self.versions(view, cx) {
+                    versions.refresh(cx);
+                }
+            }
             BrowseEvent::SettingsChanged => {
                 let settings = view.read(cx).settings();
                 self.memory
@@ -46,7 +58,31 @@ impl Files {
         let views: Vec<_> = views.collect();
         for view in views.into_iter().flatten() {
             view.update(cx, |view, _| view.refresh_if_not_live());
+            if let Some(versions) = self.versions(&view, cx) {
+                versions.look_again(cx);
+            }
         }
+    }
+
+    /// Looks again when another tab comes to the front. The user may have made a
+    /// repository in a terminal beside it.
+    pub(super) fn note_front(&mut self, cx: &mut Context<Self>) {
+        let front = self.current(cx).entity_id();
+        if self.front.replace(front) != Some(front)
+            && let Some(versions) = self
+                .links
+                .get(&front)
+                .and_then(|links| links.versions.as_ref())
+        {
+            versions.look_again(cx);
+        }
+    }
+
+    /// What follows the repository of a view.
+    fn versions(&self, view: &Entity<BrowseView>, cx: &App) -> Option<&Versioned> {
+        let mut tabs = self.tabs(cx).into_iter();
+        let tab = tabs.find(|tab| tab.read(cx).files() == Some(view))?;
+        self.links.get(&tab.entity_id())?.versions.as_ref()
     }
 
     /// Chooses files that have just arrived, if they are in the folder on screen.

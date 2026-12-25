@@ -8,6 +8,7 @@ use gpui_kit::{AnyWindowHandle, App, SharedString, TestAppContext, WindowOptions
 use onyx_appearance::{NoThemes, ThemeService};
 use onyx_appearance_ui::Loaded;
 use onyx_core::{AbsPath, EntryName, StandardFolder};
+use onyx_git::Git;
 use onyx_places::{Pins, Places};
 use onyx_places_ui::PlaceEvent;
 use onyx_testkit::Tree;
@@ -34,6 +35,7 @@ mod terminal;
 mod transfers;
 #[cfg(target_os = "linux")]
 mod trash;
+mod versions;
 
 /// The model without a settings file, so that nothing of the user is touched.
 fn model(service: Arc<dyn ThemeService>, cx: &mut App) -> Entity<AppearanceModel> {
@@ -69,7 +71,16 @@ fn shell_with(
     };
     let clipboard = Arc::new(PrivateClipboard::default());
     let transfers = cx.new(|_| TransferModel::new(clipboard, trash.trash.clone()));
+    // Without the settings of whoever runs the tests.
+    let no_settings = folder.join(&EntryName::parse(".no settings").unwrap());
+    let programs = folder.join(&EntryName::parse(".programs").unwrap());
+    let find_git = move || {
+        // A test may bring another one.
+        let git = Git::find_in(programs.as_path().as_os_str()).or_else(Git::find)?;
+        Some(git.with_users_settings(no_settings.clone()))
+    };
     let models = Models {
+        repositories: cx.new(|_| Repositories::new(Arc::new(find_git))),
         appearance: model,
         places,
         memory,

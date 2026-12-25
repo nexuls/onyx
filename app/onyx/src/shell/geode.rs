@@ -21,6 +21,7 @@ use super::{Shell, chrome};
 use crate::files::{Files, Place};
 use crate::menu;
 use crate::tab::TabView;
+use crate::versions::Versioned;
 
 /// A folder in Geode. Clones share everything.
 #[derive(Clone)]
@@ -28,6 +29,7 @@ pub(super) struct Geode {
     pub(super) folder: AbsPath,
     pub(super) tree: Entity<TreeView>,
     files: Entity<Files>,
+    pub(super) versions: Rc<Versioned>,
     _events: Rc<Subscription>,
 }
 
@@ -90,6 +92,9 @@ impl Shell {
         let memory = self.memory.clone();
         let left = memory.update(cx, |memory, cx| memory.enter_geode(folder, cx));
         let known = self.geodes.iter().find(|geode| geode.folder == *folder);
+        if let Some(known) = known {
+            known.versions.look_again(cx);
+        }
         let geode = known.cloned().unwrap_or_else(|| {
             let geode = self.make_geode(left, window, cx);
             self.geodes.push(geode.clone());
@@ -126,10 +131,22 @@ impl Shell {
         let files = cx.new(|cx| {
             let (home, program) = (self.home.clone(), self.program.clone());
             let (place, memory) = (Place::Geode(folder.clone()), self.memory.clone());
-            Files::new(place, &tabs, home, memory, program, chrome, window, cx)
+            let repositories = self.repositories.clone();
+            Files::new(
+                place,
+                &tabs,
+                home,
+                memory,
+                program,
+                repositories,
+                chrome,
+                window,
+                cx,
+            )
         });
         Geode {
             _events: Rc::new(cx.subscribe_in(&tree, window, Self::on_tree_event)),
+            versions: Rc::new(Versioned::tree(&tree, &self.repositories, cx)),
             folder,
             tree,
             files,

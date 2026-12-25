@@ -12,6 +12,7 @@ use gpui_kit::{Context, Entity, Focusable as _, ScrollHandle, Subscription, Wind
 use onyx_appearance_ui::AppearanceModel;
 use onyx_apps::AppService;
 use onyx_core::AbsPath;
+use onyx_git_ui::Repositories;
 use onyx_places_ui::PlacesView;
 use onyx_terminal::Program;
 use onyx_transfer_ui::{Settled, TransferModel, TransferView};
@@ -54,6 +55,7 @@ pub(crate) struct Models {
     /// What runs in the tabs that are terminals.
     pub(crate) shell: Program,
     pub(crate) apps: Arc<dyn AppService>,
+    pub(crate) repositories: Entity<Repositories>,
 }
 
 /// The root view of a window.
@@ -78,6 +80,8 @@ pub(crate) struct Shell {
     trash: Source,
     terminal: Terminal,
     apps: Arc<dyn AppService>,
+    /// Those that a tab or a tree shows something of.
+    repositories: Entity<Repositories>,
     home: Option<AbsPath>,
     /// Shows the jobs above everything else, and asks about them.
     questions: Entity<TransferView>,
@@ -112,6 +116,7 @@ impl Shell {
             terminal,
             shell: program,
             apps,
+            repositories,
         } = models;
         let questions = cx.new(|cx| TransferView::new(transfers.clone(), window, cx));
         // Whatever had the keys before the question may be gone.
@@ -126,13 +131,14 @@ impl Shell {
         let chrome = chrome::chrome(&cx.weak_entity());
         let files = cx.new(|cx| {
             let (home, memory) = (home.clone(), memory.clone());
-            let program = program.clone();
+            let (program, repositories) = (program.clone(), repositories.clone());
             Files::new(
                 Place::Explorer,
                 tabs,
                 home,
                 memory,
                 program,
+                repositories,
                 chrome,
                 window,
                 cx,
@@ -165,6 +171,9 @@ impl Shell {
                 cx.observe_window_activation(window, |shell, window, cx| {
                     if window.is_window_active() {
                         shell.transfers.update(cx, |model, cx| model.check_cut(cx));
+                        if let Some(geode) = &shell.geode {
+                            geode.versions.look_again(cx);
+                        }
                     }
                 }),
                 cx.subscribe_in(&transfers, window, Self::on_transfer_event),
@@ -182,6 +191,7 @@ impl Shell {
             trash,
             terminal,
             apps,
+            repositories,
             home,
             questions,
             appearance,

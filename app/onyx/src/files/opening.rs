@@ -6,9 +6,10 @@ use gpui_kit::{App, AppContext as _, Context, Entity, Window};
 use onyx_core::AbsPath;
 use onyx_workbench::{Side, TabContent};
 
-use super::{Files, FilesEvent, Place};
+use super::{Files, FilesEvent, Links, Place};
 use crate::menu;
 use crate::tab::{TabView, name_of};
+use crate::versions::Versioned;
 use onyx_browse_ui::Tool;
 use onyx_geode_ui::OpenHereInGeode;
 use onyx_ui::Logo;
@@ -36,6 +37,7 @@ impl Files {
         window: &Window,
         cx: &mut Context<Self>,
     ) {
+        let mut versions = None;
         let events = match tab.read(cx) {
             TabView::Folder(view) => {
                 let view = view.clone();
@@ -49,6 +51,7 @@ impl Files {
                         action: Box::new(OpenHereInGeode),
                     });
                 });
+                versions = Some(Versioned::files(&view, &self.repositories, cx));
                 cx.subscribe_in(&view, window, Self::on_browse_event)
             }
             TabView::File { view, .. } => {
@@ -69,7 +72,11 @@ impl Files {
             // Its buttons are commands, which the window hears.
             TabView::Start(_) => return,
         };
-        self.events.insert(tab.entity_id(), events);
+        let links = Links {
+            _events: events,
+            versions,
+        };
+        self.links.insert(tab.entity_id(), links);
     }
 
     /// Opens a folder in a new tab, but stays in this one.

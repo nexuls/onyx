@@ -11,6 +11,7 @@ use gpui_kit::{
 };
 use onyx_browse_ui::BrowseView;
 use onyx_core::{AbsPath, NewName};
+use onyx_git_ui::Repositories;
 use onyx_terminal::Program;
 use onyx_ui::FileDrop;
 use onyx_workbench::{ClosedTabs, PaneId, TabContent, Workspace};
@@ -18,6 +19,7 @@ use onyx_workbench_ui::{Chrome, WorkspaceEvent, WorkspaceView};
 
 use crate::memory::Memory;
 use crate::tab::TabView;
+use crate::versions::Versioned;
 
 mod editing;
 mod folders;
@@ -49,10 +51,21 @@ pub(crate) struct Files {
     cut: Rc<HashSet<AbsPath>>,
     /// Finds out whether a file is text, to show it for a moment.
     peeking: Task<()>,
-    /// What each open view reports. An entry goes with its tab.
-    events: HashMap<EntityId, Subscription>,
+    repositories: Entity<Repositories>,
+    /// What each open view is connected with. An entry goes with its tab.
+    links: HashMap<EntityId, Links>,
+    /// The tab that was in front when we last looked.
+    front: Option<EntityId>,
     _workspace_events: [Subscription; 2],
     _activation: Subscription,
+}
+
+/// What ends when a tab closes.
+struct Links {
+    /// What the view reports.
+    _events: Subscription,
+    /// The repository around the folder it shows, if it shows one.
+    versions: Option<Versioned>,
 }
 
 /// What this part of the app cannot do on its own.
@@ -81,6 +94,7 @@ impl Files {
         home: Option<AbsPath>,
         memory: Entity<Memory>,
         shell: Program,
+        repositories: Entity<Repositories>,
         chrome: Chrome,
         window: &mut Window,
         cx: &mut Context<Self>,
@@ -105,6 +119,7 @@ impl Files {
             // The current tab may be another one now.
             cx.observe(&workspace, |files, _, cx| {
                 files.remember(cx);
+                files.note_front(cx);
                 cx.notify();
             }),
         ];
@@ -122,7 +137,9 @@ impl Files {
             shell,
             cut: Rc::default(),
             peeking: Task::ready(()),
-            events: HashMap::new(),
+            repositories,
+            links: HashMap::new(),
+            front: None,
             _workspace_events: events,
             _activation: activation,
         };
@@ -142,7 +159,7 @@ impl Files {
         match event {
             WorkspaceEvent::NewTabWanted => self.new_tab(window, cx),
             WorkspaceEvent::Closed(spot, view) => {
-                self.events.remove(&view.entity_id());
+                self.links.remove(&view.entity_id());
                 let content = view.read(cx).content(cx);
                 if !matches!(content, TabContent::Start(_)) {
                     self.closed.push(spot.position, (spot.pane, content));

@@ -13,6 +13,7 @@ mod shell;
 mod start;
 mod tab;
 mod terminal;
+mod versions;
 
 use std::sync::Arc;
 
@@ -22,6 +23,8 @@ use gpui_kit::{
 };
 
 use onyx_appearance_ui::AppearanceModel;
+use onyx_git::Git;
+use onyx_git_ui::Repositories;
 use onyx_places_ui::PlacesView;
 use onyx_terminal::Program;
 use onyx_transfer::FileClipboard;
@@ -120,6 +123,7 @@ fn open_window(
         let clipboard = Arc::new(FileClipboard::default());
         let transfers = cx.new(|_| TransferModel::new(clipboard, trash.trash.clone()));
         let models = Models {
+            repositories: cx.new(|_| Repositories::new(Arc::new(Git::find))),
             appearance,
             places,
             memory,
