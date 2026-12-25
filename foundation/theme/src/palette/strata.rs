@@ -1,80 +1,78 @@
-//! Strata, the look of Onyx, in the colours of its logo.
+//! Strata, the look of Onyx: zinc with a blue cast, and the jade of the logo.
 //!
-//! The logo has three: the black of its tile, the ivory of the stone and the jade
-//! of the crystal. Black is the ground and every layer that rises from it is a
-//! little lighter. Ivory is what is read. Jade is kept for what is chosen or can
-//! be pressed, and for folders, so it stands out wherever it appears.
+//! The greys are those of a cool metal, between plain zinc and the navy of GitHub.
+//! Each layer that rises is a little lighter. Jade, the crystal in the logo, is
+//! kept for what is chosen or can be pressed. Against the blue it is the tone
+//! that no other theme has, so nothing else may use it but the vein of its name.
 //!
-//! The other hues only tell kinds apart. They are as light as the jade but
-//! calmer, so that a full folder does not shout.
-//!
-//! The light palette takes the colours the logo has on paper.
+//! The other hues only tell kinds apart. Folders are steel blue and stay close to
+//! the greys, so that a full folder does not shout.
 
 use super::Palette;
 use crate::{Appearance, Color};
 
 pub(super) static DARK: Palette = Palette {
     appearance: Appearance::Dark,
-    base: Color::hex(0x0C_0B0A),
-    sheet: Color::hex(0x12_1110),
-    raised: Color::hex(0x1A_1917),
-    float: Color::hex(0x20_1F1C),
-    text: Color::hex(0xF2_EEE6),
-    muted: Color::hex(0xA1_9B91),
-    hairline: Color::hex(0x2A_2825),
-    hover: Color::hex(0x1C_1B19),
-    selection: Color::hex(0x18_332A),
+    base: Color::hex(0x0B_0C11),
+    sheet: Color::hex(0x11_131A),
+    raised: Color::hex(0x19_1C25),
+    float: Color::hex(0x1F_232D),
+    text: Color::hex(0xEC_EEF4),
+    muted: Color::hex(0x95_9BAB),
+    hairline: Color::hex(0x28_2C38),
+    hover: Color::hex(0x1A_1D27),
+    selection: Color::hex(0x1A_3438),
     accent: Color::hex(0x5F_C9A2),
-    on_accent: Color::hex(0x07_150F),
-    danger: Color::hex(0xF0_8A7C),
+    on_accent: Color::hex(0x06_140F),
+    danger: Color::hex(0xF4_877F),
     veins: [
         Color::hex(0x5F_C9A2), // jade
-        Color::hex(0xE3_B365), // amber
-        Color::hex(0xEC_8573), // coral
-        Color::hex(0x7F_B2E0), // azure
-        Color::hex(0xC4_9BDC), // orchid
+        Color::hex(0xE2_B467), // amber
+        Color::hex(0xF0_837A), // coral
+        Color::hex(0x78_ABEE), // azure
+        Color::hex(0xB7_9CF0), // orchid
     ],
     categories: [
-        Color::hex(0x5F_C9A2), // folder
-        Color::hex(0xD3_B27C), // image
-        Color::hex(0xCF_9DB4), // audio
-        Color::hex(0xD9_9A86), // video
-        Color::hex(0x9B_B8D0), // document
-        Color::hex(0xAE_BF8C), // code
-        Color::hex(0xB8_A7CF), // archive
-        Color::hex(0x9A_948A), // other
+        Color::hex(0x82_A7E3), // folder
+        Color::hex(0xD9_B57C), // image
+        Color::hex(0xD3_99BD), // audio
+        Color::hex(0xE0_958A), // video
+        Color::hex(0xA6_B1C6), // document
+        Color::hex(0x86_C5BD), // code
+        Color::hex(0xB3_A3E0), // archive
+        Color::hex(0x8D_93A3), // other
     ],
 };
 
 pub(super) static LIGHT: Palette = Palette {
     appearance: Appearance::Light,
-    base: Color::hex(0xF2_EEE6),
-    sheet: Color::hex(0xFB_F9F5),
+    base: Color::hex(0xEF_F1F6),
+    sheet: Color::hex(0xFA_FBFD),
     raised: Color::hex(0xFF_FFFF),
     float: Color::hex(0xFF_FFFF),
-    text: Color::hex(0x16_1412),
-    muted: Color::hex(0x64_5E54),
-    hairline: Color::hex(0xDD_D8CD),
-    hover: Color::hex(0xF3_F0E9),
-    selection: Color::hex(0xCD_E8DC),
+    text: Color::hex(0x15_181F),
+    muted: Color::hex(0x59_6071),
+    hairline: Color::hex(0xD7_DBE5),
+    hover: Color::hex(0xF0_F2F7),
+    selection: Color::hex(0xD0_E9E4),
     accent: Color::hex(0x0F_7355),
     on_accent: Color::hex(0xFF_FFFF),
-    danger: Color::hex(0xB3_382A),
+    danger: Color::hex(0xB9_333A),
     veins: [
         Color::hex(0x0F_7F5E), // jade
-        Color::hex(0x9C_6500), // amber
-        Color::hex(0xC4_472F), // coral
-        Color::hex(0x25_70AD), // azure
-        Color::hex(0x8F_48A3), // orchid
+        Color::hex(0x97_6500), // amber
+        Color::hex(0xC4_3F3A), // coral
+        Color::hex(0x24_68BD), // azure
+        Color::hex(0x7A_4BC0), // orchid
     ],
     categories: [
-        Color::hex(0x0F_7355), // folder
-        Color::hex(0x86_6426), // image
-        Color::hex(0x93_506F), // audio
-        Color::hex(0x9C_523C), // video
-        Color::hex(0x44_708F), // document
-        Color::hex(0x61_6E33), // code
-        Color::hex(0x72_588D), // archive
-        Color::hex(0x73_6D63), // other
+        Color::hex(0x3A_69AE), // folder
+        Color::hex(0x85_641F), // image
+        Color::hex(0x9A_4B7E), // audio
+        Color::hex(0xA8_4A3E), // video
+        Color::hex(0x55_627A), // document
+        Color::hex(0x1F_746C), // code
+        Color::hex(0x6A_52A3), // archive
+        Color::hex(0x6B_7282), // other
     ],
 };
