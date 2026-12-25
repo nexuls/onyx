@@ -1,12 +1,35 @@
 # Progress
 
-**Now:** Onyx browses files: panes with draggable tabs, list and grid, sidebar with drives, live updates. It copies, moves, links, renames, trashes and deletes them, and takes that back. Open tabs and pinned folders return at the next start.
-**Milestone:** [M2](../plans/m2-transfer.md), built, but not yet tried with other file managers. Some parts are open in [M1](../plans/m1-browse.md). CI from M0 runs, but not all of it passes, see [bugs](upcoming.md#bugs).
-**Next step:** the open parts of M1, see [upcoming](upcoming.md).
+**Now:** Onyx browses files: panes with draggable tabs, list and grid, sidebar with drives, live updates. Files open with the usual app or another one. It copies, moves, links, renames, trashes and deletes them, and takes that back. Open tabs and pinned folders return at the next start.
+**Milestone:** [M2](../plans/m2-transfer.md), built, but not yet tried with other file managers. [M1](../plans/m1-browse.md) is built as well. CI from M0 runs, but not all of it passes, see [bugs](upcoming.md#bugs).
+**Next step:** trying M2 with other file managers, or M3, see [upcoming](upcoming.md).
 
 Newest entry first. Each entry says what changed, how it was checked, and what was left open.
 
 ## Log
+
+### 2026-12-25: The rest of M1
+
+- **Columns** change their width by dragging a border, or with Shift and the arrows in the header. A double click takes the usual width. Kept in `browse.json`.
+- **Paths** are completed while they are typed: Tab takes a folder, the arrows mark one.
+- **Open with:** Shift+Enter or the menu shows the installed apps, the usual one on top, then those that fit the type. An app that is installed under two names is listed once. New slice: `onyx-apps` and `onyx-apps-ui`. Linux only.
+- **Icons per type** from the pack of the user, through the shared MIME database. Our own icons still show the category.
+- **Faster:** the index of an icon pack is read in one pass, so listing all packs takes 47 ms instead of 575 ms (debug build). Changing the selection no longer passes by every file of the folder.
+- **Measured** in a release build with 100,000 files, a pane of 600 × 1000, AMD Ryzen 5 5500H. Time to prepare a frame, without the GPU. At 120 Hz there are 8.3 ms:
+
+  | | Rows, usual | Rows, slowest | Tiles, usual | Tiles, slowest |
+  | --- | --- | --- | --- | --- |
+  | Nothing changes | 0.6 ms | 1.2 ms | 1.2 ms | 2.8 ms |
+  | A border is dragged | 0.6 ms | 1.3 ms | 0.9 ms | 2.0 ms |
+  | Scrolling slowly | 0.7 ms | 1.6 ms | 1.2 ms | 2.4 ms |
+  | Scrolling by pages | 1.5 ms | 2.5 ms | 1.6 ms | 3.2 ms |
+  | Drawing a selection box | 0.7 ms | 1.9 ms (was 7 ms) | 1.2 ms | 2.4 ms (was 7 ms) |
+  | Carrying a file | 0.7 ms | 1.3 ms | 1.2 ms | 2.4 ms |
+
+- A tile costs about 25 µs and a row 20 µs. Drawing tiles by hand, as rows are, was tried and brought nothing, so they stay as they were.
+- **Checked:** `cargo xtask check`. In the running app, with a home folder of its own: completing a path, icons of Papirus in rows and tiles, and opening a file with a made-up app, which got the right path. Looked at pictures of the columns and of the choice of an app in both themes.
+- **Not checked:** frames on a real screen, starting real apps from the dialog, apps that need a terminal (only how they are called), Windows and macOS (the crates below the interface compile for both).
+- **Left open:** the app that usually opens a type cannot be changed here.
 
 ### 2026-12-25: The rest of M2
 

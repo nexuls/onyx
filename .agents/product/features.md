@@ -11,10 +11,10 @@ Milestones are described in the [roadmap](../plans/roadmap.md).
 | ID | Feature | Milestone | Status |
 | --- | --- | --- | --- |
 | BRW-01 | List a folder, streaming entries as they arrive | M1 | done |
-| BRW-02 | List view with resizable, sortable columns | M1 | building |
+| BRW-02 | List view with resizable, sortable columns | M1 | done |
 | BRW-03 | Grid view with adjustable icon size | M1 | done |
 | BRW-04 | Back, forward, up; history kept per tab | M1 | done |
-| BRW-05 | Path bar: breadcrumbs that turn into a text field with completion | M1 | building |
+| BRW-05 | Path bar: breadcrumbs that turn into a text field with completion | M1 | done |
 | BRW-06 | Selection by mouse, keyboard and rubber band | M1 | done |
 | BRW-07 | Natural sort, folders first, hidden files toggle | M1 | done |
 | BRW-08 | Live updates when files change on disk | M1 | done |
@@ -129,7 +129,7 @@ Milestones are described in the [roadmap](../plans/roadmap.md).
 | APP-03 | Command palette | M6 | planned |
 | APP-04 | Custom key bindings | M6 | planned |
 | APP-05 | Custom themes, written by the user | M6 | planned |
-| APP-06 | Open with the default app; choose another app | M1 | building |
+| APP-06 | Open with the default app; choose another app (Linux) | M1 | done |
 | APP-07 | Open a terminal here | M2 | done |
 | APP-08 | Screen-reader labels and full keyboard use | every | planned |
 | APP-09 | Act as the default file manager on Linux | M7 | planned |
@@ -139,7 +139,7 @@ Milestones are described in the [roadmap](../plans/roadmap.md).
 | APP-13 | Use the icon pack of the system or any installed one (Linux) | M0 | done |
 | APP-14 | Built-in themes, and a page to pick theme and icons | M0 | done |
 | APP-15 | Accent colour and theme of Windows and macOS | M7 | planned |
-| APP-16 | Icons per file type from the pack, not only per category | M1 | planned |
+| APP-16 | Icons per file type from the pack, not only per category (Linux) | M1 | done |
 | APP-17 | Use the interface font of the system | M6 | planned |
 | APP-18 | List of all keyboard shortcuts, read from the keys in use | M1 | done |
 

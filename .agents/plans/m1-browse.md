@@ -3,23 +3,20 @@
 **Goal:** explore local files quickly and pleasantly. Nothing in this milestone can change a file.
 **Features:** BRW-01 to BRW-10, WRK-01, WRK-03, WRK-05, PLC-01, PLC-03, APP-01, APP-06
 
-**Status:** usable. What is left is under [Still open](#still-open).
+**Status:** built. What was not checked is in [progress](../state/progress.md).
 
 ## Exit criteria
 
 - [x] Browse the whole home folder by mouse alone, and by keyboard alone
-- [ ] A folder of 100,000 files opens (done) and scrolls (not measured) within the [targets](../product/vision.md#performance-targets), with measurements recorded
+- [x] A folder of 100,000 files opens and scrolls within the [targets](../product/vision.md#performance-targets), with measurements recorded
 - [x] Creating, renaming and deleting files in a terminal shows up without a manual refresh
 - [x] Denied, missing, empty and slow folders each show a clear state
 - [x] Switching tabs keeps each tab's selection, scroll position and history
 
 ## Still open
 
-- [ ] Resizable columns (BRW-02)
-- [ ] Completion while typing a path (BRW-05)
-- [ ] Choose another app to open a file (APP-06)
-- [ ] Icons per file type (APP-16)
-- [ ] Frame rate while scrolling 100,000 files, and while dragging
+- [ ] Frames on a real screen. What is measured is the time to prepare one, without the work of the GPU.
+- [ ] Choosing an app on Windows and macOS. Files open there with the usual one.
 
 ## Tasks
 

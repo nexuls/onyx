@@ -65,6 +65,12 @@ Things that surprised us and would cost time again. One short entry each: the fa
 - **Give the app a `HOME` of its own** when trying it. Without a folder on the command line it opens the home folder. The trash view still lists the real trash of other drives: look, but do not restore or erase there.
 - **Children are not clipped to round corners.** Whatever touches a corner of a card needs its own radius.
 
+## Speed
+
+- **Measure before drawing by hand.** Placing the parts of a row by hand halved its cost. The same for tiles gained nothing, and scrolling by pages took twice as long, because every new name was shaped up to three times. GPUI's own text shapes it once.
+- **Anything that passes by every row runs on each key press** if the selection or the line below the list needs it. `cargo run --release -p onyx-browse-ui --example draw` shows it as slow frames while a band is drawn.
+- **`index.theme` of hicolor lists a thousand folders.** Read it in one pass (`Sections`), not once for each.
+
 ## Development machine
 
 - Arch Linux, Wayland with niri, X11 through `xwayland-satellite`, NVIDIA GPU, 8 cores, 13 GB of memory.

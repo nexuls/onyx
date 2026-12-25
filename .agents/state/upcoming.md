@@ -14,11 +14,9 @@ The working queue, in order. Take from the top. Details are in the linked plan.
 
 ## Also now: [M1 browse](../plans/m1-browse.md#still-open)
 
-- [ ] 1. Resizable columns
-- [ ] 2. Path completion
-- [ ] 3. Choose another app
-- [ ] 4. Icons per file type
-- [ ] 5. Frame rate while scrolling and dragging, and tiles as cheap as rows
+Every feature is built. What is left is looking at it:
+
+- [ ] 1. Frames on a real screen while scrolling and dragging, in a release build
 
 ## Next: [M2 transfer](../plans/m2-transfer.md#still-open)
 
@@ -34,13 +32,14 @@ Every feature is built. What is left is trying it with other programs:
 
 | Question | When |
 | --- | --- |
-| Are figures really of equal width? `EntryRow` asks for the `tnum` font feature, but "1.1" still looks narrow | M1, with resizable columns |
+| Are figures really of equal width? `EntryRow` asks for the `tnum` font feature, but "1.1" still looks narrow | when someone is bothered |
 | Moving through 60 theme cards with Tab is slow. Arrow keys within a group would be better | M1, with list navigation |
 | Folders of the list could open when dragged files rest on them, as tabs do | when someone misses it |
 | The trash could open in a tab, with its own menu, and files could be dragged out of it | when someone misses it |
 | Files in the trash without a note of where they were are not listed | when someone misses them |
-| Steps of the path bar shrink to "…" in very narrow panes | with path completion |
+| Steps of the path bar shrink to "…" in very narrow panes | when someone is bothered |
 | Do the system colours look right in real Plasma and GNOME sessions? | before the daily use checkpoint |
+| Should Onyx also change which app opens a type for good? It would write `mimeapps.list`, which belongs to the whole desktop | when someone misses it |
 | How to play video smoothly on Linux? | M4, before other viewers |
 
 ## Bugs

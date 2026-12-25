@@ -11,6 +11,7 @@ A slice is one user-facing capability with everything it needs: types, rules, si
 | `places` | Sidebar, pinned folders, volumes, the line that opens the trash | M1 |
 | `transfer` | Create, rename, copy, move, trash, delete, clipboard, undo | M2 |
 | `trash` | What was thrown away: list, put back, delete for good | M2 |
+| `apps` | Choosing the app that opens a file | M1 |
 | `properties` | Metadata, permissions, ownership, checksums | M3 |
 | `preview` | Preview panel, quick look, viewers, thumbnails | M4 |
 | `editor` | Text editing and saving | M5 |

@@ -34,8 +34,8 @@ foundation/platform/src/
 | Volumes, listing | `/proc/self/mountinfo`, which also reports changes | `sysinfo`, every 2 s | `sysinfo`, every 2 s |
 | Volumes, mounting (M3) | UDisks2 over D-Bus | DiskArbitration | volume APIs |
 | Trash | FreeDesktop trash spec | Finder trash | Recycle Bin |
-| Open with | desktop entries, `mimeapps.list` | Launch Services | shell associations |
-| File type | shared MIME database, then content | uniform type identifiers | extension registry, then content |
+| Open with | desktop entries, `mimeapps.list` | planned: Launch Services | planned: shell associations |
+| File type | names in the shared MIME database; unknown names are checked for text | uniform type identifiers | extension registry, then content |
 | Standard folders | XDG user dirs | fixed names in the home folder | fixed names; moved folders need Known Folders, not done yet |
 | File clipboard | own adapter, see below | pasteboard file URLs | `CF_HDROP` |
 | Themes and icons | GTK, KDE, Qt colour schemes, icon packs, [0006](../decisions/0006-system-themes.md) | planned, APP-15 | planned, APP-15 |
