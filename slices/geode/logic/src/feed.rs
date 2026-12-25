@@ -136,12 +136,13 @@ mod tests {
         feed.close(docs);
         disk.write("docs/d", "");
         disk.write("last", "");
-        let next = loop {
-            let news = news.recv_timeout(Duration::from_secs(5)).unwrap();
-            if news.folder == root {
-                break news;
+        // Older news of the root may come first, but none of the closed folder.
+        loop {
+            let news = news.recv_timeout(Duration::from_secs(5)).expect("news");
+            assert_eq!(news.folder, root);
+            if news.listing.unwrap().iter().count() == 2 {
+                break;
             }
-        };
-        assert_eq!(next.listing.unwrap().iter().count(), 2);
+        }
     }
 }
