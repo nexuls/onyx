@@ -12,7 +12,10 @@ Newest entry first. Each entry says what changed, how it was checked, and what w
 
 - **The logo** is a stone with one cut through it, which forms an O. Geode is the same stone opened, with a jade crystal between its halves. The user chose it from three flat designs, after two drawn as shaded gems were turned down. All files are in [assets/brand](../../assets/brand/README.md): mark, name, both together, one colour, symbolic, and app icons for Linux, Windows and macOS. A script writes them from one set of shapes.
 - **Checked:** looked at all kinds on dark and light, and the icons down to 16 px. The sizes inside the `.ico` and `.icns` files were read back.
-- **Left open:** the app does not use them yet. It still shows `IconName::Gem`, and there is no desktop file or installer that would carry the icon.
+- **In the app** they take the place of the gem: Onyx or Geode at the top of the sidebar, Geode on its start page, its tabs, its list, the toolbar and menus. Standing alone, the crystal has the accent colour. Among icons a logo has one colour.
+- **On Linux** `packaging/linux/install.sh` installs the program with its icon and its entry in the menu, which also offers Onyx for opening folders.
+- **Checked:** `cargo xtask check`, pictures of the app and the gallery in both themes, a short start of the app, and the installer into a temporary folder.
+- **Left open:** the installer was not run for real, so nobody has seen the icon in a dock yet. The programs for Windows and macOS do not carry their icons, since there are no packages for them.
 
 ### 2026-12-25: A list of folders in Geode, fades everywhere
 
