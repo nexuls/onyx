@@ -34,6 +34,15 @@ impl<T> Tabs<T> {
         }
     }
 
+    /// The same tabs with something else in them.
+    pub(crate) fn map<U>(&self, mut change: impl FnMut(&T) -> U) -> Tabs<U> {
+        Tabs {
+            before: self.before.iter().map(&mut change).collect(),
+            current: change(&self.current),
+            after: self.after.iter().map(change).collect(),
+        }
+    }
+
     /// The tab on screen.
     pub const fn current(&self) -> &T {
         &self.current

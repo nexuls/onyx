@@ -1,0 +1,210 @@
+//! [`Session`]: the panes, tabs and window size that the next start brings back.
+//!
+//! The file is a tree, as the panes are. Whatever in it makes no sense is left
+//! out, and its neighbour gets the space, so one bad line does not close the
+//! other tabs.
+
+use onyx_core::AbsPath;
+use onyx_fs::{Stored, path_from_text, path_to_text};
+use serde_json::{Value, json};
+
+use crate::{Axis, Layout, Pane, PaneId, Share, Tabs, Workspace};
+
+/// The version this build writes. Raise it when the meaning of a key changes.
+const VERSION: u64 = 1;
+
+/// How a window was left.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Session {
+    /// The folders in its tabs. Nothing before the first start.
+    pub folders: Option<Workspace<AbsPath>>,
+    /// Its size, if one is known.
+    pub window: Option<WindowSize>,
+}
+
+/// The size of a window in pixels. Its place is left out, because many systems
+/// decide that themselves and tell nobody.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct WindowSize {
+    width: f32,
+    height: f32,
+    /// Whether it fills the screen. The size is then the one to go back to.
+    pub maximized: bool,
+}
+
+impl WindowSize {
+    /// Smaller windows cannot be used.
+    pub const LEAST: (f32, f32) = (480.0, 320.0);
+    /// Larger than any screen.
+    const MOST: f32 = 16_000.0;
+
+    /// The nearest size that makes sense.
+    #[must_use]
+    pub const fn new(width: f32, height: f32, maximized: bool) -> Self {
+        Self {
+            // Fractions of a pixel mean nothing, and are ugly to read.
+            width: width.round().clamp(Self::LEAST.0, Self::MOST),
+            height: height.round().clamp(Self::LEAST.1, Self::MOST),
+            maximized,
+        }
+    }
+
+    /// Width and height.
+    #[must_use]
+    pub const fn size(self) -> (f32, f32) {
+        (self.width, self.height)
+    }
+}
+
+impl Stored for Session {
+    const FILE_NAME: &'static str = "session.json";
+    const TITLE: &'static str = "The open tabs";
+
+    fn parse(text: &str) -> (Self, bool) {
+        let json: Value = serde_json::from_str(text).unwrap_or_default();
+        let mut reader = Reader {
+            panes: Vec::new(),
+            focused: 0,
+            understood: json["version"] == VERSION,
+        };
+        let layout = json.get("panes").and_then(|panes| reader.layout(panes));
+        let window = json.get("window").and_then(|window| reader.window(window));
+        let understood = reader.understood;
+        let folders = layout.and_then(|layout| reader.finish(layout));
+        (Self { folders, window }, understood)
+    }
+
+    fn to_text(&self) -> String {
+        let mut json = json!({ "version": VERSION });
+        if let Some(folders) = &self.folders {
+            json["panes"] = write(folders);
+        }
+        if let Some(window) = self.window {
+            json["window"] = json!({
+                "width": window.width,
+                "height": window.height,
+                "maximized": window.maximized,
+            });
+        }
+        format!("{json:#}\n")
+    }
+}
+
+fn write(folders: &Workspace<AbsPath>) -> Value {
+    let focused = folders.focused().id();
+    let pane = |id| {
+        // Every pane of the layout exists.
+        let tabs = folders.pane(id).map(|pane| &pane.tabs);
+        let paths: Vec<_> = tabs
+            .into_iter()
+            .flat_map(Tabs::iter)
+            .map(path_to_text)
+            .collect();
+        json!({
+            "tabs": paths,
+            "current": tabs.map(Tabs::position),
+            "focused": id == focused,
+        })
+    };
+    folders.layout().fold(&pane, &|axis, share, first, second| {
+        json!({
+            "split": word(axis),
+            "share": f64::from((share.get() * 1000.0).round()) / 1000.0,
+            "first": first,
+            "second": second,
+        })
+    })
+}
+
+const fn word(axis: Axis) -> &'static str {
+    match axis {
+        Axis::Horizontal => "horizontal",
+        Axis::Vertical => "vertical",
+    }
+}
+
+/// Builds the panes while it walks through the tree of the file.
+struct Reader {
+    panes: Vec<Pane<AbsPath>>,
+    /// The position of the pane with the focus.
+    focused: usize,
+    understood: bool,
+}
+
+impl Reader {
+    fn layout(&mut self, json: &Value) -> Option<Layout> {
+        let Some(split) = json.get("split") else {
+            return self.pane(json);
+        };
+        let axis = [Axis::Horizontal, Axis::Vertical].into_iter();
+        let axis = axis.into_iter().find(|axis| *split == word(*axis));
+        let share = json["share"].as_f64();
+        self.understood &= axis.is_some() && share.is_some();
+        #[allow(clippy::cast_possible_truncation, reason = "a share needs no more")]
+        let share = share.map_or(Share::HALF, |share| Share::new(share as f32));
+        let first = self.layout(&json["first"]);
+        let second = self.layout(&json["second"]);
+        match (first, second) {
+            (Some(first), Some(second)) => {
+                let axis = axis.unwrap_or(Axis::Horizontal);
+                Some(Layout::join(axis, share, first, second))
+            }
+            (Some(only), None) | (None, Some(only)) => Some(only),
+            (None, None) => None,
+        }
+    }
+
+    fn pane(&mut self, json: &Value) -> Option<Layout> {
+        let listed = json["tabs"].as_array().into_iter().flatten();
+        let mut tabs: Option<Tabs<AbsPath>> = None;
+        for tab in listed {
+            let Some(folder) = tab.as_str().and_then(path_from_text) else {
+                self.understood = false;
+                continue;
+            };
+            match &mut tabs {
+                Some(tabs) => tabs.open(folder),
+                None => tabs = Some(Tabs::new(folder)),
+            }
+        }
+        let Some(mut tabs) = tabs else {
+            self.understood = false;
+            return None;
+        };
+        let current = json["current"].as_u64();
+        if let Some(current) = current.and_then(|current| usize::try_from(current).ok()) {
+            tabs.select(current);
+        }
+        if json["focused"] == true {
+            self.focused = self.panes.len();
+        }
+        let id = PaneId(self.panes.len() as u64);
+        self.panes.push(Pane::new(id, tabs));
+        Some(Layout::new(id))
+    }
+
+    fn window(&mut self, json: &Value) -> Option<WindowSize> {
+        #[allow(clippy::cast_possible_truncation, reason = "pixels need no more")]
+        let side = |key: &str| Some(json[key].as_f64()? as f32);
+        let window = side("width").zip(side("height")).map(|(width, height)| {
+            let maximized = json["maximized"] == true;
+            WindowSize::new(width, height, maximized)
+        });
+        self.understood &= window.is_some();
+        window
+    }
+
+    fn finish(self, layout: Layout) -> Option<Workspace<AbsPath>> {
+        let next = self.panes.len() as u64;
+        let mut panes = self.panes.into_iter();
+        let mut found = Tabs::new(panes.next()?);
+        for pane in panes {
+            found.open(pane);
+        }
+        found.select(self.focused);
+        Some(Workspace::assemble(found, layout, next))
+    }
+}
+
+#[cfg(test)]
+mod tests;

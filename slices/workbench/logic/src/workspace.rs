@@ -7,7 +7,7 @@
 use crate::{Closing, Landing, Layout, PaneId, Side, Tabs};
 
 /// The content of a window: a [`Layout`] and the tabs of each pane in it.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct Workspace<T> {
     /// In the order they were made. The current one has the focus. Holds exactly
     /// the panes of `layout`.
@@ -17,7 +17,7 @@ pub struct Workspace<T> {
 }
 
 /// A part of the workspace with tabs of its own.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Pane<T> {
     id: PaneId,
     /// What it holds.
@@ -25,6 +25,10 @@ pub struct Pane<T> {
 }
 
 impl<T> Pane<T> {
+    pub(crate) const fn new(id: PaneId, tabs: Tabs<T>) -> Self {
+        Self { id, tabs }
+    }
+
     /// Its name in the layout.
     pub const fn id(&self) -> PaneId {
         self.id
@@ -51,6 +55,30 @@ impl<T> Workspace<T> {
             }),
             layout: Layout::new(id),
             next: 1,
+        }
+    }
+
+    /// Puts panes together that were read from a file. `panes` holds exactly those of
+    /// the layout, and `next` is above every number in use.
+    pub(crate) const fn assemble(panes: Tabs<Pane<T>>, layout: Layout, next: u64) -> Self {
+        Self {
+            panes,
+            layout,
+            next,
+        }
+    }
+
+    /// The same panes and tabs with something else in them, such as a view for
+    /// each folder. Goes through them in no useful order.
+    pub fn map<U>(&self, mut change: impl FnMut(&T) -> U) -> Workspace<U> {
+        let panes = self.panes.map(|pane| Pane {
+            id: pane.id,
+            tabs: pane.tabs.map(&mut change),
+        });
+        Workspace {
+            panes,
+            layout: self.layout.clone(),
+            next: self.next,
         }
     }
 
