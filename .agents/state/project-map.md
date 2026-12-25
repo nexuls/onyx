@@ -60,5 +60,6 @@ onyx/
 | Looking for | Go to |
 | --- | --- |
 | What a feature ID means | [features](../product/features.md) |
+| Logos and app icons | [assets/brand](../../assets/brand/README.md) |
 | Which crate should own new code | [overview](../architecture/overview.md#what-each-layer-may-do) |
 | Why something is the way it is | [decisions](../decisions/README.md) |

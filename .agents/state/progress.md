@@ -8,6 +8,12 @@ Newest entry first. Each entry says what changed, how it was checked, and what w
 
 ## Log
 
+### 2026-12-25: Logos for Onyx and Geode
+
+- **The logo** is a stone with one cut through it, which forms an O. Geode is the same stone opened, with a jade crystal between its halves. The user chose it from three flat designs, after two drawn as shaded gems were turned down. All files are in [assets/brand](../../assets/brand/README.md): mark, name, both together, one colour, symbolic, and app icons for Linux, Windows and macOS. A script writes them from one set of shapes.
+- **Checked:** looked at all kinds on dark and light, and the icons down to 16 px. The sizes inside the `.ico` and `.icns` files were read back.
+- **Left open:** the app does not use them yet. It still shows `IconName::Gem`, and there is no desktop file or installer that would carry the icon.
+
 ### 2026-12-25: A list of folders in Geode, fades everywhere
 
 - **Open folders of Geode** are a list at the top of the sidebar, since tabs had no room there. Each line has a place for its cross, lights up below the pointer, and names the folder around it when two are called the same. After five and a half lines it scrolls. In Geode it appears with the second folder. The explorer always shows it, as the way back.
