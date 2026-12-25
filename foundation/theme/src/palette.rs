@@ -1,11 +1,7 @@
-//! [`Palette`]: every colour of one theme, and the two Strata palettes.
+//! [`Palette`]: every colour of one theme.
 //!
-//! Change the look of Onyx here.
-//!
-//! Layers follow the stone: each one that rises is lighter in the dark theme and
-//! whiter in the light theme. Greys lean slightly warm. Saturated colour is kept
-//! for veins, which mark a place or a state, and category colours are calmer so
-//! that a full folder does not shout.
+//! The palettes chosen by hand are below: change the look of Onyx in `strata.rs`.
+//! All others are derived from a few colours.
 //!
 //! The tests hold every pairing to the contrast promised in the design system,
 //! so a new value that is hard to read fails to pass.
@@ -13,6 +9,8 @@
 use onyx_core::Category;
 
 use crate::Color;
+
+mod strata;
 
 /// Light or dark.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -83,8 +81,8 @@ impl Palette {
     #[must_use]
     pub const fn strata(appearance: Appearance) -> &'static Self {
         match appearance {
-            Appearance::Light => &LIGHT,
-            Appearance::Dark => &DARK,
+            Appearance::Light => &strata::LIGHT,
+            Appearance::Dark => &strata::DARK,
         }
     }
 
@@ -102,72 +100,6 @@ impl Palette {
         self.categories[category as usize]
     }
 }
-
-static DARK: Palette = Palette {
-    appearance: Appearance::Dark,
-    base: Color::hex(0x14_1312),
-    sheet: Color::hex(0x1B_1A18),
-    raised: Color::hex(0x24_2220),
-    float: Color::hex(0x2C_2A27),
-    text: Color::hex(0xF2_EEE6),
-    muted: Color::hex(0xAA_A398),
-    hairline: Color::hex(0x35_322E),
-    hover: Color::hex(0x24_2220),
-    selection: Color::hex(0x23_3B32),
-    accent: Color::hex(0x5F_C9A2),
-    on_accent: Color::hex(0x0B_2019),
-    danger: Color::hex(0xF2_8B7D),
-    veins: [
-        Color::hex(0x5F_C9A2),
-        Color::hex(0xE8_A93D),
-        Color::hex(0xF0_7A63),
-        Color::hex(0x62_AEEB),
-        Color::hex(0xCF_8BDB),
-    ],
-    categories: [
-        Color::hex(0x8F_B8A8), // folder
-        Color::hex(0xC9_A66B), // image
-        Color::hex(0xC9_8FA8), // audio
-        Color::hex(0xD0_8D78), // video
-        Color::hex(0x8C_AFCB), // document
-        Color::hex(0xA6_B27C), // code
-        Color::hex(0xB0_9CC4), // archive
-        Color::hex(0x9A_948A), // other
-    ],
-};
-
-static LIGHT: Palette = Palette {
-    appearance: Appearance::Light,
-    base: Color::hex(0xEE_ECE9),
-    sheet: Color::hex(0xFA_F9F7),
-    raised: Color::hex(0xFF_FFFF),
-    float: Color::hex(0xFF_FFFF),
-    text: Color::hex(0x1F_1D1A),
-    muted: Color::hex(0x66_6158),
-    hairline: Color::hex(0xDA_D6CF),
-    hover: Color::hex(0xF0_EEEA),
-    selection: Color::hex(0xCF_E8DD),
-    accent: Color::hex(0x0F_7355),
-    on_accent: Color::hex(0xFF_FFFF),
-    danger: Color::hex(0xB3_3A29),
-    veins: [
-        Color::hex(0x12_8563),
-        Color::hex(0xA8_6A00),
-        Color::hex(0xCC_4A32),
-        Color::hex(0x1F_73B7),
-        Color::hex(0x9A_47AB),
-    ],
-    categories: [
-        Color::hex(0x46_7D69), // folder
-        Color::hex(0x8E_6A24), // image
-        Color::hex(0x98_5474), // audio
-        Color::hex(0xA3_553D), // video
-        Color::hex(0x44_7396), // document
-        Color::hex(0x68_7535), // code
-        Color::hex(0x78_5C94), // archive
-        Color::hex(0x77_7167), // other
-    ],
-};
 
 #[cfg(test)]
 pub(crate) mod tests {
@@ -218,14 +150,14 @@ pub(crate) mod tests {
 
     #[test]
     fn strata_is_readable() {
-        for palette in [&LIGHT, &DARK] {
+        for palette in [&strata::LIGHT, &strata::DARK] {
             assert_eq!(unreadable_pairs(palette), Vec::<String>::new());
         }
     }
 
     #[test]
     fn dark_layers_get_lighter_as_they_rise() {
-        let rise = layers(&DARK).map(Color::luminance);
+        let rise = layers(&strata::DARK).map(Color::luminance);
         assert!(rise.is_sorted_by(|lower, upper| lower < upper), "{rise:?}");
     }
 }
