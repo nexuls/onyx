@@ -61,7 +61,7 @@ pub mod radius {
     use gpui_kit::{Pixels, px};
 
     /// Buttons, inputs and rows.
-    pub const CONTROL: Pixels = px(6.0);
+    pub const CONTROL: Pixels = px(8.0);
     /// Small cards inside an area.
     pub const PANEL: Pixels = px(10.0);
     /// The large cards that make up the window.
