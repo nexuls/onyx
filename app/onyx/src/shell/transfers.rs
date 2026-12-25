@@ -14,6 +14,7 @@ use onyx_transfer_ui::{
 use onyx_ui::FileDrop;
 
 use super::Shell;
+use super::closing::Leaving;
 use crate::files::{Files, FilesEvent};
 
 impl Shell {
@@ -114,7 +115,8 @@ impl Shell {
                 self.files.update(cx, Files::refresh_if_not_live);
                 self.refresh_trash(cx);
             }
-            TransferEvent::ReadyToClose => window.remove_window(),
+            // There may be unsaved texts as well.
+            TransferEvent::ReadyToClose => self.close(window, cx),
         }
     }
 
@@ -133,6 +135,9 @@ impl Shell {
                 });
             }
             FilesEvent::FilesDropped { files, into } => self.drop_files(files, into, cx),
+            FilesEvent::TabCloseDoubted(tab) => {
+                self.ask_before(Leaving::Tab(tab.clone()), window, cx);
+            }
             FilesEvent::CloseWanted => self.close(window, cx),
         }
     }
@@ -142,22 +147,6 @@ impl Shell {
         let (files, into) = (files.clone(), into.clone());
         self.transfers
             .update(cx, |model, cx| model.drop_files(files, into, cx));
-    }
-
-    /// Closes the window, unless jobs are running. Then the user is asked.
-    pub(super) fn close(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.may_close(cx) {
-            window.remove_window();
-        }
-    }
-
-    /// Whether the window can close now. If not, it asks.
-    pub(super) fn may_close(&mut self, cx: &mut Context<Self>) -> bool {
-        let busy = self.transfers.read(cx).is_busy();
-        if busy {
-            self.transfers.update(cx, TransferModel::leave);
-        }
-        !busy
     }
 }
 

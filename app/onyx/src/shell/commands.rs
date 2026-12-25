@@ -6,6 +6,7 @@
 use gpui_kit::prelude::*;
 use gpui_kit::{Context, Entity, Window};
 use onyx_core::AbsPath;
+use onyx_editor_ui::EditText;
 use onyx_places_ui::TogglePin;
 use onyx_workbench::{Side, Workspace};
 use onyx_workbench_ui::{
@@ -95,6 +96,9 @@ impl Shell {
         frame
             .on_action(cx.listener(Self::close_tab))
             .on_action(cx.listener(Self::choose_app))
+            .on_action(cx.listener(|shell, _: &EditText, window, cx| {
+                shell.with_files(window, cx, Files::edit_chosen);
+            }))
             .on_action(cx.listener(|shell, tab: &SelectTab, window, cx| {
                 shell.arrange(window, cx, |folders| {
                     let tabs = &mut folders.focused_mut().tabs;

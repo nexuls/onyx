@@ -24,6 +24,7 @@ onyx-appearance-ui.workspace = true
 onyx-browse.workspace = true
 onyx-browse-ui.workspace = true
 onyx-core.workspace = true
+onyx-editor-ui.workspace = true
 onyx-fs.workspace = true
 onyx-places.workspace = true
 onyx-places-ui.workspace = true

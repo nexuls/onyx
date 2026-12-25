@@ -9,6 +9,7 @@ use gpui_kit::prelude::*;
 use gpui_kit::{Context, Entity, WeakEntity, Window};
 use onyx_apps_ui::OpenWith;
 use onyx_browse_ui::{BrowseView, Open, OpenInNewTab, Refresh, Rename, SelectAll};
+use onyx_editor_ui::EditText;
 use onyx_places_ui::TogglePin;
 use onyx_transfer_ui::{
     Copy, CreateLink, Cut, DeleteForGood, Duplicate, MoveToTrash, NewFile, NewFolder, Paste,
@@ -35,7 +36,7 @@ pub(crate) fn fill(
                 let folder = folder.map(|folder| Folder {
                     pinned: pins.contains(&folder),
                 });
-                about_items(menu, items.count(), folder)
+                about_items(menu, items.count(), folder, view.chosen_file().is_some())
             }
             None => about_folder(menu, pins.contains(view.folder())),
         }
@@ -66,10 +67,13 @@ fn with_apps(menu: PopupMenu) -> PopupMenu {
     menu.menu_with_icon("Open with…", IconName::AppWindow, Box::new(OpenWith))
 }
 
-fn about_items(menu: PopupMenu, count: usize, folder: Option<Folder>) -> PopupMenu {
+fn about_items(menu: PopupMenu, count: usize, folder: Option<Folder>, file: bool) -> PopupMenu {
     menu.when(count == 1, |menu| {
         menu.menu_with_icon("Open", IconName::ExternalLink, Box::new(Open))
             .when(onyx_apps::CAN_BE_LISTED, with_apps)
+            .when(file, |menu| {
+                menu.menu_with_icon("Edit as text", IconName::FilePen, Box::new(EditText))
+            })
             .when_some(folder, |menu, folder| {
                 let icon = IconName::Plus;
                 let menu = menu.menu_with_icon("Open in a new tab", icon, Box::new(OpenInNewTab));

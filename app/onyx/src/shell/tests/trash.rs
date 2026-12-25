@@ -1,9 +1,7 @@
 //! Tests of the trash, through the whole window.
 
-use gpui_kit::{InputEvent as _, KeyUpEvent, Keystroke};
-
 use super::super::dialog::Content;
-use super::transfers::{press, wait_for_files};
+use super::transfers::{press, press_button, wait_for_files};
 use super::*;
 
 pub(super) fn throw_away(tree: &Tree, names: &[&str]) {
@@ -14,18 +12,6 @@ pub(super) fn throw_away(tree: &Tree, names: &[&str]) {
     }
 }
 
-/// Buttons act when the key is let go.
-fn press_button(window: AnyWindowHandle, cx: &mut TestAppContext) {
-    press(window, "enter", cx);
-    let keystroke = Keystroke::parse("enter").unwrap();
-    let up = KeyUpEvent { keystroke }.to_platform_input();
-    cx.update_window(window, |_, window, cx| {
-        window.dispatch_event(up, cx);
-    })
-    .unwrap();
-    cx.run_until_parked();
-}
-
 #[track_caller]
 fn wait_for_trash(shell: &Entity<Shell>, wanted: &str, cx: &mut TestAppContext) {
     let start = Instant::now();
@@ -33,7 +19,9 @@ fn wait_for_trash(shell: &Entity<Shell>, wanted: &str, cx: &mut TestAppContext) 
         cx.run_until_parked();
         let status = cx.update(|cx| match shell.read(cx).content() {
             Some(Content::Trash(view)) => view.read(cx).status(),
-            Some(Content::Settings(_) | Content::Apps(_)) | None => "closed".into(),
+            Some(Content::Settings(_) | Content::Apps(_) | Content::Closing(_)) | None => {
+                "closed".into()
+            }
         });
         if status == wanted {
             return;

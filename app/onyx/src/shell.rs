@@ -27,6 +27,7 @@ use crate::terminal::Terminal;
 
 mod apps;
 mod chrome;
+mod closing;
 mod commands;
 mod dialog;
 mod render;
@@ -92,8 +93,9 @@ impl Shell {
             shell.focus_top(window, cx);
         });
         let shell = cx.weak_entity();
-        window.on_window_should_close(cx, move |_, cx| {
-            shell.update(cx, Self::may_close).unwrap_or(true)
+        window.on_window_should_close(cx, move |window, cx| {
+            let may_close = shell.update(cx, |shell, cx| shell.may_close(window, cx));
+            may_close.unwrap_or(true)
         });
         let chrome = chrome::chrome(&cx.weak_entity());
         let files = cx.new(|cx| Files::new(tabs, home.clone(), memory.clone(), chrome, window, cx));

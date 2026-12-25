@@ -2,6 +2,8 @@
 
 use gpui_kit::{Modifiers, MouseButton, VisualTestContext};
 
+use gpui_kit::{InputEvent as _, KeyUpEvent, Keystroke};
+
 use super::*;
 
 /// The files without the trash, which lies among them in these tests.
@@ -27,6 +29,18 @@ pub(super) fn wait_for_files(tree: &Tree, wanted: &[&str], cx: &mut TestAppConte
 
 pub(super) fn press(window: AnyWindowHandle, keys: &str, cx: &mut TestAppContext) {
     cx.simulate_keystrokes(window, keys);
+    cx.run_until_parked();
+}
+
+/// Buttons act when the key is let go.
+pub(super) fn press_button(window: AnyWindowHandle, cx: &mut TestAppContext) {
+    press(window, "enter", cx);
+    let keystroke = Keystroke::parse("enter").unwrap();
+    let up = KeyUpEvent { keystroke }.to_platform_input();
+    cx.update_window(window, |_, window, cx| {
+        window.dispatch_event(up, cx);
+    })
+    .unwrap();
     cx.run_until_parked();
 }
 

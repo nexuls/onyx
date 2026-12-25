@@ -36,6 +36,8 @@ fn every_command_with_a_key_is_in_the_list(cx: &mut TestAppContext) {
 
 #[gpui_kit::test]
 fn every_line_of_the_list_has_a_key(cx: &mut TestAppContext) {
+    // Has the keys of its text fields, which are in the list as well.
+    cx.update(gpui_kit::init);
     bind_keys(cx);
     cx.update(|cx| {
         for shortcut in actions::all_shortcuts()

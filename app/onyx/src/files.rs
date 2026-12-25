@@ -19,7 +19,10 @@ use onyx_workbench_ui::{Chrome, WorkspaceEvent, WorkspaceView};
 use crate::memory::Memory;
 use crate::tab::TabView;
 
+mod editing;
 mod opening;
+
+pub(crate) use editing::losses;
 
 /// Opens, closes and finds the tabs of a window.
 pub(crate) struct Files {
@@ -42,6 +45,8 @@ pub(crate) enum FilesEvent {
     RenameWanted { item: AbsPath, name: NewName },
     /// The user dropped files on a folder.
     FilesDropped { files: FileDrop, into: AbsPath },
+    /// The user wants to close a tab, and something would be lost with it.
+    TabCloseDoubted(Entity<TabView>),
     /// The user closed the last tab.
     CloseWanted,
 }
@@ -60,9 +65,8 @@ impl Files {
     ) -> Self {
         let settings = memory.read(cx).view();
         let views = tabs.map(|content| {
-            let (folder, home) = (content.folder(), home.clone());
-            let view = cx.new(|cx| BrowseView::new(folder, home, settings, window, cx));
-            cx.new(|_| TabView::Folder(view))
+            let home = home.clone();
+            cx.new(|cx| TabView::new(content, home, settings, window, cx))
         });
         let opened: Vec<_> = views
             .panes()
@@ -143,8 +147,9 @@ impl Files {
                 self.closed.push(spot.position, (spot.pane, content));
             }
             WorkspaceEvent::FilesDropped { files, into } => Self::pass_on(files, into, cx),
-            // Nothing is ever lost with a folder.
-            WorkspaceEvent::CloseDoubted(_) => {}
+            WorkspaceEvent::CloseDoubted(tab) => {
+                cx.emit(FilesEvent::TabCloseDoubted(tab.clone()));
+            }
             // As in a web browser.
             WorkspaceEvent::LastTabCloseWanted => cx.emit(FilesEvent::CloseWanted),
         }
@@ -231,8 +236,7 @@ impl Files {
 
     /// Every open folder.
     fn all(&self, cx: &App) -> Vec<Entity<BrowseView>> {
-        let panes = self.workspace.read(cx).workspace().panes();
-        let tabs = panes.flat_map(|pane| pane.tabs.iter());
+        let tabs = self.tabs(cx).into_iter();
         tabs.filter_map(|tab| tab.read(cx).files().cloned())
             .collect()
     }

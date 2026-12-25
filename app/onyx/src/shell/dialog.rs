@@ -1,4 +1,4 @@
-//! The settings, the trash or the choice of an app, on a card over the dimmed window.
+//! The settings, the trash, the choice of an app or a question, on a card over the dimmed window.
 //!
 //! The window stays visible behind it, so a theme can be judged by what it does
 //! to real files, and a file that is put back can be seen to arrive.
@@ -12,6 +12,7 @@ use onyx_ui::tokens::{motion, radius, space};
 use onyx_ui::{ActiveStrata as _, Glide, ToHsla as _};
 
 use super::Shell;
+use crate::closing::ClosingView;
 use crate::settings::{Page, SettingsEvent, SettingsView};
 
 /// What lies over the files, or is on its way out.
@@ -26,6 +27,7 @@ pub(super) enum Content {
     Settings(Entity<SettingsView>),
     Trash(Entity<TrashView>),
     Apps(Entity<AppsView>),
+    Closing(Entity<ClosingView>),
 }
 
 impl Content {
@@ -34,6 +36,7 @@ impl Content {
             Self::Settings(view) => view.update(cx, |view, cx| view.focus(window, cx)),
             Self::Trash(view) => view.update(cx, |view, cx| view.focus(window, cx)),
             Self::Apps(view) => view.update(cx, |view, cx| view.focus(window, cx)),
+            Self::Closing(view) => view.update(cx, |view, cx| view.focus(window, cx)),
         }
     }
 
@@ -42,14 +45,17 @@ impl Content {
             Self::Settings(view) => view.clone().into_any_element(),
             Self::Trash(view) => view.clone().into_any_element(),
             Self::Apps(view) => view.clone().into_any_element(),
+            Self::Closing(view) => view.clone().into_any_element(),
         }
     }
 
-    /// How large the card is if the window has the room.
-    const fn size(&self) -> (Pixels, Pixels) {
+    /// How large the card is if the window has the room. Without a height it is as
+    /// tall as its content.
+    const fn size(&self) -> (Pixels, Option<Pixels>) {
         match self {
-            Self::Settings(_) | Self::Trash(_) => (px(800.0), px(640.0)),
-            Self::Apps(_) => (px(440.0), px(520.0)),
+            Self::Settings(_) | Self::Trash(_) => (px(800.0), Some(px(640.0))),
+            Self::Apps(_) => (px(440.0), Some(px(520.0))),
+            Self::Closing(_) => (px(480.0), None),
         }
     }
 }
@@ -202,9 +208,9 @@ impl Shell {
             .relative()
             // Comes up a little while it appears.
             .top(px(12.0) * (1.0 - strength))
-            .size_full()
+            .w_full()
             .max_w(width)
-            .max_h(height)
+            .when_some(height, |card, height| card.h_full().max_h(height))
             .overflow_hidden()
             .rounded(radius::CARD)
             .border_1()

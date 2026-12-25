@@ -3,7 +3,6 @@
 use std::rc::Rc;
 
 use gpui_kit::{AppContext as _, Context, Entity, Window};
-use onyx_browse_ui::BrowseView;
 use onyx_core::AbsPath;
 use onyx_workbench::{Side, TabContent};
 
@@ -20,10 +19,8 @@ impl Files {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Entity<TabView> {
-        let (folder, home) = (content.folder(), self.home.clone());
-        let settings = self.settings(cx);
-        let view = cx.new(|cx| BrowseView::new(folder, home, settings, window, cx));
-        let tab = cx.new(|_| TabView::Folder(view));
+        let (home, settings) = (self.home.clone(), self.settings(cx));
+        let tab = cx.new(|cx| TabView::new(content, home, settings, window, cx));
         self.listen(&tab, window, cx);
         tab
     }
@@ -35,15 +32,22 @@ impl Files {
         window: &Window,
         cx: &mut Context<Self>,
     ) {
-        let TabView::Folder(view) = tab.read(cx);
-        let view = view.clone();
-        let events = cx.subscribe_in(&view, window, Self::on_browse_event);
+        let events = match tab.read(cx) {
+            TabView::Folder(view) => {
+                let view = view.clone();
+                let (memory, cut) = (self.memory.clone(), Rc::clone(&self.cut));
+                view.update(cx, |view, cx| {
+                    view.set_menu(menu::fill(cx.weak_entity(), memory));
+                    view.set_cut(cut, cx);
+                });
+                cx.subscribe_in(&view, window, Self::on_browse_event)
+            }
+            TabView::File(view) => {
+                let view = view.clone();
+                cx.subscribe_in(&view, window, Self::on_editor_event)
+            }
+        };
         self.events.insert(tab.entity_id(), events);
-        let (memory, cut) = (self.memory.clone(), Rc::clone(&self.cut));
-        view.update(cx, |view, cx| {
-            view.set_menu(menu::fill(cx.weak_entity(), memory));
-            view.set_cut(cut, cx);
-        });
     }
 
     /// Opens a folder in a new tab, but stays in this one.

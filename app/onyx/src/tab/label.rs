@@ -21,6 +21,20 @@ pub(super) fn of_folder(folder: &AbsPath, home: Option<&AbsPath>) -> TabLabel {
     }
 }
 
+/// The name of the file, marked if closing it would lose something.
+pub(super) fn of_file(file: &AbsPath, unsaved: bool) -> TabLabel {
+    TabLabel {
+        title: name(file),
+        icon: IconName::FileText,
+        folder: None,
+        state: if unsaved {
+            TabState::Unsaved
+        } else {
+            TabState::Idle
+        },
+    }
+}
+
 /// The last part of a path, or all of it for the root of a drive.
 fn name(path: &AbsPath) -> SharedString {
     match path.name() {

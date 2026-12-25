@@ -6,8 +6,10 @@
 
 use gpui_kit::prelude::*;
 use gpui_kit::{App, Context, Entity, FocusHandle, Focusable, Render, Window};
+use onyx_browse::ViewSettings;
 use onyx_browse_ui::BrowseView;
 use onyx_core::AbsPath;
+use onyx_editor_ui::EditorView;
 use onyx_workbench::TabContent;
 use onyx_workbench_ui::TabLabel;
 
@@ -17,14 +19,44 @@ mod label;
 pub(crate) enum TabView {
     /// The files in a folder.
     Folder(Entity<BrowseView>),
+    /// The text of a file.
+    File(Entity<EditorView>),
 }
 
 impl TabView {
+    /// Makes the view for something. `settings` say how a folder looks.
+    pub(crate) fn new(
+        content: &TabContent,
+        home: Option<AbsPath>,
+        settings: ViewSettings,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> Self {
+        match content {
+            TabContent::File(file) => {
+                let file = file.clone();
+                Self::File(cx.new(|cx| EditorView::new(file, window, cx)))
+            }
+            TabContent::Folder(folder) | TabContent::Terminal(folder) => {
+                let folder = folder.clone();
+                Self::Folder(cx.new(|cx| BrowseView::new(folder, home, settings, window, cx)))
+            }
+        }
+    }
+
     /// The files, if this shows any.
-    #[allow(clippy::unnecessary_wraps, reason = "other kinds of tabs follow")]
     pub(crate) const fn files(&self) -> Option<&Entity<BrowseView>> {
         match self {
             Self::Folder(view) => Some(view),
+            Self::File(_) => None,
+        }
+    }
+
+    /// The editor, if this is one.
+    pub(crate) const fn editor(&self) -> Option<&Entity<EditorView>> {
+        match self {
+            Self::File(view) => Some(view),
+            Self::Folder(_) => None,
         }
     }
 
@@ -37,6 +69,7 @@ impl TabView {
     pub(crate) fn content(&self, cx: &App) -> TabContent {
         match self {
             Self::Folder(view) => TabContent::Folder(view.read(cx).folder().clone()),
+            Self::File(view) => TabContent::File(view.read(cx).path().clone()),
         }
     }
 
@@ -44,6 +77,10 @@ impl TabView {
     pub(crate) fn label(&self, home: Option<&AbsPath>, cx: &App) -> TabLabel {
         match self {
             Self::Folder(view) => label::of_folder(view.read(cx).folder(), home),
+            Self::File(view) => {
+                let view = view.read(cx);
+                label::of_file(view.path(), view.is_unsaved(cx))
+            }
         }
     }
 }
@@ -52,6 +89,7 @@ impl Focusable for TabView {
     fn focus_handle(&self, cx: &App) -> FocusHandle {
         match self {
             Self::Folder(view) => view.focus_handle(cx),
+            Self::File(view) => view.focus_handle(cx),
         }
     }
 }
@@ -60,6 +98,7 @@ impl Render for TabView {
     fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
         match self {
             Self::Folder(view) => view.clone().into_any_element(),
+            Self::File(view) => view.clone().into_any_element(),
         }
     }
 }
