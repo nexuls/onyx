@@ -10,8 +10,15 @@ use std::time::Duration;
 use onyx_core::{AbsPath, ByteSize, Capacity, Volume, VolumeKind};
 use sysinfo::Disks;
 
+use super::Mounts;
+
 /// How soon a new drive appears.
 const PAUSE: Duration = Duration::from_secs(2);
+
+/// The system keeps the trash here, so nobody has to look for it.
+pub(super) fn mounts() -> Mounts {
+    Mounts::default()
+}
 
 pub(super) fn volumes() -> Vec<Volume> {
     let disks = match Disks::new_with_refreshed_list() {

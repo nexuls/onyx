@@ -12,7 +12,8 @@ use std::time::Duration;
 use onyx_core::{ByteSize, Capacity, Volume, VolumeKind};
 use rustix::event::{PollFd, PollFlags, Timespec, poll};
 
-use self::mounts::{Mount, parse_mounts};
+use self::mounts::{Mount, Storage, parse_mounts};
+use super::Mounts;
 
 mod mounts;
 
@@ -34,6 +35,19 @@ pub(super) fn volumes() -> Vec<Volume> {
         };
     }
     volumes
+}
+
+pub(super) fn mounts() -> Mounts {
+    let text = fs::read(MOUNTS).unwrap_or_default();
+    let mut found = Mounts::default();
+    for mount in parse_mounts(&text) {
+        match mount.storage() {
+            Some(Storage::Local) => found.local.push(mount.folder),
+            Some(Storage::Slow) => found.slow.push(mount.folder),
+            None => {}
+        }
+    }
+    found
 }
 
 /// Picks and names what is worth showing.
