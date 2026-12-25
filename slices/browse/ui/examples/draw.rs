@@ -1,10 +1,11 @@
-//! Measures how long a folder takes to draw while its pane changes its width.
+//! Measures how long a folder with 100,000 files takes to draw, as rows and as
+//! tiles.
 //!
-//! That is what happens in every frame while the sidebar opens or a border is
-//! dragged. Run it before and after a change to anything in a row:
+//! A new width in every frame is what happens while the sidebar opens or a border
+//! is dragged. Run it before and after a change to anything in a row or tile:
 //!
 //! ```sh
-//! cargo run -p onyx-browse-ui --example draw
+//! cargo run --release -p onyx-browse-ui --example draw
 //! ```
 
 use std::sync::Arc;
@@ -12,11 +13,15 @@ use std::time::{Duration, Instant};
 
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    App, Context, Entity, HeadlessAppContext, Pixels, Result, Window, WindowHandle, div, px, size,
+    App, Context, Entity, HeadlessAppContext, Pixels, PlatformInput, Result, ScrollDelta,
+    ScrollEvent, Window, WindowHandle, div, point, px, size,
 };
-use onyx_browse::ViewSettings;
+use onyx_browse::{Layout, ViewSettings};
 use onyx_browse_ui::BrowseView;
 use onyx_testkit::Tree;
+
+const FILES: usize = 100_000;
+const FRAMES: u16 = 600;
 
 /// A pane of a certain width.
 struct Pane {
@@ -30,8 +35,18 @@ impl Render for Pane {
     }
 }
 
+/// What changes from one frame to the next.
+#[derive(Clone, Copy)]
+enum Change {
+    Nothing,
+    /// The pane grows.
+    Width,
+    /// The wheel turns this far.
+    Scroll(Pixels),
+}
+
 fn main() -> Result<()> {
-    let names: Vec<_> = (0..200)
+    let names: Vec<_> = (0..FILES)
         .map(|number| format!("a file with a longer name {number}.txt"))
         .collect();
     let tree = Tree::new(&names.iter().map(String::as_str).collect::<Vec<_>>());
@@ -59,34 +74,61 @@ fn main() -> Result<()> {
         std::thread::sleep(Duration::from_millis(5));
     }
 
-    // Fills the caches first.
-    median(&mut cx, window, 1.0)?;
-    let still = median(&mut cx, window, 0.0)?;
-    let moving = median(&mut cx, window, 1.7)?;
-    println!("same width: {still:.2?}, new width: {moving:.2?}");
+    println!("half of the frames, 99 of 100, and the slowest:");
+    for layout in [Layout::List, Layout::Grid] {
+        window.update(&mut cx, |pane, _, cx| {
+            let settings = ViewSettings {
+                layout,
+                ..ViewSettings::default()
+            };
+            pane.view.update(cx, |view, cx| view.show_as(settings, cx));
+        })?;
+        // Fills the caches first.
+        measure(&mut cx, window, Change::Nothing)?;
+        for (name, change) in [
+            ("nothing changes", Change::Nothing),
+            ("a new width", Change::Width),
+            ("scrolling slowly", Change::Scroll(px(12.0))),
+            ("scrolling by pages", Change::Scroll(px(900.0))),
+        ] {
+            let times = measure(&mut cx, window, change)?;
+            let at = |share: usize| times[(times.len() - 1) * share / 100];
+            let (half, most, all) = (at(50), at(99), at(100));
+            println!("{layout:?}, {name}: {half:.2?} {most:.2?} {all:.2?}");
+        }
+    }
     Ok(())
 }
 
-/// The usual time for a frame when the width grows by `step` from one to the
-/// next.
-fn median(cx: &mut HeadlessAppContext, window: WindowHandle<Pane>, step: f32) -> Result<Duration> {
+/// The times of many frames, sorted.
+fn measure(
+    cx: &mut HeadlessAppContext,
+    window: WindowHandle<Pane>,
+    change: Change,
+) -> Result<Vec<Duration>> {
     let mut times = Vec::new();
-    for _ in 0..5 {
-        let mut width = px(460.0);
-        for _ in 0..200 {
-            width += px(step);
-            window.update(cx, |pane, _, cx| {
-                pane.width = width;
-                cx.notify();
-            })?;
-            let time = cx.update_window(window.into(), |_, window, cx| {
-                let start = Instant::now();
-                window.draw(cx).clear(cx);
-                start.elapsed()
-            })?;
-            times.push(time);
-        }
+    for frame in 0..FRAMES {
+        window.update(cx, |pane, _, cx| {
+            if matches!(change, Change::Width) {
+                pane.width = px(460.0) + px(1.7) * f32::from(frame % 200);
+            }
+            cx.notify();
+        })?;
+        let time = cx.update_window(window.into(), |_, window, cx| {
+            let start = Instant::now();
+            if let Change::Scroll(by) = change {
+                let turned = ScrollEvent {
+                    position: point(px(200.0), px(500.0)),
+                    delta: ScrollDelta::Pixels(point(px(0.0), -by)),
+                    ..ScrollEvent::default()
+                };
+                window.dispatch_event(PlatformInput::Scroll(turned), cx);
+            }
+            window.draw(cx).clear(cx);
+            start.elapsed()
+        })?;
+        times.push(time);
     }
     times.sort_unstable();
-    Ok(times[times.len() / 2])
+    Ok(times)
 }
