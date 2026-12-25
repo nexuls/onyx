@@ -1,5 +1,7 @@
 //! [`Repository`]: finds the repository around a folder, and reads from it.
 
+use std::process::Command;
+
 use onyx_core::AbsPath;
 use onyx_jobs::Control;
 
@@ -101,9 +103,21 @@ impl Repository {
         Ok(Unfinished::find(&data))
     }
 
+    /// A command that reads from this repository and from no other.
+    ///
+    /// If `.git` is gone, git would go on looking in the folders around it. It could
+    /// then answer for a repository that this one was in.
+    fn command(&self, settings: &Settings) -> Command {
+        let mut command = self.git.reads_in(&self.root, settings);
+        if let Some(parent) = self.root.parent() {
+            command.env("GIT_CEILING_DIRECTORIES", parent.as_path());
+        }
+        command
+    }
+
     /// Asks where git keeps something.
     fn folder(&self, which: &str, control: &Control) -> Result<AbsPath, GitError> {
-        let mut command = self.git.reads_in(&self.root, &Settings::always());
+        let mut command = self.command(&Settings::always());
         command.args(["rev-parse", "--path-format=absolute", which]);
         path(&run(&mut command, control)?).ok_or(GitError::Misunderstood)
     }
@@ -116,10 +130,10 @@ impl Repository {
     /// the repository runs nothing.
     pub fn read(&self, read: &Read, control: &Control) -> Result<Vec<u8>, GitError> {
         // Listed each time, since they can change. This itself runs nothing.
-        let mut list = self.git.reads_in(&self.root, &Settings::always());
+        let mut list = self.command(&Settings::always());
         let list = run(list.args(Settings::LIST), control)?;
         let settings = Settings::for_repository(&list)?;
-        let mut command = self.git.reads_in(&self.root, &settings);
+        let mut command = self.command(&settings);
         run(command.args(read.arguments()), control)
     }
 }

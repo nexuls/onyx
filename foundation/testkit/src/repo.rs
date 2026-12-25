@@ -59,6 +59,12 @@ impl Repo {
         self.0.write(&format!("{FOLDER}/{name}"), content);
     }
 
+    /// Renames something.
+    pub fn rename(&self, from: &str, to: &str) {
+        self.0
+            .rename(&format!("{FOLDER}/{from}"), &format!("{FOLDER}/{to}"));
+    }
+
     /// Creates a program that a shell runs.
     #[cfg(unix)]
     pub fn script(&self, name: &str, lines: &str) {

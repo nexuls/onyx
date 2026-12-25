@@ -155,3 +155,18 @@ fn reading_leaves_the_index_alone() {
     read(&repo, &Read::Status);
     assert_eq!(std::fs::read(repo.at(".git/index")).unwrap(), before);
 }
+
+#[test]
+fn a_repository_that_is_gone_is_not_mistaken_for_the_one_around_it() {
+    let repo = Repo::new();
+    repo.git(&["init", "--quiet", "inner"]);
+    let inner = around(&at(&repo, "inner"), &repo).unwrap();
+    let control = Control::default();
+    assert!(inner.status(&control).is_ok());
+    repo.rename("inner/.git", "inner/gone");
+    assert!(matches!(
+        inner.status(&control),
+        Err(GitError::Failed { .. })
+    ));
+    assert!(inner.unfinished(&control).is_err());
+}
