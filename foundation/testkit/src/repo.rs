@@ -1,0 +1,129 @@
+//! [`Repo`]: a small git repository that disappears after the test.
+//!
+//! It is made with the installed `git`, but knows nothing of the person who runs
+//! the test: neither their settings nor variables such as `GIT_DIR`, which are set
+//! while a hook runs the tests. Settings that belong to the user are in a file of
+//! their own, beside the repository.
+
+#![allow(
+    clippy::missing_panics_doc,
+    clippy::expect_used,
+    reason = "a fixture fails loudly"
+)]
+
+use std::path::PathBuf;
+use std::process::{Command, Output};
+
+use onyx_core::AbsPath;
+
+use crate::Tree;
+
+const FOLDER: &str = "repo";
+const SETTINGS: &str = "settings";
+
+/// A temporary repository on the branch `main`, without a commit.
+#[derive(Debug)]
+pub struct Repo(Tree);
+
+impl Repo {
+    /// Creates it.
+    #[must_use]
+    pub fn new() -> Self {
+        let repo = Self(Tree::new(&[&format!("{FOLDER}/")]));
+        let person = "[user]\n\tname = Ada\n\temail = ada@example.invalid\n";
+        repo.0.write(SETTINGS, person);
+        repo.git(&["init", "--quiet", "--initial-branch=main"]);
+        repo
+    }
+
+    /// Its folder.
+    #[must_use]
+    pub fn path(&self) -> AbsPath {
+        AbsPath::parse(self.at("")).expect("temporary folders are absolute")
+    }
+
+    /// The file with the settings that belong to the user.
+    #[must_use]
+    pub fn settings(&self) -> AbsPath {
+        AbsPath::parse(self.0.at(SETTINGS)).expect("temporary folders are absolute")
+    }
+
+    /// The path of something inside, which need not exist.
+    #[must_use]
+    pub fn at(&self, name: &str) -> PathBuf {
+        self.0.at(FOLDER).join(name)
+    }
+
+    /// Creates or replaces a file.
+    pub fn write(&self, name: &str, content: &str) {
+        self.0.write(&format!("{FOLDER}/{name}"), content);
+    }
+
+    /// Creates a program that a shell runs.
+    #[cfg(unix)]
+    pub fn script(&self, name: &str, lines: &str) {
+        self.write(name, &format!("#!/bin/sh\n{lines}\n"));
+        self.0.chmod(&format!("{FOLDER}/{name}"), 0o755);
+    }
+
+    /// Commits everything there is.
+    pub fn commit(&self, message: &str) {
+        self.git(&["add", "--all"]);
+        self.git(&["commit", "--quiet", "--allow-empty", "-m", message]);
+    }
+
+    /// Runs git in it, and returns what it wrote.
+    #[expect(clippy::must_use_candidate, reason = "most commands say nothing")]
+    pub fn git(&self, arguments: &[&str]) -> Vec<u8> {
+        let output = self.try_git(arguments);
+        assert!(
+            output.status.success(),
+            "git {arguments:?}: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        output.stdout
+    }
+
+    /// Runs git in it, also when it may fail.
+    #[must_use]
+    pub fn try_git(&self, arguments: &[&str]) -> Output {
+        let mut command = Command::new("git");
+        for (name, _) in std::env::vars_os() {
+            if name.as_encoded_bytes().starts_with(b"GIT_") {
+                command.env_remove(name);
+            }
+        }
+        command
+            .env("GIT_CONFIG_GLOBAL", self.settings().as_path())
+            .env("GIT_CONFIG_NOSYSTEM", "1")
+            .env("GIT_AUTHOR_DATE", "2026-01-02T03:04:05Z")
+            .env("GIT_COMMITTER_DATE", "2026-01-02T03:04:05Z")
+            .env("LC_ALL", "C")
+            .arg("-C")
+            .arg(self.path().as_path())
+            .args(arguments)
+            .output()
+            .expect("git is installed")
+    }
+}
+
+impl Default for Repo {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn commits_are_the_same_on_every_computer() {
+        let ids = [Repo::new(), Repo::new()].map(|repo| {
+            repo.write("a.txt", "one");
+            repo.commit("First");
+            repo.git(&["rev-parse", "HEAD"])
+        });
+        assert_eq!(ids[0], ids[1]);
+    }
+}
