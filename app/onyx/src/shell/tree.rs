@@ -11,6 +11,7 @@ use onyx_transfer::Request;
 
 use super::Shell;
 use super::transfers::{make_file, make_folder};
+use crate::files::Files;
 
 impl Shell {
     pub(super) fn on_tree_event(
@@ -50,6 +51,9 @@ impl Shell {
                 self.memory.update(cx, |memory, cx| {
                     memory.remember_folds(&folder, unfolded, cx);
                 });
+            }
+            TreeEvent::BranchPressed => {
+                self.with_files(window, cx, Files::open_repository);
             }
             TreeEvent::Left => {
                 self.with_files(window, cx, |files, window, cx| files.focus(window, cx));

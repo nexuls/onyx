@@ -5,12 +5,12 @@ use gpui_kit::assets::IconName;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{Icon, Sizable as _};
 use gpui_kit::prelude::*;
-use gpui_kit::{Context, Role, SharedString, div, px};
+use gpui_kit::{Context, Role, SharedString, div, px, transparent_black};
 use onyx_core::{AbsPath, Mark, Versions};
-use onyx_ui::tokens::{bar, space};
+use onyx_ui::tokens::{bar, radius, space};
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
 
-use super::TreeView;
+use super::{TreeEvent, TreeView};
 
 impl TreeView {
     /// Marks changed files and names the branch. `None` where there is no repository.
@@ -35,12 +35,22 @@ impl TreeView {
     /// The line with the branch.
     pub(super) fn branch_line(&self, cx: &Context<Self>) -> Option<impl IntoElement + use<>> {
         let branch = self.branch()?;
+        let palette = cx.strata().palette();
+        let (text, accent) = (palette.text.hsla(), palette.accent.hsla());
         let line = div()
             .id("branch")
-            .role(Role::Status)
+            .role(Role::Button)
             .aria_label("Branch")
             .aria_value(branch.clone())
             .test_support()
+            .tab_index(0)
+            .cursor_pointer()
+            .border_1()
+            .border_color(transparent_black())
+            .rounded(radius::CONTROL)
+            .hover(|branch| branch.text_color(text))
+            .focus_visible(|branch| branch.border_color(accent))
+            .on_click(cx.listener(|_, _, _, cx| cx.emit(TreeEvent::BranchPressed)))
             .flex_none()
             .h(bar::FOOTER)
             // Below the icons of the tree.
@@ -49,7 +59,7 @@ impl TreeView {
             .items_center()
             .gap(space::SMALL)
             .text_xs()
-            .text_color(cx.strata().palette().muted.hsla())
+            .text_color(palette.muted.hsla())
             .child(Icon::new(IconName::GitBranch).with_size(px(12.0)))
             .child(div().min_w_0().truncate().child(branch));
         Some(line)

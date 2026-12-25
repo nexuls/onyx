@@ -1,5 +1,6 @@
 //! Tests of the tabs with commits, changes and whole repositories.
 
+use gpui_kit::{Modifiers, VisualTestContext};
 use onyx_fs::Stored as _;
 use onyx_git::{Area, RepoPath};
 use onyx_git_ui::{RepositoryEvent, RepositoryView};
@@ -45,6 +46,15 @@ fn wait_for_label(window: AnyWindowHandle, label: &str, cx: &mut TestAppContext)
     });
 }
 
+#[track_caller]
+fn click(window: AnyWindowHandle, label: &str, cx: &mut TestAppContext) {
+    wait_for_label(window, label, cx);
+    let mut mouse = VisualTestContext::from_window(window, cx);
+    let place = mouse.update(|window, _| window.find_by_label(label).bounds().center());
+    mouse.simulate_click(place, Modifiers::default());
+    mouse.run_until_parked();
+}
+
 /// The repository in the current tab, once it was read.
 #[track_caller]
 fn repository(shell: &Entity<Shell>, cx: &mut TestAppContext) -> Entity<RepositoryView> {
@@ -67,15 +77,14 @@ fn head(repo: &Repo) -> String {
 }
 
 #[gpui_kit::test]
-async fn the_history_leads_to_commits(cx: &mut TestAppContext) {
+async fn the_branch_leads_to_the_history_and_that_to_commits(cx: &mut TestAppContext) {
     let repo = repo();
     let (window, shell) = open(repo.path(), cx).await;
     wait_for_status(&shell, "2 items, 1 hidden", cx);
     // From a folder below, it is still the whole repository.
     press(window, "down enter", cx);
     wait_for_status(&shell, "1 item", cx);
-    wait_for_label(window, "Branch", cx);
-    press(window, main_key!("alt-g"), cx);
+    click(window, "Branch", cx);
     let view = repository(&shell, cx);
     let top = titles(&shell, cx)[1].clone();
     let root = repo.path();

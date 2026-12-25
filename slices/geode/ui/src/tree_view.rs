@@ -52,6 +52,8 @@ pub enum TreeEvent {
     },
     /// Other folders are unfolded now.
     FoldsChanged,
+    /// The user pressed the name of the branch.
+    BranchPressed,
     /// Back to the tabs.
     Left,
 }

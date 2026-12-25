@@ -6,12 +6,14 @@ use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::button::Button;
 use gpui_kit::component::{Icon, Sizable as _};
 use gpui_kit::prelude::*;
-use gpui_kit::{AnyElement, Context, Div, Role, SharedString, div, px, relative};
+use gpui_kit::{
+    AnyElement, Context, Div, Role, SharedString, div, px, relative, transparent_black,
+};
 use onyx_browse::FolderError;
-use onyx_ui::tokens::{bar, space};
+use onyx_ui::tokens::{bar, radius, space};
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
 
-use crate::{BrowseView, words};
+use crate::{BrowseEvent, BrowseView, words};
 
 /// One line about the folder or the selection, and the branch at its end.
 pub(crate) fn footer(
@@ -20,6 +22,7 @@ pub(crate) fn footer(
     cx: &Context<BrowseView>,
 ) -> impl IntoElement + use<> {
     let palette = cx.strata().palette();
+    let (text, accent) = (palette.text.hsla(), palette.accent.hsla());
     let message = div()
         .id("status")
         .role(Role::Status)
@@ -33,10 +36,19 @@ pub(crate) fn footer(
     let branch = branch.map(|branch| {
         div()
             .id("branch")
-            .role(Role::Status)
+            .role(Role::Button)
             .aria_label("Branch")
             .aria_value(branch.clone())
             .test_support()
+            .tab_index(0)
+            .cursor_pointer()
+            .border_1()
+            .border_color(transparent_black())
+            .rounded(radius::CONTROL)
+            .hover(|branch| branch.text_color(text))
+            .focus_visible(|branch| branch.border_color(accent))
+            .on_click(cx.listener(|_, _, _, cx| cx.emit(BrowseEvent::BranchPressed)))
+            .px(space::TIGHT)
             // A long name leaves room for the message.
             .max_w(relative(0.5))
             .flex()

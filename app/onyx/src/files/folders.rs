@@ -46,6 +46,7 @@ impl Files {
                 name: name.clone(),
             }),
             BrowseEvent::FilesDropped { files, into } => Self::pass_on(files, into, cx),
+            BrowseEvent::BranchPressed => self.open_repository(window, cx),
             BrowseEvent::NewTabWanted(folder) => self.open_behind(folder.clone(), window, cx),
         }
     }
