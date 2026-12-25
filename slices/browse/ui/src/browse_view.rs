@@ -12,7 +12,7 @@ use onyx_browse::{
     ColumnWidths, Feed, Filter, History, Listing, Options, Selection, Snapshot, TileSize,
     ViewSettings, Visit,
 };
-use onyx_core::{AbsPath, EntryName};
+use onyx_core::{AbsPath, EntryName, Versions};
 
 pub(crate) use self::arrangement::{Arrangement, icon_side};
 use self::band::Band;
@@ -38,6 +38,7 @@ mod scrolling;
 #[cfg(test)]
 mod tests;
 mod updates;
+mod versions;
 
 /// One folder on screen, with its path bar and history.
 pub struct BrowseView {
@@ -80,6 +81,8 @@ pub struct BrowseView {
     pub(crate) tool: Option<Tool>,
     /// Files that wait to be moved, here or in other folders.
     cut: Rc<HashSet<AbsPath>>,
+    /// What version control says about the files, if it knows them.
+    versions: Option<Versions>,
     window: AnyWindowHandle,
     /// Brings the snapshots of the current feed. Replacing it drops the old
     /// one, so a slow folder can never show up in place of a later one.
@@ -160,6 +163,7 @@ impl BrowseView {
             menu: None,
             tool: None,
             cut: Rc::default(),
+            versions: None,
             window: window.window_handle(),
             updates,
             _path_bar_events: events,

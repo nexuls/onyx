@@ -6,30 +6,56 @@ use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::button::Button;
 use gpui_kit::component::{Icon, Sizable as _};
 use gpui_kit::prelude::*;
-use gpui_kit::{AnyElement, Context, Div, Role, SharedString, div, px};
+use gpui_kit::{AnyElement, Context, Div, Role, SharedString, div, px, relative};
 use onyx_browse::FolderError;
 use onyx_ui::tokens::{bar, space};
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
 
 use crate::{BrowseView, words};
 
-/// One line about the folder or the selection.
-pub(crate) fn footer(message: SharedString, cx: &Context<BrowseView>) -> impl IntoElement + use<> {
+/// One line about the folder or the selection, and the branch at its end.
+pub(crate) fn footer(
+    message: SharedString,
+    branch: Option<SharedString>,
+    cx: &Context<BrowseView>,
+) -> impl IntoElement + use<> {
     let palette = cx.strata().palette();
-    div()
+    let message = div()
         .id("status")
         .role(Role::Status)
         .aria_label("Status")
         .aria_value(message.clone())
         .test_support()
+        .flex_1()
+        .min_w_0()
+        .truncate()
+        .child(message);
+    let branch = branch.map(|branch| {
+        div()
+            .id("branch")
+            .role(Role::Status)
+            .aria_label("Branch")
+            .aria_value(branch.clone())
+            .test_support()
+            // A long name leaves room for the message.
+            .max_w(relative(0.5))
+            .flex()
+            .items_center()
+            .gap(space::TIGHT)
+            .child(Icon::new(IconName::GitBranch).with_size(px(12.0)))
+            .child(div().min_w_0().truncate().child(branch))
+    });
+    div()
         .h(bar::FOOTER)
         .flex_none()
         .px(space::MEDIUM)
         .flex()
         .items_center()
+        .gap(space::MEDIUM)
         .text_xs()
         .text_color(palette.muted.hsla())
-        .child(div().min_w_0().truncate().child(message))
+        .child(message)
+        .children(branch)
 }
 
 pub(crate) fn loading(cx: &Context<BrowseView>) -> AnyElement {

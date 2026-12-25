@@ -69,6 +69,7 @@ fn tile(
         .selected(target || view.selection.contains(&row.name))
         .cursor(target || focused && cursor == Some(&row.name))
         .faint(row.hidden || view.is_cut(&row.name))
+        .mark(view.mark(&row.name))
         .when_some(view.name_field(row, cx), EntryTile::editor);
     Some(with_handlers(tile, view, position, row, cx).into_any_element())
 }

@@ -11,7 +11,7 @@ use onyx_ui::tokens::space;
 use super::{Arrangement, BrowseView, Screen};
 use crate::actions::{self, GRID, LIST, VIEW};
 use crate::toolbar::{self, Toolbar};
-use crate::{list, status};
+use crate::{BrowseEvent, list, status};
 
 impl Render for BrowseView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
@@ -86,7 +86,7 @@ impl Render for BrowseView {
             ))
             .children(field)
             .child(list)
-            .child(status::footer(self.status(), cx))
+            .child(status::footer(self.status(), self.branch(), cx))
     }
 }
 
@@ -145,7 +145,10 @@ fn with_commands<E: InteractiveElement>(element: E, cx: &mut Context<BrowseView>
         Shrink => shrink;
     );
     element
-        .on_action(cx.listener(|view, _: &actions::Refresh, _, _| view.refresh()))
+        .on_action(cx.listener(|view, _: &actions::Refresh, _, cx| {
+            view.refresh();
+            cx.emit(BrowseEvent::Refreshed);
+        }))
         .on_action(
             cx.listener(|view, _: &actions::ClearSelection, window, cx| {
                 view.step_out(window, cx);

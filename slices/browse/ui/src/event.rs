@@ -8,6 +8,8 @@ use onyx_ui::FileDrop;
 pub enum BrowseEvent {
     /// The view shows another folder now.
     FolderChanged,
+    /// The user asked to look again. The view has done so for the files.
+    Refreshed,
     /// The user changed how folders are shown.
     SettingsChanged,
     /// The user opened a file.
