@@ -2,7 +2,9 @@
 
 Onyx is a banded stone: dark layers with thin, bright veins. The interface borrows that structure. Surfaces are layers with clear depth, and colour appears as thin veins that mean something.
 
-This direction may change. Colours are in `foundation/theme/src/palette.rs`, sizes in `foundation/ui/src/tokens`, and the [gallery](../../AGENTS.md#commands) shows the result.
+Its colours are those of the [logo](../../assets/brand/README.md): the black of the tile is the ground, the ivory of the stone is what is read, and the jade of the crystal marks what is chosen or can be pressed, and folders. The look is dark, modern and clean. Strata Light has the colours the logo takes on paper.
+
+This direction may change. Colours are in `foundation/theme/src/palette/strata.rs`, sizes in `foundation/ui/src/tokens`, and the [gallery](../../AGENTS.md#commands) shows the result.
 
 ## Principles
 
@@ -47,7 +49,7 @@ Why it is built this way is in [0008](../decisions/0008-panes-as-cards.md).
 | `layer.raised` | cards, toolbars, inline rename |
 | `layer.float` | menus, popovers, palette, dialogs |
 
-Dark theme layers get lighter as they rise. Light theme layers stay near white and separate with a hairline and a soft shadow. Greys lean slightly warm, so neither theme feels like a default terminal.
+Dark theme layers get lighter as they rise. Light theme layers stay near white and separate with a hairline and a soft shadow. Blacks and greys lean slightly warm, like the ivory of the logo.
 
 ## Veins
 
@@ -71,7 +73,8 @@ For a view this means:
 - Any colour may change at any time. Take it from `cx.strata().palette()` on every render and do not store it.
 - Do not assume dark or light, warm greys, or that `raised` differs visibly from `sheet`. Add a hairline where an edge matters.
 - Show files with `FileIcon`, which uses the chosen pack.
-- To add a built-in theme, add a variant and a few colours in `built_in.rs`.
+- Strata is dark whatever the system prefers. Who wants light and dark by the system chooses "System".
+- To add a built-in theme, add a variant and a few colours in `built_in.rs`. One that has to match its original, like the GitHub themes, is a full palette beside `palette/strata.rs`.
 
 ## Type, space and shape
 

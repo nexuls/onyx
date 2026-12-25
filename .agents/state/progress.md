@@ -8,6 +8,13 @@ Newest entry first. Each entry says what changed, how it was checked, and what w
 
 ## Log
 
+### 2026-12-25: Strata in the colours of the logo, GitHub themes
+
+- **Strata** has the black, ivory and jade of the logo. It is always dark now. Strata Light is a theme of its own, and "Strata Auto" is gone; "System" still follows the desktop.
+- **GitHub Dark and GitHub Light** are new, with colours from Primer.
+- **VSCode Icons** were left out on the word of the user, after a question about their license, see [decisions](../decisions/README.md#settled-by-the-user).
+- **Checked:** `cargo xtask check`, pictures of both looks in the explorer and Geode, and choosing the themes in the running app.
+
 ### 2026-12-25: Logos for Onyx and Geode
 
 - **The logo** is a stone with one cut through it, which forms an O. Geode is the same stone opened, with a jade crystal between its halves. The user chose it from three flat designs, after two drawn as shaded gems were turned down. All files are in [assets/brand](../../assets/brand/README.md): mark, name, both together, one colour, symbolic, and app icons for Linux, Windows and macOS. A script writes them from one set of shapes.
