@@ -11,7 +11,7 @@ use onyx_core::AbsPath;
 use onyx_editor::{Document, FileWatch, OnDisk};
 
 use super::notice::Notice;
-use super::{EditorView, State};
+use super::{EditorEvent, EditorView, State};
 
 /// Programs write in several steps, and git removes a file before it puts
 /// another one there.
@@ -47,18 +47,37 @@ impl EditorView {
         })
     }
 
+    /// The file has this path now, because it was moved or renamed. The text goes
+    /// with it.
+    pub fn follow_to(&mut self, path: AbsPath, window: &mut Window, cx: &mut Context<Self>) {
+        self.following = Self::follow(path.clone(), window, cx);
+        self.path = path;
+        if matches!(self.notice, Some(Notice::Gone)) {
+            self.set_notice(None, cx);
+        }
+        if self.is_settled() {
+            // Something may have happened before the new place was watched.
+            self.look_at_disk(window, cx);
+        } else {
+            self.open(window, cx);
+        }
+        cx.emit(EditorEvent::UnsavedChanged);
+        cx.notify();
+    }
+
     fn look_at_disk(&self, window: &Window, cx: &Context<Self>) {
         let State::Open(open) = &self.state else {
             return;
         };
         let (path, seen) = (self.path.clone(), open.seen.clone());
-        let expected = seen.clone();
+        let (expected, looked_at) = (seen.clone(), path.clone());
         let found = cx.background_spawn(async move { OnDisk::look(&path, &seen) });
         cx.spawn_in(window, async move |view, cx| {
             let found = found.await;
             let _ = view.update_in(cx, |view, window, cx| {
-                // It may have been saved meanwhile, which is what was noticed.
-                let current = matches!(&view.state,
+                // It may have been saved or moved meanwhile, which is what was noticed.
+                let current = view.path == looked_at
+                    && matches!(&view.state,
                     State::Open(open) if open.saving.is_none() && open.seen == expected);
                 if current {
                     view.take(found, window, cx);

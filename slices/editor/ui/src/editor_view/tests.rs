@@ -159,6 +159,24 @@ async fn what_is_no_text_is_not_opened(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
+async fn a_renamed_file_takes_its_text_along(cx: &mut TestAppContext) {
+    let setup = Setup::new("a.txt", "one\n", cx).await;
+    setup.keys(cx, "x");
+    setup.tree.rename("a.txt", "b.txt");
+    let path = AbsPath::parse(setup.tree.at("b.txt")).unwrap();
+    cx.update_window(setup.window, |_, window, cx| {
+        setup
+            .view
+            .update(cx, |view, cx| view.follow_to(path, window, cx));
+    })
+    .unwrap();
+    setup.keys(cx, main_key!("s"));
+    setup.wait(cx, "saving", |view, cx| !view.is_unsaved(cx));
+    assert_eq!(setup.read("b.txt"), "xone\n");
+    assert!(!setup.tree.at("a.txt").exists());
+}
+
+#[gpui_kit::test]
 async fn the_buttons_do_what_the_keys_do(cx: &mut TestAppContext) {
     let setup = Setup::new("a.txt", "one\n", cx).await;
     setup.keys(cx, "x");

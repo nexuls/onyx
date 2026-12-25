@@ -42,7 +42,8 @@ pub struct EditorView {
     /// Has the keys while there is no text.
     focus: FocusHandle,
     /// Hears of changes by other programs.
-    _following: Task<()>,
+    #[allow(dead_code, reason = "kept because dropping it ends the task")]
+    following: Task<()>,
     opening: Task<()>,
     _edits: Subscription,
 }
@@ -87,7 +88,7 @@ impl EditorView {
             }
         });
         let mut view = Self {
-            _following: Self::follow(path.clone(), window, cx),
+            following: Self::follow(path.clone(), window, cx),
             path,
             editor,
             state: State::Opening,
