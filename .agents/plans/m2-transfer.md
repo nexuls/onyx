@@ -9,11 +9,10 @@
 
 - [x] Copy, move, rename, trash and undo work in the running app
 - [x] Every case in the [data safety list](../architecture/data-safety.md#tests-required-for-any-new-write-path) has a test
-- [ ] Files can be exchanged with another file manager. Seen so far: `wl-paste` reads what Onyx copied, and Onyx reads files that another program offers
+- [ ] Files can be exchanged with another file manager. Seen so far: `wl-paste` reads what Onyx copied, Onyx reads files that another program offers, and files are dragged to and from a small GTK app on niri
 
 ## Still open
 
-- [ ] Drag and drop inside Onyx and with other apps (TRN-08). First decide which part of a row takes the file and which draws the selection box
 - [ ] Trash: browse, restore, empty (PLC-06)
 - [ ] Pinned folders (PLC-02)
 - [ ] Tabs and panes return at the next start (WRK-02)
@@ -23,7 +22,7 @@
 
 ## Tasks
 
-Tasks 1 to 5 are done, except drag and drop.
+Tasks 1 to 5 are done. A chosen entry is dragged, any other draws the selection box, as the user decided.
 
 ### 1. Clipboard prototype
 
@@ -57,7 +56,6 @@ Tasks 1 to 5 are done, except drag and drop.
 | --- | --- |
 | Losing data | The primitives and their tests came before any interface that calls them |
 | A desktop whose clipboard refuses us | Files still move inside Onyx; try GNOME and KDE before the daily use checkpoint |
-| Dragging and the selection box want the same gesture | Decide with a prototype. One idea: chosen entries are dragged, others start the box |
 
 ## Not included
 

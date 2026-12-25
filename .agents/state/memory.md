@@ -41,6 +41,11 @@ Things that surprised us and would cost time again. One short entry each: the fa
 - **A field loses the focus only in an active window.** Tests about that call `window.activate_window()` first.
 - **The builder of `.context_menu` runs after the mouse handlers,** so a right press can choose the file first. An empty menu is not shown. Shift+F10 opens the menu as well.
 
+- **A drop target inside another one eats the files,** even if its `can_drop` says no. Make the outer one the only target and look up what is below the pointer, as `browse_view/dropping.rs` does.
+- **A press reaches every element with `on_drag`,** and each waits for its turn. When the system takes over a drag, no release arrives, and the next movement would start the second one. Stop the press at the inner element.
+- **On Wayland GPUI accepts dropped files only as copies.** Never move files that another app offers.
+- **To test dragging between apps:** the nested session described under Tooling, a small GTK window beside Onyx, and `xdotool` on the display of Xvfb. Call `xdotool windowfocus` first, or no key arrives. The sidebar shows the real home folder, so drop nothing there.
+
 ## Themes
 
 - **`adw-gtk3-dark` on the development machine is not the original.** DankMaterialShell writes wallpaper colours into it, so it looks like the system theme. That is correct.

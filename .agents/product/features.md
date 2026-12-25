@@ -57,7 +57,7 @@ Milestones are described in the [roadmap](../plans/roadmap.md).
 | TRN-05 | Conflict choices: keep both, replace, merge, skip, apply to all | M2 | done |
 | TRN-06 | Move to trash; permanent delete with confirmation | M2 | done |
 | TRN-07 | Undo and redo | M2 | done |
-| TRN-08 | Drag and drop inside the app and with other apps | M2 | planned |
+| TRN-08 | Drag and drop inside the app and with other apps | M2 | done |
 | TRN-09 | Duplicate; create symbolic link | M2 | building |
 | TRN-10 | Bulk rename with live preview | M6 | planned |
 | TRN-11 | Act on protected files with elevated rights | M6 | planned |

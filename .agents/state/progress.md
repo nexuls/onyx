@@ -2,11 +2,20 @@
 
 **Now:** Onyx browses files: panes with draggable tabs, list and grid, sidebar with drives, live updates. It copies, moves, renames, trashes and deletes them, and takes that back.
 **Milestone:** [M2](../plans/m2-transfer.md), usable but not finished, as is [M1](../plans/m1-browse.md). CI from M0 still waits for the first push.
-**Next step:** drag and drop, see [upcoming](upcoming.md).
+**Next step:** the trash view, see [upcoming](upcoming.md).
 
 Newest entry first. Each entry says what changed, how it was checked, and what was left open.
 
 ## Log
+
+### 2026-12-25: Dragging files
+
+- The user decided: dragging a chosen entry carries all that are chosen, and dragging any other draws the selection box.
+- Files can be dropped on the list, on folders in it, on steps of the path, on places in the sidebar and on tabs. A tab opens when files rest on it. The list scrolls at its ends. Escape lets go.
+- They also go to other apps and come from them. What decides between moving and copying is in [data safety](../architecture/data-safety.md#dropped-files).
+- **Checked** with a real pointer in a nested session on niri: to and from a small GTK app, out of the window and back, several files into a folder, a copy with Ctrl, Escape, and undo. Looked at pictures in both themes. Places, path, tabs and scrolling are checked by tests only.
+- **Not checked:** other file managers, GNOME and KDE, X11 (where GPUI cannot drag out), Windows and macOS, very many files at once.
+- **Left open:** outside of the window nothing follows the pointer, because GPUI gives the system no picture. Folders in the list do not open when files rest on them.
 
 ### 2026-12-25: M2, changing files
 
@@ -16,7 +25,7 @@ Newest entry first. Each entry says what changed, how it was checked, and what w
 - **Decided on the way:** undo leaves files alone that changed since, says which, and takes back the rest. Replacing needs a trash; without one nothing is replaced.
 - **Checked** in the running app, in a session with its own clipboard and trash: copying seen by `wl-paste`, the question about a taken name, trash and undo, a full drive, and stopping a copy of 3 GB by closing the window. No partial file was left. The tests for a small second volume passed on a tmpfs of 1 MB. Looked at pictures of cards, questions, menus and renaming in both themes.
 - **Not checked:** pasting to and from another file manager, the clipboards of GNOME, KDE and wlroots, X11, FAT and network drives, a real USB stick, a screen reader, Windows and macOS.
-- **Left open:** drag and drop, the trash view, pinned folders, restoring tabs, a terminal here, symbolic links. See [the plan](../plans/m2-transfer.md#still-open).
+- **Left open then:** drag and drop, the trash view, pinned folders, restoring tabs, a terminal here, symbolic links. See [the plan](../plans/m2-transfer.md#still-open).
 
 ### 2026-12-25: The settings dialog
 
