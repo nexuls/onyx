@@ -82,6 +82,17 @@ async fn links_are_made_beside_files_and_elsewhere(cx: &mut TestAppContext) {
         }
     };
     wait_for_link("Link to a", cx);
+    // It is chosen a moment later, which must not come between the next keys.
+    let link = AbsPath::parse(tree.at("Link to a")).unwrap();
+    let start = Instant::now();
+    while cx.update(|cx| {
+        let view = shell.read(cx).files.read(cx).view(cx).unwrap().read(cx);
+        view.chosen().is_none_or(|chosen| *chosen.first() != link)
+    }) {
+        cx.run_until_parked();
+        assert!(start.elapsed() < Duration::from_secs(10), "not chosen");
+        std::thread::sleep(Duration::from_millis(2));
+    }
 
     // Files that were cut stay, and can be pasted after that.
     press(window, "home down", cx);
