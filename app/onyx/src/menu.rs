@@ -14,6 +14,7 @@ use onyx_transfer_ui::{
 };
 
 use crate::memory::Memory;
+use crate::terminal::OpenTerminal;
 
 /// Fills the menu of one folder view. `memory` knows what is pinned.
 pub(crate) fn fill(
@@ -54,13 +55,18 @@ fn with_pin(menu: PopupMenu, pinned: bool) -> PopupMenu {
     menu.menu_with_icon(label, IconName::PanelLeft, Box::new(TogglePin))
 }
 
+fn with_terminal(menu: PopupMenu) -> PopupMenu {
+    let icon = IconName::SquareTerminal;
+    menu.menu_with_icon("Open a terminal here", icon, Box::new(OpenTerminal))
+}
+
 fn about_items(menu: PopupMenu, count: usize, folder: Option<Folder>) -> PopupMenu {
     menu.when(count == 1, |menu| {
         menu.menu_with_icon("Open", IconName::ExternalLink, Box::new(Open))
             .when_some(folder, |menu, folder| {
                 let icon = IconName::Plus;
                 let menu = menu.menu_with_icon("Open in a new tab", icon, Box::new(OpenInNewTab));
-                with_pin(menu, folder.pinned)
+                with_terminal(with_pin(menu, folder.pinned))
             })
             .separator()
     })
@@ -83,5 +89,9 @@ fn about_folder(menu: PopupMenu, pinned: bool) -> PopupMenu {
         .menu_with_icon("Paste", IconName::ClipboardPaste, Box::new(Paste))
         .menu("Select everything", Box::new(SelectAll))
         .separator();
-    with_pin(menu, pinned).menu_with_icon("Refresh", IconName::RefreshCw, Box::new(Refresh))
+    with_terminal(with_pin(menu, pinned)).menu_with_icon(
+        "Refresh",
+        IconName::RefreshCw,
+        Box::new(Refresh),
+    )
 }

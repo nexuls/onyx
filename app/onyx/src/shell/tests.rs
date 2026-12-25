@@ -22,6 +22,7 @@ mod pins;
 mod screenshots;
 mod session;
 mod settings;
+mod terminal;
 mod transfers;
 #[cfg(target_os = "linux")]
 mod trash;
@@ -39,6 +40,7 @@ fn bind_keys(cx: &mut App) {
     onyx_trash_ui::init(cx);
     onyx_workbench_ui::init(cx);
     crate::settings::init(cx);
+    crate::terminal::init(cx);
 }
 
 fn shell(
@@ -75,6 +77,7 @@ fn shell_with(
         memory,
         transfers,
         trash,
+        terminal: Arc::new(terminal::pretend),
     };
     Shell::new(models, folders, None, window, cx)
 }

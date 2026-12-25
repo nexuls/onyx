@@ -9,6 +9,7 @@ mod menu;
 mod settings;
 mod shell;
 mod start;
+mod terminal;
 
 use std::sync::Arc;
 
@@ -49,6 +50,7 @@ fn main() {
             onyx_trash_ui::init(cx);
             onyx_workbench_ui::init(cx);
             settings::init(cx);
+            terminal::init(cx);
 
             // One window for now, so closing it ends the app.
             cx.on_window_closed(|cx, _| {
@@ -126,6 +128,7 @@ fn open_window(
             memory,
             transfers,
             trash,
+            terminal: Arc::new(onyx_platform::open_terminal),
         };
         cx.new(|cx| Shell::new(models, &folders, home, window, cx))
     })

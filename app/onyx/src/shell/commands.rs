@@ -6,6 +6,7 @@
 use gpui_kit::prelude::*;
 use gpui_kit::{Context, Entity, Window};
 use onyx_browse_ui::BrowseView;
+use onyx_core::AbsPath;
 use onyx_places_ui::TogglePin;
 use onyx_workbench::{Side, Workspace};
 use onyx_workbench_ui::{
@@ -16,6 +17,7 @@ use onyx_workbench_ui::{
 use super::Shell;
 use crate::files::Files;
 use crate::settings::{OpenSettings, Page, ShowShortcuts};
+use crate::terminal::OpenTerminal;
 
 type Folders = Workspace<Entity<BrowseView>>;
 
@@ -29,11 +31,33 @@ impl Shell {
         }
     }
 
-    /// Pins the chosen folder, or the one on screen, or takes it away again.
-    fn toggle_pin(&mut self, cx: &mut Context<Self>) {
+    /// The chosen folder, or the one on screen.
+    fn folder_in_question(&self, cx: &Context<Self>) -> AbsPath {
         let view = self.files.read(cx).view(cx).read(cx);
         let chosen = view.chosen_folder();
-        let folder = chosen.unwrap_or_else(|| view.folder().clone());
+        chosen.unwrap_or_else(|| view.folder().clone())
+    }
+
+    /// Finding and starting a program takes a moment, so it happens elsewhere.
+    fn open_terminal(&self, cx: &mut Context<Self>) {
+        let (open, folder) = (self.terminal.clone(), self.folder_in_question(cx));
+        let opened = cx.background_spawn(async move { open(&folder) });
+        let transfers = self.transfers.downgrade();
+        cx.spawn(async move |_, cx| {
+            if let Err(error) = opened.await {
+                // Fails when the window has closed.
+                let _ = transfers.update(cx, |model, cx| {
+                    let line = format!("{error}.");
+                    model.report("The terminal could not be opened", line, cx);
+                });
+            }
+        })
+        .detach();
+    }
+
+    /// Pins the folder, or takes it away again.
+    fn toggle_pin(&mut self, cx: &mut Context<Self>) {
+        let folder = self.folder_in_question(cx);
         self.places
             .update(cx, |places, cx| places.toggle_pin(&folder, cx));
     }
@@ -97,6 +121,7 @@ impl Shell {
                 shell.open_settings(Some(Page::Shortcuts), window, cx);
             }))
             .on_action(cx.listener(|shell, _: &TogglePin, _, cx| shell.toggle_pin(cx)))
+            .on_action(cx.listener(|shell, _: &OpenTerminal, _, cx| shell.open_terminal(cx)))
             .on_action(cx.listener(|shell, _: &ToggleSidebar, _, cx| shell.toggle_sidebar(cx)))
             .on_action(cx.listener(|shell, _: &FocusSidebar, window, cx| {
                 shell.focus_sidebar(window, cx);

@@ -16,6 +16,7 @@ fn bind_keys(cx: &mut TestAppContext) {
         onyx_trash_ui::init(cx);
         onyx_workbench_ui::init(cx);
         init(cx);
+        crate::terminal::init(cx);
     });
 }
 

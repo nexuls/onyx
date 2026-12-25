@@ -19,6 +19,7 @@ use crate::files::Files;
 use crate::memory::Memory;
 use crate::settings::Page;
 use crate::start;
+use crate::terminal::Terminal;
 
 mod chrome;
 mod commands;
@@ -35,6 +36,7 @@ pub(crate) struct Models {
     pub(crate) transfers: Entity<TransferModel>,
     /// Where to look for what was thrown away.
     pub(crate) trash: Source,
+    pub(crate) terminal: Terminal,
 }
 
 /// The root view of a window.
@@ -44,6 +46,7 @@ pub(crate) struct Shell {
     places: Entity<PlacesView>,
     transfers: Entity<TransferModel>,
     trash: Source,
+    terminal: Terminal,
     home: Option<AbsPath>,
     /// Shows the jobs above everything else, and asks about them.
     questions: Entity<TransferView>,
@@ -73,6 +76,7 @@ impl Shell {
             memory,
             transfers,
             trash,
+            terminal,
         } = models;
         let questions = cx.new(|cx| TransferView::new(transfers.clone(), window, cx));
         // Whatever had the keys before the question may be gone.
@@ -120,6 +124,7 @@ impl Shell {
             places,
             transfers,
             trash,
+            terminal,
             home,
             questions,
             appearance,
