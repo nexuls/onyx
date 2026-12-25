@@ -58,6 +58,10 @@ Things that surprised us and would cost time again. One short entry each: the fa
 - **`adw-gtk3-dark` on the development machine is not the original.** DankMaterialShell writes wallpaper colours into it, so it looks like the system theme. That is correct.
 - **`kdeglobals` may lack colours.** Some tools write only the name of the scheme, which then has to be looked up.
 
+## Git
+
+- **`git status` can run programs named by the repository,** even with the file system monitor and optional locks off: content filters run when a file has a new time but its old size. A test whose change alters the size shows nothing and looks safe. See [0011](../decisions/0011-installed-git.md). (Seen 2026-12-26, git 2.56.1)
+
 ## Tooling
 
 - **Clippy's `allow-unwrap-in-tests` does not see `#[cfg(all(test, unix))]`.** Write `#[cfg(test)]` and `#[cfg(unix)]` on separate lines.

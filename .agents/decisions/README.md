@@ -16,6 +16,7 @@ Do not rewrite an accepted decision. Write a new one, and mark the old one `Supe
 | [0008](0008-panes-as-cards.md) | Panes as cards in a binary tree, without a title bar | Accepted | Layout and panes: user; how: agent |
 | [0009](0009-terminal-engine.md) | `alacritty_terminal` behind the terminal tab | Accepted | A terminal tab: user; engine: agent |
 | [0010](0010-geode.md) | Geode: a folder as a workspace with tabs of its own | Accepted | The mode, tree and close button: user; name and own tabs: agent |
+| [0011](0011-installed-git.md) | Run the installed `git`, and never let a repository run programs unasked | Accepted | Approach: agent; accepted by the user, with the question before the first action |
 
 "Agent" marks a default the user has not reviewed in detail. Raise it again if it causes friction.
 

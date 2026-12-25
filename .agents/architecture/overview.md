@@ -79,7 +79,7 @@ Example: the user drops three files on a folder.
 | Archives | `zip`, `tar` with codecs, `sevenz-rust2` | planned |
 | Text editor | the code editor of `gpui-kit`, with `syntect` for the colours | in use |
 | Terminal | `alacritty_terminal` | decided, [0009](../decisions/0009-terminal-engine.md) |
-| Git | the installed `git` program | planned, M4 |
+| Git | the installed `git` program | decided, [0011](../decisions/0011-installed-git.md) |
 | SFTP, S3 and FTP | undecided | compare in M5 |
 | PDF | `hayro` (pure Rust), with `pdfium-render` as fallback | compare in M7 |
 | Audio and video | undecided | [prototype in M7](../plans/roadmap.md#m7-preview) |
