@@ -113,7 +113,7 @@ pub(crate) fn legible(color: Color, backs: &[Color], minimum: f32, ink: Color) -
 }
 
 /// The first colour on the way from one to the other that is good enough.
-fn first_step(from: Color, to: Color, good: impl Fn(Color) -> bool) -> Color {
+pub(crate) fn first_step(from: Color, to: Color, good: impl Fn(Color) -> bool) -> Color {
     const STEPS: u8 = 25;
     (0..STEPS)
         .map(|step| from.mix(to, f32::from(step) / f32::from(STEPS)))

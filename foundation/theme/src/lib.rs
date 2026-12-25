@@ -10,6 +10,7 @@
 //! `onyx-platform`.
 
 mod built_in;
+mod change;
 mod color;
 mod density;
 mod derive;
@@ -25,6 +26,7 @@ pub mod qt;
 mod theme_id;
 
 pub use built_in::BuiltIn;
+pub use change::Edited;
 pub use color::Color;
 pub use density::{Density, DensityError};
 pub use derive::SystemColors;

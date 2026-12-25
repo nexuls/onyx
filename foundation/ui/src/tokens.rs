@@ -6,4 +6,4 @@ mod metrics;
 pub mod motion;
 
 pub use metrics::{RowSizes, bar, menu, radius, space};
-pub use onyx_theme::{Appearance, Color, Density, Palette, Vein};
+pub use onyx_theme::{Appearance, Color, Density, Edited, Palette, Vein};
