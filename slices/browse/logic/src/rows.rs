@@ -8,10 +8,10 @@ use onyx_core::EntryName;
 use crate::row::fold;
 use crate::{Order, Row};
 
-/// Sorted rows. Cheap to share, never changed after they were built.
+/// Sorted rows. Never changed after they were built, so a copy shares the list.
 #[derive(Clone, Debug, Default)]
 pub struct Rows {
-    sorted: Vec<Arc<Row>>,
+    sorted: Arc<Vec<Arc<Row>>>,
     order: Order,
     /// How many entries are left out because they are hidden.
     pub hidden: usize,
@@ -21,7 +21,7 @@ impl Rows {
     /// The rows must be sorted by `order`.
     pub(crate) fn new(sorted: Vec<Arc<Row>>, order: Order, hidden: usize) -> Self {
         Self {
-            sorted,
+            sorted: Arc::new(sorted),
             order,
             hidden,
         }

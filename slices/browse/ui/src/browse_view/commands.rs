@@ -231,8 +231,7 @@ impl BrowseView {
         let super::Screen::Showing(snapshot) = &self.screen else {
             return;
         };
-        // The rows are shared, so this copies only a list of pointers. It is
-        // needed because `change` may use every part of the view.
+        // A copy, because `change` may use every part of the view.
         let Some(rows) = snapshot.listing.rows().cloned() else {
             return;
         };
