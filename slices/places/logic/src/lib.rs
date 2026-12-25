@@ -16,6 +16,3 @@ pub use board::{Board, Spot};
 pub use follow::follow;
 pub use pins::Pins;
 pub use places::Places;
-
-/// The file that remembers the pinned folders.
-pub type Store = onyx_fs::SettingsFile<Pins>;

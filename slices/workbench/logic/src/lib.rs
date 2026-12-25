@@ -21,6 +21,3 @@ pub use layout::{Divider, Layout, PaneId, Placement, SplitId};
 pub use sidebar::Sidebar;
 pub use tabs::{Closing, Tabs};
 pub use workspace::{Pane, Spot, Workspace};
-
-/// The file that remembers the sidebar.
-pub type Store = onyx_fs::SettingsFile<Sidebar>;
