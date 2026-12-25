@@ -106,7 +106,10 @@ impl Files {
     fn listen(&mut self, view: &Entity<BrowseView>, window: &Window, cx: &mut Context<Self>) {
         let events = cx.subscribe_in(view, window, Self::on_browse_event);
         self.events.insert(view.entity_id(), events);
-        view.update(cx, |view, cx| view.set_menu(menu::fill(cx.weak_entity())));
+        let memory = self.memory.clone();
+        view.update(cx, |view, cx| {
+            view.set_menu(menu::fill(cx.weak_entity(), memory));
+        });
     }
 
     fn on_browse_event(

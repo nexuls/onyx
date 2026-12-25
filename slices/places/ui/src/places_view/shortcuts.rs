@@ -3,7 +3,8 @@
 use onyx_ui::{Shortcut, ShortcutGroup};
 
 use super::keys::{
-    FirstPlace, LastPlace, LeavePlaces, NextPlace, OpenPlace, OpenPlaceInNewTab, PreviousPlace,
+    FirstPlace, LastPlace, LeavePlaces, MovePinDown, MovePinUp, NextPlace, OpenPlace,
+    OpenPlaceInNewTab, PreviousPlace, RemovePin, TogglePin,
 };
 
 /// The commands of this slice, in words.
@@ -14,6 +15,9 @@ pub fn shortcuts() -> Vec<ShortcutGroup> {
         Shortcut::new("First or last place", FirstPlace).and(LastPlace),
         Shortcut::new("Open the place", OpenPlace),
         Shortcut::new("Open the place in a new tab", OpenPlaceInNewTab),
+        Shortcut::new("Pin or unpin a folder", TogglePin),
+        Shortcut::new("Move a pinned folder", MovePinUp).and(MovePinDown),
+        Shortcut::new("Unpin the folder", RemovePin),
         Shortcut::new("Back to the files", LeavePlaces),
     ];
     vec![ShortcutGroup {

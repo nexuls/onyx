@@ -6,6 +6,7 @@
 use gpui_kit::prelude::*;
 use gpui_kit::{Context, Entity, Window};
 use onyx_browse_ui::BrowseView;
+use onyx_places_ui::TogglePin;
 use onyx_workbench::{Side, Workspace};
 use onyx_workbench_ui::{
     CloseTab, FocusSidebar, MoveTabBack, MoveTabForward, NewTab, NextPane, NextTab, PreviousPane,
@@ -26,6 +27,15 @@ impl Shell {
         } else {
             self.with_files(window, cx, Files::close_current_tab);
         }
+    }
+
+    /// Pins the chosen folder, or the one on screen, or takes it away again.
+    fn toggle_pin(&mut self, cx: &mut Context<Self>) {
+        let view = self.files.read(cx).view(cx).read(cx);
+        let chosen = view.chosen_folder();
+        let folder = chosen.unwrap_or_else(|| view.folder().clone());
+        self.places
+            .update(cx, |places, cx| places.toggle_pin(&folder, cx));
     }
 
     fn arrange(
@@ -86,6 +96,7 @@ impl Shell {
             .on_action(cx.listener(|shell, _: &ShowShortcuts, window, cx| {
                 shell.open_settings(Some(Page::Shortcuts), window, cx);
             }))
+            .on_action(cx.listener(|shell, _: &TogglePin, _, cx| shell.toggle_pin(cx)))
             .on_action(cx.listener(|shell, _: &ToggleSidebar, _, cx| shell.toggle_sidebar(cx)))
             .on_action(cx.listener(|shell, _: &FocusSidebar, window, cx| {
                 shell.focus_sidebar(window, cx);

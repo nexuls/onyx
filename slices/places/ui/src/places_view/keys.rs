@@ -5,9 +5,11 @@
 
 use gpui_kit::{App, Context, KeyBinding, actions};
 use onyx_core::AbsPath;
+use onyx_places::Spot;
 use onyx_ui::main_key;
 
-use super::{PlaceEvent, PlacesView};
+use super::render::title;
+use super::{Line, PlaceEvent, PlacesView};
 
 /// Set on the list of places.
 pub(super) const CONTEXT: &str = "Places";
@@ -21,6 +23,11 @@ actions!(
         LastPlace,
         OpenPlace,
         OpenPlaceInNewTab,
+        MovePinUp,
+        MovePinDown,
+        RemovePin,
+        /// Pins the chosen folder, or the one on screen, or takes it away again.
+        TogglePin,
         LeavePlaces
     ]
 );
@@ -36,42 +43,75 @@ pub fn init(cx: &mut App) {
         KeyBinding::new("enter", OpenPlace, places),
         KeyBinding::new("space", OpenPlace, places),
         KeyBinding::new(main_key!("enter"), OpenPlaceInNewTab, places),
+        KeyBinding::new("alt-up", MovePinUp, places),
+        KeyBinding::new("alt-down", MovePinDown, places),
+        KeyBinding::new("delete", RemovePin, places),
+        KeyBinding::new(main_key!("shift-b"), TogglePin, None),
         KeyBinding::new("escape", LeavePlaces, places),
     ]);
 }
 
 impl PlacesView {
-    /// The place the arrow keys are on.
-    pub(super) fn cursor(&self) -> Option<&AbsPath> {
+    /// The position of the arrow keys.
+    pub(super) fn cursor(&self) -> usize {
         // A drive may have been unplugged under the cursor.
-        let known = self.places.iter().find(|place| {
-            let cursor = self.cursor.as_ref();
-            cursor == Some(*place)
+        let known = self.cursor.as_ref().and_then(|cursor| {
+            let mut spots = self.board.spots();
+            spots.position(|spot| Line::of(spot) == *cursor)
         });
-        known
-            .or_else(|| self.places.around(&self.folder))
-            .or_else(|| self.places.iter().next())
+        let current = || self.board.around(&self.folder);
+        known.or_else(current).unwrap_or(0)
     }
 
     /// Moves the cursor, at most to either end.
     pub(super) fn step(&mut self, by: isize, cx: &mut Context<Self>) {
-        let cursor = self.cursor();
-        let position = self.places.iter().position(|place| Some(place) == cursor);
-        let (Some(position), Some(last)) = (position, self.places.iter().count().checked_sub(1))
-        else {
+        let Some(last) = self.board.spots().count().checked_sub(1) else {
             return;
         };
-        let position = position.saturating_add_signed(by).min(last);
-        self.cursor = self.places.iter().nth(position).cloned();
-        // The title above the drives is an element of the list as well.
-        let titles = usize::from(position >= self.places.folders.len());
-        self.scroll.scroll_to_item(position + titles);
+        self.put_cursor(self.cursor().saturating_add_signed(by).min(last), cx);
+    }
+
+    fn put_cursor(&mut self, position: usize, cx: &mut Context<Self>) {
+        self.cursor = self.board.spots().nth(position).map(Line::of);
+        // The titles are elements of the list as well.
+        let above = self.board.spots().take(position + 1);
+        let mut titles: Vec<_> = above.filter_map(title).collect();
+        titles.dedup();
+        self.scroll.scroll_to_item(position + titles.len());
         cx.notify();
     }
 
     pub(super) fn choose(&self, event: fn(AbsPath) -> PlaceEvent, cx: &mut Context<Self>) {
-        if let Some(place) = self.cursor() {
-            cx.emit(event(place.clone()));
+        if let Some(spot) = self.board.spots().nth(self.cursor()) {
+            cx.emit(event(spot.folder().clone()));
+        }
+    }
+
+    /// The pinned folder at the cursor.
+    fn pin_at_cursor(&self) -> Option<AbsPath> {
+        match self.board.spots().nth(self.cursor())? {
+            Spot::Pinned(folder) => Some(folder.clone()),
+            Spot::Standard(..) | Spot::Drive(_) => None,
+        }
+    }
+
+    pub(super) fn shift_pin(&mut self, by: isize, cx: &mut Context<Self>) {
+        if let Some(folder) = self.pin_at_cursor()
+            && self.board.pins.shift(&folder, by)
+        {
+            // It follows the folder, and the list has to follow it.
+            self.put_cursor(self.cursor(), cx);
+            self.pins_changed(cx);
+        }
+    }
+
+    pub(super) fn remove_pin(&mut self, cx: &mut Context<Self>) {
+        if let Some(folder) = self.pin_at_cursor() {
+            let position = self.cursor();
+            self.toggle_pin(&folder, cx);
+            // On what came into its place, so that the keys go on from here.
+            let last = self.board.spots().count().saturating_sub(1);
+            self.put_cursor(position.min(last), cx);
         }
     }
 }

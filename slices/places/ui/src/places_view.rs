@@ -4,23 +4,24 @@ use std::ops::ControlFlow;
 
 use gpui_kit::{App, Context, EventEmitter, FocusHandle, Focusable, ScrollHandle, Task};
 use onyx_core::AbsPath;
-use onyx_places::Places;
+use onyx_places::{Board, Pins, Places, Spot};
 use onyx_ui::FileDrop;
 
-pub use self::keys::init;
+pub use self::keys::{TogglePin, init};
 pub use self::shortcuts::shortcuts;
 
 mod keys;
+mod place;
 mod render;
 mod shortcuts;
 
 /// The sidebar of a window.
 pub struct PlacesView {
-    places: Places,
+    board: Board,
     /// The folder on screen.
     folder: AbsPath,
     /// Where the arrow keys are. `None` means on the current place.
-    cursor: Option<AbsPath>,
+    cursor: Option<Line>,
     focus: FocusHandle,
     scroll: ScrollHandle,
     #[allow(dead_code, reason = "kept because dropping it ends the task")]
@@ -34,6 +35,8 @@ pub enum PlaceEvent {
     Chosen(AbsPath),
     /// Go there in a new tab.
     NewTabWanted(AbsPath),
+    /// The user pinned, moved or removed folders.
+    PinsChanged(Pins),
     /// Files were dropped on a place.
     FilesDropped {
         /// What was dropped.
@@ -43,6 +46,24 @@ pub enum PlaceEvent {
     },
     /// Back to the files, with nothing chosen.
     Left,
+}
+
+/// Finds a line of the sidebar again after the others have changed.
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum Line {
+    Standard(AbsPath),
+    Pinned(AbsPath),
+    Drive(AbsPath),
+}
+
+impl Line {
+    fn of(spot: Spot<'_>) -> Self {
+        match spot {
+            Spot::Standard(_, folder) => Self::Standard(folder.clone()),
+            Spot::Pinned(folder) => Self::Pinned(folder.clone()),
+            Spot::Drive(volume) => Self::Drive(volume.folder.clone()),
+        }
+    }
 }
 
 impl EventEmitter<PlaceEvent> for PlacesView {}
@@ -56,9 +77,12 @@ impl Focusable for PlacesView {
 impl PlacesView {
     /// A sidebar without places, until some are shown or followed.
     #[must_use]
-    pub fn new(folder: AbsPath, cx: &App) -> Self {
+    pub fn new(folder: AbsPath, pins: Pins, cx: &App) -> Self {
         Self {
-            places: Places::default(),
+            board: Board {
+                places: Places::default(),
+                pins,
+            },
             folder,
             cursor: None,
             // One stop for all places. The arrow keys move between them.
@@ -90,7 +114,24 @@ impl PlacesView {
 
     /// Lists these places.
     pub fn show(&mut self, places: Places, cx: &mut Context<Self>) {
-        self.places = places;
+        self.board.places = places;
+        cx.notify();
+    }
+
+    /// The pinned folders.
+    #[must_use]
+    pub const fn pins(&self) -> &Pins {
+        &self.board.pins
+    }
+
+    /// Pins a folder, or takes it away if it is pinned.
+    pub fn toggle_pin(&mut self, folder: &AbsPath, cx: &mut Context<Self>) {
+        self.board.pins.toggle(folder);
+        self.pins_changed(cx);
+    }
+
+    fn pins_changed(&self, cx: &mut Context<Self>) {
+        cx.emit(PlaceEvent::PinsChanged(self.board.pins.clone()));
         cx.notify();
     }
 

@@ -132,6 +132,11 @@ impl Shell {
                 self.with_files(window, cx, |files, window, cx| files.focus(window, cx));
             }
             PlaceEvent::FilesDropped { files, into } => self.drop_files(files, into, cx),
+            PlaceEvent::PinsChanged(pins) => {
+                let pins = pins.clone();
+                self.memory
+                    .update(cx, |memory, cx| memory.remember_pins(pins, cx));
+            }
         }
     }
 

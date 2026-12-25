@@ -6,33 +6,61 @@
 use gpui_kit::assets::IconName;
 use gpui_kit::component::menu::PopupMenu;
 use gpui_kit::prelude::*;
-use gpui_kit::{Context, WeakEntity, Window};
+use gpui_kit::{Context, Entity, WeakEntity, Window};
 use onyx_browse_ui::{BrowseView, Open, OpenInNewTab, Refresh, Rename, SelectAll};
+use onyx_places_ui::TogglePin;
 use onyx_transfer_ui::{
     Copy, Cut, DeleteForGood, Duplicate, MoveToTrash, NewFile, NewFolder, Paste,
 };
 
-/// Fills the menu of one folder view.
+use crate::memory::Memory;
+
+/// Fills the menu of one folder view. `memory` knows what is pinned.
 pub(crate) fn fill(
     view: WeakEntity<BrowseView>,
+    memory: Entity<Memory>,
 ) -> impl Fn(PopupMenu, &mut Window, &mut Context<PopupMenu>) -> PopupMenu {
     move |menu, _, cx| {
         let Some(view) = view.upgrade() else {
             return menu;
         };
         let view = view.read(cx);
+        let pins = memory.read(cx).pins();
         match view.chosen() {
-            Some(items) => about_items(menu, items.count(), view.chosen_folder().is_some()),
-            None => about_folder(menu),
+            Some(items) => {
+                let folder = view.chosen_folder();
+                let folder = folder.map(|folder| Folder {
+                    pinned: pins.contains(&folder),
+                });
+                about_items(menu, items.count(), folder)
+            }
+            None => about_folder(menu, pins.contains(view.folder())),
         }
     }
 }
 
-fn about_items(menu: PopupMenu, count: usize, is_folder: bool) -> PopupMenu {
+/// What matters about a folder that is chosen alone.
+#[derive(Clone, Copy)]
+struct Folder {
+    pinned: bool,
+}
+
+fn with_pin(menu: PopupMenu, pinned: bool) -> PopupMenu {
+    let label = if pinned {
+        "Unpin from the sidebar"
+    } else {
+        "Pin to the sidebar"
+    };
+    menu.menu_with_icon(label, IconName::PanelLeft, Box::new(TogglePin))
+}
+
+fn about_items(menu: PopupMenu, count: usize, folder: Option<Folder>) -> PopupMenu {
     menu.when(count == 1, |menu| {
         menu.menu_with_icon("Open", IconName::ExternalLink, Box::new(Open))
-            .when(is_folder, |menu| {
-                menu.menu_with_icon("Open in a new tab", IconName::Plus, Box::new(OpenInNewTab))
+            .when_some(folder, |menu, folder| {
+                let icon = IconName::Plus;
+                let menu = menu.menu_with_icon("Open in a new tab", icon, Box::new(OpenInNewTab));
+                with_pin(menu, folder.pinned)
             })
             .separator()
     })
@@ -47,12 +75,13 @@ fn about_items(menu: PopupMenu, count: usize, is_folder: bool) -> PopupMenu {
     .menu_with_icon("Delete for good…", IconName::X, Box::new(DeleteForGood))
 }
 
-fn about_folder(menu: PopupMenu) -> PopupMenu {
-    menu.menu_with_icon("New folder", IconName::FolderPlus, Box::new(NewFolder))
+fn about_folder(menu: PopupMenu, pinned: bool) -> PopupMenu {
+    let menu = menu
+        .menu_with_icon("New folder", IconName::FolderPlus, Box::new(NewFolder))
         .menu_with_icon("New empty file", IconName::FilePlus, Box::new(NewFile))
         .separator()
         .menu_with_icon("Paste", IconName::ClipboardPaste, Box::new(Paste))
         .menu("Select everything", Box::new(SelectAll))
-        .separator()
-        .menu_with_icon("Refresh", IconName::RefreshCw, Box::new(Refresh))
+        .separator();
+    with_pin(menu, pinned).menu_with_icon("Refresh", IconName::RefreshCw, Box::new(Refresh))
 }

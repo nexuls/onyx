@@ -23,6 +23,7 @@ onyx-browse.workspace = true
 onyx-browse-ui.workspace = true
 onyx-core.workspace = true
 onyx-fs.workspace = true
+onyx-places.workspace = true
 onyx-places-ui.workspace = true
 onyx-platform.workspace = true
 onyx-transfer.workspace = true
@@ -34,7 +35,6 @@ onyx-workbench-ui.workspace = true
 [dev-dependencies]
 gpui-kit = { workspace = true, features = ["test-support"] }
 onyx-appearance.workspace = true
-onyx-places.workspace = true
 onyx-testkit.workspace = true
 onyx-theme.workspace = true
 onyx-ui = { workspace = true, features = ["test-support"] }

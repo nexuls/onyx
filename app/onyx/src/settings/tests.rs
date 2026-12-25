@@ -1,7 +1,7 @@
 //! Tests of the list of shortcuts. How the dialog acts is tested with the
 //! window around it, in `shell/tests/settings.rs`.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use gpui_kit::TestAppContext;
 use onyx_ui::Shortcut;
@@ -49,6 +49,26 @@ fn every_line_of_the_list_has_a_key(cx: &mut TestAppContext) {
             .flat_map(|group| &group.shortcuts)
         {
             assert!(!shortcut.keys(cx).is_empty(), "{}", shortcut.title);
+        }
+    });
+}
+
+#[gpui_kit::test]
+fn no_key_does_two_things_in_one_place(cx: &mut TestAppContext) {
+    bind_keys(cx);
+    cx.update(|cx| {
+        let bindings = cx.key_bindings();
+        let bindings = bindings.borrow();
+        let mut meanings: HashMap<String, &str> = HashMap::new();
+        for binding in bindings.bindings() {
+            let place = binding.predicate().map(|place| place.to_string());
+            let key = format!("{:?} in {place:?}", binding.keystrokes());
+            let action = binding.action().name();
+            let other = meanings.insert(key.clone(), action);
+            assert!(
+                other.is_none_or(|other| other == action),
+                "{key}: {action} and {other:?}"
+            );
         }
     });
 }

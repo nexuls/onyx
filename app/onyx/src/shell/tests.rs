@@ -8,7 +8,7 @@ use gpui_kit::{AnyWindowHandle, App, SharedString, TestAppContext, WindowOptions
 use onyx_appearance::{NoThemes, ThemeService};
 use onyx_appearance_ui::Loaded;
 use onyx_core::{AbsPath, EntryName, StandardFolder};
-use onyx_places::Places;
+use onyx_places::{Pins, Places};
 use onyx_testkit::Tree;
 use onyx_theme::Appearance;
 use onyx_transfer::{PrivateClipboard, Trash};
@@ -17,6 +17,7 @@ use onyx_ui::main_key;
 use super::*;
 
 mod dragging;
+mod pins;
 mod screenshots;
 mod settings;
 mod transfers;
@@ -42,7 +43,7 @@ fn shell(
     cx: &mut Context<Shell>,
 ) -> Shell {
     let model = model(service, cx);
-    let places = cx.new(|cx| PlacesView::new(folder.clone(), cx));
+    let places = cx.new(|cx| PlacesView::new(folder.clone(), Pins::default(), cx));
     let memory = cx.new(|_| Memory::read(None));
     // Neither the trash nor the clipboard of whoever runs the tests.
     let trash = folder.join(&EntryName::parse(".trash").unwrap());

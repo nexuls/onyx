@@ -13,4 +13,6 @@ workspace = true
 [dependencies]
 log.workspace = true
 onyx-core.workspace = true
+onyx-fs.workspace = true
 onyx-platform.workspace = true
+serde_json.workspace = true

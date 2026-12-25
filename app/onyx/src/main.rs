@@ -107,7 +107,8 @@ fn open_window(
         appearance.update(cx, |model, cx| model.follow(window, cx));
         let home = onyx_platform::home_folder();
         let places = cx.new(|cx| {
-            let mut places = PlacesView::new(folder.clone(), cx);
+            let pins = memory.read(cx).pins().clone();
+            let mut places = PlacesView::new(folder.clone(), pins, cx);
             places.follow(cx);
             places
         });

@@ -1,9 +1,35 @@
 //! The name and icon of each kind of place.
 
 use gpui_kit::assets::IconName;
+use gpui_kit::{ElementId, SharedString};
 use onyx_core::{StandardFolder, VolumeKind};
+use onyx_places::Spot;
 
-pub(crate) fn folder_name(folder: StandardFolder) -> &'static str {
+/// What a line of the sidebar looks like.
+pub(crate) fn face(spot: Spot<'_>) -> (IconName, SharedString) {
+    match spot {
+        Spot::Standard(kind, _) => (folder_icon(kind), folder_name(kind).into()),
+        Spot::Pinned(folder) => {
+            let name = folder.name().map(|name| name.display().to_string());
+            let name = name.unwrap_or_else(|| folder.as_path().display().to_string());
+            (IconName::Folder, name.into())
+        }
+        Spot::Drive(volume) => (volume_icon(volume.kind), (&volume.name).into()),
+    }
+}
+
+/// Follows the place and not its position. A folder may be there twice.
+pub(crate) fn line_id(spot: Spot<'_>) -> ElementId {
+    let section = match spot {
+        Spot::Standard(..) => "folder",
+        Spot::Pinned(_) => "pin",
+        Spot::Drive(_) => "drive",
+    };
+    let path = spot.folder().as_path().display();
+    ElementId::from(SharedString::from(format!("{section} {path}")))
+}
+
+fn folder_name(folder: StandardFolder) -> &'static str {
     match folder {
         StandardFolder::Home => "Home",
         StandardFolder::Desktop => "Desktop",
@@ -15,7 +41,7 @@ pub(crate) fn folder_name(folder: StandardFolder) -> &'static str {
     }
 }
 
-pub(crate) fn folder_icon(folder: StandardFolder) -> IconName {
+fn folder_icon(folder: StandardFolder) -> IconName {
     match folder {
         StandardFolder::Home => IconName::House,
         StandardFolder::Desktop => IconName::Monitor,
@@ -27,7 +53,7 @@ pub(crate) fn folder_icon(folder: StandardFolder) -> IconName {
     }
 }
 
-pub(crate) fn volume_icon(kind: VolumeKind) -> IconName {
+fn volume_icon(kind: VolumeKind) -> IconName {
     match kind {
         VolumeKind::System | VolumeKind::Internal => IconName::HardDrive,
         VolumeKind::Removable => IconName::Usb,

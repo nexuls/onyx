@@ -11,6 +11,7 @@ use gpui_kit::{App, AppContext as _, Context, Task};
 use onyx_browse::ViewSettings;
 use onyx_core::AbsPath;
 use onyx_fs::{SettingsFile, Stored};
+use onyx_places::Pins;
 use onyx_workbench::Sidebar;
 
 /// How long nothing has to change before it is written.
@@ -20,6 +21,7 @@ const REST: Duration = Duration::from_millis(500);
 pub(crate) struct Memory {
     view: Kept<ViewSettings>,
     sidebar: Kept<Sidebar>,
+    pins: Kept<Pins>,
 }
 
 /// Settings and the file they go to.
@@ -33,7 +35,7 @@ struct Kept<S> {
     waiting: Task<()>,
 }
 
-impl<S: Stored + Copy + PartialEq + Send + 'static> Kept<S> {
+impl<S: Stored + Clone + PartialEq + Send + 'static> Kept<S> {
     /// Blocks while it reads.
     fn read(folder: Option<&AbsPath>) -> Self {
         let (file, now) = match folder.map(SettingsFile::open_in) {
@@ -57,7 +59,7 @@ impl<S: Stored + Copy + PartialEq + Send + 'static> Kept<S> {
         if self.now == settings {
             return;
         }
-        self.now = settings;
+        self.now = settings.clone();
         *lock(&self.unsaved) = Some(settings);
         let write = self.writer();
         let rest = cx.background_executor().timer(REST);
@@ -98,6 +100,7 @@ impl Memory {
         Self {
             view: Kept::read(folder),
             sidebar: Kept::read(folder),
+            pins: Kept::read(folder),
         }
     }
 
@@ -107,6 +110,10 @@ impl Memory {
 
     pub(crate) const fn sidebar(&self) -> Sidebar {
         self.sidebar.now
+    }
+
+    pub(crate) const fn pins(&self) -> &Pins {
+        &self.pins.now
     }
 
     pub(crate) fn remember_view(&mut self, settings: ViewSettings, cx: &mut Context<Self>) {
@@ -119,12 +126,19 @@ impl Memory {
         cx.notify();
     }
 
+    pub(crate) fn remember_pins(&mut self, pins: Pins, cx: &mut Context<Self>) {
+        self.pins.change(pins, cx);
+        cx.notify();
+    }
+
     /// Writes at once what still waits, because Onyx is about to end.
     pub(crate) fn write_now(&self, cx: &App) -> Task<()> {
         let (view, sidebar) = (self.view.writer(), self.sidebar.writer());
+        let pins = self.pins.writer();
         cx.background_spawn(async move {
             view();
             sidebar();
+            pins();
         })
     }
 }
