@@ -7,6 +7,7 @@
 
 mod branch_name;
 mod commit_id;
+mod comparison;
 mod diff;
 mod error;
 mod feed;
@@ -24,6 +25,7 @@ mod vantage;
 
 pub use branch_name::{BranchName, BranchNameError};
 pub use commit_id::{CommitId, CommitIdError};
+pub use comparison::Comparison;
 pub use diff::{
     Colors, Columns, Content, Counts, Diff, DiffOf, FileDiff, Hunk, Line, Mode, Pair, Patch, Row,
     Sheet, SheetHunk, SheetLine, Side, Token,
