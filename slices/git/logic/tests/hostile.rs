@@ -192,6 +192,7 @@ fn reading_a_hostile_repository_runs_nothing_of_it() {
         Read::History(HistoryOf::Folder(path("module"))),
         Read::History(HistoryOf::File(path("a.txt"))),
         Read::Commit(hostile.merge.clone()),
+        Read::Details(hostile.merge.clone()),
     ];
     for question in questions {
         hostile.touch();

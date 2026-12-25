@@ -14,11 +14,13 @@ use onyx_jobs::Control;
 use crate::{GitError, Read, RepoPath, Repository};
 
 mod commit;
+mod details;
 mod lanes;
 mod records;
 mod search;
 
 pub use commit::{Commit, Reference};
+pub use details::Details;
 use lanes::Lanes;
 pub use lanes::{GraphRow, Hue, Line as GraphLine};
 use records::Records;

@@ -29,6 +29,9 @@ pub enum Read {
     History(HistoryOf),
     /// What a commit changed, compared with its first parent.
     Commit(CommitId),
+    /// A commit itself: the fields of [`History`](Self::History), then the address of
+    /// the author and the rest of the message. Nothing if there is no such commit.
+    Details(CommitId),
 }
 
 /// Submodules are repositories of their own, with settings that were not looked at.
@@ -52,7 +55,7 @@ const DIFF: [&str; 10] = [
 
 /// An empty repository has a branch without commits, which is no failure. Only names
 /// that we know how to show are asked for.
-const LOG: [&str; 12] = [
+const LOG: [&str; 11] = [
     "log",
     "--ignore-missing",
     "--no-show-signature",
@@ -64,8 +67,9 @@ const LOG: [&str; 12] = [
     "--decorate-refs=refs/remotes/",
     "--decorate-refs=refs/tags/",
     "-z",
-    "--format=%H%x00%P%x00%an%x00%at%x00%s%x00%D",
 ];
+const COMMIT: &str = "--format=%H%x00%P%x00%an%x00%at%x00%s%x00%D";
+const COMMIT_WITH_MESSAGE: &str = "--format=%H%x00%P%x00%an%x00%at%x00%s%x00%D%x00%ae%x00%b";
 
 impl Read {
     pub(crate) fn arguments(&self) -> Vec<&OsStr> {
@@ -103,6 +107,10 @@ impl Read {
                 ];
                 [&show, &DIFF[..], &[id.as_str(), "--"]].concat()
             }
+            Self::Details(id) => {
+                let one = [COMMIT_WITH_MESSAGE, "--decorate=full", "--max-count=1"];
+                [&LOG[..], &one, &[id.as_str(), "--"]].concat()
+            }
         };
         words.into_iter().map(OsStr::new).collect()
     }
@@ -117,7 +125,13 @@ fn history(of: &HistoryOf) -> Vec<&OsStr> {
         HistoryOf::Folder(path) => (&["--no-follow"], Some(path)),
         HistoryOf::File(path) => (&["--follow"], Some(path)),
     };
-    let words = [&LOG[..], &["--decorate=full"], which, &["HEAD", "--"]].concat();
+    let words = [
+        &LOG[..],
+        &[COMMIT, "--decorate=full"],
+        which,
+        &["HEAD", "--"],
+    ]
+    .concat();
     let path = path.map(|path| path.as_path().as_os_str());
     words.into_iter().map(OsStr::new).chain(path).collect()
 }

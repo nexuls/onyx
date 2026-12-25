@@ -35,7 +35,8 @@ pub use error::GitError;
 pub use feed::{Feed, Snapshot, State};
 pub use git::Git;
 pub use history::{
-    BLOCK, Block, Commit, GraphLine, GraphRow, History, HistoryOf, Hue, Part, Reference, Search,
+    BLOCK, Block, Commit, Details, GraphLine, GraphRow, History, HistoryOf, Hue, Part, Reference,
+    Search,
 };
 pub use look::{FindGit, Look};
 pub use read::Read;
