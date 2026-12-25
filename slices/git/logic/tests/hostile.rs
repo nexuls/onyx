@@ -11,7 +11,7 @@
 
 use std::collections::BTreeSet;
 
-use onyx_git::{CommitId, Git, Read, Repository};
+use onyx_git::{CommitId, Git, HistoryOf, Read, RepoPath, Repository};
 use onyx_jobs::Control;
 use onyx_testkit::Repo;
 
@@ -180,13 +180,17 @@ fn reading_a_hostile_repository_runs_nothing_of_it() {
         .unwrap()
         .with_users_settings(hostile.repo.settings());
     let control = Control::default();
+    let path = |path: &str| RepoPath::parse(path).unwrap();
     let questions = [
         Read::Status,
         Read::KnownFiles,
         Read::NewFolders,
         Read::Unstaged,
         Read::Staged,
-        Read::History,
+        Read::History(HistoryOf::AllBranches),
+        Read::History(HistoryOf::CurrentBranch),
+        Read::History(HistoryOf::Folder(path("module"))),
+        Read::History(HistoryOf::File(path("a.txt"))),
         Read::Commit(hostile.merge.clone()),
     ];
     for question in questions {

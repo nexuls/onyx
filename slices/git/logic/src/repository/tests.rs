@@ -4,6 +4,7 @@
 use onyx_testkit::{Repo, Tree};
 
 use super::*;
+use crate::HistoryOf;
 
 fn git(repo: &Repo) -> Git {
     Git::find().unwrap().with_users_settings(repo.settings())
@@ -117,7 +118,8 @@ fn worktrees_and_submodules_are_repositories() {
 #[test]
 fn an_empty_repository_can_be_read() {
     let repo = Repo::new();
-    for question in [Read::Status, Read::Unstaged, Read::Staged, Read::History] {
+    let history = Read::History(HistoryOf::CurrentBranch);
+    for question in [Read::Status, Read::Unstaged, Read::Staged, history] {
         let answer = read(&repo, &question);
         assert_eq!(answer.is_empty(), question != Read::Status, "{question:?}");
     }
@@ -155,10 +157,11 @@ fn every_question_is_answered() {
         );
         assert!(answer.ends_with(lines), "{answer}");
     }
-    let history = read(&repo, &Read::History);
+    let history = read(&repo, &Read::History(HistoryOf::AllBranches));
     let fields: Vec<_> = history.split('\0').collect();
     assert_eq!(fields[0], id.as_str());
     assert_eq!(fields[2..5], ["Ada", "1767323045", "Second"]);
+    assert_eq!(fields[5], "HEAD -> refs/heads/main");
 }
 
 #[test]

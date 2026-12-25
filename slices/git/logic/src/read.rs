@@ -4,7 +4,9 @@
 //! command. Each one names what it wants in full, because the settings of the
 //! repository can change what git does by default, up to starting programs.
 
-use crate::CommitId;
+use std::ffi::OsStr;
+
+use crate::{CommitId, HistoryOf};
 
 /// A question to a repository. The answer is in the format that git has for programs.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -21,9 +23,10 @@ pub enum Read {
     Unstaged,
     /// What is staged for the next commit.
     Staged,
-    /// All commits that a branch or tag leads to: id, parents, author, time in
-    /// seconds and subject, each ended by NUL. No commit comes after its parents.
-    History,
+    /// Commits, the newest first: id, parents, author, time in seconds, subject and
+    /// the names that point at it, each ended by NUL. No commit comes after its
+    /// parents, other than in the history of a folder or file.
+    History(HistoryOf),
     /// What a commit changed, compared with its first parent.
     Commit(CommitId),
 }
@@ -47,9 +50,26 @@ const DIFF: [&str; 10] = [
     "--dst-prefix=b/",
 ];
 
+/// An empty repository has a branch without commits, which is no failure. Only names
+/// that we know how to show are asked for.
+const LOG: [&str; 12] = [
+    "log",
+    "--ignore-missing",
+    "--no-show-signature",
+    "--no-patch",
+    "--no-color",
+    "--encoding=UTF-8",
+    "--decorate-refs=HEAD",
+    "--decorate-refs=refs/heads/",
+    "--decorate-refs=refs/remotes/",
+    "--decorate-refs=refs/tags/",
+    "-z",
+    "--format=%H%x00%P%x00%an%x00%at%x00%s%x00%D",
+];
+
 impl Read {
-    pub(crate) fn arguments(&self) -> Vec<&str> {
-        match self {
+    pub(crate) fn arguments(&self) -> Vec<&OsStr> {
+        let words = match self {
             Self::Status => vec![
                 "status",
                 "--porcelain=v2",
@@ -71,16 +91,7 @@ impl Read {
             ],
             Self::Unstaged => [&["diff"], &DIFF[..]].concat(),
             Self::Staged => [&["diff", "--cached"], &DIFF[..]].concat(),
-            Self::History => vec![
-                "log",
-                "--all",
-                "--topo-order",
-                "--no-show-signature",
-                "--no-patch",
-                "--encoding=UTF-8",
-                "-z",
-                "--format=%H%x00%P%x00%an%x00%at%x00%s",
-            ],
+            Self::History(of) => return history(of),
             Self::Commit(id) => {
                 // Merges could be shown by merging again, with programs of the
                 // repository.
@@ -92,6 +103,21 @@ impl Read {
                 ];
                 [&show, &DIFF[..], &[id.as_str(), "--"]].concat()
             }
-        }
+        };
+        words.into_iter().map(OsStr::new).collect()
     }
+}
+
+fn history(of: &HistoryOf) -> Vec<&OsStr> {
+    // Not all references: stashes and notes are commits too, but no history.
+    let (which, path): (&[&str], _) = match of {
+        HistoryOf::AllBranches => (&["--topo-order", "--branches", "--remotes", "--tags"], None),
+        HistoryOf::CurrentBranch => (&["--topo-order"], None),
+        // The user can have following as a default, which works for files only.
+        HistoryOf::Folder(path) => (&["--no-follow"], Some(path)),
+        HistoryOf::File(path) => (&["--follow"], Some(path)),
+    };
+    let words = [&LOG[..], &["--decorate=full"], which, &["HEAD", "--"]].concat();
+    let path = path.map(|path| path.as_path().as_os_str());
+    words.into_iter().map(OsStr::new).chain(path).collect()
 }
