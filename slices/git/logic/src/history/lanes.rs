@@ -11,8 +11,8 @@
 use super::Commit;
 use crate::CommitId;
 
-/// So many colours tell lines apart.
-const HUES: u8 = 6;
+/// So many colours tell lines apart: as many as a theme has for places.
+const HUES: u8 = 5;
 
 /// One of a few colours. Which one is up to the interface.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
