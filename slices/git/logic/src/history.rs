@@ -2,6 +2,8 @@
 //!
 //! There can be hundreds of thousands of them. They arrive in [`Block`]s of a fixed
 //! size, so that the first ones are on screen while git still looks for the rest.
+//! What only a few rows need, such as the lines of the graph, is worked out when
+//! they are drawn.
 
 use std::sync::Arc;
 use std::thread;
@@ -11,9 +13,12 @@ use onyx_jobs::Control;
 use crate::{GitError, Read, RepoPath, Repository};
 
 mod commit;
+mod lanes;
 mod records;
 
 pub use commit::{Commit, Reference};
+use lanes::Lanes;
+pub use lanes::{GraphRow, Hue, Line as GraphLine};
 use records::Records;
 
 /// Which commits to show.
@@ -37,6 +42,21 @@ pub const BLOCK: usize = 256;
 pub struct Block {
     /// The newest first.
     pub commits: Vec<Commit>,
+    /// The graph above the first one. There is none for a folder or a file, whose
+    /// commits are not next to each other.
+    before: Option<Lanes>,
+    /// How many columns its graph has.
+    pub width: usize,
+}
+
+impl Block {
+    /// The rows of its graph, one for each commit. Quick enough for each frame.
+    #[must_use]
+    pub fn graph(&self) -> Option<Vec<GraphRow>> {
+        let mut lanes = self.before.clone()?;
+        let rows = self.commits.iter().map(|commit| lanes.step(commit));
+        Some(rows.collect())
+    }
 }
 
 /// News about a history.
@@ -86,8 +106,12 @@ fn read(
     control: &Control,
     publish: &mut impl FnMut(Part),
 ) -> Result<(), GitError> {
+    let lanes = match of {
+        HistoryOf::AllBranches | HistoryOf::CurrentBranch => Some(Lanes::default()),
+        HistoryOf::Folder(_) | HistoryOf::File(_) => None,
+    };
     let mut records = Records::default();
-    let mut blocks = Blocks::new(publish);
+    let mut blocks = Blocks::new(lanes, publish);
     let mut understood = Ok(());
     repository.stream(&Read::History(of), control, |chunk| {
         if chunk.is_empty() {
@@ -105,24 +129,38 @@ struct Blocks<'a, F> {
     publish: &'a mut F,
     place: usize,
     block: Block,
+    /// The graph below the last commit.
+    lanes: Option<Lanes>,
     /// How much of the block is known elsewhere.
     published: usize,
 }
 
 impl<'a, F: FnMut(Part)> Blocks<'a, F> {
-    fn new(publish: &'a mut F) -> Self {
+    fn new(lanes: Option<Lanes>, publish: &'a mut F) -> Self {
         Self {
             publish,
             place: 0,
-            block: Block::default(),
+            block: Block {
+                before: lanes.clone(),
+                ..Block::default()
+            },
+            lanes,
             published: 0,
         }
     }
 
     fn push(&mut self, commit: Commit) {
+        if let Some(lanes) = &mut self.lanes {
+            let row = lanes.step(&commit);
+            self.block.width = self.block.width.max(row.width());
+        }
         self.block.commits.push(commit);
         if self.block.commits.len() == BLOCK {
-            let full = std::mem::take(&mut self.block);
+            let next = Block {
+                before: self.lanes.clone(),
+                ..Block::default()
+            };
+            let full = std::mem::replace(&mut self.block, next);
             (self.publish)(Part::Block(self.place, full.into()));
             self.place += 1;
             self.published = 0;

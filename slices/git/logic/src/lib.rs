@@ -34,7 +34,9 @@ pub use diff::{
 pub use error::GitError;
 pub use feed::{Feed, Snapshot, State};
 pub use git::Git;
-pub use history::{BLOCK, Block, Commit, History, HistoryOf, Part, Reference};
+pub use history::{
+    BLOCK, Block, Commit, GraphLine, GraphRow, History, HistoryOf, Hue, Part, Reference,
+};
 pub use look::{FindGit, Look};
 pub use read::Read;
 pub use repo_path::{RepoPath, RepoPathError};

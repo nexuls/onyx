@@ -162,3 +162,28 @@ fn what_is_there_is_shown_while_git_still_looks() {
         "{last:?}"
     );
 }
+
+#[test]
+fn the_graph_goes_on_from_block_to_block() {
+    let repo = Repo::new();
+    repo.many_commits(BLOCK + 10);
+    repo.git(&["branch", "old", "main~5"]);
+    repo.git(&["switch", "--quiet", "old"]);
+    repo.commit("Newer");
+    let read = blocks(find(&repo), HistoryOf::AllBranches);
+    let rows: Vec<_> = read
+        .iter()
+        .flat_map(|block| block.graph().unwrap())
+        .collect();
+    assert_eq!(rows.len(), BLOCK + 11);
+    let ends = rows.iter().filter(|row| !row.from_above).count();
+    assert_eq!(ends, 2);
+    assert_eq!(rows.iter().filter(|row| row.parents.is_empty()).count(), 1);
+    assert_eq!((read[0].width, read[1].width), (2, 1));
+
+    let folder = crate::RepoPath::parse("folder").unwrap();
+    repo.write("folder/a.txt", "");
+    repo.commit("In a folder");
+    let read = blocks(find(&repo), HistoryOf::Folder(folder));
+    assert_eq!(read[0].graph(), None);
+}
