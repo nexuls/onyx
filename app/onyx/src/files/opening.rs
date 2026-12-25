@@ -1,5 +1,7 @@
 //! Opens tabs and panes.
 
+use std::rc::Rc;
+
 use gpui_kit::{AppContext as _, Context, Entity, Window};
 use onyx_browse_ui::BrowseView;
 use onyx_core::AbsPath;
@@ -32,9 +34,10 @@ impl Files {
     ) {
         let events = cx.subscribe_in(view, window, Self::on_browse_event);
         self.events.insert(view.entity_id(), events);
-        let memory = self.memory.clone();
+        let (memory, cut) = (self.memory.clone(), Rc::clone(&self.cut));
         view.update(cx, |view, cx| {
             view.set_menu(menu::fill(cx.weak_entity(), memory));
+            view.set_cut(cut, cx);
         });
     }
 

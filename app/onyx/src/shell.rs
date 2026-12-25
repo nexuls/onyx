@@ -4,6 +4,8 @@
 //! the sidebar directly, and the panes as cards. The shell decides only where
 //! things go. What fills the areas comes from the slices.
 
+use std::rc::Rc;
+
 use gpui_kit::prelude::*;
 use gpui_kit::{Context, Entity, Focusable as _, Subscription, Window};
 use onyx_appearance_ui::AppearanceModel;
@@ -58,7 +60,7 @@ pub(crate) struct Shell {
     dialog: Option<Dialog>,
     /// Where the settings were left.
     settings_page: Page,
-    _subscriptions: [Subscription; 8],
+    _subscriptions: [Subscription; 10],
 }
 
 impl Shell {
@@ -115,6 +117,15 @@ impl Shell {
                     shell
                         .memory
                         .update(cx, |memory, cx| memory.remember_window(size, cx));
+                }),
+                cx.observe(&transfers, |shell, transfers, cx| {
+                    let cut = Rc::clone(transfers.read(cx).cut());
+                    shell.files.update(cx, |files, cx| files.show_cut(&cut, cx));
+                }),
+                cx.observe_window_activation(window, |shell, window, cx| {
+                    if window.is_window_active() {
+                        shell.transfers.update(cx, |model, cx| model.check_cut(cx));
+                    }
                 }),
                 cx.subscribe_in(&transfers, window, Self::on_transfer_event),
                 cx.subscribe_in(&files, window, Self::on_files_event),

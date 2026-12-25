@@ -3,7 +3,8 @@
 //! This is where the `workbench` slice, which knows only panes and tabs, meets
 //! the `browse` slice, which knows only one folder.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
+use std::rc::Rc;
 
 use gpui_kit::{
     App, AppContext as _, Context, Entity, EntityId, EventEmitter, Subscription, Window,
@@ -30,6 +31,8 @@ pub(crate) struct Files {
     closed: ClosedTabs<(PaneId, AbsPath)>,
     home: Option<AbsPath>,
     memory: Entity<Memory>,
+    /// Files that were cut, wherever they are.
+    cut: Rc<HashSet<AbsPath>>,
     /// What each open view reports. An entry goes with its tab.
     events: HashMap<EntityId, Subscription>,
     _workspace_events: [Subscription; 2],
@@ -92,6 +95,7 @@ impl Files {
             closed: ClosedTabs::default(),
             home,
             memory,
+            cut: Rc::default(),
             events: HashMap::new(),
             _workspace_events: events,
             _activation: activation,
@@ -202,15 +206,29 @@ impl Files {
         });
     }
 
+    /// Shows in every open folder which files were cut.
+    pub(crate) fn show_cut(&mut self, cut: &Rc<HashSet<AbsPath>>, cx: &mut Context<Self>) {
+        if Rc::ptr_eq(&self.cut, cut) {
+            return;
+        }
+        self.cut = Rc::clone(cut);
+        for view in self.all(cx) {
+            view.update(cx, |view, cx| view.set_cut(Rc::clone(cut), cx));
+        }
+    }
+
+    fn all(&self, cx: &App) -> Vec<Entity<BrowseView>> {
+        let panes = self.workspace.read(cx).workspace().panes();
+        panes.flat_map(|pane| pane.tabs.iter()).cloned().collect()
+    }
+
     /// Changes how every open folder is shown, and those opened later.
     pub(crate) fn change_settings(
         &mut self,
         cx: &mut Context<Self>,
         change: impl Fn(&mut ViewSettings),
     ) {
-        let panes = self.workspace.read(cx).workspace().panes();
-        let views: Vec<_> = panes.flat_map(|pane| pane.tabs.iter()).cloned().collect();
-        for view in views {
+        for view in self.all(cx) {
             view.update(cx, |view, cx| {
                 let mut settings = view.settings();
                 change(&mut settings);

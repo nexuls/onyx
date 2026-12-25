@@ -41,6 +41,16 @@ fn save_screenshots_of_the_menu_and_a_new_name() {
         });
     }
     save_after(
+        "cut",
+        Appearance::Light,
+        &tree.path(),
+        nothing,
+        |window, cx| {
+            keys(&["end", "shift-up", "shift-up"], window, cx);
+            keys(&[main_key!("x"), "home"], window, cx);
+        },
+    );
+    save_after(
         "rename-list",
         Appearance::Dark,
         &tree.path(),
