@@ -12,11 +12,12 @@ use gpui_kit::component::scroll::ScrollableElement as _;
 use gpui_kit::component::{FocusTrapElement as _, Icon, Sizable as _};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, Context, FontWeight, Pixels, Role, SharedString, Window, div, img, px, uniform_list,
+    AnyElement, Axis, Context, FontWeight, Pixels, Role, SharedString, Window, div, img, px,
+    uniform_list,
 };
 use onyx_apps::Fit;
 use onyx_ui::tokens::{Palette, radius, space};
-use onyx_ui::{ActiveStrata as _, ToHsla as _};
+use onyx_ui::{ActiveStrata as _, ToHsla as _, scroll_fade};
 
 use super::{Apps, AppsEvent, AppsView};
 use crate::actions::{CONTEXT, Close, NextApp, PreviousApp};
@@ -85,6 +86,7 @@ impl AppsView {
 
     fn rows(&self, count: usize, cx: &mut Context<Self>) -> AnyElement {
         let rows = cx.processor(|view, range, _, cx| view.visible(range, cx));
+        let surface = cx.strata().palette().sheet.hsla();
         let scroll = self.scroll.0.borrow().base_handle.clone();
         let rows = uniform_list("app-rows", count, rows).track_scroll(&self.scroll);
         div()
@@ -98,6 +100,7 @@ impl AppsView {
             .px(space::SMALL)
             .pb(space::SMALL)
             .child(rows.size_full())
+            .child(scroll_fade(&scroll, Axis::Vertical, surface))
             .vertical_scrollbar(&scroll)
             .into_any_element()
     }

@@ -8,11 +8,13 @@ use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::scroll::ScrollableElement as _;
 use gpui_kit::component::{Disableable as _, FocusTrapElement as _, Icon, Sizable as _};
 use gpui_kit::prelude::*;
-use gpui_kit::{AnyElement, Context, Div, FontWeight, Pixels, Role, Window, div, px, uniform_list};
+use gpui_kit::{
+    AnyElement, Axis, Context, Div, FontWeight, Pixels, Role, Window, div, px, uniform_list,
+};
 use jiff::ZonedDateTime;
 use onyx_trash::Choice;
 use onyx_ui::tokens::{Palette, space};
-use onyx_ui::{ActiveStrata as _, ToHsla as _};
+use onyx_ui::{ActiveStrata as _, ToHsla as _, scroll_fade};
 
 use crate::actions::{
     self, ChooseAll, Close, Erase, ExtendDown, ExtendUp, FirstItem, LastItem, NextItem,
@@ -129,6 +131,7 @@ impl TrashView {
             .min_h_0()
             .px(space::SMALL)
             .child(rows.track_scroll(&self.scroll).size_full())
+            .child(scroll_fade(&scroll, Axis::Vertical, palette.sheet.hsla()))
             .vertical_scrollbar(&scroll);
         let header = div()
             .flex_none()

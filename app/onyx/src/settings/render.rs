@@ -7,10 +7,10 @@ use gpui_kit::component::Sizable as _;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::scroll::ScrollableElement as _;
 use gpui_kit::prelude::*;
-use gpui_kit::{Context, ElementId, FontWeight, Pixels, Role, Window, div, px};
+use gpui_kit::{Axis, Context, ElementId, FontWeight, Pixels, Role, ScrollHandle, Window, div, px};
 use onyx_appearance_ui::{icon_page, theme_page};
 use onyx_ui::tokens::{Palette, space};
-use onyx_ui::{ActiveStrata as _, ToHsla as _};
+use onyx_ui::{ActiveStrata as _, ToHsla as _, scroll_fade};
 
 use super::actions::{CONTEXT, CloseSettings, SearchSettings};
 use super::{Page, SettingsEvent, SettingsView};
@@ -23,7 +23,7 @@ impl Render for SettingsView {
         let palette = cx.strata().palette();
         let narrow = window.viewport_size().width < NARROW;
         let page = self.page(cx);
-        let content = page.map(|page| self.content(page, narrow, cx));
+        let content = page.map(|page| self.content(page, narrow, window, cx));
         let body = div()
             .flex_1()
             .min_h_0()
@@ -78,8 +78,12 @@ impl SettingsView {
         &self,
         page: Page,
         narrow: bool,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) -> impl IntoElement + use<> {
+        let surface = cx.strata().palette().sheet.hsla();
+        let scroll = window.use_keyed_state(page.title(), cx, |_, _| ScrollHandle::new());
+        let scroll = scroll.read(cx).clone();
         let columns = if narrow { 2 } else { 3 };
         let inside = match page {
             Page::Appearance => theme_page(&self.appearance, columns, cx).into_any_element(),
@@ -88,12 +92,13 @@ impl SettingsView {
             Page::Shortcuts => self.shortcuts_page(cx).into_any_element(),
         };
         let heading = div().text_lg().font_weight(FontWeight::SEMIBOLD);
-        div()
+        let content = div()
             .id(ElementId::from(page.title()))
             .role(Role::TabPanel)
             .aria_label(page.title())
             .size_full()
-            .overflow_y_scrollbar()
+            .overflow_y_scroll()
+            .track_scroll(&scroll)
             .child(
                 div()
                     .p(space::LARGE)
@@ -102,6 +107,12 @@ impl SettingsView {
                     .gap(space::MEDIUM)
                     .child(heading.child(page.title()))
                     .child(inside),
-            )
+            );
+        div()
+            .relative()
+            .size_full()
+            .child(content)
+            .child(scroll_fade(&scroll, Axis::Vertical, surface))
+            .vertical_scrollbar(&scroll)
     }
 }

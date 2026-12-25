@@ -3,9 +3,9 @@
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::scroll::ScrollableElement as _;
 use gpui_kit::prelude::*;
-use gpui_kit::{Context, Role, SharedString, Window, div, uniform_list};
+use gpui_kit::{Axis, Context, Role, SharedString, Window, div, uniform_list};
 use onyx_ui::tokens::space;
-use onyx_ui::{ActiveStrata as _, ToHsla as _};
+use onyx_ui::{ActiveStrata as _, ToHsla as _, scroll_fade};
 
 use super::TreeView;
 use crate::actions::{self, TREE};
@@ -53,6 +53,7 @@ impl Render for TreeView {
                 words.text_color(palette.muted.hsla())
             }))
             .child(lines)
+            .child(scroll_fade(&scroll, Axis::Vertical, palette.base.hsla()))
             .vertical_scrollbar(&scroll);
         let tree = with_commands(tree, cx);
         div()

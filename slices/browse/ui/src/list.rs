@@ -4,12 +4,12 @@ use std::ops::Range;
 
 use gpui_kit::component::scroll::ScrollableElement as _;
 use gpui_kit::prelude::*;
-use gpui_kit::{AnyElement, Context, Window, canvas, div, px, uniform_list};
+use gpui_kit::{AnyElement, Axis, Context, Window, canvas, div, px, uniform_list};
 use jiff::ZonedDateTime;
 use onyx_browse::Order;
 use onyx_ui::components::EntryRow;
-use onyx_ui::date_in_words;
 use onyx_ui::tokens::space;
+use onyx_ui::{ActiveStrata as _, ToHsla as _, date_in_words, scroll_fade};
 
 use crate::browse_view::{Arrangement, icon_side};
 use crate::entries::{entry_id, with_handlers};
@@ -37,6 +37,7 @@ pub(crate) fn list(
         .into_any_element(),
         Arrangement::Grid(size) => grid(view, count, icon_side(size), focused, cx),
     };
+    let surface = cx.strata().palette().sheet.hsla();
     let scroll = view.scroll.0.borrow().base_handle.clone();
     // A grid needs its width before it knows how many tiles fit.
     let this = cx.entity();
@@ -58,6 +59,7 @@ pub(crate) fn list(
                 .px(space::SMALL)
                 .child(measure.w_full().h_0())
                 .child(entries)
+                .child(scroll_fade(&scroll, Axis::Vertical, surface))
                 .children(view.band(cx))
                 .vertical_scrollbar(&scroll),
         )

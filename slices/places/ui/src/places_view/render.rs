@@ -2,10 +2,10 @@
 
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::prelude::*;
-use gpui_kit::{AnyElement, Context, Role, Window, div};
+use gpui_kit::{AnyElement, Axis, Context, Role, Window, div};
 use onyx_places::Spot;
 use onyx_ui::tokens::space;
-use onyx_ui::{ActiveStrata as _, ToHsla as _};
+use onyx_ui::{ActiveStrata as _, ToHsla as _, scroll_fade};
 
 use super::keys::{
     CONTEXT, FirstPlace, LastPlace, LeavePlaces, MovePinDown, MovePinUp, NextPlace, OpenPlace,
@@ -46,13 +46,20 @@ impl Render for PlacesView {
             .on_action(cx.listener(|view, _: &MovePinDown, _, cx| view.shift_pin(1, cx)))
             .on_action(cx.listener(|view, _: &RemovePin, _, cx| view.remove_pin(cx)))
             .on_action(cx.listener(|_, _: &LeavePlaces, _, cx| cx.emit(PlaceEvent::Left)));
-        list.test_support()
+        let surface = cx.strata().palette().base.hsla();
+        let list = list
+            .test_support()
             .size_full()
             .overflow_y_scroll()
             .p(space::SMALL)
             .flex()
             .flex_col()
-            .children(self.lines(window, cx))
+            .children(self.lines(window, cx));
+        div().relative().size_full().child(list).child(scroll_fade(
+            &self.scroll,
+            Axis::Vertical,
+            surface,
+        ))
     }
 }
 
