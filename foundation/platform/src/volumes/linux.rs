@@ -44,6 +44,7 @@ pub(super) fn mounts() -> Mounts {
         match mount.storage() {
             Some(Storage::Local) => found.local.push(mount.folder),
             Some(Storage::Slow) => found.slow.push(mount.folder),
+            None if mount.waits() => found.waiting.push(mount.folder),
             None => {}
         }
     }

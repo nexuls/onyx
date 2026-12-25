@@ -3,11 +3,14 @@
 use onyx_browse::{FolderError, Row, Rows, Selection};
 use onyx_core::{ByteSize, EntryKind, LinkTarget};
 
-/// The size column. Entries without a size say why, if that is not obvious.
+/// The size column, which has the number of entries for folders. Entries without a size say why, if that is not obvious.
 pub(crate) fn size(row: &Row) -> String {
     match row.kind {
         EntryKind::File { size } | EntryKind::Link(LinkTarget::File { size }) => size.to_string(),
-        EntryKind::Folder | EntryKind::Link(LinkTarget::Folder) => String::new(),
+        // Nothing until it is counted, and for good when it cannot be.
+        EntryKind::Folder | EntryKind::Link(LinkTarget::Folder) => {
+            row.items().map_or_default(count)
+        }
         EntryKind::Link(LinkTarget::Broken) => "Broken link".into(),
         EntryKind::Special | EntryKind::Link(LinkTarget::Special) => "Device".into(),
         EntryKind::Unreadable => "No access".into(),

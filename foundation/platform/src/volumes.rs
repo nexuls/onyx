@@ -25,6 +25,8 @@ pub struct Mounts {
     pub local: Vec<AbsPath>,
     /// These depend on another computer or program, and may take minutes.
     pub slow: Vec<AbsPath>,
+    /// Nothing is there yet. Looking inside would mount something, wanted or not.
+    pub waiting: Vec<AbsPath>,
 }
 
 /// Every mount that may hold files of the user. Empty on systems that keep the

@@ -6,7 +6,7 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use onyx_core::{Entry, EntryName};
+use onyx_core::{Children, Entry, EntryKind, EntryName};
 
 use crate::row::fold;
 use crate::{Order, Row, Rows};
@@ -49,6 +49,8 @@ impl Filter {
 pub(crate) struct Contents {
     all: Vec<Arc<Row>>,
     options: Options,
+    /// What was counted in the folders, as far as that is done.
+    counted: HashMap<EntryName, Children>,
 }
 
 impl Contents {
@@ -56,20 +58,65 @@ impl Contents {
         Self {
             all: Vec::new(),
             options,
+            counted: HashMap::new(),
         }
     }
 
     pub(crate) fn set_options(&mut self, options: Options) {
         let same_order = self.options.order == options.order;
+        let same_items = self.options.show_hidden == options.show_hidden;
         self.options = options;
-        if !same_order {
+        if !same_items {
+            self.renew_items();
+        }
+        if !same_order || !same_items {
             self.sort();
         }
     }
 
+    /// The folders in here, in the order in which people see them. Links and hidden
+    /// ones come last: they may lead far away, or are not seen at all.
+    pub(crate) fn folders(&self) -> Vec<EntryName> {
+        let folders = self.all.iter().filter(|row| row.kind.opens_as_folder());
+        let mut folders: Vec<_> = folders.collect();
+        folders.sort_by_key(|row| (row.kind != EntryKind::Folder, row.hidden));
+        folders.into_iter().map(|row| row.name.clone()).collect()
+    }
+
+    /// Takes in what was counted. Says whether that made a difference.
+    pub(crate) fn count(&mut self, news: HashMap<EntryName, Option<Children>>) -> bool {
+        for (name, children) in news {
+            match children {
+                Some(children) => self.counted.insert(name, children),
+                None => self.counted.remove(&name),
+            };
+        }
+        let changed = self.renew_items();
+        if changed {
+            self.sort();
+        }
+        changed
+    }
+
+    fn renew_items(&mut self) -> bool {
+        let mut changed = false;
+        for row in &mut self.all {
+            let items = items(row, &self.counted, &self.options);
+            if items != row.items() {
+                *row = Arc::new(Row::clone(row).with_items(items));
+                changed = true;
+            }
+        }
+        changed
+    }
+
     /// Adds entries that are not in the folder yet.
     pub(crate) fn add(&mut self, entries: impl IntoIterator<Item = Entry>) {
-        let rows = entries.into_iter().map(|entry| Arc::new(Row::new(entry)));
+        let rows = entries.into_iter().map(|entry| {
+            let row = Row::new(entry);
+            let items = items(&row, &self.counted, &self.options);
+            Arc::new(row.with_items(items))
+        });
         self.all.extend(rows);
         self.sort();
     }
@@ -127,6 +174,12 @@ impl Contents {
         let order = self.options.order;
         self.all.sort_by(|a, b| order.compare(a, b));
     }
+}
+
+fn items(row: &Row, counted: &HashMap<EntryName, Children>, options: &Options) -> Option<usize> {
+    let children = counted.get(&row.name);
+    let children = children.filter(|_| row.kind.opens_as_folder())?;
+    Some(children.seen(options.show_hidden))
 }
 
 #[cfg(test)]

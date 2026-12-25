@@ -94,6 +94,11 @@ impl Mount {
         }
     }
 
+    /// Whether something is mounted here as soon as anyone looks inside.
+    pub(super) fn waits(&self) -> bool {
+        self.format == b"autofs"
+    }
+
     /// How the volume is attached, or `None` when nobody would look for it.
     pub(super) fn kind(&self) -> Option<VolumeKind> {
         // Parts of the system that are drives of their own on many computers.

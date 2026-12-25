@@ -1,5 +1,6 @@
 //! [`Worker`]: the thread behind a feed.
 
+use std::collections::HashMap;
 use std::ops::ControlFlow;
 use std::sync::mpsc::{Receiver, Sender};
 use std::time::{Duration, Instant};
@@ -7,6 +8,7 @@ use std::time::{Duration, Instant};
 use onyx_core::{AbsPath, Entry};
 use onyx_fs::{FolderError, FolderWatch, read_entry, read_folder};
 
+use super::counter::Counter;
 use super::inbox::{Inbox, Work};
 use super::{Listing, Signal, Snapshot};
 use crate::Options;
@@ -25,6 +27,7 @@ pub(super) struct Worker<P> {
     /// Why the folder cannot be shown, if so. Its contents are then empty.
     failure: Option<FolderError>,
     watch: Option<FolderWatch>,
+    counter: Counter,
     /// Handed to each new watch.
     signals: Sender<Signal>,
     inbox: Inbox,
@@ -42,8 +45,13 @@ impl<P: FnMut(Snapshot)> Worker<P> {
         signals: Sender<Signal>,
         inbox: Receiver<Signal>,
     ) -> Self {
+        let news = signals.clone();
+        let counter = Counter::new(folder.clone(), move |counted| {
+            let _ = news.send(Signal::Counted(counted));
+        });
         Self {
             folder,
+            counter,
             contents: Contents::new(options),
             failure: None,
             watch: None,
@@ -59,6 +67,7 @@ impl<P: FnMut(Snapshot)> Worker<P> {
             return;
         }
         self.publish_all();
+        self.counter.count(self.contents.folders());
         loop {
             let work = self.inbox.next();
             if work.close {
@@ -84,14 +93,26 @@ impl<P: FnMut(Snapshot)> Worker<P> {
             self.renew_watch();
             changed |= was_live != self.watch.is_some();
         }
+        if !work.counted.is_empty() {
+            changed |= self.contents.count(work.counted);
+        }
         if work.list {
-            return Ok(self.list_again()? || changed);
+            changed |= self.list_again()?;
+            self.counter.count(self.contents.folders());
+            return Ok(changed);
         }
         let news = work.names.into_iter().map(|name| {
             let entry = read_entry(&self.folder, &name);
             (name, entry)
         });
-        Ok(self.contents.update(news.collect()) || changed)
+        let news: HashMap<_, _> = news.collect();
+        let is_folder = |entry: &Entry| entry.kind.opens_as_folder();
+        let folders = news
+            .iter()
+            .filter(|news| news.1.as_ref().is_some_and(is_folder));
+        self.counter
+            .count(folders.map(|news| news.0.clone()).collect());
+        Ok(self.contents.update(news) || changed)
     }
 
     fn renew_watch(&mut self) {

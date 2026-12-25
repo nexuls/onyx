@@ -115,6 +115,34 @@ fn a_flood_of_new_files_is_shown_completely() {
 }
 
 #[test]
+fn what_is_in_folders_is_counted_and_followed() {
+    let tree = Tree::new(&["docs/a", "docs/.b", "empty/", "file"]);
+    let open = open(&tree.path());
+    let until_items = |wanted: &[Option<usize>]| {
+        open.until(|listing| {
+            let rows = listing.rows().into_iter().flat_map(Rows::iter);
+            rows.map(|row| row.items()).eq(wanted.iter().copied())
+        })
+    };
+    let hidden = usize::from(cfg!(windows));
+    until_items(&[Some(1 + hidden), Some(0), None]);
+    // What happens inside is noticed without help only on Linux.
+    tree.write("docs/c", "");
+    if !cfg!(target_os = "linux") {
+        open.feed.refresh();
+    }
+    until_items(&[Some(2 + hidden), Some(0), None]);
+    open.feed.set_options(Options {
+        show_hidden: true,
+        ..Options::default()
+    });
+    until_items(&[Some(3), Some(0), None]);
+    // One that comes later is counted as well.
+    tree.write("new/a", "");
+    until_items(&[Some(3), Some(0), Some(1), None]);
+}
+
+#[test]
 fn closing_ends_the_thread() {
     let tree = Tree::new(&["a"]);
     let open = open(&tree.path());

@@ -5,12 +5,13 @@ use std::ops::Deref;
 use onyx_core::{Entry, NameKey};
 
 /// An entry prepared for the list. Reads like the [`Entry`] itself.
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct Row {
     entry: Entry,
     key: NameKey,
     /// The name in lower case, for filtering and finding.
     folded: String,
+    items: Option<usize>,
 }
 
 impl Row {
@@ -22,7 +23,20 @@ impl Row {
             key: NameKey::new(&folded),
             folded,
             entry,
+            items: None,
         }
+    }
+
+    /// The same row with what is known about the entries in this folder.
+    pub(crate) fn with_items(self, items: Option<usize>) -> Self {
+        Self { items, ..self }
+    }
+
+    /// How many entries this folder has. `None` for all others, and while it is not
+    /// known.
+    #[must_use]
+    pub const fn items(&self) -> Option<usize> {
+        self.items
     }
 
     pub(crate) fn key(&self) -> &NameKey {

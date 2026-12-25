@@ -4,11 +4,11 @@
 //! one file. Reading each name once per round is much less work, and the screen
 //! cannot show more than that anyway.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::sync::mpsc::Receiver;
 use std::time::{Duration, Instant};
 
-use onyx_core::EntryName;
+use onyx_core::{Children, EntryName};
 use onyx_fs::Hint;
 
 use super::Signal;
@@ -26,6 +26,8 @@ const LONGEST: Duration = Duration::from_millis(100);
 pub(super) struct Work {
     /// Names to look at again.
     pub(super) names: HashSet<EntryName>,
+    /// What was counted in folders.
+    pub(super) counted: HashMap<EntryName, Option<Children>>,
     /// List the whole folder again. Makes the names unnecessary.
     pub(super) list: bool,
     /// The folder may be another one now, so the watch must be renewed.
@@ -88,6 +90,7 @@ impl Inbox {
                 self.work.list = true;
             }
             Signal::Hint(Hint::Unknown) | Signal::Refresh => self.work.list = true,
+            Signal::Counted(news) => self.work.counted.extend(news),
             Signal::Options(options) => self.work.options = Some(options),
             Signal::Close => self.work.close = true,
         }
@@ -98,7 +101,10 @@ impl Inbox {
     }
 
     fn is_idle(&self) -> bool {
-        !self.is_urgent() && !self.work.list && self.work.names.is_empty()
+        !self.is_urgent()
+            && !self.work.list
+            && self.work.names.is_empty()
+            && self.work.counted.is_empty()
     }
 }
 

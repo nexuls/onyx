@@ -4,7 +4,7 @@
 //! files at once. One entry that cannot be read is reported as such and does
 //! not hide the others.
 
-use std::fs::{self, FileType, Metadata};
+use std::fs::{self, DirEntry, FileType, Metadata};
 use std::io::{self, ErrorKind};
 use std::ops::ControlFlow;
 use std::path::Path;
@@ -146,6 +146,21 @@ fn category_of(kind: EntryKind, name: &EntryName) -> Category {
 
 fn starts_with_dot(name: &EntryName) -> bool {
     name.as_os_str().as_encoded_bytes().starts_with(b".")
+}
+
+/// Whether something just found in a folder is hidden. Asks the disk only where the
+/// name does not tell.
+#[cfg(not(windows))]
+pub(crate) fn is_found_hidden(name: &EntryName, _: &DirEntry) -> bool {
+    starts_with_dot(name)
+}
+
+#[cfg(windows)]
+pub(crate) fn is_found_hidden(name: &EntryName, found: &DirEntry) -> bool {
+    // Comes with the list on Windows.
+    found
+        .metadata()
+        .is_ok_and(|metadata| is_hidden(name, &metadata))
 }
 
 #[cfg(not(windows))]

@@ -7,6 +7,9 @@
 //! 2. Wait for signals: hints from the watch, and wishes of the interface.
 //! 3. Collect signals for a moment, act on all of them, publish once.
 //!
+//! What is in the folders is counted by a second thread, the `counter`, since each of
+//! them may be on another drive.
+//!
 //! A thread for each folder means that a dead network drive blocks only itself.
 //! The system cannot interrupt a blocked call, so closing the feed does not wait
 //! for the thread: it ends when the call returns.
@@ -14,11 +17,12 @@
 use std::sync::mpsc::{Sender, channel};
 use std::thread;
 
-use onyx_core::AbsPath;
+use onyx_core::{AbsPath, Children, EntryName};
 use onyx_fs::{FolderError, Hint};
 
 use crate::{Options, Rows};
 
+mod counter;
 mod inbox;
 mod worker;
 
@@ -58,6 +62,7 @@ impl Listing {
 
 enum Signal {
     Hint(Hint),
+    Counted(Vec<(EntryName, Option<Children>)>),
     Options(Options),
     Refresh,
     Close,

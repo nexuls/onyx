@@ -13,7 +13,7 @@ use crate::Row;
 pub enum SortBy {
     /// Natural order of names.
     Name,
-    /// Size. Folders have none and stay sorted by name.
+    /// Size, and for folders the number of entries in them.
     Size,
     /// Time of the last change.
     Modified,
@@ -73,7 +73,7 @@ impl Order {
         let by_name = || a.key().cmp(b.key()).then_with(|| a.name.cmp(&b.name));
         let decided = match self.by {
             SortBy::Name => by_name(),
-            SortBy::Size => a.kind.size().cmp(&b.kind.size()),
+            SortBy::Size => (a.kind.size(), a.items()).cmp(&(b.kind.size(), b.items())),
             SortBy::Modified => a.modified.cmp(&b.modified),
         };
         let directed = match self.direction {
@@ -129,6 +129,21 @@ mod tests {
         assert_eq!(names(order), ["lib", "zoo", "a2", "b", "a10"]);
         let order = order.after_click(SortBy::Modified);
         assert_eq!(names(order), ["lib", "zoo", "a2", "a10", "b"]);
+    }
+
+    #[test]
+    fn folders_are_sorted_by_what_is_in_them() {
+        let order = Order::default().after_click(SortBy::Size);
+        let folder = |name, items| row(name, None, 0).with_items(items);
+        let mut rows = [
+            folder("a", None),
+            folder("b", Some(2)),
+            row("d", Some(9), 0),
+            folder("c", Some(10)),
+        ];
+        rows.sort_by(|a, b| order.compare(a, b));
+        let names = rows.map(|row| row.name.display().to_string());
+        assert_eq!(names, ["c", "b", "a", "d"]);
     }
 
     fn any_row() -> impl Strategy<Value = Row> {

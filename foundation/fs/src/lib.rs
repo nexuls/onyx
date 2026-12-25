@@ -6,12 +6,14 @@
 
 mod category;
 mod change;
+mod count;
 pub mod own_file;
 mod read;
 mod settings_file;
 mod stored_path;
 mod trash;
 mod watch;
+mod watch_many;
 
 pub use change::{
     ChangeError, ConfirmedDelete, Copied, Copying, Deleted, FileContent, ReadFileError,
@@ -19,8 +21,10 @@ pub use change::{
     delete, finish_folder, is_inside, is_on_volume_of, read_file, remove_empty_folder,
     remove_moved_file, rename, rewrite, write_new,
 };
+pub use count::count_children;
 pub use read::{FolderError, read_entry, read_folder};
 pub use settings_file::{SettingsFile, SettingsProblem, Stored};
 pub use stored_path::{path_from_text, path_to_text};
 pub use trash::{ConfirmedErase, Trash, TrashEntry, TrashFolder, TrashedItem, erase};
 pub use watch::{FolderWatch, Hint, WatchError};
+pub use watch_many::FoldersWatch;
