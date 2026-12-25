@@ -15,6 +15,7 @@ mod read;
 mod repo_path;
 mod repository;
 mod settings;
+mod status;
 
 pub use branch_name::{BranchName, BranchNameError};
 pub use commit_id::{CommitId, CommitIdError};
@@ -23,3 +24,4 @@ pub use git::Git;
 pub use read::Read;
 pub use repo_path::{RepoPath, RepoPathError};
 pub use repository::{FindError, Repository};
+pub use status::{Change, ChangeKind, Conflict, Distance, Edit, Head, Status, Upstream};

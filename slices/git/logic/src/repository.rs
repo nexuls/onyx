@@ -6,7 +6,7 @@ use onyx_jobs::Control;
 use crate::os_bytes::os_string;
 use crate::process::run;
 use crate::settings::Settings;
-use crate::{Git, GitError, Read};
+use crate::{Git, GitError, Read, Status};
 
 /// A repository with files in a folder. It may be gone by now.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -81,6 +81,15 @@ impl Repository {
     #[must_use]
     pub const fn root(&self) -> &AbsPath {
         &self.root
+    }
+
+    /// Its branch and its changed files. Blocks.
+    ///
+    /// # Errors
+    ///
+    /// As for [`read`](Self::read), and when the answer cannot be understood.
+    pub fn status(&self, control: &Control) -> Result<Status, GitError> {
+        Status::parse(&self.read(&Read::Status, control)?)
     }
 
     /// Asks it something, without running programs that it names. Blocks.

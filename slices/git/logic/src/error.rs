@@ -20,6 +20,9 @@ pub enum GitError {
         /// Its explanation, in the language of the user.
         words: String,
     },
+    /// The answer is not in the format that was asked for.
+    #[error("the answer of git was not understood")]
+    Misunderstood,
     /// It is not certain that the repository is kept from running programs, so
     /// nothing was read.
     #[error("git did not take the settings that make reading safe")]

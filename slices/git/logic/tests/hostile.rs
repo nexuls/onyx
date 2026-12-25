@@ -189,7 +189,9 @@ fn reading_a_hostile_repository_runs_nothing_of_it() {
     for question in questions {
         hostile.touch();
         let repository = Repository::around(&hostile.repo.path(), &git, &control).unwrap();
-        let answer = repository.unwrap().read(&question, &control).unwrap();
+        let repository = repository.unwrap();
+        let answer = repository.read(&question, &control).unwrap();
+        assert!(repository.status(&control).unwrap().changes.len() > 1);
         assert!(!answer.is_empty(), "{question:?}");
         assert_eq!(hostile.sprung(), BTreeSet::new(), "{question:?}");
     }
