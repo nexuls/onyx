@@ -77,8 +77,8 @@ Example: the user drops three files on a folder.
 | File watching | `notify` | planned |
 | Volumes on Linux | UDisks2 over D-Bus (`zbus`) | planned |
 | Archives | `zip`, `tar` with codecs, `sevenz-rust2` | planned |
-| Text editor | the code editor of `gpui-kit` | planned, M3 |
-| Terminal | `alacritty_terminal` | compare in M3 |
+| Text editor | the code editor of `gpui-kit`, with `syntect` for the colours | in use |
+| Terminal | `alacritty_terminal` | decided, [0009](../decisions/0009-terminal-engine.md) |
 | Git | the installed `git` program | planned, M4 |
 | SFTP, S3 and FTP | undecided | compare in M5 |
 | PDF | `hayro` (pure Rust), with `pdfium-render` as fallback | compare in M7 |

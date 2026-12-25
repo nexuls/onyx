@@ -46,6 +46,11 @@ Things that surprised us and would cost time again. One short entry each: the fa
 - **On Wayland GPUI accepts dropped files only as copies.** Never move files that another app offers.
 - **To test dragging between apps:** the nested session described under Tooling, a small GTK window beside Onyx, and `xdotool` on the display of Xvfb. Call `xdotool windowfocus` first, or no key arrives. The sidebar shows the real home folder, so drop nothing there.
 
+- **`cx.notify` does nothing while the window is drawn.** Use `window.defer` to change something because of what drawing found out. (Seen 2026-12-25)
+- **Events arrive only after the current update ends.** Two commands in one update therefore do not see each other's events: a tab closed right after typing did not know about the text. Ask for the state itself where data could be lost, as `EditorView::is_unsaved` does.
+- **To give a key back to what has the focus, bind it to `NoAction`** in that key context, as `leave_keys_to_the_shell` does.
+- **A terminal that gets narrower moves lines into its history,** also when there is room below. That is how `alacritty_terminal` wraps text again, not a loss.
+
 ## Themes
 
 - **`adw-gtk3-dark` on the development machine is not the original.** DankMaterialShell writes wallpaper colours into it, so it looks like the system theme. That is correct.

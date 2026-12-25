@@ -12,25 +12,28 @@ The working queue, in order. Take from the top. Details are in the linked plan.
 - [x] 6. App shell
 - [ ] 7. Continuous integration: paused by the user on 2026-12-25, to be taken up later. It runs only when started by hand, see `.github/workflows/ci.yml`. A run of an M1 commit passed on Linux and failed in three places, see [bugs](#bugs). Nothing newer has run to its end
 
-## Also now: [M1 browse](../plans/m1-browse.md#still-open)
+## Also: [M1 browse](../plans/m1-browse.md#still-open)
 
 Every feature is built. What is left is looking at it:
 
 - [ ] 1. Frames on a real screen while scrolling and dragging, in a release build
 
-## Next: [M2 transfer](../plans/m2-transfer.md#still-open)
+## Also: [M2 transfer](../plans/m2-transfer.md#still-open)
 
 Every feature is built. What is left is trying it with other programs:
 
 - [ ] 1. Exchange files with the file managers of GNOME and KDE
 
-## Now: [M3 workspace tools](../plans/m3-workspace-tools.md)
+## Also: [M3 workspace tools](../plans/m3-workspace-tools.md#still-open)
 
-- [ ] 1. Tabs that hold anything
-- [ ] 2. Saving text safely
-- [ ] 3. Editor
-- [ ] 4. Terminal
-- [ ] 5. Together, in the running app
+Every feature is built. What is left is trying two things by hand:
+
+- [ ] 1. Writing with an input method, in the editor and in a terminal
+- [ ] 2. Dropping files on a terminal
+
+## Then: [M4 git](../plans/roadmap.md#m4-git)
+
+It needs a detailed plan first.
 
 ## Waiting for the user
 
@@ -47,6 +50,8 @@ Every feature is built. What is left is trying it with other programs:
 | Folders of the list could open when dragged files rest on them, as tabs do | when someone misses it |
 | The trash could open in a tab, with its own menu, and files could be dragged out of it | when someone misses it |
 | Files in the trash without a note of where they were are not listed | when someone misses them |
+| The editor could follow a file that is renamed while it is open | when someone misses it |
+| Search and links in a terminal | when someone misses them |
 | Steps of the path bar shrink to "…" in very narrow panes | when someone is bothered |
 | Do the system colours look right in real Plasma and GNOME sessions? | before the daily use checkpoint |
 | Should Onyx also change which app opens a type for good? It would write `mimeapps.list`, which belongs to the whole desktop | when someone misses it |

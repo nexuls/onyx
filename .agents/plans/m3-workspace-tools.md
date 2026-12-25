@@ -3,14 +3,14 @@
 **Goal:** change a text file and run a command without leaving the window.
 **Features:** WRK-06, EDT-01 to EDT-04, TRM-01 to TRM-04
 
-**Status:** started on 2026-12-25.
+**Status:** built on 2026-12-25.
 
 ## Exit criteria
 
-- [ ] A config file is edited and saved without changing its encoding, line endings or permissions
-- [ ] A terminal is open in the pane beside it
-- [ ] Both return at the next start
-- [ ] No way of closing a tab or the window loses unsaved text without asking
+- [x] A config file is edited and saved without changing its encoding, line endings or permissions
+- [x] A terminal is open in the pane beside it
+- [x] Both return at the next start
+- [x] No way of closing a tab or the window loses unsaved text without asking
 
 ## Tasks
 
@@ -56,3 +56,10 @@
 - Autocomplete, language servers, opening a whole project. Not planned at all.
 - Getting unsaved text back after a crash. Worth a feature of its own if someone misses it.
 - Themes for the terminal other than the one in use.
+
+## Still open
+
+- A file that is renamed or moved while it is open: the tab says that the file is gone, but does not follow it.
+- On Windows nothing tells which program runs in a shell, so closing such a tab does not ask.
+- Not tried with a person at the keyboard: input methods for Chinese, Japanese and Korean, and dropping files on a terminal.
+- No search in the text of a terminal, and links in it cannot be clicked.

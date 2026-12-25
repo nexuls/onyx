@@ -1,12 +1,23 @@
 # Progress
 
-**Now:** Onyx browses files: panes with draggable tabs, list and grid, sidebar with drives, live updates. Files open with the usual app or another one. It copies, moves, links, renames, trashes and deletes them, and takes that back. Open tabs and pinned folders return at the next start.
-**Milestone:** [M2](../plans/m2-transfer.md), built, but not yet tried with other file managers. [M1](../plans/m1-browse.md) is built as well. CI from M0 is paused, and not all of it passes, see [bugs](upcoming.md#bugs).
-**Next step:** trying M2 with other file managers, or [M3](../plans/roadmap.md#m3-workspace-tools), see [upcoming](upcoming.md).
+**Now:** Onyx browses files: panes with draggable tabs, list and grid, sidebar with drives, live updates. Files open with the usual app or another one. It copies, moves, links, renames, trashes and deletes them, and takes that back. Text files are edited in tabs, and shells run in others. Open tabs and pinned folders return at the next start.
+**Milestone:** [M3](../plans/m3-workspace-tools.md), built. [M1](../plans/m1-browse.md) and [M2](../plans/m2-transfer.md) are built as well; M2 was not yet tried with other file managers. CI from M0 is paused, and not all of it passes, see [bugs](upcoming.md#bugs).
+**Next step:** trying M2 with other file managers, or planning [M4](../plans/roadmap.md#m4-git), see [upcoming](upcoming.md).
 
 Newest entry first. Each entry says what changed, how it was checked, and what was left open.
 
 ## Log
+
+### 2026-12-25: M3, text files and terminals in tabs
+
+- **Tabs** hold a folder, a text file or a terminal. All of them are dragged, split, reopened and restored alike. Closing one, or the window, asks first if text is not saved or a program still runs.
+- **Editor:** Ctrl+E or "Edit as text" opens the chosen file; Enter still opens the usual app. Save, find, replace, go to line, wrapping, and colours from the theme. Encoding, line endings, permissions and links stay as they were. If another program changed the file, the user decides whose text is kept. New crates: `onyx-editor` and `onyx-editor-ui`.
+- **Limits:** no colours above 1 MB. Files above 16 MB, and files that are not text, are not opened.
+- **Terminal:** F4 opens a shell in the folder, Shift+F4 the terminal of the system, which was F4 before. The shell gets nearly every key, see `keys.rs` in the app. New crates: `onyx-terminal` and `onyx-terminal-ui`, on `alacritty_terminal` ([0009](../decisions/0009-terminal-engine.md)).
+- **Checked:** `cargo xtask check`. In the running app, with a home folder of its own: zsh, vim with a split, htop, the question while `sleep` runs, 3,000,000 lines of `seq` in 2.7 s, editing and saving, a file that the shell changed while it had unsaved text, and an editor beside a terminal that both returned at the next start. Looked at pictures in both themes.
+- **Measured** in a debug build: a key in a file of 4.5 MB costs about 1 ms, without drawing.
+- **Not checked:** frames on a real screen under heavy output, input methods, dropping files on a terminal by hand, X11, Windows and macOS (the crates below the interface compile for both).
+- **Left open:** see [the plan](../plans/m3-workspace-tools.md#still-open).
 
 ### 2026-12-25: New features in the plan
 

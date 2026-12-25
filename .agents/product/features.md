@@ -33,7 +33,7 @@ Milestones are described in the [roadmap](../plans/roadmap.md).
 | WRK-03 | Split view: any number of panes, side by side or stacked; drag tabs between them | M1 | done |
 | WRK-04 | Multiple windows; move a tab between windows | M9 | planned |
 | WRK-05 | Sidebar that can be resized and closed | M1 | done |
-| WRK-06 | Tabs that hold anything: folders, files, terminals; reopened and restored alike | M3 | planned |
+| WRK-06 | Tabs that hold anything: folders, files, terminals; reopened and restored alike | M3 | done |
 
 ## Places: sidebar and volumes (`places`)
 
@@ -98,19 +98,19 @@ Milestones are described in the [roadmap](../plans/roadmap.md).
 
 | ID | Feature | Milestone | Status |
 | --- | --- | --- | --- |
-| EDT-01 | Edit text files in a tab: save, find, replace, go to line | M3 | planned |
-| EDT-02 | Keep encoding and line endings; atomic save | M3 | planned |
-| EDT-03 | Warn when the file changed on disk or has unsaved edits | M3 | planned |
-| EDT-04 | Syntax highlighting and line numbers | M3 | planned |
+| EDT-01 | Edit text files in a tab: save, find, replace, go to line | M3 | done |
+| EDT-02 | Keep encoding and line endings; atomic save | M3 | done |
+| EDT-03 | Warn when the file changed on disk or has unsaved edits | M3 | done |
+| EDT-04 | Syntax highlighting and line numbers | M3 | done |
 
 ## Terminal (`terminal`)
 
 | ID | Feature | Milestone | Status |
 | --- | --- | --- | --- |
-| TRM-01 | A shell in a tab, started in the current folder | M3 | planned |
-| TRM-02 | Colours of the theme, scrollback, select, copy and paste | M3 | planned |
-| TRM-03 | Ask before closing a tab in which a program still runs | M3 | planned |
-| TRM-04 | Reopen terminal tabs in their folder at the next start | M3 | planned |
+| TRM-01 | A shell in a tab, started in the current folder | M3 | done |
+| TRM-02 | Colours of the theme, scrollback, select, copy and paste | M3 | done |
+| TRM-03 | Ask before closing a tab in which a program still runs (not on Windows, where Onyx cannot tell) | M3 | done |
+| TRM-04 | Reopen terminal tabs in their folder at the next start | M3 | done |
 
 ## Git (`git`)
 

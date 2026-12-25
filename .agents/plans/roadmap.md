@@ -34,7 +34,7 @@ Milestones are ordered so the app is usable as early as possible and data safety
 
 **Exit:** edit a config file and save it without changing its encoding, line endings or permissions, with a terminal open in the pane beside it. Both return at the next start.
 
-1. Tabs that hold anything, not only folders. Tabs, panes and dragging already work with any content; closed tabs and the saved session still assume a folder.
+1. Tabs that hold anything, not only folders. Closed tabs and the saved session know all of them.
 2. Editor: open, save, find, replace and highlighting, on the code editor of `gpui-kit`.
 3. Terminal: a shell in the current folder. Splitting a pane already puts it beside or below the files.
 
