@@ -25,7 +25,11 @@ use super::Shell;
 use crate::tab::name_of;
 
 /// Of a line.
-pub(super) const HEIGHT: Pixels = px(28.0);
+pub(super) const HEIGHT: Pixels = px(30.0);
+/// Between the lines.
+const APART: Pixels = px(2.0);
+/// Between them and the frame.
+const INSET: Pixels = px(6.0);
 /// So many lines are seen at once. The half one tells that there are more.
 const LINES: f32 = 5.5;
 
@@ -63,14 +67,14 @@ impl Shell {
         let list = (unfolded > 0.0).then(|| self.unfolded(lines, unfolded, window, cx));
         let palette = cx.strata().palette();
         let card = div()
-            .p(px(2.0))
-            .rounded(radius::CONTROL + px(3.0))
+            .p(INSET)
+            .rounded(radius::CONTROL + INSET)
             .border_1()
             .border_color(palette.hairline.hsla())
             .bg(ground(&palette).hsla())
             .child(self.geode_heading(count, window, cx))
             .children(list);
-        let around = div().flex_none().pl(space::SMALL).pb(space::SMALL);
+        let around = div().flex_none().pl(space::SMALL).py(space::SMALL);
         Some(around.child(card))
     }
 
@@ -83,7 +87,7 @@ impl Shell {
         cx: &mut Context<Self>,
     ) -> impl IntoElement + use<> {
         #[allow(clippy::cast_precision_loss, reason = "nobody opens that many")]
-        let height = HEIGHT * LINES.min(lines.len() as f32);
+        let height = (HEIGHT + APART) * LINES.min(lines.len() as f32);
         let lines = lines.into_iter().enumerate();
         let lines: Vec<_> = lines
             .map(|(at, line)| Self::geode_line(at, line, window, cx))
@@ -96,21 +100,22 @@ impl Shell {
             .size_full()
             .flex()
             .flex_col()
+            .gap(APART)
             .overflow_y_scroll()
             .track_scroll(&self.geode_list)
             .children(lines);
         let surface = ground(&cx.strata().palette()).hsla();
         // It keeps its height while it folds, so nothing in it is squeezed.
-        let list = div().relative().h(height).child(list).child(scroll_fade(
-            &self.geode_list,
-            Axis::Vertical,
-            surface,
-        ));
+        let list = div()
+            .relative()
+            .h(height - APART)
+            .child(list)
+            .child(scroll_fade(&self.geode_list, Axis::Vertical, surface));
         div()
-            .h(height * unfolded)
+            .h((height + space::TIGHT - APART) * unfolded)
             .overflow_hidden()
             .opacity(unfolded)
-            .child(list)
+            .child(list.mt(space::TIGHT))
     }
 
     fn geode_line(
@@ -150,7 +155,7 @@ impl Shell {
             .tab_index(0)
             .flex_none()
             .h(HEIGHT)
-            .pl(space::SMALL - px(4.0))
+            .pl(space::SMALL - px(1.0))
             .pr(px(3.0))
             .flex()
             .items_center()

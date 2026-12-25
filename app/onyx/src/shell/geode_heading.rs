@@ -38,7 +38,7 @@ impl Shell {
             .flex_1()
             .min_w_0()
             .h(HEIGHT)
-            .px(space::SMALL - px(4.0))
+            .px(space::SMALL - px(1.0))
             .flex()
             .items_center()
             .gap(space::SMALL)

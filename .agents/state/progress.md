@@ -18,6 +18,7 @@ Newest entry first. Each entry says what changed, how it was checked, and what w
 
 - **Open folders of Geode** are in a frame of their own, the same in the explorer and in Geode, from the first folder on. Its heading has the logo, how many there are, and the plus. Pressing it folds the list, which is remembered for the next start. The lines have no logo any more.
 - **Its background** lies between that of the sidebar and that of the editor.
+- **More room:** the frame has space above it and inside, and its lines are 30 px high. The sidebar is as far from the panes as from the edge of the window.
 - **Tabs:** the light below the pointer has the full height of the tab, so it is as far below the words as above them.
 - **Fixed on the way:** the last words of a shell could still be missing, when it ended while the screen was drawn. A test now provokes that.
 - **Checked:** `cargo xtask check`, pictures on dark and light, and folding with a second start in the running app.
