@@ -52,11 +52,12 @@ impl Git {
         Self::find_in(&std::env::var_os("PATH")?)
     }
 
-    /// Finds it in a list of folders such as `PATH`.
+    /// Finds it in a list of folders such as `PATH`. Blocks as well.
     ///
     /// Relative ones are left out. They would be searched from the folder that is on
     /// screen, and a `git` lying there is not the one of the user.
-    fn find_in(folders: &OsStr) -> Option<Self> {
+    #[must_use]
+    pub fn find_in(folders: &OsStr) -> Option<Self> {
         let folders = std::env::split_paths(folders).filter(|folder| folder.is_absolute());
         let program = folders
             .map(|folder| folder.join(PROGRAM))
