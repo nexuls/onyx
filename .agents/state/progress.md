@@ -1,12 +1,23 @@
 # Progress
 
-**Now:** Onyx browses files: panes with draggable tabs, list and grid, sidebar with drives, live updates. Files open with the usual app or another one. It copies, moves, links, renames, trashes and deletes them, and takes that back. In a git repository it marks changed files and names the branch. Text files are edited in tabs, and shells run in others. Geode turns the window into a workspace for one folder. Open tabs and pinned folders return at the next start.
+**Now:** Onyx browses files: panes with draggable tabs, list and grid, sidebar with drives, live updates. Files open with the usual app or another one. It copies, moves, links, renames, trashes and deletes them, and takes that back. In a git repository it marks changed files and names the branch; the view for diffs is built, but no tab shows it yet. Text files are edited in tabs, and shells run in others. Geode turns the window into a workspace for one folder. Open tabs and pinned folders return at the next start.
 **Milestone:** [M3](../plans/m3-workspace-tools.md), built. [M1](../plans/m1-browse.md) and [M2](../plans/m2-transfer.md) are built as well; M2 was not yet tried with other file managers. CI from M0 is paused, and not all of it passes, see [bugs](upcoming.md#bugs).
 **Next step:** trying M2 with other file managers, or going on with [M4](../plans/m4-git.md), see [upcoming](upcoming.md).
 
 Newest entry first. Each entry says what changed, how it was checked, and what was left open.
 
 ## Log
+
+### 2026-12-26: Diffs
+
+- **A diff is read into files, hunks and lines,** with renames, permissions, links, submodules, binary files and conflicts. The bytes of each line are kept, for staging parts later.
+- **`DiffView`** shows all files below each other, in one column or side by side. The words that differ are marked, code has the colours of its language, and the heading of a file stays in view while its lines scroll. A file of more than 3,000 lines is folded and says why.
+- **Nothing in a line is invisible.** Control characters, signs that reorder text, and a line break that only some lines have are written out.
+- **Names of changed files** in lists, grids and the tree now have the colour of their mark.
+- **Checked:** `cargo xtask check`, pictures on dark and light, and an example window used with the mouse. The counted lines agree with git for all 308 commits of this repository.
+- **Measured** in a release build with 50,000 lines, for half of the frames and the slowest: scrolling slowly takes 0.6 and 1.0 ms in one column, 1.1 and 1.9 ms side by side. By whole pages it is 1.7 and 2.6 ms, and 3.0 and 4.2 ms. Colours take about 120 µs for a line, off the UI thread and only for files in sight.
+- **Not checked:** running on Windows and macOS.
+- **Left open:** no tab shows it before task 6, which also brings the keys. Files that git does not know yet are in no diff of git. Text cannot be chosen and copied. A comment that began above a hunk is not known, so its lines may have the colours of code.
 
 ### 2026-12-26: Marks on changed files
 

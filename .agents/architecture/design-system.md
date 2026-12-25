@@ -66,6 +66,8 @@ File kinds use a separate, calmer set of hues on their icons: folder, image, aud
 
 Marks of version control are letters behind a name, drawn with `MarkLetter`, and the name has the colour of its letter: `M`, `A`, `R`, `U`, `!`, and a dot for a folder with changes in it. Their colours come from `palette.mark` and have the contrast of text on every row. Jade is not among them, since it stays with what is chosen or can be pressed.
 
+Changed lines have a hint of green or red behind them, and the words that differ more of it: `palette.edited_line` and `palette.edited_word`. A `+` or `−` says the same without colour. Text on them goes through `palette.readable_on`, since the colours of code are made for the sheet.
+
 ## Themes
 
 Strata is the look of Onyx, but the user may choose another. The settings (Ctrl+comma) offer the system's colours, the built-in themes, and every installed GTK, KDE and Qt theme. Icons are chosen separately. How this works is in [0006](../decisions/0006-system-themes.md).

@@ -13,6 +13,8 @@ Things that surprised us and would cost time again. One short entry each: the fa
 - **Two font warnings at startup are harmless:** `gpui-kit-font-that-is-not-installed` and `.SystemUIFont`. The Kit is probing for a system font.
 - **Set colours at the root of a view.** GPUI draws text in black on a transparent background by default, which looks like an empty dark screenshot.
 - **Rounded parents do not clip children.** `overflow_hidden` cuts at the rectangle, so round the outer children as well.
+- **`Pixels` holds an `f32`,** which is exact for whole pixels up to 16 million. Give rows of a long page a whole height, or lines far down no longer meet. (Seen 2026-12-26)
+- **The colours of code in the Kit are private** (`highlight_code` is `pub(crate)`). Diffs use `syntect` and `two-face` directly, with the same descriptions of languages. It takes about 120 µs for a line, so never do it on the UI thread. (Seen 2026-12-26)
 - **`.test_support()` changes the element type.** Call `.into_any_element()` or return `impl IntoElement` afterwards.
 
 - **Tests of views that use a real thread** need `cx.executor().allow_parking()`, else they fail with "Your test is not deterministic". Then wait for a state with a deadline, as `Screen::wait` in the tests of `onyx-browse-ui` does.

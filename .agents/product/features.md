@@ -135,12 +135,12 @@ Milestones are described in the [roadmap](../plans/roadmap.md).
 | GIT-01 | Branch and changed files marked in listings | M4 | done |
 | GIT-02 | History of a repository, a folder or a file, with search | M4 | planned |
 | GIT-03 | A commit: message, author, changed files | M4 | planned |
-| GIT-04 | Diff of a file: not staged, staged, or in a commit; one column or side by side | M4 | planned |
+| GIT-04 | Diff of a file: not staged, staged, or in a commit; one column or side by side | M4 | building |
 | GIT-05 | Stage and unstage files, hunks and lines | M4 | planned |
 | GIT-06 | Commit and amend, with hooks and signing as set up by the user | M4 | planned |
 | GIT-07 | Fetch, pull and push, with progress and cancel | M4 | planned |
 | GIT-08 | History as a graph of branches and merges | M4 | planned |
-| GIT-09 | In Onyx, all files of a diff below each other in one tab | M4 | planned |
+| GIT-09 | In Onyx, all files of a diff below each other in one tab | M4 | building |
 | GIT-10 | In Geode, a Git tab in the sidebar: changes, commit box, history | M4 | planned |
 | GIT-11 | In Geode, a commit in a tab of its own: list of files, and the diff of the chosen one beside it | M4 | planned |
 | GIT-12 | Make, switch, rename and delete branches | M4 | planned |

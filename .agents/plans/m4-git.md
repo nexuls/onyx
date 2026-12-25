@@ -81,11 +81,12 @@ In order. Each one ends with the project building and tests passing. After task 
 - A folder shows that something inside it changed. The branch is in the status line. Marks differ in letter as well as colour.
 - **Done when:** listing a folder never waits for git, checked with a git that takes ten seconds.
 
-### 4. Diffs
+### 4. Diffs (done on 2026-12-26)
 
 - Logic: read a diff into files, hunks and lines. Renames, new and deleted files, changed permissions, binary files, submodules, files without a last line break, and text that is not UTF-8.
 - Interface: the part that draws one file, in one column or two, with changed words marked and the colours of the language. Only visible lines are drawn. Very large files are folded and say why.
 - **Done when:** a diff of 50,000 lines scrolls without dropped frames in a release build.
+- Left for task 6: files that git does not know yet, which are in no diff of git, and choosing text to copy it.
 
 ### 5. Graph and history
 
@@ -150,8 +151,6 @@ So the history is read once as a stream and shown as it arrives, not page by pag
 | --- | --- |
 | Large repositories slow down listings | Marks arrive later and are never waited for. One status at a time, and a longer pause after a slow one |
 | A repository runs programs | [0011](../decisions/0011-installed-git.md), with a test that has every trap we know |
-| The colours of the Kit cannot be used outside its editor: the function is private (seen in `gpui-component` 1.1.0) | Prototype first in task 4: use `syntect` directly, off the UI thread. Without it, diffs show only added and removed |
-| Headings that stay in view, over a list with rows of different heights | Prototype early in task 4, before the tab is built around it |
 | Staging lines is easy to get subtly wrong | Compare the index with that of `git add -p` in tests |
 
 ## Not included

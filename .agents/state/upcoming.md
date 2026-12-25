@@ -36,7 +36,7 @@ Every feature is built. What is left is trying two things by hand:
 - [x] 1. Running git safely
 - [x] 2. State of a repository, kept current
 - [x] 3. Marks in listings
-- [ ] 4. Diffs
+- [x] 4. Diffs
 
 ## Waiting for the user
 
