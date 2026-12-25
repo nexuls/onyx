@@ -1,0 +1,136 @@
+//! [`FolderModel`]: what git says about the folder that a view shows.
+
+use gpui_kit::{App, Context, Entity, Subscription, Task};
+use onyx_core::{AbsPath, Versions};
+use onyx_git::{Look, Repository, Vantage};
+
+use crate::repositories::{Repositories, RepositoryModel};
+use crate::words;
+
+/// Finds the repository around a folder and follows it. It tells when something
+/// changed.
+///
+/// A view never waits for this. It shows its files first, and the marks as soon as
+/// they are known.
+pub struct FolderModel {
+    folder: AbsPath,
+    repositories: Entity<Repositories>,
+    found: Option<Found>,
+    /// The search for the repository, and what waits for its answer.
+    looking: Option<(Look, Task<()>)>,
+}
+
+/// The repository, and how it lies on the paths of the view.
+struct Found {
+    model: Entity<RepositoryModel>,
+    vantage: Vantage,
+    _changes: Subscription,
+}
+
+impl FolderModel {
+    /// Starts to look around a folder.
+    pub fn new(
+        folder: AbsPath,
+        repositories: Entity<Repositories>,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        let mut model = Self {
+            folder,
+            repositories,
+            found: None,
+            looking: None,
+        };
+        model.look(cx);
+        model
+    }
+
+    /// The view shows another folder now.
+    pub fn go_to(&mut self, folder: AbsPath, cx: &mut Context<Self>) {
+        if self.folder != folder {
+            self.folder = folder;
+            // What is known stays until there is an answer. In the same repository it
+            // is right already, and elsewhere it counts for nothing.
+            self.look(cx);
+            cx.notify();
+        }
+    }
+
+    /// Looks whether there is a repository now, or another one, and reads it again.
+    /// For when the user asks for it.
+    pub fn refresh(&mut self, cx: &mut Context<Self>) {
+        if let Some(found) = &self.found {
+            found.model.read(cx).refresh();
+        }
+        self.look(cx);
+    }
+
+    /// Looks whether there is a repository now, since nothing would tell. One that is
+    /// open is read again only where changes are not noticed.
+    pub fn look_again(&mut self, cx: &mut Context<Self>) {
+        if let Some(found) = &self.found {
+            found.model.read(cx).refresh_if_not_live();
+        }
+        // A slow answer that is on its way is as good as a new one.
+        if self.looking.is_none() {
+            self.look(cx);
+        }
+    }
+
+    /// The marks and the branch. `None` where there is no repository, or until it was
+    /// read.
+    #[must_use]
+    pub fn versions(&self, cx: &App) -> Option<Versions> {
+        let found = self.found.as_ref()?;
+        if !found.vantage.has(&self.folder) {
+            return None;
+        }
+        let state = found.model.read(cx).state()?;
+        Some(Versions {
+            marks: found.vantage.marks(&state.marks),
+            branch: words::branch(state).into(),
+        })
+    }
+
+    fn look(&mut self, cx: &mut Context<Self>) {
+        let (sender, answer) = async_channel::bounded(1);
+        let find_git = self.repositories.read(cx).find_git();
+        let look = Look::start(self.folder.clone(), find_git, move |found| {
+            // Fails only if nobody waits any more.
+            let _ = sender.send_blocking(found);
+        });
+        let answer = cx.spawn(async move |model, cx| {
+            let found = answer.recv().await.ok().flatten();
+            // Fails only while the view closes.
+            let _ = model.update(cx, |model: &mut Self, cx| {
+                model.looking = None;
+                model.take(found, cx);
+            });
+        });
+        self.looking = Some((look, answer));
+    }
+
+    fn take(&mut self, answer: Option<(Repository, Vantage)>, cx: &mut Context<Self>) {
+        let Some((repository, vantage)) = answer else {
+            if self.found.take().is_some() {
+                cx.notify();
+            }
+            return;
+        };
+        let open = |all: &mut Repositories, cx: &mut Context<_>| all.open(repository, cx);
+        let model = self.repositories.update(cx, open);
+        let same = self.found.as_ref();
+        if same.is_some_and(|found| found.model == model && found.vantage == vantage) {
+            return;
+        }
+        let changes = cx.observe(&model, |_, _, cx| cx.notify());
+        self.found = Some(Found {
+            model,
+            vantage,
+            _changes: changes,
+        });
+        cx.notify();
+    }
+}
+
+#[cfg(test)]
+mod tests;

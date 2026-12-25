@@ -1,0 +1,22 @@
+[package]
+name = "onyx-git-ui"
+description = "Git as the user sees it"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+async-channel.workspace = true
+gpui-kit.workspace = true
+log.workspace = true
+onyx-core.workspace = true
+onyx-git.workspace = true
+
+[dev-dependencies]
+gpui-kit = { workspace = true, features = ["test-support"] }
+onyx-testkit.workspace = true

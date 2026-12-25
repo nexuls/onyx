@@ -26,6 +26,7 @@ onyx-editor-ui = { path = "slices/editor/ui" }
 onyx-fs = { path = "foundation/fs" }
 onyx-geode = { path = "slices/geode/logic" }
 onyx-geode-ui = { path = "slices/geode/ui" }
+onyx-git = { path = "slices/git/logic" }
 onyx-jobs = { path = "foundation/jobs" }
 onyx-places = { path = "slices/places/logic" }
 onyx-places-ui = { path = "slices/places/ui" }
