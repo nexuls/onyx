@@ -18,9 +18,9 @@ Onyx is a file manager people enjoy opening: fast enough to trust, expressive en
 
 ## Scope
 
-Local files are the priority. The types leave room for other sources, such as archives, trash and remote servers, but we build none of those until local work is solid.
+Local files are the priority. The types leave room for other sources, such as archives and remote servers. Remote servers (SFTP, S3, FTP) follow once local work has proved solid in daily use.
 
-**Not planned:** a desktop shell or icon manager, a cloud sync client, a full IDE, or a non-linear media editor. Editing text is in scope; replacing a code editor is not.
+**Not planned:** a desktop shell or icon manager, a cloud sync client, a full IDE, or a non-linear media editor. Editing text, a terminal and everyday git are in scope; replacing a code editor is not. Remote servers are browsed and copied to, not kept in sync.
 
 ## Performance targets
 
@@ -37,4 +37,4 @@ These are goals, not measurements. M1 adds benchmarks, and results go in `state/
 
 ## Success
 
-The project has met its first goal when the author uses Onyx as their only file manager on Linux for two weeks without reaching for another. We expect that after M3.
+The project has met its first goal when the author uses Onyx as their only file manager on Linux for two weeks without reaching for another. We expect that after M4, at the [checkpoint](../plans/roadmap.md#checkpoint-daily-use).

@@ -25,6 +25,7 @@ Do not rewrite an accepted decision. Write a new one, and mark the old one `Supe
 | Hosting and CI | GitHub, with GitHub Actions | 2026-12-24 |
 | Visual direction | Strata is fine for now, and may change at any time once work starts. Keep every visual choice in the `onyx-theme` and `onyx-ui` tokens so that a change stays cheap | 2026-12-24 |
 | Layout | A workspace of panes with draggable tabs, content on cards, and a sidebar that can be resized and closed | 2026-12-24 |
+| Next features | Text editing, git, a terminal as a tab, and S3, FTP and SFTP. Their order and limits are proposed in the [roadmap](../plans/roadmap.md) | 2026-12-25 |
 
 ## Open questions for the user
 

@@ -24,7 +24,17 @@ Every feature is built. What is left is trying it with other programs:
 
 - [ ] 1. Exchange files with the file managers of GNOME and KDE
 
+## Then: [M3 workspace tools](../plans/roadmap.md#m3-workspace-tools)
+
+Not started. It needs a detailed plan first.
+
+- [ ] 1. Tabs that hold anything
+- [ ] 2. Text editor
+- [ ] 3. Terminal
+
 ## Waiting for the user
+
+- Whether the limits proposed for the new features are right: git without merge conflicts or rebasing, an editor without autocomplete, and FTP last. See the [roadmap](../plans/roadmap.md).
 
 - Whether a crate under MPL-2.0 is allowed. It matters again when CI is turned on, see [bugs](#bugs).
 
@@ -40,7 +50,7 @@ Every feature is built. What is left is trying it with other programs:
 | Steps of the path bar shrink to "…" in very narrow panes | when someone is bothered |
 | Do the system colours look right in real Plasma and GNOME sessions? | before the daily use checkpoint |
 | Should Onyx also change which app opens a type for good? It would write `mimeapps.list`, which belongs to the whole desktop | when someone misses it |
-| How to play video smoothly on Linux? | M4, before other viewers |
+| How to play video smoothly on Linux? | M7, before other viewers |
 
 ## Bugs
 

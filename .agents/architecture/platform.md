@@ -2,7 +2,7 @@
 
 Linux is where we develop and polish first. Windows and macOS compile and pass tests from M0, so portability never becomes a rewrite.
 
-| Platform | Role | Until M7 | From M7 |
+| Platform | Role | Until M10 | From M10 |
 | --- | --- | --- | --- |
 | Linux, Wayland and X11 | primary | every feature | every feature |
 | Windows 10 and 11 | supported | builds, core tests pass | parity except where noted |
@@ -32,7 +32,7 @@ foundation/platform/src/
 | Service | Linux | macOS | Windows |
 | --- | --- | --- | --- |
 | Volumes, listing | `/proc/self/mountinfo`, which also reports changes | `sysinfo`, every 2 s | `sysinfo`, every 2 s |
-| Volumes, mounting (M3) | UDisks2 over D-Bus | DiskArbitration | volume APIs |
+| Volumes, mounting (M6) | UDisks2 over D-Bus | DiskArbitration | volume APIs |
 | Trash | FreeDesktop trash spec | Finder trash | Recycle Bin |
 | Open with | desktop entries, `mimeapps.list` | planned: Launch Services | planned: shell associations |
 | File type | names in the shared MIME database; unknown names are checked for text | uniform type identifiers | extension registry, then content |

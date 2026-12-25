@@ -65,7 +65,7 @@ jobs:
           libfontconfig-dev libvulkan-dev
       - run: cargo clippy --workspace --all-targets -- -D warnings
       - run: cargo build -p onyx
-      # The interface is tested on Linux only until M7.
+      # The interface is tested on Linux only until M10.
       - name: Test everything
         if: runner.os == 'Linux'
         run: cargo test --workspace

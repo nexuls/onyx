@@ -12,14 +12,17 @@ A slice is one user-facing capability with everything it needs: types, rules, si
 | `transfer` | Create, rename, copy, move, trash, delete, clipboard, undo | M2 |
 | `trash` | What was thrown away: list, put back, delete for good | M2 |
 | `apps` | Choosing the app that opens a file | M1 |
-| `properties` | Metadata, permissions, ownership, checksums | M3 |
-| `preview` | Preview panel, quick look, viewers, thumbnails | M4 |
-| `editor` | Text editing and saving | M5 |
-| `archive` | Create, extract and browse archives | M5 |
-| `search` | Recursive name and content search | M6 |
-| `palette` | Command palette | M6 |
+| `editor` | Text editing and saving | M3 |
+| `terminal` | A shell in a tab | M3 |
+| `git` | Status, log, diffs, commits, pull and push | M4 |
+| `remote` | Connections to SFTP, S3 and FTP servers | M5 |
+| `properties` | Metadata, permissions, ownership, checksums | M6 |
+| `preview` | Preview panel, quick look, viewers, thumbnails | M7 |
+| `archive` | Create, extract and browse archives | M8 |
+| `search` | Recursive name and content search | M9 |
+| `palette` | Command palette | M9 |
 | `appearance` | Choosing theme and icons, and remembering it | M0 |
-| `settings` | Other preferences, key bindings | M6 |
+| `settings` | Other preferences, key bindings | M9 |
 
 ## Inside a slice
 

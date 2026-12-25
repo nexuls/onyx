@@ -45,12 +45,12 @@ A milestone closes when its exit criteria are met, not when its task list is emp
 | --- | --- | --- | --- |
 | Format, clippy, repo rules, `cargo deny` | ✓ | clippy | clippy |
 | Tests without UI | ✓ | ✓ | ✓ |
-| UI tests | ✓ | from M7 | from M7 |
+| UI tests | ✓ | from M10 | from M10 |
 | Build the app | ✓ | ✓ | ✓ |
 
 ## Releases
 
-Versions follow semantic versioning and stay at `0.x` until M7 is complete. One version covers the whole workspace. A release means: checks pass, ignored tests run by hand, the changelog is written for users, packages are built and opened once on each platform, and the commit is tagged `vX.Y.Z`.
+Versions follow semantic versioning and stay at `0.x` until M10 is complete. One version covers the whole workspace. A release means: checks pass, ignored tests run by hand, the changelog is written for users, packages are built and opened once on each platform, and the commit is tagged `vX.Y.Z`.
 
 Settings, session and undo journal files carry a format version. A new release must read the previous format, and must never delete a file it cannot parse; keep it under another name and start fresh.
 

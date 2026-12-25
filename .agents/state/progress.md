@@ -2,11 +2,16 @@
 
 **Now:** Onyx browses files: panes with draggable tabs, list and grid, sidebar with drives, live updates. Files open with the usual app or another one. It copies, moves, links, renames, trashes and deletes them, and takes that back. Open tabs and pinned folders return at the next start.
 **Milestone:** [M2](../plans/m2-transfer.md), built, but not yet tried with other file managers. [M1](../plans/m1-browse.md) is built as well. CI from M0 is paused, and not all of it passes, see [bugs](upcoming.md#bugs).
-**Next step:** trying M2 with other file managers, or M3, see [upcoming](upcoming.md).
+**Next step:** trying M2 with other file managers, or [M3](../plans/roadmap.md#m3-workspace-tools), see [upcoming](upcoming.md).
 
 Newest entry first. Each entry says what changed, how it was checked, and what was left open.
 
 ## Log
+
+### 2026-12-25: New features in the plan
+
+- The user asked for text editing, git, a terminal in a tab, and SFTP, S3 and FTP. They are in the [roadmap](../plans/roadmap.md) and the [feature list](../product/features.md). Nothing of it is built.
+- **Milestones moved.** M3 is workspace tools, M4 git and M5 remote. The former M3 to M7 are now M6 to M10, and the editor left the archive milestone. Older entries below and decision records keep the old numbers.
 
 ### 2026-12-25: The rest of M1
 

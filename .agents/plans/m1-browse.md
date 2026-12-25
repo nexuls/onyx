@@ -66,7 +66,7 @@ As planned at the start. Tasks 1, 2, 5, 6 and 7 are done, with one change: a thr
 
 ### 8. Grid view and finish
 
-- Grid with adjustable size, using kind icons (thumbnails arrive in M4).
+- Grid with adjustable size, using kind icons (thumbnails arrive in M7).
 - Motion, light and dark, and a pass over all states with screenshots.
 
 ## Risks
@@ -79,5 +79,5 @@ As planned at the start. Tasks 1, 2, 5, 6 and 7 are done, with one change: a thr
 ## Not included
 
 - Any change to files, and cut, copy or paste: M2.
-- Mounting volumes: M3.
-- Previews and thumbnails: M4.
+- Mounting volumes: M6.
+- Previews and thumbnails: M7.

@@ -54,5 +54,5 @@ All tasks are done. A chosen entry is dragged, any other draws the selection box
 
 ## Not included
 
-- Bulk rename and protected files: M6.
+- Bulk rename and protected files: M9.
 - Restoring a job that was running when the computer went off. Whatever was half copied stays as a hidden file, `.onyx-….part`.

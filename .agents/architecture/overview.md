@@ -77,8 +77,12 @@ Example: the user drops three files on a folder.
 | File watching | `notify` | planned |
 | Volumes on Linux | UDisks2 over D-Bus (`zbus`) | planned |
 | Archives | `zip`, `tar` with codecs, `sevenz-rust2` | planned |
-| PDF | `hayro` (pure Rust), with `pdfium-render` as fallback | compare in M4 |
-| Audio and video | undecided | [prototype in M4](../plans/roadmap.md#m4-preview) |
+| Text editor | the code editor of `gpui-kit` | planned, M3 |
+| Terminal | `alacritty_terminal` | compare in M3 |
+| Git | the installed `git` program | planned, M4 |
+| SFTP, S3 and FTP | undecided | compare in M5 |
+| PDF | `hayro` (pure Rust), with `pdfium-render` as fallback | compare in M7 |
+| Audio and video | undecided | [prototype in M7](../plans/roadmap.md#m7-preview) |
 | Fuzzy matching | `nucleo-matcher` | planned |
 | Dates | `jiff` | planned |
 
