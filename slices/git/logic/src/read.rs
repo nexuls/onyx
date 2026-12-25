@@ -11,6 +11,12 @@ use crate::CommitId;
 pub enum Read {
     /// The branch, and which files are changed.
     Status,
+    /// The path of every file that is in the index.
+    KnownFiles,
+    /// The path of every file and folder that is neither in the index nor ignored,
+    /// but not what is in such a folder. Folders end with a slash, and are listed
+    /// even if they are empty.
+    NewFolders,
     /// What changed in the files and is not staged.
     Unstaged,
     /// What is staged for the next commit.
@@ -50,6 +56,14 @@ impl Read {
                 "--find-renames",
                 "--untracked-files=normal",
                 NOT_INSIDE_SUBMODULES,
+            ],
+            Self::KnownFiles => vec!["ls-files", "-z", "--cached"],
+            Self::NewFolders => vec![
+                "ls-files",
+                "-z",
+                "--others",
+                "--exclude-standard",
+                "--directory",
             ],
             Self::Unstaged => [&["diff"], &DIFF[..]].concat(),
             Self::Staged => [&["diff", "--cached"], &DIFF[..]].concat(),

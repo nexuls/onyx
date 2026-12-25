@@ -9,6 +9,7 @@ The UI thread draws and reacts. Everything that can wait on a disk, network or l
 | Short, CPU only | GPUI background executor | highlighting |
 | An open folder | its own thread, a `Feed` ([0007](../decisions/0007-one-thread-per-open-folder.md)) | list, watch, sort and filter |
 | What is in its folders | one more thread for each `Feed`, the `Counter` | count entries, which may wait for another drive |
+| An open repository | its own thread, a `Feed` of `onyx-git` | run git to read the state, watch files and the data of git |
 | Blocking I/O, short | shared I/O pool (not built yet, planned with M3) | read properties, load a preview |
 | Blocking I/O, long | a job from `onyx-jobs`, with its own thread | copy, delete, checksum, extract, search |
 
@@ -39,6 +40,7 @@ Give each folder or request its own channel and drop it when moving on, as `Brow
 - Start watching before listing, or changes in between are lost.
 - A feed merges `notify` events for a short moment, then reads the affected entries again.
 - An event is a hint that something changed, not a description of the truth.
+- On Linux each watched folder counts towards a limit of the user. For a repository, only folders with files that git knows, or that are new and not ignored, are watched, and never what is in `target` or `node_modules`.
 - When the watcher overflows or fails, list the folder again. Network mounts may never send events. The snapshot then says `live: false`, the status line says so, and the folder is read again when the window regains focus.
 
 ## Locks

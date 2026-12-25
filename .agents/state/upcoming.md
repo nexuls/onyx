@@ -34,7 +34,8 @@ Every feature is built. What is left is trying two things by hand:
 ## Then: [M4 git](../plans/m4-git.md)
 
 - [x] 1. Running git safely
-- [ ] 2. State of a repository, kept current
+- [x] 2. State of a repository, kept current
+- [ ] 3. Marks in listings
 
 ## Waiting for the user
 

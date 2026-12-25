@@ -68,14 +68,15 @@ In order. Each one ends with the project building and tests passing. After task 
 - A maker of repositories in `onyx-testkit`, which ignores the settings of the developer.
 - **Done when:** the hostile repository of 0011 is a test in which nothing runs.
 
-### 2. State of a repository, kept current
+### 2. State of a repository, kept current (done on 2026-12-26)
 
-- One thread per open repository, shared by all tabs and closed with the last one, similar to [a folder's feed](../decisions/0007-one-thread-per-open-folder.md). It publishes snapshots: branch, ahead and behind, changes, conflicts, and an unfinished merge or rebase.
+- One thread per open repository, similar to [a folder's feed](../decisions/0007-one-thread-per-open-folder.md). It publishes snapshots: branch, ahead and behind, changes, conflicts, and an unfinished merge or rebase.
 - It watches the folder and the data of git, gathers events, and never runs two reads of the status at once. Worktrees, whose data lies elsewhere, work too.
 - **Done when:** changes made in a terminal show up by themselves, and Onyx reading never disturbs a git command running beside it.
 
 ### 3. Marks in listings
 
+- One feed for each repository, shared by all tabs that show it and closed with the last one.
 - A type for the mark in `onyx-core`, since `browse` and `geode` both draw it. The app hands the marks over; neither slice knows `git`.
 - A folder shows that something inside it changed. The branch is in the status line. Marks differ in letter as well as colour.
 - **Done when:** listing a folder never waits for git, checked with a git that takes ten seconds.

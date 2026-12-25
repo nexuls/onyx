@@ -75,6 +75,15 @@ impl Git {
         self
     }
 
+    /// Another program in its place, for tests.
+    #[cfg(test)]
+    pub(crate) const fn at(program: PathBuf) -> Self {
+        Self {
+            program,
+            users_settings: None,
+        }
+    }
+
     /// A command that only reads, in a folder. `settings` keep the repository there
     /// from running programs. The caller adds what to do.
     pub(crate) fn reads_in(&self, folder: &AbsPath, settings: &Settings) -> Command {

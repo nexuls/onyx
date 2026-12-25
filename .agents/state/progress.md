@@ -8,6 +8,15 @@ Newest entry first. Each entry says what changed, how it was checked, and what w
 
 ## Log
 
+### 2026-12-26: The state of a repository, kept current
+
+- **The status** is understood: branch, distance to the upstream, stashes, what happened to each file, conflicts, and a merge or rebase that was stopped.
+- **A feed** follows a repository on a thread of its own, and notices what is done in a terminal. After changes without an end it rests, so that reading takes a fifth of the time at most.
+- **On Linux** only folders that count are watched. In Onyx itself that took 186 watches, although there are more than 34,000 folders.
+- **Found on the way:** if `.git` of a repository inside another one was deleted, git answered for the outer one. It is now told not to look there.
+- **Checked:** `cargo xtask check`, `cargo check` of the logic for Windows and macOS, and the tests 50 times, five runs at once. Both ways of watching are tested on Linux. In real repositories with an optimised build: Onyx itself is read after 36 ms, 30,000 files after 200 ms. No git runs while nothing happens, nor when files are written into `target`.
+- **Left open:** the app does not use it yet. What happens inside a submodule, or a change of `.git/info/exclude`, is noticed only with the next other change or a refresh. Sharing one feed between tabs comes with task 3, where the tabs are.
+
 ### 2026-12-26: Running git safely
 
 - **`onyx-git`** is new: it finds the installed git and the repository around a folder, and asks it a closed list of questions. The answers are raw so far, and the app does not use the crate yet.

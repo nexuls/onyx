@@ -113,6 +113,7 @@ impl Hostile {
             ("a.md", "abc\n"),
             ("c.bin", "abc\n"),
             ("module/b.txt", "abc\n"),
+            ("new.txt", "abc\n"),
         ] {
             self.repo.write(name, content);
         }
@@ -181,6 +182,8 @@ fn reading_a_hostile_repository_runs_nothing_of_it() {
     let control = Control::default();
     let questions = [
         Read::Status,
+        Read::KnownFiles,
+        Read::NewFolders,
         Read::Unstaged,
         Read::Staged,
         Read::History,

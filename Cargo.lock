@@ -5364,7 +5364,9 @@ dependencies = [
 name = "onyx-git"
 version = "0.1.0"
 dependencies = [
+ "log",
  "onyx-core",
+ "onyx-fs",
  "onyx-jobs",
  "onyx-testkit",
  "proptest",

@@ -103,6 +103,12 @@ impl Repository {
         Ok(Unfinished::find(&data))
     }
 
+    /// The same repository, read by another program.
+    #[cfg(test)]
+    pub(crate) fn with_git(self, git: Git) -> Self {
+        Self { git, ..self }
+    }
+
     /// A command that reads from this repository and from no other.
     ///
     /// If `.git` is gone, git would go on looking in the folders around it. It could
@@ -116,7 +122,7 @@ impl Repository {
     }
 
     /// Asks where git keeps something.
-    fn folder(&self, which: &str, control: &Control) -> Result<AbsPath, GitError> {
+    pub(crate) fn folder(&self, which: &str, control: &Control) -> Result<AbsPath, GitError> {
         let mut command = self.command(&Settings::always());
         command.args(["rev-parse", "--path-format=absolute", which]);
         path(&run(&mut command, control)?).ok_or(GitError::Misunderstood)

@@ -8,6 +8,7 @@
 mod branch_name;
 mod commit_id;
 mod error;
+mod feed;
 mod git;
 mod os_bytes;
 mod process;
@@ -21,6 +22,7 @@ mod unfinished;
 pub use branch_name::{BranchName, BranchNameError};
 pub use commit_id::{CommitId, CommitIdError};
 pub use error::GitError;
+pub use feed::{Feed, Snapshot, State};
 pub use git::Git;
 pub use read::Read;
 pub use repo_path::{RepoPath, RepoPathError};
