@@ -8,11 +8,9 @@ use crate::{Appearance, Color, Palette, SystemColors};
 /// A theme that is part of Onyx.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum BuiltIn {
-    /// Strata in light or dark, whichever the system prefers.
+    /// The look of Onyx, which is dark like its logo.
     Strata,
-    /// Strata, always dark.
-    StrataDark,
-    /// Strata, always light.
+    /// The same look on paper.
     StrataLight,
     /// Cool, dark and blue.
     Basalt,
@@ -24,9 +22,8 @@ pub enum BuiltIn {
 
 impl BuiltIn {
     /// Every built-in theme, in the order offered to users.
-    pub const ALL: [Self; 6] = [
+    pub const ALL: [Self; 5] = [
         Self::Strata,
-        Self::StrataDark,
         Self::StrataLight,
         Self::Basalt,
         Self::Marble,
@@ -38,7 +35,6 @@ impl BuiltIn {
     pub const fn key(self) -> &'static str {
         match self {
             Self::Strata => "strata",
-            Self::StrataDark => "strata-dark",
             Self::StrataLight => "strata-light",
             Self::Basalt => "basalt",
             Self::Marble => "marble",
@@ -49,6 +45,10 @@ impl BuiltIn {
     /// Finds a theme by its name in the settings file.
     #[must_use]
     pub fn from_key(key: &str) -> Option<Self> {
+        // Its name while plain "strata" still followed the system.
+        if key == "strata-dark" {
+            return Some(Self::Strata);
+        }
         Self::ALL.into_iter().find(|theme| theme.key() == key)
     }
 
@@ -56,8 +56,7 @@ impl BuiltIn {
     #[must_use]
     pub const fn title(self) -> &'static str {
         match self {
-            Self::Strata => "Strata Auto",
-            Self::StrataDark => "Strata Dark",
+            Self::Strata => "Strata",
             Self::StrataLight => "Strata Light",
             Self::Basalt => "Basalt",
             Self::Marble => "Marble",
@@ -78,8 +77,7 @@ impl BuiltIn {
             })
         };
         match self {
-            Self::Strata => Palette::strata(system).clone(),
-            Self::StrataDark => Palette::strata(Appearance::Dark).clone(),
+            Self::Strata => Palette::strata(Appearance::Dark).clone(),
             Self::StrataLight => Palette::strata(Appearance::Light).clone(),
             Self::Basalt => of(0x12_161C, 0x19_1E26, 0xE3_E8EF, 0x6F_B1F0),
             Self::Marble => of(0xE9_EDF1, 0xF9_FBFC, 0x18_1D23, 0x2B_5FA8),
@@ -111,6 +109,14 @@ mod tests {
         for theme in BuiltIn::ALL {
             assert_eq!(BuiltIn::from_key(theme.key()), Some(theme));
         }
+        assert_eq!(BuiltIn::from_key("strata-dark"), Some(BuiltIn::Strata));
         assert_eq!(BuiltIn::from_key("unknown"), None);
+    }
+
+    #[test]
+    fn strata_is_dark_whatever_the_system_prefers() {
+        for system in [Appearance::Light, Appearance::Dark] {
+            assert_eq!(BuiltIn::Strata.palette(system).appearance, Appearance::Dark);
+        }
     }
 }

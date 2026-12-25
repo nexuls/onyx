@@ -21,7 +21,7 @@ pub enum ThemeChoice {
 }
 
 impl Default for ThemeChoice {
-    /// The look of Onyx itself, in light or dark like the desktop.
+    /// The look of Onyx itself.
     fn default() -> Self {
         Self::BuiltIn(BuiltIn::Strata)
     }
