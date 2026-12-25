@@ -2,7 +2,8 @@
 
 use std::collections::VecDeque;
 
-use onyx_core::{NameRules, NewName};
+use onyx_core::{NameRules, NewName, NonEmpty};
+use onyx_fs::ConfirmedDelete;
 use onyx_jobs::Event;
 use onyx_testkit::Tree;
 
@@ -12,6 +13,8 @@ use crate::{Choice, Problem, Reason};
 mod conflicts;
 #[cfg(unix)]
 mod denied;
+#[cfg(target_os = "linux")]
+mod trash;
 mod undo;
 
 fn path(tree: &Tree, name: &str) -> AbsPath {

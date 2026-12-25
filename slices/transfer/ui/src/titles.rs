@@ -1,7 +1,7 @@
 //! [`Title`]: what a job is, in words, while it runs and after.
 
 use onyx_core::{AbsPath, NonEmpty};
-use onyx_transfer::Request;
+use onyx_transfer::{Request, TrashedItem};
 
 /// The words for one job.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -28,6 +28,11 @@ impl Title {
             }
             Request::Delete(confirmed) => {
                 Self::new("deleting", "Deleted", &things(confirmed.items()))
+            }
+            Request::Restore(items) => Self::new("restoring", "Restored", &trashed(items)),
+            Request::Erase(confirmed) => {
+                let what = format!("{} from the trash", trashed(confirmed.items()));
+                Self::new("deleting", "Deleted", &what)
             }
             Request::Rename { item, name } => {
                 let new = name.as_entry_name().display().to_string();
@@ -77,9 +82,19 @@ fn bring(items: &NonEmpty<AbsPath>, into: &AbsPath) -> String {
 
 /// The name of a single thing, or how many there are.
 pub(crate) fn things(items: &NonEmpty<AbsPath>) -> String {
-    match items.count() {
-        1 => quoted(items.first()),
-        count => format!("{count} items"),
+    one_or_count(items.first(), items.count())
+}
+
+/// The same for things in the trash, by the names they had.
+pub(crate) fn trashed(items: &NonEmpty<TrashedItem>) -> String {
+    one_or_count(items.first().original(), items.count())
+}
+
+fn one_or_count(first: &AbsPath, count: usize) -> String {
+    if count == 1 {
+        quoted(first)
+    } else {
+        format!("{count} items")
     }
 }
 

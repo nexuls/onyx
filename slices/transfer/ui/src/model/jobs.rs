@@ -52,10 +52,17 @@ pub(crate) enum Purpose {
 impl Purpose {
     pub(super) const fn of(request: &Request) -> Self {
         Self::New {
-            kind: if matches!(request, Request::Trash(_)) {
-                Kind::Trash
-            } else {
-                Kind::Other
+            kind: match request {
+                Request::Trash(_) => Kind::Trash,
+                Request::Restore(_) => Kind::Restore,
+                Request::Copy { .. }
+                | Request::Move { .. }
+                | Request::Delete(_)
+                | Request::Erase(_)
+                | Request::Rename { .. }
+                | Request::CreateFolder { .. }
+                | Request::CreateFile { .. }
+                | Request::Undo(_) => Kind::Other,
             },
             makes: matches!(
                 request,

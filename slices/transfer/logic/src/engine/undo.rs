@@ -39,13 +39,7 @@ impl Engine<'_> {
                     self.trash_one(&path);
                 }
             }
-            Change::Trashed(item) => match item.restore() {
-                Ok(()) => {
-                    self.report.journal.created(item.original());
-                    self.report.results.push(item.original().clone());
-                }
-                Err(error) => self.report.problem(item.original(), error),
-            },
+            Change::Trashed(item) => self.restore_one(&item),
             Change::FolderRemoved(path) => match onyx_fs::create_folder(&path) {
                 Ok(()) => self.report.journal.created(&path),
                 // Someone made it again, which is just as good.

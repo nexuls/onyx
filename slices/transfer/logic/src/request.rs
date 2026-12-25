@@ -1,7 +1,7 @@
 //! [`Request`]: one thing the user wants done to files.
 
 use onyx_core::{AbsPath, NewName, NonEmpty};
-use onyx_fs::ConfirmedDelete;
+use onyx_fs::{ConfirmedDelete, ConfirmedErase, TrashedItem};
 
 use crate::Journal;
 
@@ -27,6 +27,10 @@ pub enum Request {
     Trash(NonEmpty<AbsPath>),
     /// Deletes for good.
     Delete(ConfirmedDelete),
+    /// Puts items of the trash back where they were.
+    Restore(NonEmpty<TrashedItem>),
+    /// Deletes items of the trash for good.
+    Erase(ConfirmedErase),
     /// Gives one item another name.
     Rename {
         /// What to rename.

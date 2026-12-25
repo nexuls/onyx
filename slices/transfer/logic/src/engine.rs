@@ -6,8 +6,8 @@
 use std::ops::ControlFlow;
 use std::time::{Duration, Instant};
 
-use onyx_core::{AbsPath, EntryKind, EntryName, NonEmpty};
-use onyx_fs::{ChangeError, ConfirmedDelete, Stamp, Trash, read_folder};
+use onyx_core::{AbsPath, EntryKind, EntryName};
+use onyx_fs::{ChangeError, Stamp, Trash, read_folder};
 use onyx_jobs::{Job, Worker};
 
 use crate::conflict::Policy;
@@ -17,6 +17,7 @@ use crate::{Answer, Conflict, Progress, Report, Request};
 mod copy;
 mod place;
 mod transfer;
+mod trash;
 mod undo;
 
 /// A running request.
@@ -70,6 +71,8 @@ impl<'a> Engine<'a> {
             Request::Move { items, into } => self.move_all(&items, &into),
             Request::Trash(items) => self.throw_away(&items),
             Request::Delete(confirmed) => self.delete(&confirmed),
+            Request::Restore(items) => self.restore(&items),
+            Request::Erase(confirmed) => self.erase(&confirmed),
             Request::Rename { item, name } => {
                 self.rename(&item, name.as_entry_name());
                 Ok(())
@@ -144,53 +147,6 @@ impl<'a> Engine<'a> {
         }
         self.told = None;
         Ok(())
-    }
-
-    fn throw_away(&mut self, items: &NonEmpty<AbsPath>) -> Step {
-        let total = items.count() as u64;
-        self.progress(items.first(), |progress| {
-            progress.total.items = total;
-            progress.counted = true;
-        });
-        for item in items.iter() {
-            self.go_on()?;
-            self.trash_one(item);
-            self.progress(item, |progress| progress.done.items += 1);
-        }
-        Ok(())
-    }
-
-    /// Returns whether it is in the trash now.
-    fn trash_one(&mut self, item: &AbsPath) -> bool {
-        match self.trash.put(item) {
-            Ok(trashed) => {
-                let trashed = trashed.map(crate::journal::Change::Trashed);
-                self.report.journal.0.extend(trashed);
-                true
-            }
-            Err(error) => {
-                self.report.problem(item, error);
-                false
-            }
-        }
-    }
-
-    fn delete(&mut self, confirmed: &ConfirmedDelete) -> Step {
-        self.count(confirmed.items().iter())?;
-        let first = confirmed.items().first().clone();
-        let deleted = onyx_fs::delete(confirmed, &mut || {
-            self.progress(&first, |progress| progress.done.items += 1);
-            self.worker.go_on()
-        });
-        let mut stopped = false;
-        for (path, error) in deleted.failed {
-            if matches!(error, ChangeError::Stopped) {
-                stopped = true;
-            } else {
-                self.report.problem(&path, error);
-            }
-        }
-        if stopped { Err(Cancelled) } else { Ok(()) }
     }
 
     fn rename(&mut self, item: &AbsPath, name: &EntryName) {

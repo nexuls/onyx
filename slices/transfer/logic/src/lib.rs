@@ -24,7 +24,7 @@ pub use engine::{TransferJob, start};
 pub use history::{History, Past};
 pub use journal::Journal;
 /// What the interface needs to make requests.
-pub use onyx_fs::{ConfirmedDelete, Trash};
+pub use onyx_fs::{ConfirmedDelete, ConfirmedErase, Trash, TrashedItem};
 pub use onyx_jobs::{Control, Event, Question, State};
 pub use onyx_platform::clipboard::{
     ClipboardService, FileClip, FileClipboard, Intent, PrivateClipboard,

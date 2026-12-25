@@ -11,8 +11,8 @@ use std::time::Instant;
 use gpui_kit::{Context, EventEmitter, Task};
 use onyx_core::{AbsPath, NonEmpty};
 use onyx_transfer::{
-    Answer, ClipboardService, ConfirmedDelete, Conflict, History, Journal, Past, Question, Request,
-    Trash,
+    Answer, ClipboardService, ConfirmedDelete, ConfirmedErase, Conflict, History, Journal, Past,
+    Question, Request, Trash, TrashedItem,
 };
 
 use self::jobs::{Purpose, Running};
@@ -77,6 +77,8 @@ pub(crate) enum Subject {
     },
     /// These would be gone for good.
     Delete(NonEmpty<AbsPath>),
+    /// The same for things in the trash.
+    Erase(NonEmpty<TrashedItem>),
     /// The window should close, but jobs are running.
     Leave,
 }
@@ -115,6 +117,11 @@ impl TransferModel {
     /// Asks whether these may be deleted for good, and does it if so.
     pub fn delete_for_good(&mut self, items: NonEmpty<AbsPath>, cx: &mut Context<Self>) {
         self.ask(Subject::Delete(items), cx);
+    }
+
+    /// Asks whether these may be deleted from the trash, and does it if so.
+    pub fn erase(&mut self, items: NonEmpty<TrashedItem>, cx: &mut Context<Self>) {
+        self.ask(Subject::Erase(items), cx);
     }
 
     /// Asks whether to stop the jobs, and says when the window can close.
@@ -207,6 +214,9 @@ impl TransferModel {
         match self.asks.pop_front_if(answered).map(|ask| ask.subject) {
             Some(Subject::Delete(items)) => {
                 self.run(Request::Delete(ConfirmedDelete::by_the_user(items)), cx);
+            }
+            Some(Subject::Erase(items)) => {
+                self.run(Request::Erase(ConfirmedErase::by_the_user(items)), cx);
             }
             Some(Subject::Leave) => {
                 self.leaving = true;

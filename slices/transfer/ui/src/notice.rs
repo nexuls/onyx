@@ -35,6 +35,8 @@ pub(crate) struct Notice {
 pub(crate) enum Kind {
     /// The files vanished from the screen, so it is good to know where to.
     Trash,
+    /// The files are somewhere else than what is on screen.
+    Restore,
     /// Something was undone or done again. It may be out of sight.
     History,
     /// Anything else.
@@ -70,8 +72,10 @@ impl Notice {
         let without_trash = || NonEmpty::from_items(report.without_trash().cloned());
         let offer = match kind {
             Kind::Trash if trouble => without_trash().map(Offer::Delete),
-            Kind::Trash if !report.journal.is_empty() => Some(Offer::Undo),
-            Kind::Trash | Kind::History | Kind::Other => None,
+            Kind::Trash | Kind::Restore if !trouble && !report.journal.is_empty() => {
+                Some(Offer::Undo)
+            }
+            Kind::Trash | Kind::Restore | Kind::History | Kind::Other => None,
         };
         let worth_it = !lines.is_empty() || report.cancelled || seen || kind != Kind::Other;
         worth_it.then_some(Self {

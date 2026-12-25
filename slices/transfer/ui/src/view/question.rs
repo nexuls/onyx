@@ -10,8 +10,8 @@ use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::checkbox::Checkbox;
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, Context, Div, FontWeight, Role, SharedString, Window, div, px};
-use onyx_core::{AbsPath, NonEmpty};
-use onyx_transfer::{Answer, Choice, Conflict, Side};
+use onyx_core::AbsPath;
+use onyx_transfer::{Answer, Choice, Conflict, Side, TrashedItem};
 use onyx_ui::tokens::{Palette, radius, space};
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
 
@@ -19,7 +19,7 @@ use super::{QUESTION, TransferView};
 use crate::TransferModel;
 use crate::actions::{self, Dismiss};
 use crate::model::Subject;
-use crate::titles::{quoted, things};
+use crate::titles::{quoted, things, trashed};
 use crate::words;
 
 /// More names than this are counted, not listed.
@@ -41,7 +41,15 @@ impl TransferView {
             ),
             Subject::Delete(items) => (
                 format!("Delete {} for good?", things(items)),
-                self.delete(items, &palette, cx),
+                self.delete(names(items.count(), items.iter()), &palette, cx),
+            ),
+            Subject::Erase(items) => (
+                format!("Delete {} from the trash for good?", trashed(items)),
+                self.delete(
+                    names(items.count(), items.iter().map(TrashedItem::original)),
+                    &palette,
+                    cx,
+                ),
             ),
             Subject::Leave => ("Stop the running jobs?".into(), self.leave(&palette, cx)),
         };
@@ -164,17 +172,7 @@ impl TransferView {
             .into_any_element()
     }
 
-    fn delete(
-        &self,
-        items: &NonEmpty<AbsPath>,
-        palette: &Palette,
-        cx: &Context<Self>,
-    ) -> AnyElement {
-        let names = items.iter().take(MOST).map(quoted);
-        let more = items.count().saturating_sub(MOST);
-        let more = (more > 0).then(|| format!("and {more} more"));
-        // A single one is named in the title.
-        let names: Vec<_> = names.chain(more).filter(|_| items.count() > 1).collect();
+    fn delete(&self, names: Vec<String>, palette: &Palette, cx: &Context<Self>) -> AnyElement {
         body()
             .children((!names.is_empty()).then(|| {
                 let names = names.into_iter().map(|name| div().truncate().child(name));
@@ -221,6 +219,17 @@ impl TransferView {
                 view.model.update(cx, TransferModel::confirm);
             }))
     }
+}
+
+/// The names below the question, or none for a single one, which is named in the
+/// title.
+fn names<'a>(count: usize, items: impl Iterator<Item = &'a AbsPath>) -> Vec<String> {
+    if count == 1 {
+        return Vec::new();
+    }
+    let more = count.saturating_sub(MOST);
+    let more = (more > 0).then(|| format!("and {more} more"));
+    items.take(MOST).map(quoted).chain(more).collect()
 }
 
 fn conflict_title(conflict: &Conflict) -> String {
