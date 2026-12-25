@@ -155,16 +155,21 @@ impl RenderOnce for EntryTile {
                     tile.hover(|tile| tile.bg(palette.hover.hsla()))
                 }
             })
-            .relative()
             .child(
-                FileIcon::new(self.category)
-                    .named(self.name.clone())
-                    .size(self.icon),
+                div()
+                    .relative()
+                    .child(
+                        FileIcon::new(self.category)
+                            .named(self.name.clone())
+                            .size(self.icon),
+                    )
+                    // At the icon and not in the corner of the tile, which in a wide
+                    // one is just as near to the next.
+                    .children(self.mark.map(|mark| {
+                        let place = div().absolute().top_0().left(self.icon + px(2.0));
+                        place.child(MarkLetter::new(mark))
+                    })),
             )
-            .children(self.mark.map(|mark| {
-                let corner = div().absolute().top(space::TIGHT).right(space::TIGHT);
-                corner.child(MarkLetter::new(mark))
-            }))
             .child(
                 div()
                     .h(NAME_HEIGHT)
