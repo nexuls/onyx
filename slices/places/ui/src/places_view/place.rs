@@ -13,7 +13,7 @@ use onyx_core::{AbsPath, Volume};
 use onyx_places::Spot;
 use onyx_ui::components::CapacityBar;
 use onyx_ui::tokens::{Vein, radius, space};
-use onyx_ui::{ActiveStrata as _, FileTarget as _, Held, ToHsla as _};
+use onyx_ui::{ActiveStrata as _, FileTarget as _, Held, ToHsla as _, hover_on_base};
 
 use super::{PlaceEvent, PlacesView};
 use crate::wording::{face, line_id};
@@ -82,7 +82,7 @@ fn line(
     cx: &Context<PlacesView>,
 ) -> Stateful<Div> {
     let palette = cx.strata().palette();
-    let hover = palette.hover.hsla();
+    let hover = hover_on_base(&palette);
     let outline = if state.outlined {
         palette.accent.hsla()
     } else {

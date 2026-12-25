@@ -4,9 +4,18 @@
 //! pointer crosses quickly, but looks hard on the few large parts of the frame.
 
 use gpui_kit::base::motion::transition;
-use gpui_kit::{App, ElementId, Entity, Window};
+use gpui_kit::{App, ElementId, Entity, Hsla, Window};
 
-use crate::tokens::motion;
+use crate::ToHsla as _;
+use crate::tokens::{Palette, motion};
+
+/// The colour below the pointer for what lies on `palette.base`: the sidebar and the
+/// strips of tabs. `palette.hover` is made for sheets, and in light themes it is
+/// nearly the same as the base.
+#[must_use]
+pub fn hover_on_base(palette: &Palette) -> Hsla {
+    palette.hairline.hsla().opacity(0.6)
+}
 
 /// Whether the pointer is over an element, as a value that moves smoothly.
 #[derive(Debug)]

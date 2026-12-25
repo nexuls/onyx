@@ -12,7 +12,7 @@ use gpui_kit::{
     AnyElement, ClickEvent, Context, MouseButton, MouseDownEvent, Pixels, Role, Window, div, px,
 };
 use onyx_ui::tokens::{radius, space};
-use onyx_ui::{ActiveStrata as _, Hover, MenuCommands as _, ToHsla as _};
+use onyx_ui::{ActiveStrata as _, Hover, MenuCommands as _, ToHsla as _, hover_on_base};
 use onyx_workbench::Spot;
 
 use super::dragging::Drag;
@@ -108,7 +108,7 @@ impl<V: Content> WorkspaceView<V> {
             .text_color(text.hsla())
             .when(item.held, |tab| lifted(tab, &palette))
             .when(!raised, |tab| {
-                tab.child(shade().bg(palette.hairline.hsla().opacity(hover.amount() * 0.6)))
+                tab.child(shade().bg(hover_on_base(&palette).opacity(hover.amount())))
             })
             .on_hover(hover.listener())
             // At once, so that a tab is on screen while it is dragged. The strip

@@ -33,7 +33,7 @@ pub use glide::Glide;
 /// The Kit's smaller default set holds only the icons its own components use,
 /// and a missing icon is drawn as blank space without an error.
 pub use gpui_kit::assets::AllAssets as Assets;
-pub use hover::Hover;
+pub use hover::{Hover, hover_on_base};
 pub use menu::{MenuCommands, menu_row};
 pub use shortcuts::{Shortcut, ShortcutGroup};
 pub use theme::{ActiveStrata, Strata, ToHsla, appearance_of, init, set_density, set_look, shows};

@@ -12,7 +12,9 @@ use onyx_core::NonEmpty;
 use onyx_geode::{Fold, Line};
 use onyx_ui::components::FileIcon;
 use onyx_ui::tokens::{RowSizes as _, radius, space};
-use onyx_ui::{ActiveStrata as _, CarriedFile, CarryFiles as _, FileTarget as _, ToHsla as _};
+use onyx_ui::{
+    ActiveStrata as _, CarriedFile, CarryFiles as _, FileTarget as _, ToHsla as _, hover_on_base,
+};
 
 use super::{TreeEvent, TreeView};
 
@@ -49,7 +51,7 @@ impl TreeView {
         };
         #[allow(clippy::cast_precision_loss, reason = "no folder is that deep")]
         let indent = space::SMALL - px(1.0) + STEP * line.depth as f32;
-        let hover = palette.hover.hsla();
+        let hover = hover_on_base(&palette);
         let (path, pressed) = (line.path.clone(), line.path.clone());
         let row = div()
             .id(("line", position))

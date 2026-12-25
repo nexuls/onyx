@@ -11,7 +11,7 @@ use gpui_kit::{
 };
 use onyx_ui::components::{ResizeHandle, WindowEdge};
 use onyx_ui::tokens::{bar, motion, radius, space};
-use onyx_ui::{ActiveStrata as _, Hover, ToHsla as _};
+use onyx_ui::{ActiveStrata as _, Hover, ToHsla as _, hover_on_base};
 use onyx_workbench::Sidebar;
 
 use super::Shell;
@@ -150,7 +150,7 @@ impl Shell {
                 .items_center()
                 .gap(space::SMALL)
                 .rounded(radius::CONTROL)
-                .bg(palette.hover.hsla().opacity(hover.amount()))
+                .bg(hover_on_base(&palette).opacity(hover.amount()))
                 .text_sm()
                 .text_color(palette.muted.hsla())
                 .on_hover(hover.listener())
