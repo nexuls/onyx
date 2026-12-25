@@ -4,7 +4,8 @@
 //! Each job has a thread of its own, and so may copy at the same time as others.
 //! The model only listens, so nothing here waits for a drive.
 
-use std::collections::VecDeque;
+use std::collections::{HashSet, VecDeque};
+use std::rc::Rc;
 use std::sync::Arc;
 use std::time::Instant;
 
@@ -45,6 +46,8 @@ pub enum TransferEvent {
 pub struct TransferModel {
     clipboard: Arc<dyn ClipboardService>,
     trash: Trash,
+    /// The files that were cut here and are not pasted yet.
+    cut: Rc<HashSet<AbsPath>>,
     pub(crate) jobs: Vec<Running>,
     pub(crate) notices: Vec<Shown>,
     asks: VecDeque<Ask>,
@@ -92,6 +95,7 @@ impl TransferModel {
         Self {
             clipboard,
             trash,
+            cut: Rc::default(),
             jobs: Vec::new(),
             notices: Vec::new(),
             asks: VecDeque::new(),

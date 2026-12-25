@@ -5,7 +5,7 @@ use std::time::{Duration, Instant};
 use gpui_kit::{AppContext as _, Entity, TestAppContext};
 use onyx_core::{EntryName, NameRules, NewName};
 use onyx_testkit::Tree;
-use onyx_transfer::{Choice, Intent, PrivateClipboard};
+use onyx_transfer::{Choice, FileClip, Intent, PrivateClipboard};
 
 use super::*;
 use crate::notice::Offer;
@@ -112,6 +112,38 @@ fn what_is_cut_can_be_pasted_once(cx: &mut TestAppContext) {
     desk.act(|model, cx| model.paste(docs, cx));
     desk.finish();
     assert_eq!(desk.titles(), ["There are no files on the clipboard"]);
+}
+
+#[gpui_kit::test]
+fn cut_files_are_known_until_they_are_pasted_or_replaced(cx: &mut TestAppContext) {
+    let mut desk = Desk::new(&["a = 1", "b = 2", "docs/"], cx);
+    let count = |desk: &mut Desk| desk.cx.update(|cx| desk.model.read(cx).cut().len());
+    let (a, both, docs) = (
+        desk.items(&["a"]),
+        desk.items(&["a", "b"]),
+        desk.path("docs"),
+    );
+    desk.act(|model, cx| model.put_on_clipboard(both, Intent::Move, cx));
+    assert_eq!(count(&mut desk), 2);
+    desk.act(|model, cx| model.put_on_clipboard(a.clone(), Intent::Copy, cx));
+    assert_eq!(count(&mut desk), 0);
+    desk.act(|model, cx| model.put_on_clipboard(a.clone(), Intent::Move, cx));
+    desk.act(|model, cx| model.check_cut(cx));
+    assert_eq!(count(&mut desk), 1);
+    // As another app would.
+    let copied = FileClip {
+        intent: Intent::Copy,
+        items: a.clone(),
+    };
+    desk.act(|model, _| model.clipboard.write(&copied).unwrap());
+    desk.act(|model, cx| model.check_cut(cx));
+    assert_eq!(count(&mut desk), 0);
+
+    desk.act(|model, cx| model.put_on_clipboard(a, Intent::Move, cx));
+    desk.act(|model, cx| model.paste(docs, cx));
+    desk.finish();
+    assert_eq!(count(&mut desk), 0);
+    assert_eq!(desk.list(), ["b = 2", "docs/", "docs/a = 1"]);
 }
 
 #[gpui_kit::test]

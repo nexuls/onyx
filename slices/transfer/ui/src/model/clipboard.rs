@@ -1,6 +1,8 @@
 //! Files that come from the clipboard or from the hand of the user. The system may
 //! take its time to answer, so every call happens elsewhere.
 
+use std::collections::HashSet;
+use std::rc::Rc;
 use std::sync::Arc;
 
 use gpui_kit::{AppContext as _, Context};
@@ -21,6 +23,11 @@ impl TransferModel {
         intent: Intent,
         cx: &mut Context<Self>,
     ) {
+        let cut = match intent {
+            Intent::Copy => HashSet::new(),
+            Intent::Move => items.iter().cloned().collect(),
+        };
+        self.show_cut(cut, cx);
         let clipboard = Arc::clone(&self.clipboard);
         let clip = FileClip { intent, items };
         let written = cx.background_spawn(async move { clipboard.write(&clip) });
@@ -133,8 +140,48 @@ impl TransferModel {
         self.run(request, cx);
     }
 
+    /// The files that wait to be pasted elsewhere. The same `Rc` as before means
+    /// that nothing has changed.
+    #[must_use]
+    pub const fn cut(&self) -> &Rc<HashSet<AbsPath>> {
+        &self.cut
+    }
+
+    fn show_cut(&mut self, cut: HashSet<AbsPath>, cx: &mut Context<Self>) {
+        if *self.cut != cut {
+            self.cut = Rc::new(cut);
+            cx.notify();
+        }
+    }
+
+    /// Looks whether another app has put something else on the clipboard, which
+    /// nobody is told about. Files that were cut are then as before.
+    pub fn check_cut(&self, cx: &mut Context<Self>) {
+        if self.cut.is_empty() {
+            return;
+        }
+        let (asked, clipboard) = (Rc::clone(&self.cut), Arc::clone(&self.clipboard));
+        let read = cx.background_spawn(async move { clipboard.read() });
+        cx.spawn(async move |model, cx| {
+            let still = read.await.is_some_and(|clip| {
+                clip.intent == Intent::Move && clip.items.iter().all(|item| asked.contains(item))
+            });
+            // Fails when the window has closed.
+            let _ = model.update(cx, |model, cx| {
+                // Something else may have been cut in the meantime.
+                if !still && Rc::ptr_eq(&model.cut, &asked) {
+                    model.show_cut(HashSet::new(), cx);
+                }
+            });
+        })
+        .detach();
+    }
+
     /// Files that were cut are pasted only once.
-    pub(super) fn forget_cut(&self, clip: FileClip, cx: &Context<Self>) {
+    pub(super) fn forget_cut(&mut self, clip: FileClip, cx: &mut Context<Self>) {
+        if clip.items.iter().all(|item| self.cut.contains(item)) {
+            self.show_cut(HashSet::new(), cx);
+        }
         let clipboard = Arc::clone(&self.clipboard);
         cx.background_spawn(async move { clipboard.moved(&clip) })
             .detach();
