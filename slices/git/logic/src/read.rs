@@ -32,8 +32,12 @@ pub enum Read {
 /// This one says whether another commit is checked out in them, and no more.
 const NOT_INSIDE_SUBMODULES: &str = "--ignore-submodules=dirty";
 
-const DIFF: [&str; 8] = [
+/// Files in conflict are left out where git has only a note for them. It writes the
+/// path as it is, and with a line break in it the note could pose as a changed file.
+const DIFF: [&str; 10] = [
     "--patch",
+    "--find-renames",
+    "--diff-filter=u",
     "--no-ext-diff",
     "--no-textconv",
     NOT_INSIDE_SUBMODULES,

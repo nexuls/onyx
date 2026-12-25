@@ -8,7 +8,7 @@ use onyx_jobs::Control;
 use crate::os_bytes::os_string;
 use crate::process::run;
 use crate::settings::Settings;
-use crate::{Git, GitError, Read, Status, Unfinished};
+use crate::{Diff, DiffOf, Git, GitError, Read, Status, Unfinished};
 
 /// A repository with files in a folder. It may be gone by now.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -93,6 +93,20 @@ impl Repository {
     /// As for [`read`](Self::read), and when the answer cannot be understood.
     pub fn status(&self, control: &Control) -> Result<Status, GitError> {
         Status::parse(&self.read(&Read::Status, control)?)
+    }
+
+    /// What changed in its files. Blocks.
+    ///
+    /// # Errors
+    ///
+    /// As for [`status`](Self::status).
+    pub fn diff(&self, of: &DiffOf, control: &Control) -> Result<Diff, GitError> {
+        let read = match of {
+            DiffOf::Unstaged => Read::Unstaged,
+            DiffOf::Staged => Read::Staged,
+            DiffOf::Commit(id) => Read::Commit(id.clone()),
+        };
+        Diff::parse(&self.read(&read, control)?)
     }
 
     /// The merge, rebase or other work that was stopped half way, if there is one.
