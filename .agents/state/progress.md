@@ -1,12 +1,25 @@
 # Progress
 
-**Now:** Onyx browses files: panes with draggable tabs, list and grid, sidebar with drives, live updates. Files open with the usual app or another one. It copies, moves, links, renames, trashes and deletes them, and takes that back. In a git repository it marks changed files and names the branch; it shows the current changes, commits and the history with its graph in tabs, and in Geode in the sidebar. It cannot commit yet. Text files are edited in tabs, and shells run in others. Geode turns the window into a workspace for one folder. Open tabs and pinned folders return at the next start.
+**Now:** Onyx browses files: panes with draggable tabs, list and grid, sidebar with drives, live updates. Files open with the usual app or another one. It copies, moves, links, renames, trashes and deletes them, and takes that back. In a git repository it marks changed files, shows the changes, commits and the history with its graph, stages files, commits, fetches, pulls and pushes. A status bar tells about the tab in front. Text files are edited in tabs, and shells run in others. Geode turns the window into a workspace for one folder. Open tabs and pinned folders return at the next start.
 **Milestone:** [M3](../plans/m3-workspace-tools.md), built. [M1](../plans/m1-browse.md) and [M2](../plans/m2-transfer.md) are built as well; M2 was not yet tried with other file managers. CI from M0 is paused, and not all of it passes, see [bugs](upcoming.md#bugs).
-**Next step:** trying M2 with other file managers, or going on with [M4](../plans/m4-git.md), see [upcoming](upcoming.md).
+**Next step:** trying M2 with other file managers, or going on with [M4](../plans/m4-git.md): staging parts of a file, amending and discarding, see [upcoming](upcoming.md).
 
 Newest entry first. Each entry says what changed, how it was checked, and what was left open.
 
 ## Log
+
+### 2026-12-26: Committing, a page for a repository, and a status bar
+
+- **Closing a tab** goes back to the one that was in front before.
+- **One status bar** replaces the lines of folders, texts and the tree. It has the branch, changes and distance to the server, fetch, pull and push, items or what is chosen, permissions, place and form of a text, and a bell. See [design system](../architecture/design-system.md).
+- **The bell** lists the last thirty notices, until Onyx ends.
+- **The page of a repository** is laid out like GitHub Desktop: Changes and History at the left, what is chosen beside them.
+- **Geode** has Changes and History as parts of the sidebar, in small rows. One click shows a commit or a file in a passing tab, two keep it. The diff of one file has no list beside it.
+- **Staging** whole files, **committing** with hooks and signing, **fetching, pulling and pushing** with progress and stop. A pull only moves forward, a push is never forced. The message is kept for each repository, also after a failed commit and until the next start.
+- **Programs of a repository** run only after a clear yes to a list of them. It comes before the first action, also before staging, because filters run there. A new program leads to a new question.
+- **Checked:** `cargo xtask check`, pictures of all views, and the running app with a hook and a folder as server: stage, allow, commit, publish, a push that fails, the bell, and passing tabs in Geode.
+- **Not checked:** servers over SSH and HTTPS, running on Windows and macOS (the logic compiles for both).
+- **Left open:** staging hunks and lines, amending, discarding, branches and stash.
 
 ### 2026-12-26: Git in tabs and in the sidebar
 

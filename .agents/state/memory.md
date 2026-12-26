@@ -80,7 +80,9 @@ Things that surprised us and would cost time again. One short entry each: the fa
 - **Keep Tab inside a dialog with the Kit's `.focus_trap(id, &focus)`.** The id replaces the one of the element.
 - **Heavier text may look the same.** The interface font has no bold weight here, so set headings apart by size or colour.
 - **Give the app a `HOME` of its own** when trying it. Without a folder on the command line it opens the home folder. The trash view still lists the real trash of other drives: look, but do not restore or erase there.
-- **Children are not clipped to round corners.** Whatever touches a corner of a card needs its own radius. A view in a tab draws no background, since the pane has one.
+- **Children are not clipped to round corners.** Whatever touches a corner of a card needs its own radius. Panes cover their lower corners with a frame (`round_corners`), because the editor of the Kit always paints a background.
+- **Buttons act when the key is let go.** `simulate_keystrokes` only presses it, so tests of buttons use `press_button`.
+- **A commit needs a name.** Tests of the app run without the settings of the user, so a repository that commits there needs `user.name` and `user.email` of its own.
 - **Cargo looks at the time of a file, not at its content.** Files put back with `tar` or `cp -p` keep their old time and are not built again: use `tar xm` or `touch` them.
 
 ## Speed

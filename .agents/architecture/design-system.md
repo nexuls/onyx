@@ -22,19 +22,21 @@ This direction may change. Colours are in `foundation/theme/src/palette/strata.r
 ▌Home           │ ‹ › ↑  / home / projects    ⌕ ▦  │ │ ‹ › ↑  / … / Pictures   │
  Projects       │ Name             Size   Modified │ │ Name             Size   │
  Downloads      │ ▸ foundation            Today    │ │   beach.jpg      2.1 MB │
-                │ ▸ slices                Today    │ │ 2 items                 │
+                │ ▸ slices                Today    │ │                         │
  Drives         │   Cargo.toml     2.1 KB Today    │ ╰─────────────────────────╯
  System         │   AGENTS.md      4.0 KB Today    │ ╭───────╮─────────────────╮
  ▓▓▓▓▓░         │                                  │ │ Music ╰ +               │
  USB drive      │                                  │ │ ‹ › ↑  / … / Music      │
                 │                                  │ │                         │
- Appearance     │ 4 items, 1 selected              │ │ 12 items                │
+ Appearance     │                                  │ │                         │
                 ╰──────────────────────────────────╯ ╰─────────────────────────╯
+ main  2 changed ↑1                               1 item selected  rw-r--r--  ♪
 ```
 
-- **One base layer.** The sidebar lies directly on it, without a border. There is no title bar and no status bar.
+- **One base layer.** The sidebar lies directly on it, without a border. There is no title bar. The user asked for a status bar on 2026-12-26, which lies directly on the base as well.
 - **Panes are cards** on the base, with 14 px corners, a hairline and gaps of 8 px. The gap between two areas is also the handle that resizes them.
-- **Each card has a header and a footer:** a strip of tabs above, and one line about its folder below. The current tab is joined to the content under it. The strip is also where the window is dragged, and the outermost strips hold the window buttons.
+- **One status bar for the whole window** tells about the tab in front. From left to right: branch, changes and distance to the server, fetch, pull and push; then items or what is chosen, permissions, place in the text and how it is stored, and the bell. No view has a status line of its own.
+- **Each card has a header:** a strip of tabs. The current tab is joined to the content under it. The strip is also where the window is dragged, and the outermost strips hold the window buttons.
 - **The focused pane** has a coloured outline, but only when there are several.
 - **Settings** open as a card over the dimmed window.
 

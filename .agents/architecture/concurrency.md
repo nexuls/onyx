@@ -42,7 +42,7 @@ Give each folder or request its own channel and drop it when moving on, as `Brow
 - A feed merges `notify` events for a short moment, then reads the affected entries again.
 - An event is a hint that something changed, not a description of the truth.
 - On Linux each watched folder counts towards a limit of the user. For a repository, only folders with files that git knows, or that are new and not ignored, are watched, and never what is in `target` or `node_modules`.
-- When the watcher overflows or fails, list the folder again. Network mounts may never send events. The snapshot then says `live: false`, the status line says so, and the folder is read again when the window regains focus.
+- When the watcher overflows or fails, list the folder again. Network mounts may never send events. The snapshot then says `live: false`, the status bar says so, and the folder is read again when the window regains focus.
 
 ## Locks
 

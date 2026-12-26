@@ -21,7 +21,7 @@ The two modes share all logic and the parts that draw a diff and the graph. Only
 
 ### Onyx, the explorer
 
-- Changed files carry a mark, and the status line names the branch. Pressing the branch opens the **git tab** of the repository: changes and the commit box above, the graph below.
+- Changed files carry a mark, and the status bar names the branch. Pressing the branch opens the **page of the repository**, laid out like GitHub Desktop, as the user asked on 2026-12-26: Changes and History as two tabs at the left, what is chosen beside them, and the commit box below the changes.
 - Current changes, or a commit, open in **one tab with all files below each other**, as on GitHub. Each file has a heading that folds it and stays in view while its diff scrolls. A commit has its message, author and numbers at the top.
 
 ```text
@@ -38,21 +38,18 @@ The two modes share all logic and the parts that draw a diff and the graph. Only
 
 ### Geode, the workspace
 
-- The sidebar gets two tabs, **Files** and **Git**. Git has the current changes with the commit box, and below it the history with its graph. The edge between them can be dragged.
-- Opening a commit opens **a new tab with a list of its files on the left**. Choosing a file shows its diff beside the list, and the next one takes its place. A commit that is already open is shown, not opened twice.
-- A file of the current changes opens in the same kind of tab, which lists the current changes.
+- The sidebar has three parts, **Files**, **Changes** and **History**, in small rows. Changes has the commit box at the bottom. History says above the graph how many commits there are.
+- One click on a commit shows it in a **passing tab** that the next click replaces, two clicks keep it. It has a list of its files on the left, and the diff of the chosen one beside it. A commit that is already open is shown, not opened twice.
+- A click on a changed file does the same with a tab that has only its diff.
 
 ```text
-┌ Files │ Git ─┐┌ main.rs ┬ a1b2c3 Sort names ────┐
-│ Message…     ││ name.rs │ src/name.rs   +28 −4  │
-│ [Commit]     ││ lib.rs  │ 12  - old line        │
-│ Changes    2 ││         │ 12  + new line        │
-│  M name.rs   ││         │                       │
-│ History      ││         │                       │
-│ ●   Sort nam…││         │                       │
-│ ├─● Fix tabs ││         │                       │
-│ ●─╯ Merge    ││         │                       │
-└──────────────┘└─────────┴───────────────────────┘
+┌ Files│Changes│History ┐┌ main.rs ┬ a1b2c3 Sort names ────┐
+│ 12 commits            ││ name.rs │ src/name.rs   +28 −4  │
+│───────────────────────││ lib.rs  │ 12  - old line        │
+│ ●   Sort names nat…   ││         │ 12  + new line        │
+│ ├─● Fix tabs          ││         │                       │
+│ ●─╯ Merge             ││         │                       │
+└───────────────────────┘└─────────┴───────────────────────┘
 ```
 
 In both, a diff is shown in one column or with old and new side by side. The choice is remembered.
@@ -96,19 +93,19 @@ In order. Each one ends with the project building and tests passing. After task 
 - **Done when:** lanes match hand-drawn cases and random histories keep the rules (every parent connected, no two lines in one place), and the first rows of 100,000 commits appear in under a second.
 - Left for task 6: reading a history again when a branch has moved, and the keys in the app. The search looks at subjects, not at the rest of a message.
 
-### 6. The tabs
+### 6. The tabs (done on 2026-12-26)
 
 - `TabContent` learns the git tab, and a diff of a commit or of the current changes. All return at the next start. A commit that no longer exists says so.
 - Onyx: the git tab and all files in one tab. Geode: Files and Git in the sidebar, and the tab with the list of files.
 - Keys for everything: next and previous file, next and previous hunk, fold, open the file in the editor.
 - **Done when:** both layouts were used in the running app, with pictures on dark and light.
 
-### 7. Stage and unstage
+### 7. Stage and unstage (whole files are done)
 
 - Whole files, hunks and chosen lines. Part of a file goes through `git apply --cached`, with the bytes git gave us, and is refused if the file changed since.
 - **Done when:** staging parts, then unstaging them, gives back the same index, also with Windows line endings and no last line break.
 
-### 8. Commit and discard
+### 8. Commit and discard (committing and the question about programs are done)
 
 - Commit with a message, and amend the last commit. Amending one that was pushed asks first. Output of hooks is shown, and a failed commit keeps the message. An unsent message survives a restart.
 - Discard whole files. What is lost goes to the trash first, so it can be put back. Without a trash it needs a confirmation like deleting for good. New files simply go to the trash.
@@ -122,7 +119,7 @@ In order. Each one ends with the project building and tests passing. After task 
 - Git decides whether switching is safe, and we never force it. Unsaved text in an open editor asks first.
 - **Done when:** switching with changes in the way loses nothing and says which files are in the way.
 
-### 10. Fetch, pull and push
+### 10. Fetch, pull and push (done between local repositories, not yet tried over SSH and HTTPS)
 
 - Jobs with progress and cancel, on `onyx-jobs`.
 - Pull only moves forward. If both sides have commits, it says so and offers a merge. If that leads to conflicts, the state is shown, with "abort" and "open a terminal".
