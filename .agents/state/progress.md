@@ -8,6 +8,14 @@ Newest entry first. Each entry says what changed, how it was checked, and what w
 
 ## Log
 
+### 2026-12-26: New files that are there when a stash comes back
+
+- **One sentence** says how many new files were left alone because something is there already, and that everything else is back. Their names are below it. Before, git said the same line for each.
+- **A conflict at the same time** is named too. Git does not mention it then.
+- **Any other failure** beside it still shows the words of git as they are.
+- **Checked:** `cargo xtask check`, 200 such files together with a conflict against real git, and the running app.
+- **Not checked:** running on Windows and macOS.
+
 ### 2026-12-26: Long notices
 
 - **What a notice says** below its title lies in a darker or lighter box of its own, which scrolls after about ten lines. Several notices share half of the height of the window, so their buttons stay in reach. The list of the bell does the same.

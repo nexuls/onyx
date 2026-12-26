@@ -7,7 +7,7 @@ use onyx_jobs::Control;
 
 use super::command::Step;
 use super::{ActionError, Message};
-use crate::{ChangeKind, CommitId, GitError, Read, Repository, Stash};
+use crate::{ChangeKind, CommitId, GitError, Read, RepoPath, Repository, Stash};
 
 /// A stash that the user wants to lose. Nothing brings it back.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -70,14 +70,41 @@ pub(super) fn apply(
     Ok(step(repository, &words))
 }
 
-/// Git ends with a failure and no words if changes came back into lines that others have
-/// changed as well.
+/// The new files of a stash whose place is taken.
+pub(super) fn taken(
+    repository: &Repository,
+    id: &CommitId,
+    control: &Control,
+) -> Result<Vec<RepoPath>, ActionError> {
+    let stashes = repository.stashes(control)?;
+    let stash = stashes.into_iter().find(|stash| stash.id == *id);
+    let Some(new_files) = stash.and_then(|stash| stash.new_files) else {
+        return Ok(Vec::new());
+    };
+    let names = repository.read(&Read::FilesIn(new_files), control)?;
+    let files = names.split(|byte| *byte == 0);
+    let files = files.filter_map(|name| RepoPath::parse(name).ok());
+    let is_there = |file: &RepoPath| {
+        let path = file.in_folder(repository.root());
+        path.as_path().symlink_metadata().is_ok()
+    };
+    Ok(files.filter(is_there).collect())
+}
+
+/// Says in our words what git leaves out or says once for each file. It has no words at all
+/// if changes came back into lines that others have changed as well, and says nothing about
+/// that if there is another failure. `taken` is from before it began.
 pub(super) fn explain(
     error: ActionError,
+    taken: &[RepoPath],
     repository: &Repository,
     control: &Control,
 ) -> ActionError {
-    if !matches!(&error, ActionError::Git(GitError::Failed { words }) if words.is_empty()) {
+    let ActionError::Git(GitError::Failed { words }) = &error else {
+        return error;
+    };
+    let only_taken = tells_only_of_taken(words, taken.len());
+    if !words.is_empty() && !only_taken {
         return error;
     }
     let Ok(status) = repository.status(control) else {
@@ -88,14 +115,61 @@ pub(super) fn explain(
         is_one.then_some(change.path)
     });
     let conflicts: Vec<_> = conflicts.collect();
-    if conflicts.is_empty() {
+    if only_taken {
+        ActionError::AlreadyThere {
+            files: taken.to_vec(),
+            conflicts,
+        }
+    } else if conflicts.is_empty() {
         error
     } else {
         ActionError::Conflicts(conflicts)
     }
 }
 
+/// Whether nothing else went wrong than that the place of files was taken: a line for each,
+/// and one that sums it up. Any other line may be about something that did not come back.
+fn tells_only_of_taken(words: &str, taken: usize) -> bool {
+    // Git does not translate it, unlike the last line.
+    const TAKEN: &str = " already exists, no checkout";
+    let mut lines: Vec<_> = words.lines().collect();
+    lines.pop();
+    let mut lines = lines.into_iter();
+    // Of many words only the end is kept, which can begin in the middle of a line.
+    let first = lines.next();
+    let first = first.is_some_and(|line| line.ends_with(TAKEN) || TAKEN.ends_with(line));
+    first && lines.len() < taken && lines.all(|line| line.ends_with(TAKEN))
+}
+
 fn step(repository: &Repository, arguments: &[&str]) -> Step {
     let words = std::iter::once("stash").chain(arguments.iter().copied());
     Step::new(repository, words, Vec::new())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::tells_only_of_taken;
+
+    #[test]
+    fn only_words_that_are_understood_are_replaced() {
+        const END: &str = "error: could not restore untracked files from stash";
+        let a = "a already exists, no checkout";
+        for (words, taken, wanted) in [
+            (format!("{a}\n{END}"), 1, true),
+            (format!("{a}\n{a}\n{END}"), 2, true),
+            // The beginning was not kept.
+            (format!("no checkout\n{a}\n{END}"), 300, true),
+            // More than we know of.
+            (format!("{a}\n{a}\n{END}"), 1, false),
+            (
+                format!("{a}\nerror: unable to create file b\n{END}"),
+                2,
+                false,
+            ),
+            (END.to_owned(), 1, false),
+            (String::new(), 1, false),
+        ] {
+            assert_eq!(tells_only_of_taken(&words, taken), wanted, "{words}");
+        }
+    }
 }

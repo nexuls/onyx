@@ -89,9 +89,15 @@ impl Repository {
     ) -> Result<String, ActionError> {
         self.check_programs(accepted, control)?;
         let mut words = Vec::new();
+        // Afterwards nobody could tell them from those that git has brought back.
+        let taken = if let Action::ApplyStash(id) = action {
+            stash::taken(self, id, control)?
+        } else {
+            Vec::new()
+        };
         let explain = |error: ActionError| {
             if matches!(action, Action::ApplyStash(_)) {
-                stash::explain(error, self, control)
+                stash::explain(error, &taken, self, control)
             } else {
                 error
             }

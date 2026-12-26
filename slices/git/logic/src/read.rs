@@ -57,6 +57,8 @@ pub enum Read {
     Unstaged,
     /// What is staged for the next commit.
     Staged,
+    /// The path of every file in a commit, each ended by NUL.
+    FilesIn(CommitId),
     /// Commits, the newest first: id, parents, author, time in seconds, subject and
     /// the names that point at it, each ended by NUL. No commit comes after its
     /// parents, other than in the history of a folder or file.
@@ -186,6 +188,16 @@ impl Read {
                 "--",
             ],
             Self::NewFiles => vec!["ls-files", "-z", "--others", "--exclude-standard"],
+            Self::FilesIn(id) => {
+                vec![
+                    "ls-tree",
+                    "-r",
+                    "-z",
+                    "--name-only",
+                    "--full-tree",
+                    id.as_str(),
+                ]
+            }
             Self::Unstaged => [&["diff"], &DIFF[..]].concat(),
             Self::Staged => [&["diff", "--cached"], &DIFF[..]].concat(),
             Self::History(of) => return history(of).into_iter().map(Into::into).collect(),

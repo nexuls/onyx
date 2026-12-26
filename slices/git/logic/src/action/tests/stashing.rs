@@ -76,8 +76,40 @@ fn nothing_that_is_there_is_replaced() {
     assert_eq!(read(&repo, "a"), "mine\n");
     repo.git(&["checkout", "--quiet", "a"]);
     repo.write("in/new", "mine\n");
-    assert_fails(apply(&repo, &one), "in/new already exists");
+    let result = apply(&repo, &one);
+    let Err(ActionError::AlreadyThere { files, conflicts }) = result else {
+        panic!("{result:?}");
+    };
+    assert_eq!(files, [RepoPath::parse("in/new").unwrap()]);
+    assert_eq!(conflicts, []);
     assert_eq!(read(&repo, "in/new"), "mine\n");
+}
+
+#[test]
+fn everything_else_comes_back_beside_new_files_that_are_there() {
+    let repo = changed();
+    // More than what is kept of the words of git.
+    let name = |number| format!("many/{number}-{}", "x".repeat(100));
+    for number in 0..200 {
+        repo.write(&name(number), "aside\n");
+    }
+    stash(&repo, "").unwrap();
+    let one = stashes(&repo).remove(0);
+    for number in 0..200 {
+        repo.write(&name(number), "mine\n");
+    }
+    repo.write("a", "other\n");
+    repo.git(&["commit", "--quiet", "--message", "Second", "a"]);
+    let result = apply(&repo, &one);
+    let Err(ActionError::AlreadyThere { files, conflicts }) = result else {
+        panic!("{result:?}");
+    };
+    assert_eq!(files.len(), 200);
+    assert_eq!(conflicts, [RepoPath::parse("a").unwrap()]);
+    assert_eq!(read(&repo, &name(7)), "mine\n");
+    // This one was not in the way.
+    assert_eq!(read(&repo, "in/new"), "new\n");
+    assert_eq!(stashes(&repo), [one]);
 }
 
 #[test]

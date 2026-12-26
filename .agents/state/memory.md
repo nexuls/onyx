@@ -66,6 +66,7 @@ Things that surprised us and would cost time again. One short entry each: the fa
 - **`git add` starts git inside submodules, whatever the settings say.** It overrides `diff.ignoreSubmodules`, and the git in there runs the filters that the submodule names. `action/stage.rs` therefore leaves submodules out and notes their commits with `git update-index`, which does not look inside. (Seen 2026-12-26, git 2.56.1)
 - **`git stash` enters submodules too,** and no setting stops it. It is refused if one of them brings programs (`submodules.rs`). `git switch` does not enter them. (Seen 2026-12-26, git 2.56.1)
 - **`git stash apply --quiet` says nothing about conflicts.** The files have to be read from the status afterwards. (Seen 2026-12-26, git 2.56.1)
+- **`git stash apply` goes on when new files are there already.** It ends with 128, but the rest is back, and conflicts are not mentioned. Which files were there has to be looked up before. (Seen 2026-12-26, git 2.56.1)
 - **A focus on something that is not drawn swallows every key.** A list without rows has none, so `RepositoryView` keeps a focus of its own.
 - **`git log --all` also lists stashes and notes.** Use `--branches --remotes --tags HEAD`, with `--ignore-missing` for a repository without commits.
 - **A stream that never pauses still has to be shown.** The history of a file brings a commit every few milliseconds, so waiting for a quiet moment waits until the end. Hand things over by the clock as well. (Seen 2026-12-26)

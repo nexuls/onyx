@@ -73,6 +73,7 @@ fn reading_a_hostile_repository_runs_nothing_of_it() {
         Read::KnownFiles,
         Read::NewFolders,
         Read::NewFiles,
+        Read::FilesIn(hostile.merge.clone()),
         Read::References,
         Read::Branches,
         Read::Stashes,

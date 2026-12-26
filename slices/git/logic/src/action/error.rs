@@ -41,6 +41,15 @@ pub enum ActionError {
     /// in there now.
     #[error("the same lines were changed in {}, which has both versions now", names(.0))]
     Conflicts(Vec<RepoPath>),
+    /// The changes are back, except for new files whose place is taken. Whatever is there was
+    /// left alone.
+    #[error("{} new files are there already, so they were left alone", files.len())]
+    AlreadyThere {
+        /// The files.
+        files: Vec<RepoPath>,
+        /// What else to look at, as in [`Conflicts`](Self::Conflicts). Often nothing.
+        conflicts: Vec<RepoPath>,
+    },
     /// Only a commit is checked out.
     #[error("no branch is checked out")]
     NoBranch,
