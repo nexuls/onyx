@@ -28,7 +28,7 @@ impl Placing {
         for path in self.paths.iter() {
             let to = path.in_folder(&self.root);
             if let Err(error) = self.staging.hand_over(&self.root, &to) {
-                let path = path.as_path().display().to_string();
+                let path = path.display();
                 result = result.and(Err(ActionError::NotPlaced { path, error }));
             }
         }

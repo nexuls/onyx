@@ -144,13 +144,10 @@ pub(crate) fn stash_title(stash: &Stash) -> String {
 
 /// The path of a file in two parts, the first of which ends with a slash.
 pub(crate) fn folder_and_name(path: &RepoPath) -> (String, String) {
-    let path = path.as_path();
-    let name = path.file_name().unwrap_or_default().to_string_lossy();
-    let folder = path
-        .parent()
-        .filter(|folder| !folder.as_os_str().is_empty());
-    let folder = folder.map(|folder| format!("{}/", folder.display()));
-    (folder.unwrap_or_default(), name.into_owned())
+    let path = path.display();
+    let name = path.rfind('/').map_or(0, |slash| slash + 1);
+    let (folder, name) = path.split_at(name);
+    (folder.to_owned(), name.to_owned())
 }
 
 /// Everything in a line of a list, for people who hear it.
@@ -164,7 +161,7 @@ pub(crate) fn changed(file: &Changed) -> String {
         Area::Staged => ", staged",
         Area::Commit | Area::Files => "",
     };
-    format!("{}, {what}{staged}", file.path.as_path().display())
+    format!("{}, {what}{staged}", file.path.display())
 }
 
 /// How much has changed: `3 files`, and the lines are said beside it.

@@ -59,6 +59,14 @@ impl RepoPath {
         &self.0
     }
 
+    /// The path for people, as [`EntryName::display`] shows each part of it.
+    #[must_use]
+    pub fn display(&self) -> String {
+        let names = self.0.iter().filter_map(|name| EntryName::parse(name).ok());
+        let names: Vec<_> = names.map(|name| name.display().to_string()).collect();
+        names.join("/")
+    }
+
     /// The folders that this is in, the uppermost first, and at last the path itself.
     pub(crate) fn way_down(&self) -> impl Iterator<Item = Self> {
         self.0.iter().scan(PathBuf::new(), |path, name| {
@@ -99,6 +107,12 @@ mod tests {
         ] {
             assert_eq!(RepoPath::parse(path), Err(RepoPathError), "{path:?}");
         }
+    }
+
+    #[test]
+    fn a_name_cannot_pose_as_another_one() {
+        let path = RepoPath::parse("in/two\nlines/photo\u{202E}gpj.exe").unwrap();
+        assert_eq!(path.display(), "in/two\u{FFFD}lines/photo\u{FFFD}gpj.exe");
     }
 
     #[cfg(windows)]

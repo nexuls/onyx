@@ -82,7 +82,7 @@ fn already_there(files: &[RepoPath], conflicts: &[RepoPath]) -> String {
     }
     for file in files {
         words.push('\n');
-        words.push_str(&file.as_path().display().to_string());
+        words.push_str(&file.display());
     }
     words
 }

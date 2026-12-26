@@ -9,8 +9,8 @@ pub(super) fn remark(file: &FileDiff, area: Area) -> Option<String> {
         Edit::Retyped => Some("another kind of file".to_owned()),
         Edit::Added => Some("new".to_owned()),
         Edit::Deleted => Some("deleted".to_owned()),
-        Edit::Renamed(from) => Some(format!("was {}", from.as_path().display())),
-        Edit::Copied(from) => Some(format!("copy of {}", from.as_path().display())),
+        Edit::Renamed(from) => Some(format!("was {}", from.display())),
+        Edit::Copied(from) => Some(format!("copy of {}", from.display())),
     };
     let mode = match (file.mode_before, file.mode) {
         (Some(_), Some(Mode::Program)) => Some("can be run now"),
@@ -34,7 +34,7 @@ pub(super) fn remark(file: &FileDiff, area: Area) -> Option<String> {
 /// Everything in the heading, for people who hear it.
 pub(super) fn heading(file: &FileDiff, area: Area) -> String {
     let counts = file.counts();
-    let mut words = file.path.as_path().display().to_string();
+    let mut words = file.path.display();
     if let Some(remark) = remark(file, area) {
         words = format!("{words}, {remark}");
     }
@@ -89,7 +89,7 @@ pub(super) const fn stage(way: Way) -> &'static str {
 
 /// The same for people who hear it, and cannot see where the button is.
 pub(super) fn stage_hunk(way: Way, line: Option<u32>, path: &RepoPath) -> String {
-    let (line, path) = (line.unwrap_or(1), path.as_path().display());
+    let (line, path) = (line.unwrap_or(1), path.display());
     match way {
         Way::Stage => format!("Stage the change at line {line} of {path}"),
         Way::Unstage => format!("Take the change at line {line} of {path} back"),
@@ -98,7 +98,7 @@ pub(super) fn stage_hunk(way: Way, line: Option<u32>, path: &RepoPath) -> String
 
 /// The same for a file that is not shown in lines.
 pub(super) fn stage_file(way: Way, path: &RepoPath) -> String {
-    let path = path.as_path().display();
+    let path = path.display();
     match way {
         Way::Stage => format!("Stage {path}"),
         Way::Unstage => format!("Take {path} back"),

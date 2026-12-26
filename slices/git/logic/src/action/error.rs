@@ -39,7 +39,7 @@ pub enum ActionError {
     NoCommit,
     /// Git would work inside of this submodule, which brings programs that nobody has asked
     /// the user about.
-    #[error("{} would run programs of its own, so do it in a terminal", .0.as_path().display())]
+    #[error("{} would run programs of its own, so do it in a terminal", .0.display())]
     InnerPrograms(RepoPath),
     /// The changes are back, but others were made to the same lines of these files. Both are
     /// in there now.
@@ -116,9 +116,7 @@ pub enum ActionError {
 fn names(files: &[RepoPath]) -> String {
     const MOST: usize = 5;
     let shown = files.iter().take(MOST);
-    let shown: Vec<_> = shown
-        .map(|file| file.as_path().display().to_string())
-        .collect();
+    let shown: Vec<_> = shown.map(RepoPath::display).collect();
     let shown = shown.join(", ");
     match files.len().saturating_sub(MOST) {
         0 => shown,

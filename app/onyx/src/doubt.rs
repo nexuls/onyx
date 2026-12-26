@@ -157,10 +157,7 @@ impl Doubt {
             },
             Question::AbortMerge(files) => Self {
                 title: "Abort the merge?".into(),
-                names: files
-                    .iter()
-                    .map(|file| file.as_path().display().to_string().into())
-                    .collect(),
+                names: files.iter().map(|file| file.display().into()).collect(),
                 hint: "The files of the merge go back to before it. What you have \
                        solved so far in them is lost. Your other changes stay."
                     .into(),
