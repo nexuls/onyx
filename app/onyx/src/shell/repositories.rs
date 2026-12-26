@@ -3,13 +3,13 @@
 use gpui_kit::prelude::*;
 use gpui_kit::{Context, Entity, Window};
 use onyx_core::{AbsPath, NonEmpty};
-use onyx_git::{Amendment, Discarded, Discarding, Programs};
+use onyx_git::{Discarded, Discarding, Programs};
 use onyx_git_ui::{Repositories, RepositoriesEvent, Restorer, Wanted};
 use onyx_transfer::{Discard, Originals, Request, Unwanted};
 
 use super::Shell;
 use super::dialog::Content;
-use crate::amending::{AmendingAnswer, AmendingView};
+use crate::doubt::{Doubt, DoubtAnswer, DoubtView};
 use crate::tab::name_of;
 use crate::trust::{TrustAnswer, TrustView};
 
@@ -44,7 +44,11 @@ impl Shell {
                 });
             }
             RepositoriesEvent::AmendingDoubted { root, amendment } => {
-                self.ask_before_amending(root.clone(), amendment, window, cx);
+                let (root, wanted) = (root.clone(), amendment.clone());
+                let go_on = move |all: &mut Repositories, cx: &mut Context<Repositories>| {
+                    all.amend_published(&root, wanted, cx);
+                };
+                self.ask_first(Doubt::amending(amendment), go_on, window, cx);
             }
             RepositoriesEvent::TrustWanted {
                 root,
@@ -106,27 +110,26 @@ impl Shell {
         }
     }
 
-    /// The commit is as it was, and stays so without a clear yes.
-    fn ask_before_amending(
+    /// Nothing has happened, and nothing will without a clear yes.
+    fn ask_first(
         &mut self,
-        root: AbsPath,
-        amendment: &Amendment,
+        doubt: Doubt,
+        go_on: impl FnOnce(&mut Repositories, &mut Context<Repositories>) + 'static,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let view = cx.new(|cx| AmendingView::new(amendment.clone(), cx));
+        let view = cx.new(|cx| DoubtView::new(doubt, cx));
         if !self.questions.read(cx).asks() {
             view.update(cx, |view, cx| view.focus(window, cx));
         }
-        let mut wanted = Some(amendment.clone());
+        let mut waiting = Some(go_on);
         let events = cx.subscribe_in(&view, window, move |shell, _, answer, window, cx| {
             shell.close_dialog(window, cx);
-            if let (AmendingAnswer::Replace, Some(amendment)) = (answer, wanted.take()) {
-                shell.repositories.update(cx, |repositories, cx| {
-                    repositories.amend_published(&root, amendment, cx);
-                });
+            // The dialog can still be pressed while it fades out.
+            if let (DoubtAnswer::GoOn, Some(go_on)) = (answer, waiting.take()) {
+                shell.repositories.update(cx, go_on);
             }
         });
-        self.show_dialog(Content::Amending(view), events, window, cx);
+        self.show_dialog(Content::Doubt(view), events, window, cx);
     }
 }

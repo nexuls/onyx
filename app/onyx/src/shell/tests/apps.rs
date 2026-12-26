@@ -47,7 +47,7 @@ pub(super) fn are_listed(shell: &Shell, cx: &App) -> bool {
             | Content::Trash(_)
             | Content::Closing(_)
             | Content::Trust(_)
-            | Content::Amending(_),
+            | Content::Doubt(_),
         )
         | None => false,
     }

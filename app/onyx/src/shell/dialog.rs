@@ -12,8 +12,8 @@ use onyx_ui::tokens::{motion, radius, space};
 use onyx_ui::{ActiveStrata as _, Glide, ToHsla as _};
 
 use super::Shell;
-use crate::amending::AmendingView;
 use crate::closing::ClosingView;
+use crate::doubt::DoubtView;
 use crate::settings::{Page, SettingsEvent, SettingsView};
 use crate::trust::TrustView;
 
@@ -31,7 +31,7 @@ pub(super) enum Content {
     Apps(Entity<AppsView>),
     Closing(Entity<ClosingView>),
     Trust(Entity<TrustView>),
-    Amending(Entity<AmendingView>),
+    Doubt(Entity<DoubtView>),
 }
 
 impl Content {
@@ -42,7 +42,7 @@ impl Content {
             Self::Apps(view) => view.update(cx, |view, cx| view.focus(window, cx)),
             Self::Closing(view) => view.update(cx, |view, cx| view.focus(window, cx)),
             Self::Trust(view) => view.update(cx, |view, cx| view.focus(window, cx)),
-            Self::Amending(view) => view.update(cx, |view, cx| view.focus(window, cx)),
+            Self::Doubt(view) => view.update(cx, |view, cx| view.focus(window, cx)),
         }
     }
 
@@ -53,7 +53,7 @@ impl Content {
             Self::Apps(view) => view.clone().into_any_element(),
             Self::Closing(view) => view.clone().into_any_element(),
             Self::Trust(view) => view.clone().into_any_element(),
-            Self::Amending(view) => view.clone().into_any_element(),
+            Self::Doubt(view) => view.clone().into_any_element(),
         }
     }
 
@@ -63,7 +63,7 @@ impl Content {
         match self {
             Self::Settings(_) | Self::Trash(_) => (px(800.0), Some(px(640.0))),
             Self::Apps(_) => (px(440.0), Some(px(520.0))),
-            Self::Closing(_) | Self::Trust(_) | Self::Amending(_) => (px(480.0), None),
+            Self::Closing(_) | Self::Trust(_) | Self::Doubt(_) => (px(480.0), None),
         }
     }
 }
