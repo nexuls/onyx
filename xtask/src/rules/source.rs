@@ -1,4 +1,5 @@
-//! Rules for Rust files: a header comment, and a limit on length.
+//! Rules for Rust files: a header comment, a limit on length, and one way to make
+//! buttons.
 
 use std::path::Path;
 
@@ -6,6 +7,9 @@ use super::Violation;
 
 /// The limit from AGENTS.md. The aim is 200.
 const MAX_LINES: usize = 300;
+
+/// The only file that takes buttons straight from GPUI Kit, where they are too small.
+const BUTTONS: &str = "foundation/ui/src/components/button.rs";
 
 pub(super) fn check(path: &Path, text: &str) -> Vec<Violation> {
     let mut violations = Vec::new();
@@ -24,6 +28,13 @@ pub(super) fn check(path: &Path, text: &str) -> Vec<Violation> {
         violations.push(Violation::new(
             path.display(),
             format!("has {lines} lines; split it by concept (the limit is {MAX_LINES})"),
+        ));
+    }
+    let is_ui = !path.starts_with("xtask") && path != Path::new(BUTTONS);
+    if is_ui && text.contains("Button::new(") {
+        violations.push(Violation::new(
+            path.display(),
+            "makes a button of its own; use `icon_button` or `word_button` of `onyx-ui`",
         ));
     }
     violations
@@ -49,6 +60,13 @@ mod tests {
         ] {
             assert_eq!(problems(text), 1, "{text:?}");
         }
+    }
+
+    #[test]
+    fn buttons_come_from_one_place() {
+        let text = "//! Owns a thing.\nfn a() { Button::new(1) }\n";
+        assert_eq!(check(Path::new("slices/a/ui/src/a.rs"), text).len(), 1);
+        assert_eq!(check(Path::new(BUTTONS), text).len(), 0);
     }
 
     #[test]
