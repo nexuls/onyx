@@ -7,6 +7,7 @@
 mod category;
 mod change;
 mod count;
+mod details;
 pub mod own_file;
 mod read;
 mod settings_file;
@@ -24,6 +25,7 @@ pub use change::{
     rewrite, write_new,
 };
 pub use count::count_children;
+pub use details::{Details, read_details};
 pub use read::{FolderError, read_entry, read_folder};
 pub use settings_file::{SettingsFile, SettingsProblem, Stored};
 pub use stored_path::{path_from_text, path_to_text};
