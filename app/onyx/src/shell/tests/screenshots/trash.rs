@@ -7,7 +7,13 @@ use super::*;
 fn is_listed(shell: &Shell, cx: &App) -> bool {
     match shell.content() {
         Some(Content::Trash(view)) => view.read(cx).is_ready(),
-        Some(Content::Settings(_) | Content::Apps(_) | Content::Closing(_) | Content::Trust(_))
+        Some(
+            Content::Settings(_)
+            | Content::Apps(_)
+            | Content::Closing(_)
+            | Content::Trust(_)
+            | Content::Amending(_),
+        )
         | None => false,
     }
 }

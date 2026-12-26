@@ -20,7 +20,11 @@ fn wait_for_trash(shell: &Entity<Shell>, wanted: &str, cx: &mut TestAppContext) 
         let status = cx.update(|cx| match shell.read(cx).content() {
             Some(Content::Trash(view)) => view.read(cx).status(),
             Some(
-                Content::Settings(_) | Content::Apps(_) | Content::Closing(_) | Content::Trust(_),
+                Content::Settings(_)
+                | Content::Apps(_)
+                | Content::Closing(_)
+                | Content::Trust(_)
+                | Content::Amending(_),
             )
             | None => "closed".into(),
         });

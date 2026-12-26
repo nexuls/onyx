@@ -1,8 +1,8 @@
 //! What is said about a repository.
 
 use onyx_git::{
-    Action, ActionError, Area, Changed, Counts, Extent, GitError, Head, RepoPath, State, Status,
-    Unfinished, Way,
+    Action, ActionError, Area, Changed, CommitId, Counts, Extent, GitError, Head, RepoPath, State,
+    Status, Unfinished, Way,
 };
 use onyx_ui::components::MarkLetter;
 
@@ -137,6 +137,15 @@ pub(crate) fn commit(status: &Status, committing: bool) -> String {
     }
 }
 
+/// What it says while the last commit is replaced: which one, and what comes on top.
+pub(crate) fn amend(status: &Status, commit: &CommitId, committing: bool) -> String {
+    match (committing, status.staged()) {
+        (true, _) => "Amending…".into(),
+        (false, 0) => format!("Amend {}", commit.short()),
+        (false, staged) => format!("Amend {} with {}", commit.short(), files(staged)),
+    }
+}
+
 /// The title of a message that something failed.
 pub(crate) const fn not_done(action: &Action) -> &'static str {
     match action {
@@ -176,7 +185,7 @@ pub(crate) fn reason(error: &ActionError) -> String {
 
 #[cfg(test)]
 mod tests {
-    use onyx_git::{BranchName, CommitId, Distance, References, Upstream};
+    use onyx_git::{BranchName, Distance, References, Upstream};
 
     use super::*;
 

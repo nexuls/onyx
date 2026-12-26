@@ -1,4 +1,5 @@
-//! Tests of the question before a repository runs programs of its own.
+//! Tests of the questions about a repository: before it runs programs of its own, and
+//! before a commit is replaced that others may have.
 
 use onyx_testkit::Repo;
 
@@ -48,4 +49,37 @@ async fn a_hook_runs_only_after_a_clear_yes(cx: &mut TestAppContext) {
     let known = known(cx);
     assert_eq!(known.accepted(&root).words().count(), 1);
     assert_eq!(known.message(&root), "");
+}
+
+#[gpui_kit::test]
+async fn a_pushed_commit_is_replaced_only_after_a_clear_yes(cx: &mut TestAppContext) {
+    let repo = Repo::new();
+    repo.git(&["config", "user.name", "Ada"]);
+    repo.git(&["config", "user.email", "ada@example.invalid"]);
+    repo.write("x", "one\n");
+    repo.commit("First");
+    repo.git(&["update-ref", "refs/remotes/origin/main", "HEAD"]);
+    repo.write("x", "two\n");
+    repo.git(&["add", "x"]);
+    let old = repo.git(&["rev-parse", "HEAD"]);
+    let short = String::from_utf8(old[..7].to_vec()).unwrap();
+    let (window, _shell) = open(repo.path(), cx).await;
+    press(window, main_key!("shift-g"), cx);
+    press(window, main_key!("alt-g"), cx);
+    wait_for_label(window, "x, changed, staged", cx);
+    click(window, "Amend the last commit", cx);
+    let button = format!("Amend {short} with 1 file");
+    let question = format!("Amend {short} although it was pushed?");
+    click(window, &button, cx);
+    wait_for_label(window, &question, cx);
+    // Enter takes what is harmless.
+    press_button(window, cx);
+    assert_eq!(repo.git(&["rev-parse", "HEAD"]), old);
+
+    click(window, &button, cx);
+    wait_for_label(window, &question, cx);
+    click(window, "Amend anyway", cx);
+    wait_for_label(window, "Nothing has changed.", cx);
+    assert_ne!(repo.git(&["rev-parse", "HEAD"]), old);
+    assert_eq!(repo.git(&["log", "--format=%s"]), b"First\n");
 }

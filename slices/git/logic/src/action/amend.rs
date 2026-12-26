@@ -4,10 +4,12 @@
 //! different once others have it: they would then have both. So a commit that a server
 //! knows is only replaced after the user was told.
 
+use std::thread;
+
 use onyx_jobs::Control;
 
 use super::{ActionError, Message};
-use crate::{CommitId, GitError, Read, Repository};
+use crate::{CommitId, Draft, GitError, Read, Repository};
 
 /// What takes the place of the last commit: this message, and whatever is staged on top of
 /// what is in it already.
@@ -89,13 +91,28 @@ impl Amendment {
     }
 }
 
+impl Draft {
+    /// Reads the message of a commit, so that it can be edited. `done` is called on
+    /// another thread.
+    pub fn read(
+        repository: Repository,
+        commit: CommitId,
+        done: impl FnOnce(Result<Self, GitError>) + Send + 'static,
+    ) {
+        let thread = thread::Builder::new().name("git message".into());
+        let started = thread.spawn(move || {
+            let message = repository.message(&commit, &Control::default());
+            done(message.map(|message| Self { commit, message }));
+        });
+        if let Err(error) = started {
+            log::error!("could not start a thread for git: {error}");
+        }
+    }
+}
+
 impl Repository {
-    /// The whole message of a commit, to be written anew. Blocks.
-    ///
-    /// # Errors
-    ///
-    /// Fails as [`read`](Self::read) does, and when there is no such commit.
-    pub fn message(&self, commit: &CommitId, control: &Control) -> Result<String, GitError> {
+    /// The whole message of a commit. Blocks, and fails if there is no such commit.
+    pub(super) fn message(&self, commit: &CommitId, control: &Control) -> Result<String, GitError> {
         let answer = self.read(&Read::Message(commit.clone()), control)?;
         Ok(String::from_utf8_lossy(&answer).trim().to_owned())
     }

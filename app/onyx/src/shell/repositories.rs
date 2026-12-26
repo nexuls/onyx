@@ -3,11 +3,12 @@
 use gpui_kit::prelude::*;
 use gpui_kit::{Context, Entity, Window};
 use onyx_core::AbsPath;
-use onyx_git::{Action, Programs};
+use onyx_git::{Action, Amendment, Programs};
 use onyx_git_ui::{Repositories, RepositoriesEvent};
 
 use super::Shell;
 use super::dialog::Content;
+use crate::amending::{AmendingAnswer, AmendingView};
 use crate::tab::name_of;
 use crate::trust::{TrustAnswer, TrustView};
 
@@ -41,6 +42,9 @@ impl Shell {
                     model.report(title.as_ref(), reason.as_ref(), cx);
                 });
             }
+            RepositoriesEvent::AmendingDoubted { root, amendment } => {
+                self.ask_before_amending(root.clone(), amendment, window, cx);
+            }
             RepositoriesEvent::TrustWanted {
                 root,
                 programs,
@@ -73,5 +77,29 @@ impl Shell {
             }
         });
         self.show_dialog(Content::Trust(view), events, window, cx);
+    }
+
+    /// The commit is as it was, and stays so without a clear yes.
+    fn ask_before_amending(
+        &mut self,
+        root: AbsPath,
+        amendment: &Amendment,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let view = cx.new(|cx| AmendingView::new(amendment.clone(), cx));
+        if !self.questions.read(cx).asks() {
+            view.update(cx, |view, cx| view.focus(window, cx));
+        }
+        let mut wanted = Some(amendment.clone());
+        let events = cx.subscribe_in(&view, window, move |shell, _, answer, window, cx| {
+            shell.close_dialog(window, cx);
+            if let (AmendingAnswer::Replace, Some(amendment)) = (answer, wanted.take()) {
+                shell.repositories.update(cx, |repositories, cx| {
+                    repositories.amend_published(&root, amendment, cx);
+                });
+            }
+        });
+        self.show_dialog(Content::Amending(view), events, window, cx);
     }
 }

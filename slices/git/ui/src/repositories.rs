@@ -5,10 +5,16 @@ use std::sync::Arc;
 
 use gpui_kit::{AppContext as _, Context, Entity, EventEmitter, SharedString, WeakEntity};
 use onyx_core::AbsPath;
-use onyx_git::{Action, ActionError, FindGit, GitError, Known, Looks, Programs, Repository};
+use onyx_git::{
+    Action, ActionError, Amendment, Draft, FindGit, GitError, Known, Looks, Programs, Repository,
+};
 
 use crate::repository_model::{Answered, RepositoryModel};
 use crate::words;
+
+mod amending;
+
+pub(crate) use amending::last;
 
 /// The repositories that something on screen needs. A repository is followed as long
 /// as somebody has its model.
@@ -31,6 +37,14 @@ pub enum RepositoriesEvent {
         programs: Programs,
         /// What the user wanted to do.
         action: Action,
+    },
+    /// The commit to replace is on a server, so others may have it. Nothing was done. If
+    /// the user wants it nevertheless, call [`Repositories::amend_published`].
+    AmendingDoubted {
+        /// The top folder of the repository.
+        root: AbsPath,
+        /// What the user wanted.
+        amendment: Amendment,
     },
     /// Something was not done, and no view of the repository says so.
     Failed {
@@ -104,8 +118,30 @@ impl Repositories {
         &self.known
     }
 
-    /// Notes the message of the next commit while it is written.
-    pub(crate) fn set_message(&mut self, root: &AbsPath, message: &str, cx: &mut Context<Self>) {
+    fn model(&self, root: &AbsPath) -> Option<Entity<RepositoryModel>> {
+        self.open.get(root).and_then(WeakEntity::upgrade)
+    }
+
+    /// The message that is being written, for the next commit or in place of the last one.
+    pub(crate) fn written(&self, root: &AbsPath) -> &str {
+        let draft = self.known.draft(root);
+        draft.map_or_else(|| self.known.message(root), |draft| &draft.message)
+    }
+
+    /// Notes that message while it is written.
+    pub(crate) fn write(&mut self, root: &AbsPath, message: &str, cx: &mut Context<Self>) {
+        if let Some(draft) = self.known.draft(root) {
+            let draft = Draft {
+                commit: draft.commit.clone(),
+                message: message.to_owned(),
+            };
+            self.set_draft(root, Some(draft), cx);
+        } else {
+            self.set_message(root, message, cx);
+        }
+    }
+
+    fn set_message(&mut self, root: &AbsPath, message: &str, cx: &mut Context<Self>) {
         if self.known.message(root) != message {
             self.known.set_message(root, message.to_owned());
             cx.emit(RepositoriesEvent::KnownChanged);
@@ -122,8 +158,7 @@ impl Repositories {
     ) {
         self.known.accept(root, programs);
         cx.emit(RepositoriesEvent::KnownChanged);
-        let model = self.open.get(root).and_then(WeakEntity::upgrade);
-        if let Some(model) = model {
+        if let Some(model) = self.model(root) {
             let accepted = self.known.accepted(root);
             model.update(cx, |model, cx| {
                 model.accept(accepted);
@@ -140,16 +175,27 @@ impl Repositories {
     ) {
         let root = model.read(cx).repository().root().clone();
         match result {
-            Ok(()) => {
-                if matches!(action, Action::Commit(_)) {
-                    self.set_message(&root, "", cx);
-                }
-            }
+            Ok(()) => match action {
+                Action::Commit(_) => self.set_message(&root, "", cx),
+                Action::Amend(_) => self.set_draft(&root, None, cx),
+                Action::Stage(_)
+                | Action::Unstage(_)
+                | Action::Lines(_)
+                | Action::Fetch
+                | Action::Pull
+                | Action::Push => {}
+            },
             Err(ActionError::Unknown(programs)) => cx.emit(RepositoriesEvent::TrustWanted {
                 root,
                 programs: programs.clone(),
                 action: action.clone(),
             }),
+            Err(ActionError::Published) => {
+                if let Action::Amend(amendment) = action {
+                    let amendment = amendment.clone();
+                    cx.emit(RepositoriesEvent::AmendingDoubted { root, amendment });
+                }
+            }
             // That was the wish of the user.
             Err(ActionError::Git(GitError::Cancelled)) => {}
             // The reason stands beside the message, which is still there.

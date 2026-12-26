@@ -185,7 +185,8 @@ impl RepositoryModel {
             running.news.detach();
         }
         match &result {
-            Ok(()) => {}
+            // The user is asked about one that is on a server.
+            Ok(()) | Err(ActionError::Published) => {}
             // The others would only ask the same. The user can press again.
             Err(ActionError::Unknown(_)) => self.acting.waiting.clear(),
             Err(error) => {

@@ -43,7 +43,11 @@ pub(super) fn are_listed(shell: &Shell, cx: &App) -> bool {
     match shell.content() {
         Some(Content::Apps(view)) => view.read(cx).is_ready(),
         Some(
-            Content::Settings(_) | Content::Trash(_) | Content::Closing(_) | Content::Trust(_),
+            Content::Settings(_)
+            | Content::Trash(_)
+            | Content::Closing(_)
+            | Content::Trust(_)
+            | Content::Amending(_),
         )
         | None => false,
     }

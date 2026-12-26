@@ -7,6 +7,9 @@ use gpui_kit::TestAppContext;
 use onyx_testkit::Repo;
 
 use super::*;
+
+mod amending;
+
 use crate::RepositoriesEvent;
 use crate::testing::Shown;
 
@@ -161,14 +164,16 @@ async fn hooks_wait_for_an_answer_and_can_refuse(cx: &mut TestAppContext) {
         .unwrap();
     assert_eq!(wanted, root);
     shown.repositories.update(cx, |repositories, cx| {
-        repositories.set_message(&root, "Why", cx);
+        repositories.write(&root, "Why", cx);
     });
     shown.click("Commit 1 file to main", 1, cx);
     let question = |event: &RepositoriesEvent| match event {
         RepositoriesEvent::TrustWanted {
             programs, action, ..
         } => Some((programs.clone(), action.clone())),
-        RepositoriesEvent::Failed { .. } | RepositoriesEvent::KnownChanged => None,
+        RepositoriesEvent::AmendingDoubted { .. }
+        | RepositoriesEvent::Failed { .. }
+        | RepositoriesEvent::KnownChanged => None,
     };
     shown.wait("a question", cx, |_, _| {
         told.borrow().iter().any(|event| question(event).is_some())

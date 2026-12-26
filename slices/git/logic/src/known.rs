@@ -8,7 +8,7 @@ use onyx_core::AbsPath;
 use onyx_fs::{Stored, path_from_text, path_to_text};
 use serde_json::{Value, json};
 
-use crate::Programs;
+use crate::{CommitId, Programs};
 
 /// The version this build writes. Raise it when the meaning of a key changes.
 const VERSION: u64 = 1;
@@ -23,6 +23,16 @@ struct Entry {
     root: AbsPath,
     accepted: Programs,
     message: String,
+    draft: Option<Draft>,
+}
+
+/// Another message for the last commit, which is about to be replaced.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Draft {
+    /// The commit that it is for. By now another one can be the last.
+    pub commit: CommitId,
+    /// The text, as far as it is written.
+    pub message: String,
 }
 
 impl Known {
@@ -51,6 +61,17 @@ impl Known {
         self.change(root, |entry| entry.message = message);
     }
 
+    /// What the user writes in place of the last commit, if they do.
+    #[must_use]
+    pub fn draft(&self, root: &AbsPath) -> Option<&Draft> {
+        self.entry(root)?.draft.as_ref()
+    }
+
+    /// Notes that, or that the last commit stays as it is.
+    pub fn set_draft(&mut self, root: &AbsPath, draft: Option<Draft>) {
+        self.change(root, |entry| entry.draft = draft);
+    }
+
     fn entry(&self, root: &AbsPath) -> Option<&Entry> {
         self.0.iter().find(|entry| entry.root == *root)
     }
@@ -63,12 +84,22 @@ impl Known {
                 root: root.clone(),
                 accepted: Programs::default(),
                 message: String::new(),
+                draft: None,
             },
         };
         change(&mut entry);
-        if !(entry.accepted.is_empty() && entry.message.is_empty()) {
+        if !(entry.accepted.is_empty() && entry.message.is_empty() && entry.draft.is_none()) {
             self.0.insert(place.unwrap_or(self.0.len()), entry);
         }
+    }
+}
+
+impl Draft {
+    fn from_json(json: &Value) -> Option<Self> {
+        Some(Self {
+            commit: CommitId::parse(json["commit"].as_str()?).ok()?,
+            message: json["message"].as_str()?.to_owned(),
+        })
     }
 }
 
@@ -80,6 +111,11 @@ impl Entry {
             root: path_from_text(json["folder"].as_str()?)?,
             accepted: Programs::from_words(accepted.collect::<Option<Vec<_>>>()?),
             message: json["message"].as_str()?.to_owned(),
+            draft: if json["amending"].is_null() {
+                None
+            } else {
+                Some(Draft::from_json(&json["amending"])?)
+            },
         })
     }
 }
@@ -104,10 +140,15 @@ impl Stored for Known {
 
     fn to_text(&self) -> String {
         let entries = self.0.iter().map(|entry| {
+            let draft = entry
+                .draft
+                .as_ref()
+                .map(|draft| json!({ "commit": draft.commit.as_str(), "message": draft.message }));
             json!({
                 "folder": path_to_text(&entry.root),
                 "accepted": entry.accepted.words().collect::<Vec<_>>(),
                 "message": entry.message,
+                "amending": draft,
             })
         });
         let entries: Vec<_> = entries.collect();
@@ -145,6 +186,31 @@ mod tests {
         known.set_message(&root("b"), String::new());
         assert!(!known.to_text().contains("Half"));
         assert_eq!(known.0.len(), 1);
+    }
+
+    #[test]
+    fn the_last_commit_is_written_beside_the_next_one() {
+        let mut known = Known::default();
+        known.set_message(&root("a"), "Next".into());
+        let draft = Draft {
+            commit: CommitId::parse("1".repeat(40)).unwrap(),
+            message: "Last".into(),
+        };
+        known.set_draft(&root("a"), Some(draft.clone()));
+        let text = known.to_text();
+        let (read, understood) = Known::parse(&text);
+        assert!(understood);
+        assert_eq!(read.draft(&root("a")), Some(&draft));
+        assert_eq!(read.message(&root("a")), "Next");
+        // Older versions of Onyx wrote nothing about it.
+        let mut json: Value = serde_json::from_str(&text).unwrap();
+        let entry = json["repositories"][0].as_object_mut().unwrap();
+        entry.remove("amending");
+        let (old, understood) = Known::parse(&json.to_string());
+        assert!(understood);
+        assert_eq!(old.draft(&root("a")), None);
+        known.set_draft(&root("a"), None);
+        assert_eq!(known, old);
     }
 
     #[test]
