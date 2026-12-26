@@ -23,6 +23,15 @@ const MERGE: [&str; 6] = [
 /// Aborting resets files, and would do that inside of submodules as well.
 const NOT_IN_SUBMODULES: [&str; 2] = ["-c", "submodule.recurse=false"];
 
+/// Makes git compare the files whose times have changed. Otherwise it can take one that was
+/// written again with the same content for changed, and refuses to abort.
+const LOOK_AGAIN: [&str; 4] = [
+    "status",
+    "--porcelain",
+    "--untracked-files=no",
+    "--ignore-submodules=all",
+];
+
 /// The yes to losing what was done in the files of a merge. Nothing brings it back.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ConfirmedAbort(());
@@ -90,8 +99,11 @@ pub(super) fn abort(repository: &Repository, control: &Control) -> Result<Vec<St
     let others = staged.into_iter().filter(|path| !of_merge.contains(path));
     let first = NonEmpty::from_items(others).map(|others| stage::unstage(repository, &others));
     let words = NOT_IN_SUBMODULES.into_iter().chain(["merge", "--abort"]);
-    let abort = Step::new(repository, words, Vec::new());
-    Ok(first.into_iter().chain([abort]).collect())
+    let last = [
+        Step::new(repository, LOOK_AGAIN, Vec::new()),
+        Step::new(repository, words, Vec::new()),
+    ];
+    Ok(first.into_iter().chain(last).collect())
 }
 
 fn under_way(repository: &Repository, control: &Control) -> Result<(), ActionError> {
