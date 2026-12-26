@@ -6,27 +6,30 @@ use onyx_testkit::Repo;
 use super::geode::wait_for_tree;
 use super::*;
 
-/// The branch and the marks of these entries, in the tab in front.
-type Seen = (Option<SharedString>, Vec<Option<Mark>>);
+/// Whether git has said something, and the marks of these entries, in the tab in front.
+type Seen = (bool, Vec<Option<Mark>>);
 
 fn seen(shell: &Entity<Shell>, names: &[&str], cx: &mut TestAppContext) -> Seen {
     cx.update(|cx| {
         let files = shell.read(cx).files.read(cx);
         let view = files.view(cx).unwrap().read(cx);
         let names = names.iter().map(|name| EntryName::parse(name).unwrap());
-        (view.branch(), names.map(|name| view.mark(&name)).collect())
+        (
+            view.is_versioned(),
+            names.map(|name| view.mark(&name)).collect(),
+        )
     })
 }
 
 #[track_caller]
 fn wait_for_marks(
     shell: &Entity<Shell>,
-    branch: Option<&'static str>,
+    versioned: bool,
     wanted: &[(&str, Option<Mark>)],
     cx: &mut TestAppContext,
 ) {
     let (names, marks): (Vec<_>, Vec<_>) = wanted.iter().copied().unzip();
-    let wanted = (branch.map(SharedString::from), marks);
+    let wanted = (versioned, marks);
     let start = Instant::now();
     loop {
         cx.run_until_parked();
@@ -55,16 +58,16 @@ async fn lists_and_the_tree_show_what_changed(cx: &mut TestAppContext) {
     let repo = repo();
     let (window, shell) = open(repo.path(), cx).await;
     let inside = Some(Mark::Inside);
-    wait_for_marks(&shell, Some("main"), &[("docs", inside), ("x", None)], cx);
+    wait_for_marks(&shell, true, &[("docs", inside), ("x", None)], cx);
     // Changes arrive by themselves.
     repo.write("x", "two\n");
     let changed = Some(Mark::Changed);
-    wait_for_marks(&shell, Some("main"), &[("x", changed)], cx);
+    wait_for_marks(&shell, true, &[("x", changed)], cx);
     // The next folder knows them, and so does a new tab.
     cx.simulate_keystrokes(window, "down enter");
-    wait_for_marks(&shell, Some("main"), &[("a", changed), ("b", None)], cx);
+    wait_for_marks(&shell, true, &[("a", changed), ("b", None)], cx);
     cx.simulate_keystrokes(window, main_key!("t"));
-    wait_for_marks(&shell, Some("main"), &[("a", changed), ("b", None)], cx);
+    wait_for_marks(&shell, true, &[("a", changed), ("b", None)], cx);
 
     cx.update_window(window, |_, window, cx| {
         shell.update(cx, |shell, cx| {
@@ -73,9 +76,7 @@ async fn lists_and_the_tree_show_what_changed(cx: &mut TestAppContext) {
     })
     .unwrap();
     let file = AbsPath::parse(repo.at("docs/a")).unwrap();
-    wait_for_tree(&shell, cx, |tree| {
-        tree.mark(&file) == changed && tree.branch().as_deref() == Some("main")
-    });
+    wait_for_tree(&shell, cx, |tree| tree.mark(&file) == changed);
 }
 
 #[gpui_kit::test]
@@ -83,11 +84,11 @@ async fn a_new_repository_is_noticed_when_the_user_looks_again(cx: &mut TestAppC
     let repo = repo();
     repo.rename(".git", "later");
     let (window, shell) = open(repo.path(), cx).await;
-    wait_for_marks(&shell, None, &[("x", None)], cx);
+    wait_for_marks(&shell, false, &[("x", None)], cx);
     repo.rename("later", ".git");
     cx.simulate_keystrokes(window, "f5");
     let inside = Some(Mark::Inside);
-    wait_for_marks(&shell, Some("main"), &[("docs", inside)], cx);
+    wait_for_marks(&shell, true, &[("docs", inside)], cx);
 }
 
 /// The promise of the plan: files are never waited for because of git.
@@ -106,7 +107,7 @@ async fn a_folder_is_listed_while_git_takes_ten_seconds(cx: &mut TestAppContext)
     wait_for_status(&shell, "2 items", cx);
     cx.simulate_keystrokes(window, "backspace");
     wait_for_status(&shell, "1 item selected", cx);
-    assert_eq!(seen(&shell, &["docs"], cx), (None, vec![None]));
+    assert_eq!(seen(&shell, &["docs"], cx), (false, vec![None]));
     let spent = start.elapsed();
     assert!(spent < Duration::from_secs(9), "{spent:?}");
 }

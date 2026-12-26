@@ -119,15 +119,6 @@ impl Marks {
     }
 }
 
-/// What is shown of a repository beside the files in it. Cheap to clone.
-#[derive(Clone, Debug)]
-pub struct Versions {
-    /// Which files changed.
-    pub marks: Marks,
-    /// What is checked out, in a few words.
-    pub branch: Arc<str>,
-}
-
 #[cfg(test)]
 #[cfg(unix)]
 mod tests {

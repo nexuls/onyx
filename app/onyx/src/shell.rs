@@ -1,8 +1,8 @@
 //! The frame of the main window: the sidebar, and the panes beside it.
 //!
-//! There is no title bar and no status bar. Everything lies on one base layer:
-//! the sidebar directly, and the panes as cards. The shell decides only where
-//! things go. What fills the areas comes from the slices.
+//! There is no title bar, but a status bar at the bottom. Everything lies on one base
+//! layer: the sidebar and the bar directly, and the panes as cards. The shell decides
+//! only where things go. What fills the areas comes from the slices.
 
 use std::rc::Rc;
 use std::sync::Arc;
@@ -22,6 +22,7 @@ use onyx_workbench::{Sidebar, TabContent, Workspace};
 
 use self::dialog::Dialog;
 use self::geode_folder::Geode;
+use self::status_bar::StatusBar;
 use crate::files::{Files, Place};
 use crate::memory::Memory;
 use crate::settings::Page;
@@ -43,6 +44,7 @@ mod places;
 mod render;
 mod repositories;
 mod sidebar;
+mod status_bar;
 mod transfers;
 mod tree;
 
@@ -88,6 +90,8 @@ pub(crate) struct Shell {
     home: Option<AbsPath>,
     /// Shows the jobs above everything else, and asks about them.
     questions: Entity<TransferView>,
+    /// The line at the bottom.
+    bar: Entity<StatusBar>,
     sidebar: Sidebar,
     memory: Entity<Memory>,
     /// How far the sidebar is open at the moment, from 0 to 1.
@@ -198,6 +202,7 @@ impl Shell {
             trash,
             terminal,
             apps,
+            bar: cx.new(|cx| StatusBar::new(repositories.clone(), questions.clone(), cx)),
             repositories,
             home,
             questions,
@@ -208,11 +213,17 @@ impl Shell {
             dialog: None,
             settings_page: Page::default(),
         };
-        let left = shell.memory.read(cx).session().geodes.shown();
-        if let Some(folder) = left.map(|geode| geode.folder.clone()) {
-            shell.enter_geode(&folder, window, cx);
-        }
+        shell.go_on(window, cx);
         shell
+    }
+
+    /// Brings on screen what was there at the end.
+    fn go_on(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let left = self.memory.read(cx).session().geodes.shown();
+        if let Some(folder) = left.map(|geode| geode.folder.clone()) {
+            self.enter_geode(&folder, window, cx);
+        }
+        self.note_current(cx);
     }
 
     /// Gives the keys to what lies on top.

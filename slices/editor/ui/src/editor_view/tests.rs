@@ -11,6 +11,18 @@ use onyx_ui::main_key;
 
 use super::*;
 
+/// The editor over its line, as in the window.
+struct Frame(Entity<EditorView>, Entity<StatusLine>);
+
+impl Render for Frame {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        let editor = gpui_kit::div().flex_1().child(self.0.clone());
+        let line = gpui_kit::div().h(gpui_kit::px(28.0)).child(self.1.clone());
+        let frame = gpui_kit::div().size_full().flex().flex_col();
+        frame.child(editor).child(line)
+    }
+}
+
 struct Setup {
     tree: Tree,
     window: AnyWindowHandle,
@@ -32,10 +44,16 @@ impl Setup {
             gpui_kit::open_window(WindowOptions::default(), cx, move |window, cx| {
                 let view = cx.new(|cx| EditorView::new(path, window, cx));
                 window.focus(&view.focus_handle(cx), cx);
-                view
+                let line = cx.new(|cx| {
+                    let mut line = StatusLine::default();
+                    line.show(Some(view.clone()), cx);
+                    line
+                });
+                cx.new(|_| Frame(view, line))
             })
         });
-        let (window, view) = opening.await.unwrap();
+        let (window, frame) = opening.await.unwrap();
+        let view = cx.update(|cx| frame.read(cx).0.clone());
         let setup = Self { tree, window, view };
         setup.wait(cx, "the file", |view, _| view.is_settled());
         setup
@@ -146,6 +164,16 @@ async fn a_line_is_found_by_its_number(cx: &mut TestAppContext) {
     setup.keys(cx, main_key!("g"));
     setup.keys(cx, "1 escape q");
     setup.wait(cx, "typing", |view, cx| text(view, cx).contains("tzqhree"));
+    let told = cx.update_window(setup.window, |_, window, cx| {
+        window.draw(cx).clear(cx);
+        assert!(window.try_find_by_label("Ln 3, Col 4").is_some());
+        ["Indentation", "Encoding", "Line endings", "Changes"].map(|label| {
+            let part = window.find_by_label(label);
+            part.value().map_or_default(str::to_owned)
+        })
+    });
+    let told = told.unwrap();
+    assert_eq!(told, ["Spaces: 4", "UTF-8", "LF", "Not saved"]);
 }
 
 #[gpui_kit::test]

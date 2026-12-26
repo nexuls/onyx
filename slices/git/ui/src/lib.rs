@@ -21,6 +21,7 @@ mod repositories;
 mod repository_model;
 mod repository_page;
 mod repository_view;
+mod status_line;
 #[cfg(test)]
 mod testing;
 mod words;
@@ -35,3 +36,4 @@ pub use history_view::{HistoryEvent, HistoryView};
 pub use repositories::{Repositories, RepositoriesEvent};
 pub use repository_page::RepositoryPage;
 pub use repository_view::{Part, RepositoryEvent, RepositoryView};
+pub use status_line::StatusLine;

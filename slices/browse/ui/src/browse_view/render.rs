@@ -86,7 +86,7 @@ impl Render for BrowseView {
             ))
             .children(field)
             .child(list)
-            .child(status::footer(self.status(), self.branch(), cx))
+            .children(self.problem_line(cx))
     }
 }
 

@@ -1,19 +1,18 @@
-//! Draws the editor, and the line about the file below it.
+//! Draws the editor, or why there is none.
 
 use gpui_kit::assets::IconName;
-use gpui_kit::base::TestSupportExt as _;
-use gpui_kit::component::button::{Button, ButtonVariants as _};
-use gpui_kit::component::input::{Editor, Input};
+use gpui_kit::component::button::Button;
+use gpui_kit::component::input::Editor;
 use gpui_kit::component::{Icon, Sizable as _};
 use gpui_kit::prelude::*;
-use gpui_kit::{AnyElement, Context, Role, Window, div, px};
+use gpui_kit::{AnyElement, Context, Window, div, px};
 use onyx_editor::OpenError;
 use onyx_ui::tokens::space;
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
 
 use super::notice::Notice;
-use super::{EditorEvent, EditorView, Open, State};
-use crate::actions::{CONTEXT, CloseLine, GoToLine, LINE_CONTEXT, Save, ToggleWrap};
+use super::{EditorEvent, EditorView, State};
+use crate::actions::{CONTEXT, GoToLine, Save, ToggleWrap};
 
 impl Render for EditorView {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
@@ -22,19 +21,15 @@ impl Render for EditorView {
             // The rest is there at once, so that nothing jumps when files change.
             State::Opening => div().flex_1().child(self.toolbar(cx)).into_any_element(),
             State::Failed(error) => Self::failure(error, cx),
-            State::Open(open) => {
-                let foot = self.foot(open, cx);
-                div()
-                    .flex_1()
-                    .min_h_0()
-                    .flex()
-                    .flex_col()
-                    .child(self.toolbar(cx))
-                    .children(self.notice(cx))
-                    .child(self.text())
-                    .child(foot)
-                    .into_any_element()
-            }
+            State::Open(_) => div()
+                .flex_1()
+                .min_h_0()
+                .flex()
+                .flex_col()
+                .child(self.toolbar(cx))
+                .children(self.notice(cx))
+                .child(self.text())
+                .into_any_element(),
         };
         div()
             .id("text-editor")
@@ -48,9 +43,6 @@ impl Render for EditorView {
             }))
             .on_action(cx.listener(|view, _: &GoToLine, window, cx| {
                 view.ask_for_line(window, cx);
-            }))
-            .on_action(cx.listener(|view, _: &CloseLine, window, cx| {
-                view.close_line(window, cx);
             }))
             .on_action(cx.listener(|view, _: &ToggleWrap, window, cx| {
                 view.toggle_wrap(window, cx);
@@ -69,56 +61,6 @@ impl EditorView {
                 .aria_label("Text")
                 .size_full(),
         )
-    }
-
-    /// Where the cursor is, and how the text is stored.
-    fn foot(&self, open: &Open, cx: &mut Context<Self>) -> impl IntoElement + use<> {
-        let palette = cx.strata().palette();
-        let place = self.editor.read(cx).cursor_position();
-        let place = format!("Line {}, column {}", place.line + 1, place.character + 1);
-        let place = match &self.line {
-            Some((input, _)) => div()
-                .key_context(LINE_CONTEXT)
-                .w(px(110.0))
-                .child(Input::new(input).xsmall().aria_label("Go to line"))
-                .into_any_element(),
-            None => Button::new("place")
-                .ghost()
-                .xsmall()
-                .label(place)
-                .tooltip("Go to a line")
-                .on_click(cx.listener(|view, _, window, cx| view.ask_for_line(window, cx)))
-                .into_any_element(),
-        };
-        let state = if open.saving.is_some() {
-            "Saving…"
-        } else if self.is_unsaved(cx) {
-            "Not saved"
-        } else {
-            "Saved"
-        };
-        div()
-            .id("about-text")
-            .role(Role::Status)
-            .aria_label(state)
-            .test_support()
-            .flex_none()
-            .h(px(28.0))
-            .px(space::SMALL)
-            .flex()
-            .items_center()
-            .gap(space::MEDIUM)
-            .overflow_hidden()
-            .border_t_1()
-            .border_color(palette.hairline.hsla())
-            .text_xs()
-            .whitespace_nowrap()
-            .text_color(palette.muted.hsla())
-            .child(place)
-            .child(div().flex_1())
-            .child(state)
-            .child(open.form.endings().name())
-            .child(open.form.encoding().name())
     }
 
     /// The file is not shown, and this is why.

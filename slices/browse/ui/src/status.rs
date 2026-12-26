@@ -1,74 +1,16 @@
-//! What is shown below a list, and in place of it: loading, empty, or an error
-//! with what can be done about it (BRW-10).
+//! What is shown in place of a list: loading, empty, or an error with what can be done
+//! about it (BRW-10).
 
 use gpui_kit::assets::IconName;
-use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::button::Button;
 use gpui_kit::component::{Icon, Sizable as _};
 use gpui_kit::prelude::*;
-use gpui_kit::{
-    AnyElement, Context, Div, Role, SharedString, div, px, relative, transparent_black,
-};
+use gpui_kit::{AnyElement, Context, Div, SharedString, div, px};
 use onyx_browse::FolderError;
-use onyx_ui::tokens::{bar, radius, space};
+use onyx_ui::tokens::space;
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
 
-use crate::{BrowseEvent, BrowseView, words};
-
-/// One line about the folder or the selection, and the branch at its end.
-pub(crate) fn footer(
-    message: SharedString,
-    branch: Option<SharedString>,
-    cx: &Context<BrowseView>,
-) -> impl IntoElement + use<> {
-    let palette = cx.strata().palette();
-    let (text, accent) = (palette.text.hsla(), palette.accent.hsla());
-    let message = div()
-        .id("status")
-        .role(Role::Status)
-        .aria_label("Status")
-        .aria_value(message.clone())
-        .test_support()
-        .flex_1()
-        .min_w_0()
-        .truncate()
-        .child(message);
-    let branch = branch.map(|branch| {
-        div()
-            .id("branch")
-            .role(Role::Button)
-            .aria_label("Branch")
-            .aria_value(branch.clone())
-            .test_support()
-            .tab_index(0)
-            .cursor_pointer()
-            .border_1()
-            .border_color(transparent_black())
-            .rounded(radius::CONTROL)
-            .hover(|branch| branch.text_color(text))
-            .focus_visible(|branch| branch.border_color(accent))
-            .on_click(cx.listener(|_, _, _, cx| cx.emit(BrowseEvent::BranchPressed)))
-            .px(space::TIGHT)
-            // A long name leaves room for the message.
-            .max_w(relative(0.5))
-            .flex()
-            .items_center()
-            .gap(space::TIGHT)
-            .child(Icon::new(IconName::GitBranch).with_size(px(12.0)))
-            .child(div().min_w_0().truncate().child(branch))
-    });
-    div()
-        .h(bar::FOOTER)
-        .flex_none()
-        .px(space::MEDIUM)
-        .flex()
-        .items_center()
-        .gap(space::MEDIUM)
-        .text_xs()
-        .text_color(palette.muted.hsla())
-        .child(message)
-        .children(branch)
-}
+use crate::{BrowseView, words};
 
 pub(crate) fn loading(cx: &Context<BrowseView>) -> AnyElement {
     message(IconName::LoaderCircle, "Opening the folder…", None, cx).into_any_element()

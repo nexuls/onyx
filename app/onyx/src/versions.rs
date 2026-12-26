@@ -5,7 +5,7 @@
 
 use gpui_kit::{App, AppContext as _, Entity, Subscription};
 use onyx_browse_ui::BrowseView;
-use onyx_core::{AbsPath, Versions};
+use onyx_core::{AbsPath, Marks};
 use onyx_geode_ui::TreeView;
 use onyx_git_ui::{FolderModel, Repositories};
 
@@ -24,9 +24,9 @@ impl Versioned {
     ) -> Self {
         let folder = view.read(cx).folder().clone();
         let view = view.downgrade();
-        Self::follow(folder, repositories, cx, move |versions, cx| {
+        Self::follow(folder, repositories, cx, move |marks, cx| {
             // Fails only while the tab closes.
-            let _ = view.update(cx, |view, cx| view.set_versions(versions, cx));
+            let _ = view.update(cx, |view, cx| view.set_marks(marks, cx));
         })
     }
 
@@ -38,9 +38,9 @@ impl Versioned {
     ) -> Self {
         let folder = view.read(cx).root().clone();
         let view = view.downgrade();
-        Self::follow(folder, repositories, cx, move |versions, cx| {
+        Self::follow(folder, repositories, cx, move |marks, cx| {
             // Fails only while Geode closes.
-            let _ = view.update(cx, |view, cx| view.set_versions(versions, cx));
+            let _ = view.update(cx, |view, cx| view.set_marks(marks, cx));
         })
     }
 
@@ -48,13 +48,13 @@ impl Versioned {
         folder: AbsPath,
         repositories: &Entity<Repositories>,
         cx: &mut App,
-        show: impl Fn(Option<Versions>, &mut App) + 'static,
+        show: impl Fn(Option<Marks>, &mut App) + 'static,
     ) -> Self {
         let repositories = repositories.clone();
         let folder = cx.new(|cx| FolderModel::new(folder, repositories, cx));
         let changes = cx.observe(&folder, move |folder, cx| {
-            let versions = folder.read(cx).versions(cx);
-            show(versions, cx);
+            let marks = folder.read(cx).marks(cx);
+            show(marks, cx);
         });
         Self {
             folder,

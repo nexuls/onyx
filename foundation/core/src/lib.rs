@@ -29,7 +29,7 @@ pub use children::Children;
 pub use entry::{Entry, EntryKind, LinkTarget};
 pub use entry_name::{DisplayName, EntryName, EntryNameError};
 pub use file_types::FileTypes;
-pub use marks::{Mark, MarkedPaths, Marks, Versions};
+pub use marks::{Mark, MarkedPaths, Marks};
 pub use name_key::NameKey;
 pub use new_name::{NameRules, NewName, NewNameError};
 pub use non_empty::NonEmpty;

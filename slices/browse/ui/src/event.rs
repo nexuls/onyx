@@ -14,8 +14,6 @@ pub enum BrowseEvent {
     SettingsChanged,
     /// The user opened a file.
     FileOpened(AbsPath),
-    /// The user pressed the name of the branch.
-    BranchPressed,
     /// The user wants a folder in a new tab.
     NewTabWanted(AbsPath),
     /// The user dropped files on a folder.

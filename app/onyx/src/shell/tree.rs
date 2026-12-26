@@ -52,9 +52,6 @@ impl Shell {
                     memory.remember_folds(&folder, unfolded, cx);
                 });
             }
-            TreeEvent::BranchPressed => {
-                self.open_repository(window, cx);
-            }
             TreeEvent::Left => {
                 self.with_files(window, cx, |files, window, cx| files.focus(window, cx));
             }

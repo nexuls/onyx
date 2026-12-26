@@ -7,7 +7,7 @@ use gpui_kit::{
     AnyWindowHandle, App, Context, EventEmitter, FocusHandle, Focusable, ScrollStrategy, Task,
     UniformListScrollHandle, Window,
 };
-use onyx_core::{AbsPath, NewName, NonEmpty, Versions};
+use onyx_core::{AbsPath, Entry, Marks, NewName, NonEmpty};
 use onyx_geode::{Feed, Fold, Line, Tree};
 use onyx_ui::FileDrop;
 
@@ -52,8 +52,6 @@ pub enum TreeEvent {
     },
     /// Other folders are unfolded now.
     FoldsChanged,
-    /// The user pressed the name of the branch.
-    BranchPressed,
     /// Back to the tabs.
     Left,
 }
@@ -75,7 +73,7 @@ pub struct TreeView {
     /// Files that wait to be moved.
     cut: Rc<HashSet<AbsPath>>,
     /// What version control says about the files, if it knows them.
-    versions: Option<Versions>,
+    marks: Option<Marks>,
     focus: FocusHandle,
     scroll: UniformListScrollHandle,
     window: AnyWindowHandle,
@@ -142,7 +140,7 @@ impl TreeView {
             naming: None,
             menu: None,
             cut: Rc::default(),
-            versions: None,
+            marks: None,
             // One stop for the whole tree. The arrow keys move in it.
             focus: cx.focus_handle().tab_stop(true),
             scroll: UniformListScrollHandle::new(),
@@ -180,6 +178,12 @@ impl TreeView {
     pub fn chosen_file(&self) -> Option<AbsPath> {
         let line = self.line().filter(|line| matches!(line.fold, Fold::Leaf));
         line.map(|line| line.path.clone())
+    }
+
+    /// What is known about what is chosen.
+    #[must_use]
+    pub fn chosen_entry(&self) -> Option<&Entry> {
+        self.line().map(|line| &*line.entry)
     }
 
     /// Where something new belongs: the chosen folder, the one around the chosen

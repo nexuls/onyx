@@ -12,7 +12,7 @@ use onyx_browse::{
     ColumnWidths, Feed, Filter, History, Listing, Options, Selection, Snapshot, TileSize,
     ViewSettings, Visit,
 };
-use onyx_core::{AbsPath, EntryName, Versions};
+use onyx_core::{AbsPath, EntryName, Marks};
 
 pub(crate) use self::arrangement::{Arrangement, icon_side};
 use self::band::Band;
@@ -82,7 +82,7 @@ pub struct BrowseView {
     /// Files that wait to be moved, here or in other folders.
     cut: Rc<HashSet<AbsPath>>,
     /// What version control says about the files, if it knows them.
-    versions: Option<Versions>,
+    marks: Option<Marks>,
     window: AnyWindowHandle,
     /// Brings the snapshots of the current feed. Replacing it drops the old
     /// one, so a slow folder can never show up in place of a later one.
@@ -163,7 +163,7 @@ impl BrowseView {
             menu: None,
             tool: None,
             cut: Rc::default(),
-            versions: None,
+            marks: None,
             window: window.window_handle(),
             updates,
             _path_bar_events: events,
@@ -267,7 +267,6 @@ impl BrowseView {
         let status = self.rows().map(|rows| words::status(rows, &self.selection));
         let live = !matches!(&self.screen, Screen::Showing(snapshot) if !snapshot.live);
         self.status = match status {
-            _ if self.name_problem().is_some() => self.name_problem().unwrap_or_default(),
             // Better to say so than to show old files as if they were current.
             Some(status) if !live => {
                 format!("{status} (changes do not appear here by themselves, F5 updates)").into()

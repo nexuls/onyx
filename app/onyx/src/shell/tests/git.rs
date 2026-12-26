@@ -84,7 +84,7 @@ async fn the_branch_leads_to_the_history_and_that_to_commits(cx: &mut TestAppCon
     // From a folder below, it is still the whole repository.
     press(window, "down enter", cx);
     wait_for_status(&shell, "1 item", cx);
-    click(window, "Branch", cx);
+    click(window, "Branch: main", cx);
     let view = repository(&shell, cx);
     let top = titles(&shell, cx)[1].clone();
     let root = repo.path();
@@ -174,9 +174,7 @@ async fn geode_shows_the_repository_in_its_sidebar(cx: &mut TestAppContext) {
     let repo = repo();
     let (window, shell) = open(repo.path(), cx).await;
     press(window, main_key!("shift-g"), cx);
-    wait_for_tree(&shell, cx, |tree| {
-        tree.is_settled() && tree.branch().is_some()
-    });
+    wait_for_tree(&shell, cx, |tree| tree.is_settled() && tree.is_versioned());
     press(window, "end", cx);
     let chosen = |cx: &mut TestAppContext| {
         shell.update(cx, |shell, cx| {
@@ -233,6 +231,6 @@ async fn geode_shows_the_repository_in_its_sidebar(cx: &mut TestAppContext) {
     // And back with the mouse, which makes the tree work again.
     click(window, "Files", cx);
     assert_eq!(chosen(cx), (true, true));
-    click(window, "Branch", cx);
+    click(window, "Branch: main", cx);
     assert_eq!(chosen(cx), (false, false));
 }

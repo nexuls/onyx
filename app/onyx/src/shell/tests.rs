@@ -32,6 +32,7 @@ mod session;
 mod settings;
 #[cfg(unix)]
 mod shells;
+mod status_bar;
 mod terminal;
 mod transfers;
 #[cfg(target_os = "linux")]

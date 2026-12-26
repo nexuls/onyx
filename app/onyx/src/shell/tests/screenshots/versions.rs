@@ -42,10 +42,9 @@ fn save(
     let repo = repo();
     let ready = |shell: &Shell, cx: &App| {
         let files = shell.files.read(cx);
-        let branch = files.view(cx).map(|view| view.read(cx).branch().is_some());
+        let branch = files.view(cx).map(|view| view.read(cx).is_versioned());
         let tree = shell.geode.as_ref().map(|geode| geode.tree.read(cx));
-        branch.unwrap_or(true)
-            && tree.is_none_or(|tree| tree.branch().is_some() && tree.is_settled())
+        branch.unwrap_or(true) && tree.is_none_or(|tree| tree.is_versioned() && tree.is_settled())
     };
     let usual = size(px(1100.0), px(560.0));
     save_when(name, usual, look, &repo.path(), prepare, ready, |_, _| {});

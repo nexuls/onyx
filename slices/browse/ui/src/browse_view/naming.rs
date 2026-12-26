@@ -5,10 +5,11 @@
 
 use std::ops::Range;
 
+use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::Sizable as _;
 use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::prelude::*;
-use gpui_kit::{Context, Entity, MouseButton, SharedString, Subscription, Window, div};
+use gpui_kit::{Context, Entity, MouseButton, Role, SharedString, Subscription, Window, div};
 use onyx_browse::Row;
 use onyx_core::{EntryName, NameRules, NewName};
 use onyx_ui::tokens::{RowSizes as _, space};
@@ -53,14 +54,12 @@ impl BrowseView {
             InputEvent::Blur => {
                 view.accept_name(cx);
                 view.naming = None;
-                view.update_status();
                 cx.notify();
             }
             InputEvent::Change => {
                 if let Some(naming) = &mut view.naming {
                     naming.problem = None;
                 }
-                view.update_status();
                 cx.notify();
             }
             InputEvent::Focus => {}
@@ -107,7 +106,6 @@ impl BrowseView {
     pub(super) fn cancel_naming(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
         let was_naming = self.naming.take().is_some();
         if was_naming {
-            self.update_status();
             window.focus(&self.focus, cx);
             cx.notify();
         }
@@ -117,6 +115,23 @@ impl BrowseView {
     /// Why the name in the field cannot be used.
     pub(super) fn name_problem(&self) -> Option<SharedString> {
         self.naming.as_ref()?.problem.clone()
+    }
+
+    /// Says so below the list.
+    pub(super) fn problem_line(&self, cx: &Context<Self>) -> Option<impl IntoElement + use<>> {
+        let problem = self.name_problem()?;
+        let line = div()
+            .id("name-problem")
+            .role(Role::Alert)
+            .aria_label(problem.clone())
+            .test_support()
+            .flex_none()
+            .px(space::MEDIUM)
+            .py(space::TIGHT)
+            .text_xs()
+            .text_color(cx.strata().palette().danger.hsla())
+            .child(problem);
+        Some(line)
     }
 
     /// Takes the name from the field. Returns `false` if it cannot be used.
@@ -149,7 +164,6 @@ impl BrowseView {
         if let Some(naming) = &mut self.naming {
             naming.problem = Some(problem.into());
         }
-        self.update_status();
         cx.notify();
         false
     }

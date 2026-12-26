@@ -1,12 +1,11 @@
 //! [`FolderModel`]: what git says about the folder that a view shows.
 
 use gpui_kit::{App, Context, Entity, Subscription, Task};
-use onyx_core::{AbsPath, Versions};
+use onyx_core::{AbsPath, Marks};
 use onyx_git::{Look, Repository, Vantage};
 
 use crate::Repositories;
 use crate::repository_model::RepositoryModel;
-use crate::words;
 
 /// Finds the repository around a folder and follows it. It tells when something
 /// changed.
@@ -89,19 +88,16 @@ impl FolderModel {
         }
     }
 
-    /// The marks and the branch. `None` where there is no repository, or until it was
+    /// The marks. `None` where there is no repository, or until it was
     /// read.
     #[must_use]
-    pub fn versions(&self, cx: &App) -> Option<Versions> {
+    pub fn marks(&self, cx: &App) -> Option<Marks> {
         let found = self.found.as_ref()?;
         if !found.vantage.has(&self.folder) {
             return None;
         }
         let state = found.model.read(cx).state()?;
-        Some(Versions {
-            marks: found.vantage.marks(&state.marks),
-            branch: words::branch(state).into(),
-        })
+        Some(found.vantage.marks(&state.marks))
     }
 
     /// The top folder of the repository, if one was found.

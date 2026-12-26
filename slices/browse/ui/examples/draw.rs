@@ -20,7 +20,7 @@ use gpui_kit::{
 };
 use onyx_browse::{Layout, ViewSettings};
 use onyx_browse_ui::BrowseView;
-use onyx_core::{Mark, MarkedPaths, Marks, Versions};
+use onyx_core::{Mark, MarkedPaths, Marks};
 use onyx_testkit::Tree;
 
 const FILES: usize = 100_000;
@@ -86,17 +86,14 @@ fn main() -> Result<()> {
     let changes = names
         .iter()
         .map(|name| (Path::new(name), Some(Mark::Changed)));
-    let versions = Versions {
-        marks: Marks::new(MarkedPaths::new(changes).into(), tree.path(), "".into()),
-        branch: "main".into(),
-    };
+    let marks = Marks::new(MarkedPaths::new(changes).into(), tree.path(), "".into());
     let rounds = [
         (Layout::List, None),
-        (Layout::List, Some(&versions)),
+        (Layout::List, Some(&marks)),
         (Layout::Grid, None),
-        (Layout::Grid, Some(&versions)),
+        (Layout::Grid, Some(&marks)),
     ];
-    for (layout, versions) in rounds {
+    for (layout, marks) in rounds {
         window.update(&mut cx, |pane, _, cx| {
             let settings = ViewSettings {
                 layout,
@@ -104,10 +101,10 @@ fn main() -> Result<()> {
             };
             pane.view.update(cx, |view, cx| {
                 view.show_as(settings, cx);
-                view.set_versions(versions.cloned(), cx);
+                view.set_marks(marks.cloned(), cx);
             });
         })?;
-        let marked = versions.map_or("", |_| " with marks");
+        let marked = marks.map_or("", |_| " with marks");
         // Fills the caches first.
         measure(&mut cx, window, Change::Nothing)?;
         for (name, change) in [

@@ -26,7 +26,7 @@ impl Render for Shell {
             .flex()
             .flex_col()
             .gap(space::GAP)
-            .py(space::GAP)
+            .pt(space::GAP)
             .pr(space::GAP)
             .child(
                 div()
@@ -40,15 +40,23 @@ impl Render for Shell {
             .relative()
             .size_full()
             .flex()
+            .flex_col()
             .bg(palette.base.hsla())
             .text_color(palette.text.hsla());
         let frame = Self::with_commands(frame, cx);
         let frame = Self::with_transfers(frame, cx);
         let frame = Self::with_geode(frame, cx);
         Self::follow_edge(frame, cx)
-            .child(self.sidebar(shown, window, cx))
-            .child(Self::sidebar_edge(cx))
-            .child(content)
+            .child(
+                div()
+                    .flex_1()
+                    .min_h_0()
+                    .flex()
+                    .child(self.sidebar(shown, window, cx))
+                    .child(Self::sidebar_edge(cx))
+                    .child(content),
+            )
+            .child(self.bar.clone())
             .children(self.dialog(window, cx))
             .child(self.questions.clone())
     }

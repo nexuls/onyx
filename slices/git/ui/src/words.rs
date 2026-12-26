@@ -6,21 +6,8 @@ use onyx_git::{
 };
 use onyx_ui::components::MarkLetter;
 
-/// What is checked out, how far it is from its other side, and what was stopped half
-/// way: `main ↑2 ↓1 · merging`.
+/// What is checked out, and what was stopped half way: `main · merging`.
 pub(crate) fn branch(state: &State) -> String {
-    let mut words = checked_out(state);
-    for (arrow, count) in distance(state) {
-        if count > 0 {
-            words.extend([' ', arrow]);
-            words.push_str(&count.to_string());
-        }
-    }
-    words + &unfinished(state)
-}
-
-/// The same without the distance: `main · merging`.
-pub(crate) fn branch_alone(state: &State) -> String {
     checked_out(state) + &unfinished(state)
 }
 
@@ -202,15 +189,15 @@ mod tests {
         let short = format!("at {}", id.short());
         let rebase = Unfinished::Rebase(Some(name("side")));
         for (head, unfinished, wanted) in [
-            (on_main(0, 0), None, "main"),
-            (on_main(2, 0), None, "main ↑2"),
+            (on_main(0, 0), None, ["main", ""]),
+            (on_main(2, 0), None, ["main", ", 2 to push"]),
             (
                 on_main(2, 1),
                 Some(Unfinished::Merge),
-                "main ↑2 ↓1 · merging",
+                ["main · merging", ", 2 to push, 1 to pull"],
             ),
-            (Head::Detached(id.clone()), None, &short),
-            (Head::Detached(id), Some(rebase), "side · rebasing"),
+            (Head::Detached(id.clone()), None, [&short, ""]),
+            (Head::Detached(id), Some(rebase), ["side · rebasing", ""]),
         ] {
             let status = Status {
                 head,
@@ -223,7 +210,8 @@ mod tests {
                 unfinished,
                 references: References::default(),
             };
-            assert_eq!(branch(&state), wanted);
+            assert_eq!(branch(&state), wanted[0]);
+            assert_eq!(counts(&state), format!("0 files changed{}", wanted[1]));
         }
     }
 }

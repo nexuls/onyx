@@ -52,7 +52,7 @@ impl Shell {
             .bottom_0()
             .right_0()
             .w(width)
-            .py(space::GAP)
+            .pt(space::GAP)
             .flex()
             .flex_col()
             .child(self.head(cx))

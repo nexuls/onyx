@@ -10,6 +10,7 @@ use onyx_git::{Git, Known, Looks};
 use onyx_testkit::{Repo, Tree};
 
 use super::*;
+use crate::words;
 
 fn repositories(repo: &Repo, cx: &mut TestAppContext) -> Entity<Repositories> {
     // The threads of the repositories may wake us at any time.
@@ -51,13 +52,16 @@ fn wait(cx: &mut TestAppContext, what: &str, done: impl Fn(&App) -> bool) {
 fn wait_for(folder: &Entity<FolderModel>, wanted: Option<&str>, cx: &mut TestAppContext) {
     wait(cx, &format!("{wanted:?}"), |cx| {
         let folder = folder.read(cx);
-        let versions = folder.versions(cx);
-        folder.looking.is_none() && versions.as_ref().map(|it| &*it.branch) == wanted
+        let branch = folder.marks(cx).and_then(|_| match folder.whereabouts() {
+            Whereabouts::In(model) => model.read(cx).state().map(|state| words::branch(state)),
+            Whereabouts::Unknown | Whereabouts::Nowhere => None,
+        });
+        folder.looking.is_none() && branch.as_deref() == wanted
     });
 }
 
 fn mark(folder: &Entity<FolderModel>, path: &AbsPath, cx: &mut TestAppContext) -> Option<Mark> {
-    cx.update(|cx| folder.read(cx).versions(cx)?.marks.of(path))
+    cx.update(|cx| folder.read(cx).marks(cx)?.of(path))
 }
 
 #[gpui_kit::test]
@@ -99,13 +103,13 @@ fn what_is_known_counts_at_once_in_the_same_repository_only(cx: &mut TestAppCont
     let folder = look(repo.path(), &repositories, cx);
     wait_for(&folder, Some("main"), cx);
     for (to, known) in [(at(repo.at("a")), true), (elsewhere.path(), false)] {
-        let versions = cx.update(|cx| {
+        let marks = cx.update(|cx| {
             folder.update(cx, |folder, cx| {
                 folder.go_to(to, cx);
-                folder.versions(cx)
+                folder.marks(cx)
             })
         });
-        assert_eq!(versions.is_some(), known);
+        assert_eq!(marks.is_some(), known);
     }
 }
 

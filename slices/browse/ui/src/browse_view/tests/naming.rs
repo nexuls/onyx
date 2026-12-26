@@ -33,8 +33,8 @@ async fn a_new_name_keeps_the_extension(cx: &mut TestAppContext) {
     screen.keys("enter");
     // The name is taken, so the field stays and says so.
     assert!(events.try_recv().is_err());
-    let status = screen.read(BrowseView::status);
-    assert_eq!(status, "“taken.txt” is already here");
+    let problem = screen.read(BrowseView::name_problem).unwrap();
+    assert_eq!(problem, "“taken.txt” is already here");
 
     type_text(&mut screen, "2");
     screen.keys("enter");

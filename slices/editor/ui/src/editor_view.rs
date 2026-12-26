@@ -8,6 +8,7 @@ use onyx_core::AbsPath;
 use onyx_editor::{Document, Form, Indent, OpenError, Seen, language};
 
 use self::notice::Notice;
+pub use self::status_line::StatusLine;
 
 mod crumbs;
 mod disk;
@@ -16,6 +17,7 @@ mod line;
 mod notice;
 mod render;
 mod saving;
+mod status_line;
 #[cfg(test)]
 mod tests;
 mod toolbar;
@@ -63,6 +65,8 @@ enum State {
 /// What is known about the text in the editor.
 struct Open {
     form: Form,
+    /// What the lines begin with.
+    indent: Indent,
     /// What the file was when it was read or saved last.
     seen: Seen,
     /// The text that is in the file. Cheap to keep, as it shares its parts with
@@ -166,17 +170,17 @@ impl EditorView {
     fn show(&mut self, document: Document, window: &mut Window, cx: &mut Context<Self>) {
         let Document { text, form, seen } = document;
         let language = language(&self.path, &text);
-        let indent = match Indent::of(&text, language.as_deref()) {
-            Indent::Tab => (4, true),
-            Indent::Spaces(count) => (count, false),
-        };
+        let indent = Indent::of(&text, language.as_deref());
         let language = language.filter(|_| text.len() <= MOST_COLORED);
         let saved = Rope::from(text.as_str());
         let held = self.editor.update(cx, |editor, cx| {
             if let Some(language) = language {
                 editor.set_highlighter(language, cx);
             }
-            let (tab_size, hard_tabs) = indent;
+            let (tab_size, hard_tabs) = match indent {
+                Indent::Tab => (4, true),
+                Indent::Spaces(count) => (count, false),
+            };
             editor.set_tab_size(
                 TabSize {
                     tab_size,
@@ -198,6 +202,7 @@ impl EditorView {
         let had_focus = self.focus.is_focused(window);
         self.state = State::Open(Open {
             form,
+            indent,
             seen,
             saved: held,
             changed: false,
