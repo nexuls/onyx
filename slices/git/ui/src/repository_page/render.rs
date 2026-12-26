@@ -2,70 +2,27 @@
 
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::prelude::*;
-use gpui_kit::{
-    Axis, Context, DragMoveEvent, FontWeight, Pixels, Role, Toggled, Window, div, px,
-    transparent_black,
-};
-use onyx_ui::components::ResizeHandle;
+use gpui_kit::{Context, FontWeight, Role, Toggled, Window, div, transparent_black};
 use onyx_ui::tokens::{bar, space};
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
 
 use super::RepositoryPage;
 use crate::Part;
-
-/// The rest is needed for what is chosen.
-const LEFT_BESIDE: Pixels = px(240.0);
-
-/// The edge of the list on its way.
-struct DraggedEdge;
-
-impl Render for DraggedEdge {
-    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
-        div().size(px(0.0))
-    }
-}
+use crate::beside::beside;
 
 impl Render for RepositoryPage {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let palette = cx.strata().palette();
         let part = self.panel.read(cx).part();
-        let width = px(self.repositories.read(cx).looks().panel());
-        let shown = self.shown(cx).map(|shown| shown.view.clone());
-        let panel = div()
-            .flex_none()
-            .w(width)
-            .max_w_1_2()
-            .h_full()
-            .flex()
-            .flex_col()
-            .border_r_1()
-            .border_color(palette.hairline.hsla())
-            .child(tabs(part, cx))
-            .child(div().flex_1().min_h_0().child(self.panel.clone()));
-        let edge = ResizeHandle::new("panel-edge", "Resize the list", Axis::Horizontal)
-            .flex_none()
-            .w(space::SMALL)
-            .ml(-space::SMALL)
-            .h_full()
-            .on_drag(DraggedEdge, |_, _, _, cx| cx.new(|_| DraggedEdge));
-        div()
-            .id("repository-page")
-            .size_full()
-            .flex()
-            .overflow_hidden()
-            .on_drag_move(
-                cx.listener(|page, event: &DragMoveEvent<DraggedEdge>, _, cx| {
-                    let width = event.event.position.x - event.bounds.left();
-                    let width = width.min(event.bounds.size.width - LEFT_BESIDE);
-                    page.repositories.update(cx, |repositories, cx| {
-                        let looks = repositories.looks().with_panel(width.into());
-                        repositories.set_looks(looks, cx);
-                    });
-                }),
-            )
-            .child(panel)
-            .child(edge)
-            .child(div().flex_1().min_w_0().h_full().children(shown))
+        let shown = self.shown(cx);
+        let shown = shown.map(|shown| shown.view.clone().into_any_element());
+        beside(
+            "repository-page",
+            tabs(part, cx),
+            self.panel.clone(),
+            shown,
+            &self.repositories,
+            cx,
+        )
     }
 }
 

@@ -7,7 +7,7 @@
 use gpui_kit::prelude::*;
 use gpui_kit::{App, Context, Entity, EventEmitter, FocusHandle, Focusable, Subscription, Window};
 use onyx_core::AbsPath;
-use onyx_git::{Area, CommitId, Head, HistoryOf, References, RepoPath};
+use onyx_git::{Area, CommitId, HistoryOf, RepoPath};
 
 use self::over::Over;
 use crate::commit_box::CommitBox;
@@ -15,6 +15,7 @@ use crate::diff_view::FileKey;
 use crate::file_list::{FileList, FileListEvent, Purpose};
 use crate::folder::Whereabouts;
 use crate::history_view::{HistoryEvent, HistoryView};
+use crate::origin::Origin;
 use crate::{Choice, FolderModel, Ground, Repositories};
 
 mod over;
@@ -60,14 +61,6 @@ pub struct RepositoryView {
     /// What the history on screen was made from.
     read: Option<Origin>,
     _subscriptions: [Subscription; 3],
-}
-
-/// If one of these is another one, then so is the history.
-#[derive(Clone, Debug, PartialEq, Eq)]
-struct Origin {
-    root: AbsPath,
-    head: Head,
-    references: References,
 }
 
 impl EventEmitter<RepositoryEvent> for RepositoryView {}
@@ -233,18 +226,11 @@ impl RepositoryView {
             return;
         };
         let model = model.read(cx);
-        let Some(state) = model.state() else {
-            return;
-        };
-        let origin = Origin {
-            root: model.repository().root().clone(),
-            head: state.status.head.clone(),
-            references: state.references.clone(),
-        };
-        if self.read.as_ref() == Some(&origin) {
+        let origin = Origin::of(model);
+        if origin.is_none() || self.read == origin {
             return;
         }
-        self.read = Some(origin);
+        self.read = origin;
         let repository = model.repository().clone();
         self.history.update(cx, |history, cx| {
             let of = history.of().cloned().unwrap_or(HistoryOf::AllBranches);

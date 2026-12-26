@@ -8,6 +8,7 @@
 //! one repository share a [`Repositories`], and so one thread and one watch.
 
 mod actions;
+mod beside;
 mod branches_view;
 mod changes_view;
 mod choice;
@@ -20,6 +21,7 @@ mod ground;
 mod history_view;
 mod letter;
 mod numbers;
+mod origin;
 mod repositories;
 mod repository_model;
 mod repository_page;
