@@ -21,6 +21,7 @@ use super::*;
 use crate::keys::init as bind_keys;
 
 mod apps;
+mod discarding;
 mod dragging;
 mod editing;
 mod geode;

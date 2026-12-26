@@ -270,7 +270,7 @@ impl ChangesView {
                 window.focus(&self.diff.focus_handle(cx), cx);
             }
             // This list is not for that.
-            FileListEvent::StagingWanted(..) => {}
+            FileListEvent::StagingWanted(..) | FileListEvent::DiscardWanted(_) => {}
         }
     }
 }

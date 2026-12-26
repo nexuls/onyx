@@ -43,6 +43,7 @@ pub enum Part {
 pub struct RepositoryView {
     part: Part,
     folder: AbsPath,
+    repositories: Entity<Repositories>,
     model: Entity<FolderModel>,
     files: Entity<FileList>,
     commit: Entity<CommitBox>,
@@ -83,7 +84,7 @@ impl RepositoryView {
     ) -> Self {
         let model = cx.new(|cx| FolderModel::new(folder.clone(), repositories.clone(), cx));
         let files = cx.new(|cx| FileList::new(ground, Purpose::Stage, cx));
-        let commit = cx.new(|cx| CommitBox::new(repositories, ground, window, cx));
+        let commit = cx.new(|cx| CommitBox::new(repositories.clone(), ground, window, cx));
         let history = cx.new(|cx| HistoryView::new(window, cx).on(ground));
         Self {
             _subscriptions: [
@@ -97,6 +98,7 @@ impl RepositoryView {
                     FileListEvent::StagingWanted(area, path) => {
                         view.stage(*area, path.as_ref(), cx);
                     }
+                    FileListEvent::DiscardWanted(path) => view.discard(path.as_ref(), cx),
                 }),
                 cx.subscribe(&history, |_, _, HistoryEvent(id, choice), cx| {
                     cx.emit(RepositoryEvent::Commit(id.clone(), *choice));
@@ -104,6 +106,7 @@ impl RepositoryView {
             ],
             part: Part::default(),
             folder,
+            repositories,
             model,
             files,
             commit,
@@ -152,6 +155,18 @@ impl RepositoryView {
             return;
         };
         model.update(cx, |model, cx| model.stage(area, path, cx));
+    }
+
+    fn discard(&self, path: Option<&RepoPath>, cx: &mut Context<Self>) {
+        let Whereabouts::In(model) = self.model.read(cx).whereabouts() else {
+            return;
+        };
+        let state = model.read(cx).state();
+        if let Some(files) = state.and_then(|state| state.status.discarding(path)) {
+            self.repositories.update(cx, |repositories, cx| {
+                repositories.discard(&model, files, cx);
+            });
+        }
     }
 
     /// Reads everything again. For when the user asks for it.

@@ -6,15 +6,18 @@ use std::sync::Arc;
 use gpui_kit::{AppContext as _, Context, Entity, EventEmitter, SharedString, WeakEntity};
 use onyx_core::AbsPath;
 use onyx_git::{
-    Action, ActionError, Amendment, Draft, FindGit, GitError, Known, Looks, Programs, Repository,
+    Action, ActionError, Amendment, Discarding, Draft, FindGit, GitError, Known, Looks, Programs,
+    Repository,
 };
 
 use crate::repository_model::{Answered, RepositoryModel};
 use crate::words;
 
 mod amending;
+mod discarding;
 
 pub(crate) use amending::last;
+pub use discarding::Restorer;
 
 /// The repositories that something on screen needs. A repository is followed as long
 /// as somebody has its model.
@@ -36,7 +39,17 @@ pub enum RepositoriesEvent {
         /// Everything that it would run.
         programs: Programs,
         /// What the user wanted to do.
-        action: Action,
+        wanted: Wanted,
+    },
+    /// The changes of these files are to be thrown away. Move the files to where the user
+    /// can get them back, and then have the originals written.
+    DiscardWanted {
+        /// The top folder of the repository.
+        root: AbsPath,
+        /// The files.
+        files: Discarding,
+        /// Writes what was there before.
+        restorer: Restorer,
     },
     /// The commit to replace is on a server, so others may have it. Nothing was done. If
     /// the user wants it nevertheless, call [`Repositories::amend_published`].
@@ -55,6 +68,15 @@ pub enum RepositoriesEvent {
     },
     /// What is known about repositories is to be kept for the next start.
     KnownChanged,
+}
+
+/// What waits for the answer whether programs may run.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Wanted {
+    /// Something in the repository.
+    Act(Action),
+    /// To throw changes away.
+    Discard(Discarding),
 }
 
 impl EventEmitter<RepositoriesEvent> for Repositories {}
@@ -153,7 +175,7 @@ impl Repositories {
         &mut self,
         root: &AbsPath,
         programs: Programs,
-        action: Action,
+        wanted: Wanted,
         cx: &mut Context<Self>,
     ) {
         self.known.accept(root, programs);
@@ -162,8 +184,20 @@ impl Repositories {
             let accepted = self.known.accepted(root);
             model.update(cx, |model, cx| {
                 model.accept(accepted);
-                model.act(action, cx);
+                if let Wanted::Act(action) = &wanted {
+                    model.act(action.clone(), cx);
+                }
             });
+            if let Wanted::Discard(files) = wanted {
+                self.discard(&model, files, cx);
+            }
+        }
+    }
+
+    /// Reads everything again where changes would be missed otherwise.
+    pub fn look_again(&self, cx: &Context<Self>) {
+        for model in self.open.values().filter_map(WeakEntity::upgrade) {
+            model.read(cx).refresh_if_not_live();
         }
     }
 
@@ -189,7 +223,7 @@ impl Repositories {
             Err(ActionError::Unknown(programs)) => cx.emit(RepositoriesEvent::TrustWanted {
                 root,
                 programs: programs.clone(),
-                action: action.clone(),
+                wanted: Wanted::Act(action.clone()),
             }),
             Err(ActionError::Published) => {
                 if let Action::Amend(amendment) = action {

@@ -63,6 +63,15 @@ pub fn may_act(
 }
 
 impl Repository {
+    /// As [`act`](Self::act), for something short that nobody stops or watches.
+    ///
+    /// # Errors
+    ///
+    /// The same as there.
+    pub fn act_alone(&self, action: &Action, accepted: &Programs) -> Result<String, ActionError> {
+        self.act(action, accepted, |_| {}, &Control::default())
+    }
+
     fn check_programs(&self, accepted: &Programs, control: &Control) -> Result<(), ActionError> {
         let programs = self.programs(control)?;
         if accepted.cover(&programs) {

@@ -5,8 +5,8 @@ use onyx_ui::{Shortcut, ShortcutGroup, main_key};
 
 /// Set on all of a history.
 pub(crate) const HISTORY: &str = "GitHistory";
-/// Set on a list of changed files.
-pub(crate) const FILES: &str = "GitFiles";
+/// Set on a list of changed files. The app adds keys of other slices here.
+pub const FILES: &str = "GitFiles";
 /// Set on a page about a change, with its list and its diff.
 pub(crate) const CHANGES: &str = "GitChanges";
 /// Set on the message of the next commit.
@@ -66,6 +66,8 @@ actions!(
         OpenEntry,
         /// Puts the change of a file into the next commit, or takes it out again.
         StageEntry,
+        /// Throws the change of a file away, into the trash.
+        DiscardEntry,
         /// Commits what is staged.
         Commit,
         /// Reads everything from git again.
@@ -126,6 +128,12 @@ pub fn init(cx: &mut App) {
         KeyBinding::new("f5", ReadAgain, Some(REPOSITORY)),
     ]);
     let files = Some(FILES);
+    // As for moving files to the trash.
+    let discard = if cfg!(target_os = "macos") {
+        "cmd-backspace"
+    } else {
+        "delete"
+    };
     cx.bind_keys([
         KeyBinding::new("up", PreviousEntry, files),
         KeyBinding::new("down", NextEntry, files),
@@ -135,6 +143,7 @@ pub fn init(cx: &mut App) {
         KeyBinding::new("end", LastEntry, files),
         KeyBinding::new("enter", OpenEntry, files),
         KeyBinding::new("space", StageEntry, files),
+        KeyBinding::new(discard, DiscardEntry, files),
     ]);
     // The field would start a new line.
     let message = Some("GitMessage > Input");
@@ -157,6 +166,7 @@ pub fn shortcuts() -> Vec<ShortcutGroup> {
                 Shortcut::new("First or last changed file", FirstEntry).and(LastEntry),
                 Shortcut::new("Show what changed in the file", OpenEntry),
                 Shortcut::new("Stage the file, or take it back", StageEntry),
+                Shortcut::new("Discard the changes of the file", DiscardEntry),
                 Shortcut::new("Commit what is staged", Commit),
             ],
         },

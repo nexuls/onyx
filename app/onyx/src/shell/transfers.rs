@@ -108,6 +108,8 @@ impl Shell {
                 for files in self.all_files() {
                     files.update(cx, Files::refresh_if_not_live);
                 }
+                self.repositories
+                    .update(cx, |repositories, cx| repositories.look_again(cx));
                 self.refresh_trash(cx);
             }
             // There may be unsaved texts as well.

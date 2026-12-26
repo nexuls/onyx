@@ -2,9 +2,10 @@
 
 use gpui_kit::prelude::*;
 use gpui_kit::{Context, Entity, Window};
-use onyx_core::AbsPath;
-use onyx_git::{Action, Amendment, Programs};
-use onyx_git_ui::{Repositories, RepositoriesEvent};
+use onyx_core::{AbsPath, NonEmpty};
+use onyx_git::{Amendment, Discarded, Discarding, Programs};
+use onyx_git_ui::{Repositories, RepositoriesEvent, Restorer, Wanted};
+use onyx_transfer::{Discard, Originals, Request, Unwanted};
 
 use super::Shell;
 use super::dialog::Content;
@@ -48,8 +49,13 @@ impl Shell {
             RepositoriesEvent::TrustWanted {
                 root,
                 programs,
-                action,
-            } => self.ask_for_trust(root.clone(), programs, action.clone(), window, cx),
+                wanted,
+            } => self.ask_for_trust(root.clone(), programs, wanted.clone(), window, cx),
+            RepositoriesEvent::DiscardWanted {
+                root,
+                files,
+                restorer,
+            } => self.discard(root, files, restorer.clone(), cx),
         }
     }
 
@@ -58,7 +64,7 @@ impl Shell {
         &mut self,
         root: AbsPath,
         programs: &Programs,
-        action: Action,
+        wanted: Wanted,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
@@ -66,17 +72,38 @@ impl Shell {
         if !self.questions.read(cx).asks() {
             view.update(cx, |view, cx| view.focus(window, cx));
         }
-        let mut wanted = Some((programs.clone(), action));
+        let mut waiting = Some((programs.clone(), wanted));
         let events = cx.subscribe_in(&view, window, move |shell, _, answer, window, cx| {
             shell.close_dialog(window, cx);
             // The dialog can still be pressed while it fades out.
-            if let (TrustAnswer::Allow, Some((programs, action))) = (answer, wanted.take()) {
+            if let (TrustAnswer::Allow, Some((programs, wanted))) = (answer, waiting.take()) {
                 shell.repositories.update(cx, |repositories, cx| {
-                    repositories.trust(&root, programs, action, cx);
+                    repositories.trust(&root, programs, wanted, cx);
                 });
             }
         });
         self.show_dialog(Content::Trust(view), events, window, cx);
+    }
+
+    /// The changes go the way of every deleted file, so they can come back in the same way.
+    fn discard(
+        &self,
+        root: &AbsPath,
+        files: &Discarding,
+        restorer: Restorer,
+        cx: &mut Context<Self>,
+    ) {
+        let files = files.files().iter().map(|file| match file {
+            Discarded::New(path) => Unwanted::New(path.in_folder(root)),
+            Discarded::Changed(path) => Unwanted::Changed(path.in_folder(root)),
+            Discarded::Missing(path) => Unwanted::Missing(path.in_folder(root)),
+        });
+        let originals = Originals::new(move |paths| restorer.restore(paths));
+        if let Some(files) = NonEmpty::from_items(files) {
+            let request = Request::Discard(Discard::new(files, originals));
+            self.transfers
+                .update(cx, |model, cx| model.run(request, cx));
+        }
     }
 
     /// The commit is as it was, and stays so without a clear yes.

@@ -17,7 +17,8 @@ use onyx_ui::{ActiveStrata as _, ToHsla as _, scroll_fade};
 
 use super::{FileList, FileListEvent, Line, Purpose};
 use crate::actions::{
-    FILES, FirstEntry, LastEntry, NextEntry, OpenEntry, PageDown, PageUp, PreviousEntry, StageEntry,
+    DiscardEntry, FILES, FirstEntry, LastEntry, NextEntry, OpenEntry, PageDown, PageUp,
+    PreviousEntry, StageEntry,
 };
 use crate::letter::letter;
 use crate::{Choice, words};
@@ -51,6 +52,7 @@ impl Render for FileList {
             .on_action(cx.listener(move |list, _: &PageDown, _, cx| list.step(page, cx)))
             .on_action(cx.listener(|list, _: &OpenEntry, _, cx| list.enter(cx)))
             .on_action(cx.listener(|list, _: &StageEntry, _, cx| list.stage_chosen(cx)))
+            .on_action(cx.listener(|list, _: &DiscardEntry, _, cx| list.discard_chosen(cx)))
             .relative()
             .size_full()
             .px(space::SMALL)
@@ -105,10 +107,16 @@ impl FileList {
                 Area::Files | Area::Commit => format!("Stage {name}"),
             };
             let path = Some(file.path.clone());
-            let button = staging_button(("stage", place).into(), file.area, words.into(), path, cx);
-            // It keeps its room, so that nothing moves below the pointer.
-            let button = div().flex_none().opacity(0.0).child(button);
-            button.group_hover("file", |button| button.opacity(1.0))
+            let stage = staging_button(("stage", place).into(), file.area, words.into(), path, cx);
+            let discard = self.discards(file).then(|| {
+                let words = format!("Discard the changes of {name}");
+                let path = Some(file.path.clone());
+                discard_button(("discard", place).into(), words.into(), path, cx)
+            });
+            // They keep their room, so that nothing moves below the pointer.
+            let buttons = div().flex_none().flex().opacity(0.0);
+            let buttons = buttons.children(discard).child(stage);
+            buttons.group_hover("file", |buttons| buttons.opacity(1.0))
         });
         let outline = (chosen && focused).then(|| {
             let outline = div().absolute().inset_0().rounded(radius::CONTROL);
@@ -186,13 +194,12 @@ impl FileList {
                 Area::Staged => "Take all back",
                 Area::Files | Area::Commit => "Stage all",
             };
-            staging_button(
-                ("stage-all", area as usize).into(),
-                area,
-                words.into(),
-                None,
-                cx,
-            )
+            let id = ("stage-all", area as usize).into();
+            let stage = staging_button(id, area, words.into(), None, cx);
+            let discard = (area == Area::Files).then(|| {
+                discard_button("discard-all".into(), "Discard all changes".into(), None, cx)
+            });
+            div().flex().children(discard).child(stage)
         });
         div()
             .id(title)
@@ -234,5 +241,20 @@ fn staging_button(
     button.on_click(cx.listener(move |_, _, _, cx| {
         cx.stop_propagation();
         cx.emit(FileListEvent::StagingWanted(area, path.clone()));
+    }))
+}
+
+/// What it throws away goes to the trash, so it does not look dangerous.
+fn discard_button(
+    id: ElementId,
+    words: SharedString,
+    path: Option<RepoPath>,
+    cx: &Context<FileList>,
+) -> impl IntoElement + use<> {
+    let button = icon_button(id, IconName::Undo2, Room::Row);
+    let button = button.tooltip(words.clone()).accessibility_label(words);
+    button.on_click(cx.listener(move |_, _, _, cx| {
+        cx.stop_propagation();
+        cx.emit(FileListEvent::DiscardWanted(path.clone()));
     }))
 }

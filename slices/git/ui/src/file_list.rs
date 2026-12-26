@@ -7,7 +7,7 @@ use gpui_kit::{
     App, Context, EventEmitter, FocusHandle, Focusable, ScrollStrategy, UniformListScrollHandle,
 };
 use onyx_core::Mark;
-use onyx_git::{Area, Changed, RepoPath};
+use onyx_git::{Area, Changed, Extent, RepoPath};
 
 use crate::diff_view::FileKey;
 use crate::{Choice, Ground};
@@ -22,6 +22,8 @@ pub(crate) enum FileListEvent {
     /// Its change belongs into the next commit, or no longer. Without a path, all of them
     /// in this area do.
     StagingWanted(Area, Option<RepoPath>),
+    /// Its change is to be thrown away, or without a path, all that are not staged.
+    DiscardWanted(Option<RepoPath>),
 }
 
 /// What the list is for.
@@ -117,6 +119,19 @@ impl FileList {
         if let Some(file) = file {
             let (area, path) = (file.area, file.path.clone());
             cx.emit(FileListEvent::StagingWanted(area, Some(path)));
+        }
+    }
+
+    /// Whether the change of a file can be thrown away here. What is staged has to be taken
+    /// back first, and another repository is more than a change.
+    fn discards(&self, file: &Changed) -> bool {
+        self.stages(file) && file.area == Area::Files && file.extent != Extent::Folder
+    }
+
+    fn discard_chosen(&self, cx: &mut Context<Self>) {
+        let file = self.chosen_file().filter(|file| self.discards(file));
+        if let Some(file) = file {
+            cx.emit(FileListEvent::DiscardWanted(Some(file.path.clone())));
         }
     }
 

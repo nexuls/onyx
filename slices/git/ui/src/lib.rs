@@ -26,14 +26,14 @@ mod status_line;
 mod testing;
 mod words;
 
-pub use actions::{OpenRepository, init, shortcuts};
+pub use actions::{FILES as FILES_KEYS, OpenRepository, init, shortcuts};
 pub use changes_view::{ChangesEvent, ChangesView, Layout};
 pub use choice::Choice;
 pub use diff_view::{Arrangement, DiffEvent, DiffView};
 pub use folder::FolderModel;
 pub use ground::Ground;
 pub use history_view::{HistoryEvent, HistoryView};
-pub use repositories::{Repositories, RepositoriesEvent};
+pub use repositories::{Repositories, RepositoriesEvent, Restorer, Wanted};
 pub use repository_page::RepositoryPage;
 pub use repository_view::{Part, RepositoryEvent, RepositoryView};
 pub use status_line::{Remote, StatusLine, StatusParts};

@@ -72,6 +72,7 @@ async fn a_commit_on_a_server_is_replaced_only_after_a_yes(cx: &mut TestAppConte
         told.borrow().iter().find_map(|event| match event {
             RepositoriesEvent::AmendingDoubted { amendment, .. } => Some(amendment.clone()),
             RepositoriesEvent::TrustWanted { .. }
+            | RepositoriesEvent::DiscardWanted { .. }
             | RepositoriesEvent::Failed { .. }
             | RepositoriesEvent::KnownChanged => None,
         })
