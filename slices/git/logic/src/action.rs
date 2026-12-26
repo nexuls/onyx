@@ -12,6 +12,7 @@ use onyx_core::NonEmpty;
 
 use crate::RepoPath;
 
+mod amend;
 mod command;
 mod error;
 mod lines;
@@ -23,6 +24,7 @@ mod stage;
 #[cfg(unix)]
 mod tests;
 
+pub use amend::Amendment;
 pub use error::ActionError;
 pub use lines::ChosenLines;
 pub use message::Message;
@@ -40,6 +42,8 @@ pub enum Action {
     Lines(ChosenLines),
     /// Commits what is staged.
     Commit(Message),
+    /// Replaces the last commit, by one that has what is staged as well.
+    Amend(Amendment),
     /// Gets the commits of the server, without changing any file.
     Fetch,
     /// Gets them and moves the branch forward. Refused if both sides have new commits.
@@ -55,7 +59,25 @@ impl Action {
     pub const fn is_remote(&self) -> bool {
         match self {
             Self::Fetch | Self::Pull | Self::Push => true,
-            Self::Stage(_) | Self::Unstage(_) | Self::Lines(_) | Self::Commit(_) => false,
+            Self::Stage(_)
+            | Self::Unstage(_)
+            | Self::Lines(_)
+            | Self::Commit(_)
+            | Self::Amend(_) => false,
+        }
+    }
+
+    /// Whether it makes a commit out of what is staged.
+    #[must_use]
+    pub const fn is_commit(&self) -> bool {
+        match self {
+            Self::Commit(_) | Self::Amend(_) => true,
+            Self::Stage(_)
+            | Self::Unstage(_)
+            | Self::Lines(_)
+            | Self::Fetch
+            | Self::Pull
+            | Self::Push => false,
         }
     }
 }

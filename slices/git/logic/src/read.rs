@@ -30,6 +30,13 @@ pub enum Read {
     /// The server that a branch follows, the branch there, and the server that it is
     /// pushed to, each ended by NUL or the end of the line. Empty where there is none.
     PushTarget(BranchName),
+    /// The id of the commit that is checked out. Fails if there is none yet.
+    Tip,
+    /// A branch of a server that has this commit, as far as is known here. Nothing if none
+    /// has it.
+    ServersWith(CommitId),
+    /// The whole message of a commit, as it was written.
+    Message(CommitId),
     /// The name of every server, each on a line.
     Servers,
     /// Everything that git keeps track of, with its kind, each ended by NUL.
@@ -126,6 +133,26 @@ impl Read {
             }
             Self::Entries => vec!["ls-files", "-z", "--stage"],
             Self::Servers => vec!["remote"],
+            Self::Tip => vec!["rev-parse", "--verify", "HEAD^{commit}"],
+            Self::ServersWith(id) => vec![
+                "for-each-ref",
+                "--count=1",
+                "--format=%(refname)",
+                "--contains",
+                id.as_str(),
+                "refs/remotes/",
+            ],
+            Self::Message(id) => vec![
+                "log",
+                "--no-show-signature",
+                "--no-patch",
+                "--no-color",
+                "--encoding=UTF-8",
+                "--format=%B",
+                "--max-count=1",
+                id.as_str(),
+                "--",
+            ],
             Self::NewFiles => vec!["ls-files", "-z", "--others", "--exclude-standard"],
             Self::Unstaged => [&["diff"], &DIFF[..]].concat(),
             Self::Staged => [&["diff", "--cached"], &DIFF[..]].concat(),

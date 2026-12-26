@@ -5,7 +5,7 @@ use std::process::Command;
 use onyx_jobs::Control;
 
 use super::push::Target;
-use super::{Action, ActionError, lines, stage};
+use super::{Action, ActionError, Message, lines, stage};
 use crate::Repository;
 
 /// Submodules are repositories of their own, whose programs nobody has looked at. Git
@@ -46,13 +46,10 @@ pub(super) fn steps(
         Action::Stage(paths) => return stage::stage(repository, paths, control),
         Action::Unstage(paths) => stage::unstage(repository, paths),
         Action::Lines(chosen) => lines::step(repository, chosen, control)?,
-        Action::Commit(message) => {
-            // What we send is UTF-8, whatever the repository says. Lines with `#` are
-            // text, as nobody saw an editor in which they would be comments.
-            let utf8 = ["-c", "i18n.commitEncoding=UTF-8"];
-            let commit = ["commit", "--quiet", "--cleanup=whitespace", "--file=-"];
-            let arguments = utf8.into_iter().chain(commit);
-            Step::new(repository, arguments, message.as_bytes().to_vec())
+        Action::Commit(message) => commit(repository, None, message),
+        Action::Amend(amendment) => {
+            amendment.check(repository, control)?;
+            commit(repository, Some("--amend"), amendment.message())
         }
         Action::Fetch => alone(&["fetch", "--progress", NO_SUBMODULES]),
         // The user may have another default, which could rewrite commits.
@@ -72,4 +69,13 @@ pub(super) fn steps(
         }
     };
     Ok(vec![step])
+}
+
+fn commit(repository: &Repository, how: Option<&'static str>, message: &Message) -> Step {
+    // What we send is UTF-8, whatever the repository says. Lines with `#` are text, as
+    // nobody saw an editor in which they would be comments.
+    let utf8 = ["-c", "i18n.commitEncoding=UTF-8"];
+    let commit = ["commit", "--quiet", "--cleanup=whitespace", "--file=-"];
+    let arguments = utf8.into_iter().chain(commit).chain(how);
+    Step::new(repository, arguments, message.as_bytes().to_vec())
 }

@@ -6,6 +6,7 @@ use onyx_testkit::Repo;
 use super::*;
 use crate::{Git, GitError, Programs, Repository};
 
+mod amending;
 mod lines;
 
 fn found(repo: &Repo) -> Repository {

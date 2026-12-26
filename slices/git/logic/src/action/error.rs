@@ -13,6 +13,12 @@ pub enum ActionError {
     /// put them into a commit in another form.
     #[error("the lines are others by now, so look at them again or take the whole file")]
     Changed,
+    /// Another commit is the last one than the user has seen.
+    #[error("the last commit is another one by now, so look at it first")]
+    NotLast,
+    /// The commit to replace is on a server, and the user has not said that this is fine.
+    #[error("the commit is on a server already")]
+    Published,
     /// Only a commit is checked out.
     #[error("no branch is checked out")]
     NoBranch,

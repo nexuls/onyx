@@ -55,9 +55,11 @@ impl Acting {
         match action {
             Action::Pull => self.local.is_none() && self.remote.is_none(),
             Action::Fetch | Action::Push => self.remote.is_none(),
-            Action::Stage(_) | Action::Unstage(_) | Action::Lines(_) | Action::Commit(_) => {
-                self.local.is_none() && !pulls(&self.remote)
-            }
+            Action::Stage(_)
+            | Action::Unstage(_)
+            | Action::Lines(_)
+            | Action::Commit(_)
+            | Action::Amend(_) => self.local.is_none() && !pulls(&self.remote),
         }
     }
 
@@ -73,7 +75,7 @@ impl Acting {
 impl RepositoryModel {
     /// Does something as soon as nothing is in the way.
     pub(crate) fn act(&mut self, action: Action, cx: &mut Context<Self>) {
-        if matches!(action, Action::Commit(_)) {
+        if action.is_commit() {
             self.acting.refused = None;
         }
         self.acting.waiting.push_back(action);
@@ -115,7 +117,7 @@ impl RepositoryModel {
     pub(crate) fn is_committing(&self) -> bool {
         let running = self.acting.local.iter().map(|running| &running.action);
         let mut all = running.chain(&self.acting.waiting);
-        all.any(|action| matches!(action, Action::Commit(_)))
+        all.any(Action::is_commit)
     }
 
     /// Why the last commit was not made.
@@ -188,7 +190,7 @@ impl RepositoryModel {
             Err(ActionError::Unknown(_)) => self.acting.waiting.clear(),
             Err(error) => {
                 log::info!("{}: {error}", words::not_done(&action));
-                if matches!(action, Action::Commit(_)) {
+                if action.is_commit() {
                     self.acting.refused = Some(words::reason(error).into());
                 }
             }

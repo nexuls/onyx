@@ -153,7 +153,7 @@ impl Repositories {
             // That was the wish of the user.
             Err(ActionError::Git(GitError::Cancelled)) => {}
             // The reason stands beside the message, which is still there.
-            Err(_) if matches!(action, Action::Commit(_)) => {}
+            Err(_) if action.is_commit() => {}
             Err(error) => cx.emit(RepositoriesEvent::Failed {
                 title: words::not_done(action).into(),
                 reason: words::reason(error).into(),

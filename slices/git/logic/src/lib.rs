@@ -30,7 +30,7 @@ mod status;
 mod unfinished;
 mod vantage;
 
-pub use action::{Action, ActionError, ChosenLines, Job, Message};
+pub use action::{Action, ActionError, Amendment, ChosenLines, Job, Message};
 pub use branch_name::{BranchName, BranchNameError};
 pub use changed::{Area, Changed, Extent};
 pub use commit_id::{CommitId, CommitIdError};

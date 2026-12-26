@@ -14,8 +14,8 @@ use std::collections::BTreeSet;
 
 use onyx_core::NonEmpty;
 use onyx_git::{
-    Action, ActionError, ChosenLines, CommitId, DiffOf, Git, Head, HistoryOf, Message, Programs,
-    Read, RepoPath, Repository, Way,
+    Action, ActionError, Amendment, ChosenLines, CommitId, DiffOf, Git, Head, HistoryOf, Message,
+    Programs, Read, RepoPath, Repository, Way,
 };
 use onyx_jobs::Control;
 use onyx_testkit::Repo;
@@ -85,6 +85,9 @@ fn reading_a_hostile_repository_runs_nothing_of_it() {
         Read::PushTarget(main),
         Read::Servers,
         Read::Entries,
+        Read::Tip,
+        Read::Message(hostile.merge.clone()),
+        Read::ServersWith(hostile.merge.clone()),
     ];
     for question in questions {
         hostile.touch();
@@ -108,10 +111,18 @@ fn nothing_runs_before_the_user_has_agreed() {
         let chosen = ChosenLines::new(Way::Stage, &file, 0..9);
         chosen.filter(|_| is_wanted)
     });
+    let last = hostile.repo.git(&["rev-parse", "HEAD"]);
+    let last = CommitId::parse(last.trim_ascii()).unwrap();
+    let amendment = Amendment::new(last, Message::parse("x").unwrap());
     let actions = [
         (Action::Lines(lines.unwrap()), "process"),
         (Action::Stage(paths.clone()), "clean"),
         (Action::Unstage(paths), "hooks/post-index-change"),
+        // Before there is another commit, and as if the user had agreed to that.
+        (
+            Action::Amend(amendment.although_published()),
+            "hooks/pre-commit",
+        ),
         (
             Action::Commit(Message::parse("x").unwrap()),
             "hooks/pre-commit",

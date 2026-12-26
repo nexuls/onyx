@@ -63,7 +63,11 @@ pub(crate) const fn doing(action: &Action) -> &'static str {
         Action::Fetch => "Fetching…",
         Action::Pull => "Pulling…",
         Action::Push => "Pushing…",
-        Action::Stage(_) | Action::Unstage(_) | Action::Lines(_) | Action::Commit(_) => "Working…",
+        Action::Stage(_)
+        | Action::Unstage(_)
+        | Action::Lines(_)
+        | Action::Commit(_)
+        | Action::Amend(_) => "Working…",
     }
 }
 
@@ -143,6 +147,7 @@ pub(crate) const fn not_done(action: &Action) -> &'static str {
         Action::Stage(_) => "Could not stage",
         Action::Unstage(_) => "Could not take back",
         Action::Commit(_) => "Could not commit",
+        Action::Amend(_) => "Could not amend the last commit",
         Action::Fetch => "Could not fetch",
         Action::Pull => "Could not pull",
         Action::Push => "Could not push",
@@ -155,6 +160,8 @@ pub(crate) fn reason(error: &ActionError) -> String {
         ActionError::Git(GitError::Failed { words }) if !words.is_empty() => words.clone(),
         ActionError::Unknown(_)
         | ActionError::Changed
+        | ActionError::NotLast
+        | ActionError::Published
         | ActionError::NoBranch
         | ActionError::NoServer
         | ActionError::OtherName { .. }
