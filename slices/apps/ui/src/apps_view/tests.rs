@@ -12,6 +12,7 @@ struct Pretended;
 impl AppService for Pretended {
     fn offer(&self, _: &NonEmpty<AbsPath>) -> Result<Offer, AppError> {
         Ok(Offer {
+            kind: None,
             usual: Some(app("Notes")),
             fitting: vec![app("Editor")],
             others: vec![app("Paint"), app("Player")],

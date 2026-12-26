@@ -10,7 +10,7 @@ use onyx_core::{AbsPath, NonEmpty};
 use super::associations::Associations;
 use super::entry::{DesktopEntry, Parsed};
 use super::surroundings::Surroundings;
-use crate::apps::{App, Offer};
+use crate::apps::{App, FileKind, Offer};
 use crate::file_types::{Relations, TypeNames};
 use crate::themes::freedesktop::{AppIcons, Folders};
 
@@ -65,6 +65,13 @@ impl Installed {
         let mut kinds: Vec<_> = files.iter().map(|file| self.kinds(file)).collect();
         kinds.sort();
         kinds.dedup();
+        let kind = match &kinds[..] {
+            [kinds] => kinds.first().map(|name| FileKind {
+                title: self.names.title(name),
+                name: name.clone(),
+            }),
+            _ => None,
+        };
         // How well an app fits is how well it fits the worst of the files.
         let fits = |id: &str, entry: &DesktopEntry| {
             let each = kinds.iter().map(|kinds| self.fit(id, entry, kinds));
@@ -109,6 +116,7 @@ impl Installed {
         fitting.retain(|app| is_new(&app.id));
         others.retain(|app| is_new(&app.id));
         Offer {
+            kind,
             usual: usual.and_then(|id| Some(app(id, self.entries.get(id)?))),
             fitting,
             others,

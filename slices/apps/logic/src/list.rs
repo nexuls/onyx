@@ -88,6 +88,7 @@ mod tests {
             icon: None,
         };
         AppList::from(Offer {
+            kind: None,
             usual: Some(app("Text Editor")),
             fitting: vec![app("Writer"), app("Vim")],
             others: vec![app("Image Editor")],

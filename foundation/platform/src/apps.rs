@@ -25,9 +25,20 @@ pub struct App {
     pub icon: Option<Arc<Path>>,
 }
 
+/// What sort of file something is.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct FileKind {
+    /// Its name for programs, such as `text/markdown`.
+    pub name: String,
+    /// What people call it, if the system knows, such as "Markdown document".
+    pub title: Option<String>,
+}
+
 /// The apps to choose from. Each is in one place only.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Offer {
+    /// What sort the files are, if they are all of one.
+    pub kind: Option<FileKind>,
     /// What opens the files if nobody chooses.
     pub usual: Option<App>,
     /// Others that say they can open them, the most fitting first.

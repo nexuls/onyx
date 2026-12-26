@@ -22,6 +22,8 @@ pub(crate) struct TypeNames {
     special: HashMap<String, String>,
     /// Icons shared by many types, such as the one of all spreadsheets.
     generic: HashMap<String, String>,
+    /// The folders with all of it.
+    data: Vec<PathBuf>,
 }
 
 impl TypeNames {
@@ -37,7 +39,20 @@ impl TypeNames {
             of_files: Arc::new(of_files),
             special: pairs(data, "icons"),
             generic: pairs(data, "generic-icons"),
+            data: data.to_vec(),
         }
+    }
+
+    /// What people call a type, in the language of Onyx.
+    pub(crate) fn title(&self, kind: &str) -> Option<String> {
+        let file = format!("{kind}.xml");
+        // Translations say their language, and the one without is English.
+        texts(&self.data, &file).find_map(|text| {
+            let (_, rest) = text.split_once("<comment>")?;
+            let (title, _) = rest.split_once("</comment>")?;
+            let title = title.replace("&lt;", "<").replace("&gt;", ">");
+            Some(capital(title.replace("&amp;", "&").trim()))
+        })
     }
 
     /// The names an icon of this type can have, best first.
@@ -50,6 +65,13 @@ impl TypeNames {
         let generic = generic.map(|name| Cow::from(name.as_str()));
         special.into_iter().chain([own]).chain(generic).collect()
     }
+}
+
+/// Titles stand alone, but some of them begin like the middle of a sentence.
+fn capital(text: &str) -> String {
+    let mut letters = text.chars();
+    let first = letters.next().into_iter().flat_map(char::to_uppercase);
+    first.chain(letters).collect()
 }
 
 /// The files with this name, that of the user first.

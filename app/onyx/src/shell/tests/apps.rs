@@ -19,6 +19,7 @@ impl AppService for Pretended {
             icon: None,
         };
         Ok(Offer {
+            kind: None,
             usual: Some(app("Text Editor")),
             fitting: vec![app("Notes"), app("Writer")],
             others: ["Image Viewer", "Music Player", "Web Browser"]

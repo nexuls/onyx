@@ -131,6 +131,24 @@ fn the_choices_of_the_user_count() {
 }
 
 #[test]
+fn the_type_has_a_name_if_all_files_share_it() {
+    let home = Home::new(&TYPES);
+    let text = "<mime-type type=\"text/plain\"><comment xml:lang=\"de\">Text</comment>\n\
+                <comment>plain &amp; text</comment></mime-type>";
+    home.write("data/mime/text/plain.xml", text);
+    let kind = |names: &[&str]| {
+        let files = names.iter().map(|name| home.write(name, "text"));
+        let (installed, icons) = home.installed();
+        let offer = installed.offer(&NonEmpty::from_items(files).unwrap(), &icons);
+        offer.kind.map(|kind| (kind.name, kind.title))
+    };
+    let plain = Some(("text/plain".into(), Some("Plain & text".into())));
+    assert_eq!(kind(&["a.txt", "b.txt"]), plain);
+    assert_eq!(kind(&["a.py"]), Some(("text/x-python".into(), None)));
+    assert_eq!(kind(&["a.txt", "a.py"]), None);
+}
+
+#[test]
 fn an_icon_is_found_by_name_or_path() {
     let home = Home::new(&[
         (
