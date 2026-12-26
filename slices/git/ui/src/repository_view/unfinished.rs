@@ -49,10 +49,13 @@ impl RepositoryView {
                 repositories.update(cx, |_, cx| Repositories::doubt_abort(root, files, cx));
             })
         });
-        let terminal = word_button("terminal", "Terminal", size)
-            .icon(IconName::SquareTerminal)
-            .tooltip("Open a terminal in the repository")
-            .on_click(cx.listener(|_, _, _, cx| cx.emit(RepositoryEvent::TerminalWanted)));
+        // Once a click is enough, nobody needs it.
+        let terminal = conclude.is_none().then(|| {
+            word_button("terminal", "Terminal", size)
+                .icon(IconName::SquareTerminal)
+                .tooltip("Open a terminal in the repository")
+                .on_click(cx.listener(|_, _, _, cx| cx.emit(RepositoryEvent::TerminalWanted)))
+        });
 
         let palette = cx.strata().palette();
         let ground = self.ground.color(&palette);
@@ -84,7 +87,7 @@ impl RepositoryView {
             .flex_wrap()
             .gap(space::SMALL)
             .children(conclude)
-            .child(terminal)
+            .children(terminal)
             .children(abort);
         let line = div()
             .id("unfinished")
