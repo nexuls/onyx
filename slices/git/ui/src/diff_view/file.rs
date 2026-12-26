@@ -60,6 +60,7 @@ impl Prepared {
                 | Content::Binary
                 | Content::Conflict
                 | Content::TooLarge
+                | Content::Unreadable
                 | Content::Submodule { .. } => None,
             };
             Self { area, file, sheet }
@@ -80,6 +81,7 @@ pub(super) fn lines(file: &FileDiff) -> usize {
         | Content::Binary
         | Content::Conflict
         | Content::TooLarge
+        | Content::Unreadable
         | Content::Submodule { .. } => 0,
     }
 }

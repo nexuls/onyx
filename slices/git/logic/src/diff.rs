@@ -89,6 +89,8 @@ pub enum Content {
     Conflict,
     /// Git does not know the file yet, and it was not read because of its size.
     TooLarge,
+    /// Git does not know the file yet, and the system does not let us read it.
+    Unreadable,
     /// Another commit is checked out in a submodule. One of them is missing if the
     /// submodule is new or gone, and both if git does not know it yet.
     Submodule {
@@ -194,6 +196,7 @@ impl FileDiff {
             | Content::Binary
             | Content::Conflict
             | Content::TooLarge
+            | Content::Unreadable
             | Content::Submodule { .. } => Counts {
                 added: 0,
                 removed: 0,

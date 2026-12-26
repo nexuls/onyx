@@ -4,7 +4,7 @@
 //! as if they had been added.
 
 use std::fs::{self, File};
-use std::io::Read as _;
+use std::io::{ErrorKind, Read as _};
 use std::path::Path;
 
 use onyx_core::AbsPath;
@@ -42,8 +42,12 @@ pub(crate) fn read(
             let (old, new) = (None, None);
             Some((Mode::Submodule, Content::Submodule { old, new }))
         } else {
-            // It may be gone by now, and then there is nothing to show.
-            look_at(path.in_folder(root).as_path(), &mut left).ok()
+            match look_at(path.in_folder(root).as_path(), &mut left) {
+                Ok(found) => Some(found),
+                // It is gone by now, so there is nothing to show.
+                Err(error) if error.kind() == ErrorKind::NotFound => None,
+                Err(_) => Some((Mode::File, Content::Unreadable)),
+            }
         };
         files.extend(found.map(|(mode, content)| FileDiff {
             path,
@@ -131,6 +135,19 @@ mod tests {
         assert_eq!(lines.iter().filter(|line| line.ended).count(), 2);
         assert_eq!(content(b""), Content::Same);
         assert_eq!(content(b"a\0b"), Content::Binary);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_file_that_nobody_may_read_is_there_all_the_same() {
+        let repo = Repo::new();
+        repo.write("secret", "abc\n");
+        repo.chmod("secret", 0o000);
+        let files = read(b"gone\0secret\0", &repo.path(), &Control::default()).unwrap();
+        // Root may read everything.
+        let is_root = fs::read(repo.at("secret")).is_ok();
+        let [secret] = <[FileDiff; 1]>::try_from(files).unwrap();
+        assert!(is_root || secret.content == Content::Unreadable);
     }
 
     #[test]

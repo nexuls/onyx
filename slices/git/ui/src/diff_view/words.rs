@@ -59,6 +59,7 @@ pub(super) fn note(file: &FileDiff) -> String {
         Content::Binary => "The content is not text.".into(),
         Content::Conflict => "Both sides changed this file, and git could not join them.".into(),
         Content::TooLarge => "The file is new, and too large to be shown.".into(),
+        Content::Unreadable => "The file is new, and you may not read it.".into(),
         Content::Submodule { old, new } => submodule(old.as_ref(), new.as_ref()),
         Content::Text(_) => String::new(),
     }

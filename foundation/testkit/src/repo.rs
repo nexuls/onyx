@@ -74,7 +74,13 @@ impl Repo {
     #[cfg(unix)]
     pub fn script(&self, name: &str, lines: &str) {
         self.write(name, &format!("#!/bin/sh\n{lines}\n"));
-        self.0.chmod(&format!("{FOLDER}/{name}"), 0o755);
+        self.chmod(name, 0o755);
+    }
+
+    /// Sets the permission bits.
+    #[cfg(unix)]
+    pub fn chmod(&self, name: &str, mode: u32) {
+        self.0.chmod(&format!("{FOLDER}/{name}"), mode);
     }
 
     /// Commits everything there is.

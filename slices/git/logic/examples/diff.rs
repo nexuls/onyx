@@ -34,6 +34,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             | Content::Binary
             | Content::Conflict
             | Content::TooLarge
+            | Content::Unreadable
             | Content::Submodule { .. } => None,
         })
         .collect();
