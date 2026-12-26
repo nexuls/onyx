@@ -223,10 +223,13 @@ fn what_git_does_not_know_is_never_replaced() {
 fn a_file_that_git_no_longer_knows_comes_back() {
     let repo = changed();
     repo.git(&["rm", "--quiet", "--cached", "--force", "a"]);
-    repo.write(".git/info/exclude", "a\n");
-    stash(&repo, "").unwrap();
-    assert_eq!(read(&repo, "a"), "one\n");
-    apply(&repo, &stashes(&repo)[0]).unwrap();
-    assert_eq!(read(&repo, "a"), "three\n");
-    assert_eq!(status(&repo), "D  a\n?? in/\n");
+    // Ignored or not.
+    for (ignored, wanted) in [("", "D  a\n?? a\n?? in/\n"), ("a\n", "D  a\n?? in/\n")] {
+        repo.write(".git/info/exclude", ignored);
+        stash(&repo, "").unwrap();
+        assert_eq!(read(&repo, "a"), "one\n");
+        apply(&repo, &stashes(&repo)[0]).unwrap();
+        assert_eq!(read(&repo, "a"), "three\n");
+        assert_eq!(status(&repo), wanted);
+    }
 }

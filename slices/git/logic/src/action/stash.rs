@@ -3,6 +3,8 @@
 //! Git never replaces a file with other changes when they come back, and a stash stays
 //! until it is dropped. So only dropping loses something.
 
+use std::collections::BTreeSet;
+
 use onyx_jobs::Control;
 
 use super::command::Step;
@@ -90,44 +92,63 @@ pub(super) fn taken(
     let Some(new_files) = stash.and_then(|stash| stash.new_files) else {
         return Ok(Vec::new());
     };
-    let names = repository.read(&Read::FilesIn(new_files), control)?;
-    let files = names.split(|byte| *byte == 0);
-    let files = files.filter_map(|name| RepoPath::parse(name).ok());
     let is_there = |file: &RepoPath| {
         let path = file.in_folder(repository.root());
         path.as_path().symlink_metadata().is_ok()
     };
-    Ok(files.filter(is_there).collect())
+    let files = files_in(repository, &new_files, control)?;
+    Ok(files.into_iter().filter(is_there).collect())
+}
+
+fn files_in(
+    repository: &Repository,
+    commit: &CommitId,
+    control: &Control,
+) -> Result<BTreeSet<RepoPath>, GitError> {
+    let names = repository.read(&Read::FilesIn(commit.clone()), control)?;
+    let names = names.split(|byte| *byte == 0);
+    Ok(names
+        .filter_map(|name| RepoPath::parse(name).ok())
+        .collect())
 }
 
 /// Says in our words what git leaves out or says once for each file. It has no words at all
 /// if changes came back into lines that others have changed as well, and says nothing about
 /// that if there is another failure. `taken` is from before it began.
+///
+/// It also fails if nothing is missing: a file that was taken out of the index and still
+/// lies there is in the stash twice, as a known file and as a new one.
 pub(super) fn explain(
     error: ActionError,
+    id: &CommitId,
     taken: &[RepoPath],
     repository: &Repository,
     control: &Control,
-) -> ActionError {
+) -> Result<(), ActionError> {
     let ActionError::Git(GitError::Failed { words }) = &error else {
-        return error;
+        return Err(error);
     };
     let only_taken = tells_only_of_taken(words, taken.len());
     if !words.is_empty() && !only_taken {
-        return error;
+        return Err(error);
     }
     let Ok(conflicts) = conflicts(repository, control) else {
-        return error;
+        return Err(error);
     };
-    if only_taken {
-        ActionError::AlreadyThere {
-            files: taken.to_vec(),
-            conflicts,
-        }
-    } else if conflicts.is_empty() {
-        error
+    let files = if only_taken {
+        let Ok(back) = files_in(repository, id, control) else {
+            return Err(error);
+        };
+        let missing = taken.iter().filter(|file| !back.contains(file));
+        missing.cloned().collect()
     } else {
-        ActionError::Conflicts(conflicts)
+        Vec::new()
+    };
+    match (files.is_empty(), conflicts.is_empty()) {
+        (false, _) => Err(ActionError::AlreadyThere { files, conflicts }),
+        (true, false) => Err(ActionError::Conflicts(conflicts)),
+        (true, true) if only_taken => Ok(()),
+        (true, true) => Err(error),
     }
 }
 
