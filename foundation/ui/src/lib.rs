@@ -23,6 +23,7 @@ mod shortcuts;
 pub mod testing;
 mod theme;
 pub mod tokens;
+mod wheel;
 
 pub use carry::{
     CarriedFile, CarriedFiles, CarryFiles, FileDrop, FileTarget, Held, Wish, let_go_of_files,
@@ -36,3 +37,4 @@ pub use logo::{Assets, Logo, Symbol, logo, wordmark, wordmark_width};
 pub use menu::{MenuCommands, menu_row};
 pub use shortcuts::{Shortcut, ShortcutGroup};
 pub use theme::{ActiveStrata, Strata, ToHsla, appearance_of, init, set_density, set_look, shows};
+pub use wheel::smooth_wheel;

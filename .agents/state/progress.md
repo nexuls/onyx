@@ -8,6 +8,13 @@ Newest entry first. Each entry says what changed, how it was checked, and what w
 
 ## Log
 
+### 2026-12-26: The wheel scrolls smoothly
+
+- **Each notch of a mouse wheel** is spread over about a fifth of a second, in everything that scrolls: lists, pages, diffs, the editor, menus and dialogs. More notches add up without a jerk, and turning back acts at once. It happens in one place, `smooth_wheel` in `onyx-ui`. Touchpads were smooth already and are left alone, and so is everything for people who asked for less motion.
+- **Left open:** the terminal moves by whole lines, one after the other instead of three at once. Keys that lead to a place outside of the view, such as Page Down, still jump there.
+- **Checked:** `cargo xtask check`, tests of the movement, and a film of a real wheel over the file list and an open text in the running app.
+- **Not checked:** how it feels on a real screen at 144 Hz, and running on Windows and macOS.
+
 ### 2026-12-26: Colours that tell local and server commits apart
 
 - **Lines in the history** have the colour of what they belong to: what is checked out, another branch here, `origin`, or another server. Before, a colour only told neighbours apart. Names, also in the card, have the colour of their line instead of grey, and tags are amber.

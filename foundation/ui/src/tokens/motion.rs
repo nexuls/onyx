@@ -25,6 +25,10 @@ pub fn slow() -> Transition {
     lasting(300)
 }
 
+/// How hard the rest of a turn of the wheel is pulled in, per second. Two thirds of the way
+/// are done after a tenth of a second, and nearly all after two.
+pub const WHEEL: f32 = 24.0;
+
 /// No motion, for things that follow the pointer.
 #[must_use]
 pub fn none() -> Transition {

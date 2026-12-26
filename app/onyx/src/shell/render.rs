@@ -4,7 +4,7 @@ use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::prelude::*;
 use gpui_kit::{Context, Role, SharedString, Window, div};
 use onyx_ui::tokens::{Palette, space, text};
-use onyx_ui::{ActiveStrata as _, ToHsla as _};
+use onyx_ui::{ActiveStrata as _, ToHsla as _, smooth_wheel};
 
 use super::Shell;
 
@@ -41,6 +41,7 @@ impl Render for Shell {
         let frame = Self::with_transfers(frame, cx);
         let frame = Self::with_geode(frame, cx);
         Self::follow_edge(frame, cx)
+            .child(smooth_wheel(window, cx))
             .child(
                 div()
                     .flex_1()
