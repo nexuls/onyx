@@ -6,6 +6,8 @@ use onyx_testkit::Repo;
 use super::*;
 use crate::{Git, GitError, Programs, Repository};
 
+mod lines;
+
 fn found(repo: &Repo) -> Repository {
     let git = Git::find().unwrap().with_users_settings(repo.settings());
     let found = Repository::around(&repo.path(), &git, &Control::default());

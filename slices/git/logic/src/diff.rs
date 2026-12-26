@@ -15,6 +15,7 @@ mod header;
 mod hunks;
 mod new_files;
 mod parse;
+mod part;
 mod quoted;
 mod rows;
 mod sheet;
@@ -22,7 +23,8 @@ mod shown;
 mod words;
 
 pub use colors::{Colors, Token};
-pub(crate) use new_files::read as read_new_files;
+pub(crate) use new_files::{content as content_of_new, read as read_new_files};
+pub use part::Way;
 pub use rows::{Columns, Pair, Row};
 pub use sheet::{Sheet, SheetHunk, SheetLine};
 pub(crate) use shown::{LineEnds, shown};
@@ -121,6 +123,10 @@ pub struct Counts {
 pub struct Hunk {
     /// The line that git shows to say where this is, such as the head of a function.
     heading: Range<usize>,
+    /// The number that its first line has or would have in the old file, and in the
+    /// new one.
+    pub(crate) first_old: u32,
+    pub(crate) first_new: u32,
     /// Its lines.
     pub lines: Vec<Line>,
 }
@@ -201,6 +207,11 @@ impl Patch {
     #[must_use]
     pub fn hunks(&self) -> &[Hunk] {
         &self.hunks
+    }
+
+    /// The lines of all hunks.
+    pub(crate) fn lines(&self) -> impl Iterator<Item = &Line> {
+        self.hunks.iter().flat_map(|hunk| &hunk.lines)
     }
 
     /// The bytes of one of its lines, without the line break. They need not be UTF-8,

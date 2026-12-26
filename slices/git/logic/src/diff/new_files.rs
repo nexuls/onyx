@@ -90,7 +90,8 @@ const fn mode(_: &fs::Metadata) -> Mode {
     Mode::File
 }
 
-fn content(bytes: &[u8]) -> Content {
+/// The content of a new file with these bytes.
+pub(crate) fn content(bytes: &[u8]) -> Content {
     if bytes.is_empty() {
         return Content::Same;
     }

@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 
 use onyx_core::{AbsPath, EntryName};
 
-use crate::os_bytes::os_string;
+use crate::os_bytes::{os_bytes, os_string};
 
 /// The path of a file or folder below the top folder of its repository. It need
 /// not exist, since it can be about another commit.
@@ -56,6 +56,12 @@ impl RepoPath {
     #[must_use]
     pub fn as_path(&self) -> &Path {
         &self.0
+    }
+
+    /// The path in the bytes of git, which has `/` on every system.
+    pub(crate) fn with_slashes(&self) -> Vec<u8> {
+        let parts = self.0.iter().map(os_bytes);
+        parts.collect::<Vec<_>>().join(&b'/')
     }
 }
 

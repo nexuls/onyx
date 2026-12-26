@@ -38,6 +38,20 @@ pub(super) fn path(text: &[u8]) -> Option<(Cow<'_, [u8]>, &[u8])> {
     }
 }
 
+/// Writes a path in quotes, which are always allowed.
+pub(super) fn write(path: &[u8]) -> Vec<u8> {
+    let mut quoted = vec![b'"'];
+    for byte in path {
+        match byte {
+            b'"' | b'\\' => quoted.extend([b'\\', *byte]),
+            b' '..=b'~' => quoted.push(*byte),
+            _ => quoted.extend(format!("\\{byte:03o}").into_bytes()),
+        }
+    }
+    quoted.push(b'"');
+    quoted
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -55,5 +69,7 @@ mod tests {
         for broken in [r#"""#, r#""a"#, r#""\"#, r#""\z""#, r#""\400""#, r#""\08""#] {
             assert_eq!(read(broken), None, "{broken}");
         }
+        let all: Vec<_> = (0..=255).collect();
+        assert_eq!(path(&write(&all)), Some((all.into(), &b""[..])));
     }
 }

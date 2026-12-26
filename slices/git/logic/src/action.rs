@@ -14,6 +14,7 @@ use crate::RepoPath;
 
 mod command;
 mod error;
+mod lines;
 mod message;
 mod push;
 mod run;
@@ -23,6 +24,7 @@ mod stage;
 mod tests;
 
 pub use error::ActionError;
+pub use lines::ChosenLines;
 pub use message::Message;
 pub use run::Job;
 
@@ -34,6 +36,8 @@ pub enum Action {
     Stage(NonEmpty<RepoPath>),
     /// Takes these out of the next commit again. The files stay as they are.
     Unstage(NonEmpty<RepoPath>),
+    /// Does one of both with some lines of a file.
+    Lines(ChosenLines),
     /// Commits what is staged.
     Commit(Message),
     /// Gets the commits of the server, without changing any file.
@@ -51,7 +55,7 @@ impl Action {
     pub const fn is_remote(&self) -> bool {
         match self {
             Self::Fetch | Self::Pull | Self::Push => true,
-            Self::Stage(_) | Self::Unstage(_) | Self::Commit(_) => false,
+            Self::Stage(_) | Self::Unstage(_) | Self::Lines(_) | Self::Commit(_) => false,
         }
     }
 }

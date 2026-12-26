@@ -55,7 +55,7 @@ impl Acting {
         match action {
             Action::Pull => self.local.is_none() && self.remote.is_none(),
             Action::Fetch | Action::Push => self.remote.is_none(),
-            Action::Stage(_) | Action::Unstage(_) | Action::Commit(_) => {
+            Action::Stage(_) | Action::Unstage(_) | Action::Lines(_) | Action::Commit(_) => {
                 self.local.is_none() && !pulls(&self.remote)
             }
         }

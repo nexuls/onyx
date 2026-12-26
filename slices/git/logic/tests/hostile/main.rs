@@ -14,8 +14,8 @@ use std::collections::BTreeSet;
 
 use onyx_core::NonEmpty;
 use onyx_git::{
-    Action, ActionError, CommitId, Git, Head, HistoryOf, Message, Programs, Read, RepoPath,
-    Repository,
+    Action, ActionError, ChosenLines, CommitId, DiffOf, Git, Head, HistoryOf, Message, Programs,
+    Read, RepoPath, Repository, Way,
 };
 use onyx_jobs::Control;
 use onyx_testkit::Repo;
@@ -101,7 +101,15 @@ fn nothing_runs_before_the_user_has_agreed() {
     let hostile = Hostile::new();
     let paths = ["a.txt", "a.md", "c.bin", "module"].map(|path| RepoPath::parse(path).unwrap());
     let paths = NonEmpty::from_items(paths).unwrap();
+    hostile.touch();
+    let diff = around(&hostile).diff(&DiffOf::Current, &Control::default());
+    let lines = diff.unwrap().files.into_iter().find_map(|file| {
+        let is_wanted = file.path.as_path().ends_with("a.md");
+        let chosen = ChosenLines::new(Way::Stage, &file, 0..9);
+        chosen.filter(|_| is_wanted)
+    });
     let actions = [
+        (Action::Lines(lines.unwrap()), "process"),
         (Action::Stage(paths.clone()), "clean"),
         (Action::Unstage(paths), "hooks/post-index-change"),
         (

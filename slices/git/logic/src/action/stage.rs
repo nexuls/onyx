@@ -11,7 +11,7 @@ use onyx_jobs::Control;
 
 use super::ActionError;
 use super::command::Step;
-use crate::os_bytes::{os_bytes, records};
+use crate::os_bytes::records;
 use crate::{Read, RepoPath, Repository};
 
 /// Paths go through the input, since there can be more than fit into a command.
@@ -28,7 +28,7 @@ pub(super) fn stage(
 ) -> Result<Vec<Step>, ActionError> {
     let entries = repository.read(&Read::Entries, control)?;
     let submodules: BTreeSet<_> = records(&entries).filter_map(submodule).collect();
-    let paths: BTreeSet<_> = paths.iter().map(with_slashes).collect();
+    let paths: BTreeSet<_> = paths.iter().map(RepoPath::with_slashes).collect();
 
     let (chosen, others): (Vec<_>, Vec<_>) = paths
         .iter()
@@ -64,7 +64,7 @@ pub(super) fn stage(
 }
 
 pub(super) fn unstage(repository: &Repository, paths: &NonEmpty<RepoPath>) -> Step {
-    let paths: Vec<_> = paths.iter().map(with_slashes).collect();
+    let paths: Vec<_> = paths.iter().map(RepoPath::with_slashes).collect();
     let input = lines(paths.iter().map(|path| [EXACTLY, path]));
     // Without a commit to go back to, as in a new repository, this empties the index.
     // That is right as well.
@@ -87,10 +87,4 @@ fn lines<'a>(parts: impl Iterator<Item = [&'a [u8]; 2]>) -> Vec<u8> {
         input.push(0);
     }
     input
-}
-
-/// Git names files with `/` on every system.
-fn with_slashes(path: &RepoPath) -> Vec<u8> {
-    let parts = path.as_path().iter().map(os_bytes);
-    parts.collect::<Vec<_>>().join(&b'/')
 }

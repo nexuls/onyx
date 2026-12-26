@@ -9,6 +9,10 @@ pub enum ActionError {
     /// they may. Nothing was done.
     #[error("the repository brings programs of its own")]
     Unknown(Programs),
+    /// The lines are not the same any more as those that the user has seen, or git would
+    /// put them into a commit in another form.
+    #[error("the lines are others by now, so look at them again or take the whole file")]
+    Changed,
     /// Only a commit is checked out.
     #[error("no branch is checked out")]
     NoBranch,

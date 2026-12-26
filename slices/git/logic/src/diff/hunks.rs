@@ -16,6 +16,15 @@ struct Left {
 }
 
 impl Left {
+    /// The number of the first line. Without lines, git names the one before.
+    const fn first(&self) -> u32 {
+        if self.lines == 0 {
+            self.next.saturating_add(1)
+        } else {
+            self.next
+        }
+    }
+
     fn take(&mut self) -> Option<u32> {
         self.lines = self.lines.checked_sub(1)?;
         let number = self.next;
@@ -71,6 +80,8 @@ fn hunk(head: &[u8], lines: &mut Lines<'_>, from: usize, counts: &mut Counts) ->
 
     let mut hunk = Hunk {
         heading: end - heading + space..end,
+        first_old: old.first(),
+        first_new: new.first(),
         lines: Vec::new(),
     };
     while old.lines > 0 || new.lines > 0 {

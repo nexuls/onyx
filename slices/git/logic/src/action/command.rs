@@ -5,7 +5,7 @@ use std::process::Command;
 use onyx_jobs::Control;
 
 use super::push::Target;
-use super::{Action, ActionError, stage};
+use super::{Action, ActionError, lines, stage};
 use crate::Repository;
 
 /// Submodules are repositories of their own, whose programs nobody has looked at. Git
@@ -45,6 +45,7 @@ pub(super) fn steps(
     let step = match action {
         Action::Stage(paths) => return stage::stage(repository, paths, control),
         Action::Unstage(paths) => stage::unstage(repository, paths),
+        Action::Lines(chosen) => lines::step(repository, chosen, control)?,
         Action::Commit(message) => {
             // What we send is UTF-8, whatever the repository says. Lines with `#` are
             // text, as nobody saw an editor in which they would be comments.

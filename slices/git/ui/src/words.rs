@@ -2,7 +2,7 @@
 
 use onyx_git::{
     Action, ActionError, Area, Changed, Counts, Extent, GitError, Head, RepoPath, State, Status,
-    Unfinished,
+    Unfinished, Way,
 };
 use onyx_ui::components::MarkLetter;
 
@@ -63,7 +63,7 @@ pub(crate) const fn doing(action: &Action) -> &'static str {
         Action::Fetch => "Fetching…",
         Action::Pull => "Pulling…",
         Action::Push => "Pushing…",
-        Action::Stage(_) | Action::Unstage(_) | Action::Commit(_) => "Working…",
+        Action::Stage(_) | Action::Unstage(_) | Action::Lines(_) | Action::Commit(_) => "Working…",
     }
 }
 
@@ -136,6 +136,10 @@ pub(crate) fn commit(status: &Status, committing: bool) -> String {
 /// The title of a message that something failed.
 pub(crate) const fn not_done(action: &Action) -> &'static str {
     match action {
+        Action::Lines(lines) => match lines.way() {
+            Way::Stage => "Could not stage the lines",
+            Way::Unstage => "Could not take the lines back",
+        },
         Action::Stage(_) => "Could not stage",
         Action::Unstage(_) => "Could not take back",
         Action::Commit(_) => "Could not commit",
@@ -150,6 +154,7 @@ pub(crate) fn reason(error: &ActionError) -> String {
     match error {
         ActionError::Git(GitError::Failed { words }) if !words.is_empty() => words.clone(),
         ActionError::Unknown(_)
+        | ActionError::Changed
         | ActionError::NoBranch
         | ActionError::NoServer
         | ActionError::OtherName { .. }
