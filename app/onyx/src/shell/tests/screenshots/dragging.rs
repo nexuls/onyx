@@ -10,7 +10,7 @@ fn hold_tab(target: Point<Pixels>, window: &mut Window, cx: &mut App) {
 }
 
 /// Pulls from one point to another and does not let go.
-fn hold(start: Point<Pixels>, target: Point<Pixels>, window: &mut Window, cx: &mut App) {
+pub(super) fn hold(start: Point<Pixels>, target: Point<Pixels>, window: &mut Window, cx: &mut App) {
     window.dispatch_event(
         PlatformInput::MouseDown(MouseDownEvent {
             position: start,

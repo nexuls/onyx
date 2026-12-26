@@ -1,10 +1,12 @@
 //! Pictures of repositories, commits and changes, in the explorer and in Geode.
 
+use gpui_kit::point;
 use onyx_git::{Area, CommitId, RepoPath};
 use onyx_git_ui::{Choice, Part, RepositoryEvent};
 use onyx_testkit::Repo;
 use onyx_workbench::SidePart;
 
+use super::dragging::hold;
 use super::*;
 use crate::tab::TabView;
 
@@ -70,21 +72,23 @@ fn save(
     look: Appearance,
     prepare: impl FnOnce(&mut Shell, &AbsPath, &CommitId, &mut Window, &mut Context<Shell>),
 ) {
+    save_after(name, look, prepare, |_, _| {});
+}
+
+/// The same, after the user did something.
+fn save_after(
+    name: &str,
+    look: Appearance,
+    prepare: impl FnOnce(&mut Shell, &AbsPath, &CommitId, &mut Window, &mut Context<Shell>),
+    act: impl FnOnce(&mut Window, &mut App),
+) {
     let repo = repo();
     let id = CommitId::parse(repo.git(&["rev-parse", "HEAD"]).trim_ascii()).unwrap();
     let usual = size(px(1200.0), px(760.0));
     let prepare = |shell: &mut Shell, window: &mut Window, cx: &mut Context<Shell>| {
         prepare(shell, &repo.path(), &id, window, cx);
     };
-    save_when(
-        name,
-        usual,
-        look,
-        &repo.path(),
-        prepare,
-        is_ready,
-        |_, _| {},
-    );
+    save_when(name, usual, look, &repo.path(), prepare, is_ready, act);
 }
 
 /// Shows a part of the repository in the explorer.
@@ -169,6 +173,21 @@ fn save_screenshots_of_changes_in_geode() {
             let path = RepoPath::parse("notes.md").unwrap();
             let event = RepositoryEvent::Change(Area::Files, path, Choice::Pressed);
             choose(shell, root, &event, window, cx);
+        });
+    }
+}
+
+#[test]
+#[ignore = "needs a GPU, and writes pictures"]
+fn save_screenshots_of_chosen_lines() {
+    for (name, look) in [
+        ("git-lines-dark", Appearance::Dark),
+        ("git-lines-light", Appearance::Light),
+    ] {
+        // Over the old version of a line and the new one.
+        save_after(name, look, show(Part::Changes), |window, cx| {
+            let at = |y| point(px(800.0), px(y));
+            hold(at(166.0), at(186.0), window, cx);
         });
     }
 }
