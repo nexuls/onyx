@@ -18,9 +18,9 @@ use crate::tab::FLARE;
 use onyx_ui::Glide;
 
 /// Tabs shrink together when there are many, and stop here when there are few.
-const WIDEST: Pixels = px(210.0);
+const WIDEST: Pixels = px(196.0);
 /// The button for a new tab, with the space around it.
-const PLUS: Pixels = px(34.0);
+const PLUS: Pixels = px(32.0);
 
 /// What is moving in a strip.
 pub(super) struct StripMotion {

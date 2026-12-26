@@ -129,7 +129,7 @@ impl PathBar {
                 .role(Role::ListBoxOption)
                 .aria_label(name.clone())
                 .aria_selected(marked)
-                .h(px(28.0))
+                .h(px(26.0))
                 .px(space::SMALL)
                 .flex()
                 .items_center()

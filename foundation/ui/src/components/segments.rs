@@ -9,7 +9,7 @@ use gpui_kit::{
     transparent_black,
 };
 
-use crate::tokens::{radius, space};
+use crate::tokens::{radius, space, text};
 use crate::{ActiveStrata as _, ToHsla as _};
 
 /// Runs with the option that was picked.
@@ -67,7 +67,7 @@ impl<T: Copy + PartialEq + 'static> RenderOnce for Segments<T> {
             size,
         } = self;
         let (height, beside) = match size {
-            Size::Usual => (px(26.0), px(10.0)),
+            Size::Usual => (px(24.0), px(10.0)),
             Size::Small => (px(20.0), px(7.0)),
         };
         let segment = |(option, title): (T, &'static str)| {
@@ -118,7 +118,7 @@ impl<T: Copy + PartialEq + 'static> RenderOnce for Segments<T> {
             .border_color(palette.hairline.hsla())
             .map(|group| match size {
                 Size::Usual => group.text_sm(),
-                Size::Small => group.text_xs(),
+                Size::Small => group.text_size(text::SMALL),
             })
             .children(options.into_iter().map(segment).collect::<Vec<_>>())
             .test_support()

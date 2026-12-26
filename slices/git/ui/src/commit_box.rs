@@ -11,7 +11,7 @@ use gpui_kit::component::{ActiveTheme as _, Disableable as _, Sizable as _};
 use gpui_kit::prelude::*;
 use gpui_kit::{Context, Entity, Role, SharedString, Subscription, Window, div, px};
 use onyx_git::{Action, Message};
-use onyx_ui::tokens::space;
+use onyx_ui::tokens::{space, text};
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
 
 use crate::actions::MESSAGE;
@@ -123,7 +123,7 @@ impl CommitBox {
             .max_h(px(140.0))
             .overflow_y_scrollbar()
             .font_family(cx.theme().mono_font_family.clone())
-            .text_xs()
+            .text_size(text::SMALL)
             .text_color(palette.readable_on(palette.danger, ground).hsla())
             .child(words);
         Some(text)

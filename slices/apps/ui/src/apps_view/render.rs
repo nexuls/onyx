@@ -16,13 +16,13 @@ use gpui_kit::{
     uniform_list,
 };
 use onyx_apps::Fit;
-use onyx_ui::tokens::{Palette, radius, space};
+use onyx_ui::tokens::{Palette, radius, space, text};
 use onyx_ui::{ActiveStrata as _, ToHsla as _, scroll_fade};
 
 use super::{Apps, AppsEvent, AppsView};
 use crate::actions::{CONTEXT, Close, NextApp, PreviousApp};
 
-const ROW: Pixels = px(40.0);
+const ROW: Pixels = px(36.0);
 const ICON: Pixels = px(24.0);
 
 impl Render for AppsView {
@@ -72,7 +72,7 @@ impl AppsView {
         let title = div().flex_1().min_w_0().truncate().child(self.title());
         div()
             .flex_none()
-            .h(px(44.0))
+            .h(px(40.0))
             .pl(space::MEDIUM)
             .pr(space::SMALL)
             .flex()
@@ -147,7 +147,7 @@ impl AppsView {
                 .child(div().flex_1().min_w_0().truncate().child(title))
                 .children(note.map(|note| {
                     let note = div().flex_none().child(note);
-                    note.text_xs().text_color(palette.muted.hsla())
+                    note.text_size(text::SMALL).text_color(palette.muted.hsla())
                 }))
                 .test_support()
                 .into_any_element()

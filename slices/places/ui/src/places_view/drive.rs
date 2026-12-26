@@ -10,7 +10,7 @@ use gpui_kit::prelude::*;
 use gpui_kit::{App, Div, Pixels, SharedString, Stateful, div, px};
 use onyx_core::{Volume, VolumeKind};
 use onyx_ui::components::CapacityBar;
-use onyx_ui::tokens::{Vein, radius, space};
+use onyx_ui::tokens::{Vein, radius, space, text};
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
 
 /// The colours of drives. Coral is left out, because it looks like the warning of a
@@ -18,7 +18,7 @@ use onyx_ui::{ActiveStrata as _, ToHsla as _};
 const VEINS: [Vein; 4] = [Vein::Jade, Vein::Azure, Vein::Orchid, Vein::Amber];
 
 /// The side of the field around the icon, which is as high as both lines beside it.
-const FIELD: Pixels = px(30.0);
+const FIELD: Pixels = px(28.0);
 
 /// `position` counts the drives. Each keeps its colour as long as the order holds.
 pub(super) fn fill_with_drive(
@@ -61,19 +61,21 @@ pub(super) fn fill_with_drive(
                 .child(volume.name.clone()),
         )
         .children(free.map(|free| {
-            let free = div().flex_none().text_xs().child(free);
+            let free = div().flex_none().text_size(text::SMALL).child(free);
             free.text_color(palette.muted.hsla())
         }));
     let tip = SharedString::from(about(volume));
     // Without a size there is still something to say, so all drives look alike.
     let without = bar.is_none().then(|| {
-        let words = div().text_xs().text_color(palette.muted.hsla());
+        let words = div()
+            .text_size(text::SMALL)
+            .text_color(palette.muted.hsla());
         words.child(match volume.kind {
             VolumeKind::Network => "On the network",
             VolumeKind::System | VolumeKind::Internal | VolumeKind::Removable => "Size not known",
         })
     });
-    line.py(space::TIGHT + px(2.0))
+    line.py(space::TIGHT + px(1.0))
         .flex()
         .items_center()
         .gap(space::SMALL + px(2.0))

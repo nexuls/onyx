@@ -3,10 +3,10 @@
 use gpui_kit::assets::IconName;
 use gpui_kit::{
     App, Bounds, Hsla, Pixels, Point, ShapedLine, SharedString, TextAlign, TransformationMatrix,
-    TruncateFrom, Window, fill, point, px, rems, size,
+    TruncateFrom, Window, fill, point, px, size,
 };
 use onyx_git::Reference;
-use onyx_ui::tokens::{Palette, Vein, space};
+use onyx_ui::tokens::{Palette, Vein, space, text};
 use onyx_ui::{ToHsla, fitted_line};
 
 const HEIGHT: Pixels = px(18.0);
@@ -36,7 +36,7 @@ impl Badges {
         cx: &App,
     ) -> Self {
         let mut style = window.text_style();
-        style.font_size = rems(0.75).into();
+        style.font_size = text::SMALL.into();
         let mut line = |text: String, room: Pixels, color: Hsla| {
             style.color = color;
             fitted_line(

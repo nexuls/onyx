@@ -8,7 +8,7 @@ use gpui_kit::component::{Icon, Sizable as _};
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, Context, Div, Pixels, Role, SharedString, Window, div, px};
 use onyx_transfer::State;
-use onyx_ui::tokens::{Palette, bar, radius, space};
+use onyx_ui::tokens::{Palette, bar, radius, space, text};
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
 
 use super::{QUESTION, TransferView};
@@ -232,5 +232,8 @@ fn heading_with(icon: Option<Icon>, title: SharedString) -> Div {
 }
 
 pub(super) fn detail(text: SharedString, palette: &Palette) -> Div {
-    div().text_xs().text_color(palette.muted.hsla()).child(text)
+    div()
+        .text_size(text::SMALL)
+        .text_color(palette.muted.hsla())
+        .child(text)
 }

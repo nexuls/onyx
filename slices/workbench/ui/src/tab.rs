@@ -12,9 +12,9 @@ use onyx_ui::tokens::{Palette, bar, radius, space};
 use onyx_ui::{Symbol, ToHsla as _};
 
 /// Of the tabs that are not on screen, and of a tab that is being dragged.
-pub(crate) const TAB_HEIGHT: Pixels = px(28.0);
+pub(crate) const TAB_HEIGHT: Pixels = px(26.0);
 /// Above the tabs.
-const ABOVE: Pixels = px(6.0);
+const ABOVE: Pixels = px(5.0);
 /// How far the tab on screen flares out on each side.
 pub(crate) const FLARE: Pixels = px(8.0);
 

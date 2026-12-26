@@ -4,7 +4,7 @@ use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, Axis, Context, Role, Window, div};
 use onyx_places::Spot;
-use onyx_ui::tokens::space;
+use onyx_ui::tokens::{space, text};
 use onyx_ui::{ActiveStrata as _, ToHsla as _, scroll_fade};
 
 use super::keys::{
@@ -80,7 +80,10 @@ impl PlacesView {
             let title = title(spot);
             if title != above {
                 let line = div().px(space::SMALL).pt(space::MEDIUM).pb(space::TIGHT);
-                let line = line.text_xs().text_color(muted).children(title);
+                let line = line
+                    .text_size(text::SMALL)
+                    .text_color(muted)
+                    .children(title);
                 lines.push(line.into_any_element());
                 above = title;
             }

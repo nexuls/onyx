@@ -5,7 +5,7 @@
 //! The sidebar is narrow as well, so everything is smaller there.
 
 use gpui_kit::{App, Hsla, Pixels, Styled, px};
-use onyx_ui::tokens::{Color, Palette, RowSizes as _};
+use onyx_ui::tokens::{Color, Palette, RowSizes as _, text};
 use onyx_ui::{ActiveStrata as _, ToHsla as _, hover_on_base};
 
 /// What a view lies on.
@@ -37,7 +37,7 @@ impl Ground {
     /// The height of a commit: two lines in a tab, and one in the sidebar.
     pub(crate) fn commit(self, cx: &App) -> Pixels {
         match self {
-            Self::Sheet => cx.strata().density.row_height() + px(16.0),
+            Self::Sheet => cx.strata().density.row_height() + px(18.0),
             Self::Base => px(24.0),
         }
     }
@@ -46,7 +46,7 @@ impl Ground {
     pub(crate) fn text<E: Styled>(self, element: E) -> E {
         match self {
             Self::Sheet => element.text_sm(),
-            Self::Base => element.text_xs(),
+            Self::Base => element.text_size(text::SMALL),
         }
     }
 

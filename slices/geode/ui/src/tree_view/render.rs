@@ -4,7 +4,7 @@ use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::scroll::ScrollableElement as _;
 use gpui_kit::prelude::*;
 use gpui_kit::{Axis, Context, Role, SharedString, Window, div, uniform_list};
-use onyx_ui::tokens::space;
+use onyx_ui::tokens::{space, text};
 use onyx_ui::{ActiveStrata as _, ToHsla as _, scroll_fade};
 
 use super::TreeView;
@@ -72,7 +72,7 @@ impl Render for TreeView {
                     .flex_none()
                     .px(space::MEDIUM)
                     .py(space::TIGHT)
-                    .text_xs()
+                    .text_size(text::SMALL)
                     .text_color(palette.danger.hsla())
                     .child(problem)
             }))

@@ -110,7 +110,7 @@ fn frame(
         )
         .flex_none()
         .px(space::SMALL - px(1.0))
-        .py(px(4.0))
+        .py(px(3.0))
         // Always there, so that places do not jump when the cursor moves.
         .border_1()
         .border_color(outline)

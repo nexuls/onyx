@@ -16,8 +16,8 @@ impl RowSizes for Density {
     fn row_height(self) -> Pixels {
         px(match self {
             Self::Compact => 24.0,
-            Self::Regular => 32.0,
-            Self::Comfortable => 40.0,
+            Self::Regular => 28.0,
+            Self::Comfortable => 36.0,
         })
     }
 
@@ -25,9 +25,20 @@ impl RowSizes for Density {
         px(match self {
             Self::Compact => 14.0,
             Self::Regular => 16.0,
-            Self::Comfortable => 20.0,
+            Self::Comfortable => 18.0,
         })
     }
+}
+
+/// The sizes of words.
+pub mod text {
+    use gpui_kit::{Pixels, Rems, px, rems};
+
+    /// Everything that is sized by the letters follows this one. The words in lists and
+    /// on buttons, `text_sm`, are an eighth smaller.
+    pub const BASE: Pixels = px(15.0);
+    /// What stands back, and everything in narrow places: 12 pixels.
+    pub const SMALL: Rems = rems(0.8);
 }
 
 /// Gaps and padding, on a grid of 4 pixels.
@@ -51,9 +62,9 @@ pub mod bar {
     use gpui_kit::{Pixels, px};
 
     /// Tabs, and the head of the sidebar beside them.
-    pub const HEADER: Pixels = px(40.0);
+    pub const HEADER: Pixels = px(36.0);
     /// Quiet information at the bottom.
-    pub const FOOTER: Pixels = px(28.0);
+    pub const FOOTER: Pixels = px(24.0);
 }
 
 /// The rows of menus.
@@ -63,7 +74,7 @@ pub mod menu {
     /// Shorter labels do not make a menu narrower.
     pub const NARROWEST: Pixels = px(220.0);
     /// The height of a row.
-    pub const ROW: Pixels = px(28.0);
+    pub const ROW: Pixels = px(26.0);
     /// The size of an icon.
     pub const ICON: Pixels = px(16.0);
     /// Between the icon and the words.

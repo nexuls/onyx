@@ -5,7 +5,7 @@ use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{Icon, Sizable as _};
 use gpui_kit::prelude::*;
 use gpui_kit::{Context, Role, Window, div, px, transparent_black};
-use onyx_ui::tokens::{radius, space};
+use onyx_ui::tokens::{radius, space, text};
 use onyx_ui::{ActiveStrata as _, Hover, Logo, ToHsla as _, hover_on_base, logo};
 use onyx_workbench::Sidebar;
 
@@ -57,7 +57,7 @@ impl Shell {
             .child(
                 div()
                     .flex_1()
-                    .text_xs()
+                    .text_size(text::SMALL)
                     .text_color(muted)
                     .child(count.to_string()),
             )

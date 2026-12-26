@@ -8,6 +8,7 @@ use std::path::Path;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use crate::tokens::text;
 use anyhow::{Result, ensure};
 use gpui_kit::{App, AppContext as _, Context, HeadlessAppContext, Pixels, Render, Size, Window};
 use onyx_theme::Look;
@@ -70,7 +71,11 @@ pub fn save_screenshot_after<V: Render + 'static>(
         // A picture should show the end of a transition, not its start.
         cx.set_reduce_motion(true);
     });
-    let window = cx.open_window(size, |window, cx| cx.new(|cx| build(window, cx)))?;
+    let window = cx.open_window(size, |window, cx| {
+        // The root of a real window does this.
+        window.set_rem_size(text::BASE);
+        cx.new(|cx| build(window, cx))
+    })?;
     // Threads may wake the view.
     cx.allow_parking();
     let start = Instant::now();

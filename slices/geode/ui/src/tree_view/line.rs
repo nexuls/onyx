@@ -11,7 +11,7 @@ use gpui_kit::{
 use onyx_core::NonEmpty;
 use onyx_geode::{Fold, Line};
 use onyx_ui::components::{FileIcon, MarkLetter};
-use onyx_ui::tokens::{RowSizes as _, radius, space};
+use onyx_ui::tokens::{RowSizes as _, radius, space, text};
 use onyx_ui::{
     ActiveStrata as _, CarriedFile, CarryFiles as _, FileTarget as _, ToHsla as _, hover_on_base,
 };
@@ -24,7 +24,7 @@ const ARROW: Pixels = px(14.0);
 
 /// A little lower than in a list of files, since a tree shows many lines at once.
 pub(super) fn height(cx: &App) -> Pixels {
-    cx.strata().density.row_height() - px(5.0)
+    cx.strata().density.row_height() - px(4.0)
 }
 
 impl TreeView {
@@ -147,7 +147,7 @@ impl TreeView {
             None => text.when(faint, |text| text.text_color(palette.muted.hsla())),
         };
         let problem = problem.map(|problem| {
-            let problem = div().flex_none().text_xs().child(problem);
+            let problem = div().flex_none().text_size(text::SMALL).child(problem);
             problem.text_color(palette.muted.hsla())
         });
         let arrow = arrow.text_color(palette.muted.hsla());

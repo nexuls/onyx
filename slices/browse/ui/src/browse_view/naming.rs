@@ -12,7 +12,7 @@ use gpui_kit::prelude::*;
 use gpui_kit::{Context, Entity, MouseButton, Role, SharedString, Subscription, Window, div};
 use onyx_browse::Row;
 use onyx_core::{EntryName, NameRules, NewName};
-use onyx_ui::tokens::{RowSizes as _, space};
+use onyx_ui::tokens::{RowSizes as _, space, text};
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
 
 use super::{Arrangement, BrowseView};
@@ -128,7 +128,7 @@ impl BrowseView {
             .flex_none()
             .px(space::MEDIUM)
             .py(space::TIGHT)
-            .text_xs()
+            .text_size(text::SMALL)
             .text_color(cx.strata().palette().danger.hsla())
             .child(problem);
         Some(line)

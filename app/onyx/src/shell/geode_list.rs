@@ -25,7 +25,7 @@ use super::Shell;
 use crate::tab::name_of;
 
 /// Of a line.
-pub(super) const HEIGHT: Pixels = px(30.0);
+pub(super) const HEIGHT: Pixels = px(26.0);
 /// Between the lines.
 const APART: Pixels = px(2.0);
 /// Between them and the frame.

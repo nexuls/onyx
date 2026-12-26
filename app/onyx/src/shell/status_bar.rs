@@ -13,7 +13,7 @@ use onyx_editor_ui::StatusLine as TextLine;
 use onyx_geode_ui::TreeView;
 use onyx_git_ui::{Repositories, StatusLine as GitLine};
 use onyx_transfer_ui::TransferView;
-use onyx_ui::tokens::{bar, space};
+use onyx_ui::tokens::{bar, space, text};
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
 
 use crate::tab::TabView;
@@ -138,7 +138,7 @@ impl Render for StatusBar {
             .gap(space::MEDIUM)
             .overflow_hidden()
             .whitespace_nowrap()
-            .text_xs()
+            .text_size(text::SMALL)
             .text_color(palette.muted.hsla())
             .child(self.git.clone())
             .child(div().flex_1())

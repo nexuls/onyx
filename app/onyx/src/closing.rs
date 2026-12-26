@@ -9,7 +9,7 @@ use gpui_kit::component::{FocusTrapElement as _, Icon, Sizable as _};
 use gpui_kit::prelude::*;
 use gpui_kit::{App, Context, EventEmitter, FocusHandle, FontWeight, KeyBinding, Role};
 use gpui_kit::{SharedString, Window, actions, div};
-use onyx_ui::tokens::space;
+use onyx_ui::tokens::{space, text};
 use onyx_ui::{ActiveStrata as _, Shortcut, ShortcutGroup, ToHsla as _};
 
 const CONTEXT: &str = "ClosingQuestion";
@@ -192,7 +192,7 @@ impl Render for ClosingView {
             })
             .child(
                 div()
-                    .text_xs()
+                    .text_size(text::SMALL)
                     .text_color(palette.muted.hsla())
                     .child(self.losses.hint()),
             )

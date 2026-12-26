@@ -3,7 +3,7 @@
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::prelude::*;
 use gpui_kit::{Context, Role, SharedString, Window, div};
-use onyx_ui::tokens::{Palette, motion, space};
+use onyx_ui::tokens::{Palette, motion, space, text};
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
 
 use super::Shell;
@@ -72,7 +72,7 @@ fn notice(problem: SharedString, palette: &Palette) -> impl IntoElement {
         .test_support()
         .flex_none()
         .px(space::MEDIUM)
-        .text_xs()
+        .text_size(text::SMALL)
         .text_color(palette.muted.hsla())
         .child(problem)
 }

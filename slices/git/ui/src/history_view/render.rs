@@ -14,7 +14,7 @@ use gpui_kit::{
 use jiff::ZonedDateTime;
 use onyx_git::HistoryOf;
 use onyx_ui::components::Segments;
-use onyx_ui::tokens::{radius, space};
+use onyx_ui::tokens::{radius, space, text};
 use onyx_ui::{ActiveStrata as _, ToHsla as _, date_in_words, scroll_fade};
 
 use super::row::Row;
@@ -247,7 +247,7 @@ impl HistoryView {
             .items_center()
             .border_b_1()
             .border_color(palette.hairline.hsla())
-            .text_xs()
+            .text_size(text::SMALL)
             .text_color(palette.muted.hsla())
             .child(words.test_support());
         Some(numbers.into_any_element())

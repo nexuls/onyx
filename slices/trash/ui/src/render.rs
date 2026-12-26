@@ -13,7 +13,7 @@ use gpui_kit::{
 };
 use jiff::ZonedDateTime;
 use onyx_trash::Choice;
-use onyx_ui::tokens::{Palette, space};
+use onyx_ui::tokens::{Palette, space, text};
 use onyx_ui::{ActiveStrata as _, ToHsla as _, scroll_fade};
 
 use crate::actions::{
@@ -65,7 +65,7 @@ impl TrashView {
             .on_click(cx.listener(|_, _, _, cx| cx.emit(TrashEvent::Closed)));
         div()
             .flex_none()
-            .h(px(44.0))
+            .h(px(40.0))
             .pl(space::MEDIUM)
             .pr(space::SMALL)
             .flex()
@@ -135,13 +135,13 @@ impl TrashView {
             .vertical_scrollbar(&scroll);
         let header = div()
             .flex_none()
-            .h(px(28.0))
+            .h(px(26.0))
             // The padding of the list, of a row, and the border of a row.
             .px(space::MEDIUM + px(1.0))
             .flex()
             .items_center()
             .gap(space::SMALL)
-            .text_xs()
+            .text_size(text::SMALL)
             .text_color(palette.muted.hsla())
             .child(div().flex_1().child("Name"))
             .when(!narrow, |header| {
@@ -199,7 +199,7 @@ impl TrashView {
                     .role(Role::Status)
                     .aria_label("Status")
                     .flex_1()
-                    .text_xs()
+                    .text_size(text::SMALL)
                     .text_color(palette.muted.hsla())
                     .child(self.status()),
             )

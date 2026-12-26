@@ -10,7 +10,7 @@ use gpui_kit::Pixels;
 use gpui_kit::component::ThemeConfig;
 use serde_json::{Map, Value, json};
 
-use crate::tokens::{Appearance, Color, Palette, Vein, radius};
+use crate::tokens::{Appearance, Color, Palette, Vein, radius, text};
 
 /// The Kit theme for a palette.
 pub(crate) fn config(palette: &Palette) -> Rc<ThemeConfig> {
@@ -27,6 +27,7 @@ fn describe(palette: &Palette) -> Value {
     json!({
         "name": "Onyx",
         "mode": mode,
+        "font.size": f32::from(text::BASE),
         "radius": whole_pixels(radius::CONTROL),
         "radius.lg": whole_pixels(radius::PANEL),
         "colors": colors(palette),

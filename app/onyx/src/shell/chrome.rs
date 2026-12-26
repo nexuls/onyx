@@ -16,7 +16,7 @@ use onyx_workbench_ui::Chrome;
 use super::Shell;
 
 /// A button and the space around it.
-const BUTTON: Pixels = px(36.0);
+const BUTTON: Pixels = px(34.0);
 /// Where macOS draws its own window buttons.
 pub(super) const TRAFFIC_LIGHTS: Pixels = px(if cfg!(target_os = "macos") { 72.0 } else { 0.0 });
 

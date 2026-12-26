@@ -4,7 +4,7 @@
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, App, IntoElement, RenderOnce, SharedString, Window, div, px};
 
-use crate::tokens::{Palette, space};
+use crate::tokens::{Palette, space, text};
 use crate::{ActiveStrata as _, ToHsla as _};
 
 /// Settings that belong together, below a title.
@@ -100,7 +100,7 @@ impl RenderOnce for SettingsRow {
     fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
         let palette = cx.strata().palette();
         div()
-            .min_h(px(40.0))
+            .min_h(px(36.0))
             .py(space::SMALL)
             .flex()
             // In a narrow window the control moves below the name.
@@ -127,5 +127,8 @@ impl RenderOnce for SettingsRow {
 }
 
 fn quiet(text: SharedString, palette: &Palette) -> impl IntoElement {
-    div().text_xs().text_color(palette.muted.hsla()).child(text)
+    div()
+        .text_size(text::SMALL)
+        .text_color(palette.muted.hsla())
+        .child(text)
 }

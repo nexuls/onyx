@@ -15,7 +15,7 @@ use gpui_kit::{
     actions, div, px,
 };
 use onyx_git::Programs;
-use onyx_ui::tokens::{radius, space};
+use onyx_ui::tokens::{radius, space, text};
 use onyx_ui::{ActiveStrata as _, Shortcut, ShortcutGroup, ToHsla as _};
 
 const CONTEXT: &str = "TrustQuestion";
@@ -97,7 +97,7 @@ impl Render for TrustView {
             .rounded(radius::CONTROL)
             .bg(palette.raised.hsla())
             .font_family(cx.theme().mono_font_family.clone())
-            .text_xs()
+            .text_size(text::SMALL)
             // Each may hide something at its end, so nothing is cut.
             .children(self.programs.iter().map(|line| div().child(line.clone())));
         let hint = "This repository sets up programs that git starts when it changes something. \

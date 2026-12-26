@@ -11,7 +11,7 @@ use gpui_kit::{
 use jiff::ZonedDateTime;
 use onyx_git::{Columns, Counts, Details, DiffOf, Extent};
 use onyx_ui::components::Segments;
-use onyx_ui::tokens::{Edited, space};
+use onyx_ui::tokens::{Edited, space, text};
 use onyx_ui::{ActiveStrata as _, ToHsla as _, date_in_words};
 
 use super::{ChangesView, Layout};
@@ -140,7 +140,7 @@ impl ChangesView {
             .tab_index(0)
             .cursor_pointer()
             .font_family(cx.theme().mono_font_family.clone())
-            .text_xs()
+            .text_size(text::SMALL)
             .hover(|id| id.text_color(cx.strata().palette().text.hsla()))
             .tooltip(|window, cx| {
                 gpui_kit::component::tooltip::Tooltip::new("Copy the whole number")

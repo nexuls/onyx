@@ -13,7 +13,7 @@ use gpui_kit::{
     uniform_list,
 };
 use onyx_git::{Area, Changed, Extent, RepoPath};
-use onyx_ui::tokens::{radius, space};
+use onyx_ui::tokens::{radius, space, text};
 use onyx_ui::{ActiveStrata as _, ToHsla as _, scroll_fade};
 
 use super::{FileList, FileListEvent, Line, Purpose};
@@ -163,7 +163,7 @@ impl FileList {
                         div()
                             .min_w_0()
                             .truncate()
-                            .text_xs()
+                            .text_size(text::SMALL)
                             .text_color(palette.muted.hsla())
                             .child(folder),
                     ),
@@ -205,7 +205,7 @@ impl FileList {
             .flex()
             .items_center()
             .gap(space::SMALL)
-            .text_xs()
+            .text_size(text::SMALL)
             .text_color(muted)
             .child(div().font_weight(FontWeight::MEDIUM).child(title))
             .child(div().flex_1().child(count.to_string()))

@@ -24,9 +24,9 @@ pub(super) struct Heights {
 impl Heights {
     pub(super) fn new(cx: &App) -> Self {
         Self {
-            heading: px(36.0),
+            heading: px(32.0),
             row: (cx.theme().mono_font_size * LINE).round(),
-            note: px(40.0),
+            note: px(36.0),
             gap: space::MEDIUM,
         }
     }

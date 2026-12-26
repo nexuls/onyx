@@ -4,7 +4,7 @@ use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, App, FontWeight, Hsla, div};
 use onyx_core::Mark;
 use onyx_ui::components::MarkLetter;
-use onyx_ui::tokens::Color;
+use onyx_ui::tokens::{Color, text};
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
 
 /// The letter, and the colour that the name of the file has as well. `ground` is what
@@ -20,7 +20,7 @@ pub(crate) fn letter(mark: Option<Mark>, ground: Color, cx: &App) -> (Hsla, AnyE
     let letter = div()
         .flex_none()
         .w(MarkLetter::WIDTH)
-        .text_xs()
+        .text_size(text::SMALL)
         .text_center()
         .font_weight(FontWeight::MEDIUM)
         .text_color(color)

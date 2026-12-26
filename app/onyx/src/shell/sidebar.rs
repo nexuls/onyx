@@ -137,7 +137,7 @@ impl Shell {
                 .role(Role::Button)
                 .aria_label("Settings")
                 .tab_index(0)
-                .h(px(32.0))
+                .h(px(28.0))
                 .px(space::SMALL - px(1.0))
                 .border_1()
                 .border_color(transparent_black())

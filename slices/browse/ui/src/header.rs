@@ -10,7 +10,7 @@ use gpui_kit::{
 };
 use onyx_browse::{Column, Columns, Direction, Order, SortBy};
 use onyx_ui::components::ResizeHandle;
-use onyx_ui::tokens::{radius, space};
+use onyx_ui::tokens::{radius, space, text};
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
 
 use crate::BrowseView;
@@ -91,12 +91,12 @@ pub(crate) fn header(
             }),
         )
         .flex_none()
-        .h(px(28.0))
+        .h(px(26.0))
         .px(padding())
         .flex()
         .items_center()
         .gap(space::SMALL)
-        .text_xs()
+        .text_size(text::SMALL)
         .text_color(muted)
         .child(name)
         .children(size)

@@ -29,7 +29,7 @@ impl TreeView {
             .flex_none()
             .ml(space::SMALL)
             .pl(space::SMALL - px(1.0))
-            .h(px(32.0))
+            .h(px(28.0))
             .flex()
             .items_center()
             .gap(px(2.0))

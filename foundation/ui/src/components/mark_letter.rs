@@ -7,6 +7,7 @@ use gpui_kit::prelude::*;
 use gpui_kit::{App, FontWeight, Hsla, Pixels, Window, div, px};
 use onyx_core::Mark;
 
+use crate::tokens::text;
 use crate::{ActiveStrata as _, ToHsla as _};
 
 /// A letter in a place of a fixed width, so that all of them are below each other.
@@ -60,7 +61,7 @@ impl RenderOnce for MarkLetter {
         div()
             .flex_none()
             .w(Self::WIDTH)
-            .text_xs()
+            .text_size(text::SMALL)
             .text_center()
             .font_weight(FontWeight::MEDIUM)
             .text_color(Self::color(self.0, cx))

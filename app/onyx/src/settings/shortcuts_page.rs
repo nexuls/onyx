@@ -5,7 +5,7 @@
 use gpui_kit::prelude::*;
 use gpui_kit::{Context, Div, div};
 use onyx_ui::components::{SettingsGroup, SettingsRow};
-use onyx_ui::tokens::space;
+use onyx_ui::tokens::{space, text};
 use onyx_ui::{ActiveStrata as _, Shortcut, ShortcutGroup, ToHsla as _};
 
 use super::{Page, SettingsView};
@@ -38,7 +38,7 @@ fn row(shortcut: &Shortcut, cx: &Context<SettingsView>) -> SettingsRow {
     let mut keys = shortcut.keys(cx).into_iter();
     let row = SettingsRow::new(shortcut.title).children(keys.next());
     if shortcut.is_row() {
-        row.child(div().text_xs().text_color(muted).child("to"))
+        row.child(div().text_size(text::SMALL).text_color(muted).child("to"))
             .children(keys)
     } else {
         row.children(keys)

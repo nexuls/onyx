@@ -6,7 +6,7 @@ use gpui_kit::component::button::Button;
 use gpui_kit::component::{Icon, Sizable as _};
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, Context, Role, SharedString, div, px, transparent_black};
-use onyx_ui::tokens::{Edited, space};
+use onyx_ui::tokens::{Edited, space, text};
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
 
 use super::DiffView;
@@ -94,7 +94,7 @@ impl DiffView {
                     .flex_none()
                     .flex()
                     .gap(space::SMALL)
-                    .text_xs()
+                    .text_size(text::SMALL)
                     .children(number(counts.added, "+", Edited::Added))
                     .children(number(counts.removed, "−", Edited::Removed)),
             )

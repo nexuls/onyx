@@ -10,10 +10,10 @@ use gpui_kit::component::ActiveTheme as _;
 use gpui_kit::prelude::*;
 use gpui_kit::{
     App, Bounds, Pixels, Point, ShapedLine, SharedString, TextAlign, TruncateFrom, Window, canvas,
-    fill, point, px, rems,
+    fill, point, px,
 };
 use onyx_git::{Commit, GraphRow, Reference};
-use onyx_ui::tokens::{Palette, space};
+use onyx_ui::tokens::{Palette, space, text};
 use onyx_ui::{ActiveStrata as _, ToHsla as _, figures, fitted_line};
 
 use super::badges::Badges;
@@ -143,7 +143,7 @@ impl Row {
         let mut code = style.clone();
         code.font_family = cx.theme().mono_font_family.clone();
         if ground == Ground::Sheet {
-            style.font_size = rems(0.75).into();
+            style.font_size = text::SMALL.into();
             let words = format!("{} • {}", self.author, self.date).into();
             let line = fitted_line(words, end - start, TruncateFrom::End, &style, window, cx);
             lines.push((point(start, middle), line));

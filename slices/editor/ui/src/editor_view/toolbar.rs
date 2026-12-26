@@ -39,7 +39,7 @@ impl EditorView {
             .aria_label("Text tools")
             .test_support()
             .flex_none()
-            .h(px(32.0))
+            .h(px(28.0))
             .px(space::SMALL)
             .flex()
             .items_center()

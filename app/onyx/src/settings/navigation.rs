@@ -9,7 +9,7 @@ use gpui_kit::component::input::Input;
 use gpui_kit::component::{Icon, Sizable as _};
 use gpui_kit::prelude::*;
 use gpui_kit::{Context, Div, Role, Window, div, px, transparent_black};
-use onyx_ui::tokens::{radius, space};
+use onyx_ui::tokens::{radius, space, text};
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
 
 use super::actions::{NextPage, PAGES_CONTEXT, PreviousPage};
@@ -75,7 +75,10 @@ impl SettingsView {
             }
             if !narrow {
                 let title = div().px(space::SMALL).pt(space::SMALL).child(title);
-                let title = title.pb(space::TIGHT).text_xs().text_color(muted);
+                let title = title
+                    .pb(space::TIGHT)
+                    .text_size(text::SMALL)
+                    .text_color(muted);
                 items.push(title.into_any_element());
             }
             for page in pages {
@@ -126,7 +129,7 @@ impl SettingsView {
             .aria_selected(current)
             .test_support()
             .flex_none()
-            .h(px(32.0))
+            .h(px(28.0))
             .px(space::SMALL - px(1.0))
             .flex()
             .items_center()

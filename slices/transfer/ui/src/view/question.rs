@@ -12,7 +12,7 @@ use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, Context, Div, FontWeight, Role, SharedString, Window, div, px};
 use onyx_core::AbsPath;
 use onyx_transfer::{Answer, Choice, Conflict, Side, TrashedItem};
-use onyx_ui::tokens::{Palette, radius, space};
+use onyx_ui::tokens::{Palette, radius, space, text};
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
 
 use super::{QUESTION, TransferView};
@@ -261,7 +261,7 @@ fn buttons() -> Div {
 
 fn muted(text: impl Into<SharedString>, palette: &Palette) -> Div {
     div()
-        .text_xs()
+        .text_size(text::SMALL)
         .text_color(palette.muted.hsla())
         .child(text.into())
 }

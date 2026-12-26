@@ -71,7 +71,7 @@ impl TransferView {
         });
         let head = div()
             .flex_none()
-            .h(px(36.0))
+            .h(px(32.0))
             .pl(space::MEDIUM)
             .pr(space::SMALL)
             .flex()

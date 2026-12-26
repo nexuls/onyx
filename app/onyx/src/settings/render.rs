@@ -60,7 +60,7 @@ impl SettingsView {
             .on_click(cx.listener(|_, _, _, cx| cx.emit(SettingsEvent::Closed)));
         div()
             .flex_none()
-            .h(px(44.0))
+            .h(px(40.0))
             .pl(space::MEDIUM)
             .pr(space::SMALL)
             .flex()

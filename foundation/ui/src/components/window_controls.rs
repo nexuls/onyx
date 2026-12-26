@@ -114,7 +114,7 @@ fn button(
         .id(label)
         .role(Role::Button)
         .aria_label(label)
-        .size(px(26.0))
+        .size(px(24.0))
         .flex()
         .items_center()
         .justify_center()

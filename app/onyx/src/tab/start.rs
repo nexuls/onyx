@@ -57,7 +57,7 @@ impl StartView {
             .role(Role::Button)
             .aria_label(words)
             .tab_index(0)
-            .h(px(36.0))
+            .h(px(32.0))
             .px(space::SMALL)
             .flex()
             .items_center()

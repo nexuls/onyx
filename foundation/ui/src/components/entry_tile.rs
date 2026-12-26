@@ -13,11 +13,11 @@ use gpui_kit::{
 use onyx_core::{Category, Mark};
 
 use super::{FileIcon, MarkLetter};
-use crate::tokens::{radius, space};
+use crate::tokens::{radius, space, text};
 use crate::{ActiveStrata as _, ToHsla as _};
 
 /// Two lines of small text.
-const NAME_HEIGHT: Pixels = px(36.0);
+const NAME_HEIGHT: Pixels = px(34.0);
 /// Hidden entries stay readable, but step back.
 const FAINT: f32 = 0.6;
 
@@ -174,7 +174,7 @@ impl RenderOnce for EntryTile {
                 div()
                     .h(NAME_HEIGHT)
                     .w_full()
-                    .text_xs()
+                    .text_size(text::SMALL)
                     .line_height(px(18.0))
                     .text_center()
                     .overflow_hidden()

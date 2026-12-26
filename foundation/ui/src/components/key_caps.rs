@@ -6,7 +6,7 @@ use gpui_kit::{
     App, IntoElement, KeyBinding, Modifiers, RenderOnce, Role, SharedString, Window, div, px,
 };
 
-use crate::tokens::space;
+use crate::tokens::{space, text};
 use crate::{ActiveStrata as _, ToHsla as _};
 
 /// The keys that are pressed together, such as Ctrl and T.
@@ -62,7 +62,7 @@ impl RenderOnce for KeyCaps {
                     // Thicker below, like a key seen from the front.
                     .border_b_2()
                     .border_color(palette.hairline.hsla())
-                    .text_xs()
+                    .text_size(text::SMALL)
                     .text_color(palette.muted.hsla())
                     .child(cap)
             }))

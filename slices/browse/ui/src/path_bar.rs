@@ -145,7 +145,7 @@ impl Render for PathBar {
             .collect();
         div()
             .id("path")
-            .h(px(28.0))
+            .h(px(26.0))
             .px(space::TIGHT)
             .flex()
             .items_center()

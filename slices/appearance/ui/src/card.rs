@@ -72,7 +72,7 @@ pub(crate) fn card(
         .child(picture.rounded_t(inner))
         .child(
             div()
-                .h(px(32.0))
+                .h(px(30.0))
                 .rounded_b(inner)
                 .px(space::SMALL)
                 .flex()
