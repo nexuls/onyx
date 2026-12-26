@@ -6,7 +6,7 @@ use onyx_jobs::Control;
 
 use super::push::Target;
 use super::restore::Placing;
-use super::{Action, ActionError, Message, branch, lines, restore, stage, stash};
+use super::{Action, ActionError, Message, branch, lines, merge, restore, stage, stash};
 use crate::Repository;
 
 /// Submodules are repositories of their own, whose programs nobody has looked at. Git
@@ -65,16 +65,11 @@ pub(super) fn steps(
         Action::Stash(message) => stash::push(repository, message.as_ref(), control)?,
         Action::ApplyStash(id) => stash::apply(repository, id, control)?,
         Action::DropStash(confirmed) => confirmed.step(repository, control)?,
-        Action::Fetch => alone(&["fetch", "--progress", NO_SUBMODULES]),
-        // The user may have another default, which could rewrite commits.
-        Action::Pull => alone(&[
-            "pull",
-            "--progress",
-            NO_SUBMODULES,
-            "--ff-only",
-            "--no-rebase",
-            "--no-autostash",
-        ]),
+        // Pulling has a second half, which depends on what comes.
+        Action::Fetch | Action::Pull => alone(&["fetch", "--progress", NO_SUBMODULES]),
+        Action::Merge => merge::theirs(repository),
+        Action::ConcludeMerge => merge::conclude(repository, control)?,
+        Action::AbortMerge(_) => return merge::abort(repository, control),
         Action::Push => {
             let target = Target::find(repository, control)?;
             let mut step = alone(&["push", "--progress", NO_SUBMODULES]);

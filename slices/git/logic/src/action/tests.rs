@@ -9,6 +9,7 @@ use crate::{BranchName, CommitId, Git, GitError, Programs, Repository};
 mod amending;
 mod branches;
 mod lines;
+mod merging;
 mod restoring;
 mod stashing;
 
@@ -214,7 +215,11 @@ fn commits_travel_to_a_server_and_back() {
     );
     repo.git(&["config", "remote.origin.push", "+refs/heads/main"]);
     assert_fails(act(&repo, &Action::Push), "main");
-    assert_fails(act(&repo, &Action::Pull), "");
+    let result = act(&repo, &Action::Pull);
+    assert!(
+        matches!(result, Err(ActionError::Diverged { .. })),
+        "{result:?}"
+    );
     assert_eq!(git(&repo, &["rev-parse", "main"]), ours);
     assert_eq!(git(&server, &["-C", "bare", "rev-parse", "main"]), theirs);
 }

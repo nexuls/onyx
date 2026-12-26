@@ -3,7 +3,8 @@
 //! A closed list, as for [`Read`](crate::Read). None of these loses anything: files
 //! stay as they are, and commits stay reachable. What throws something away needs a type
 //! of its own, such as [`Discarding`](crate::Discarding), and goes through the trash, or
-//! needs a yes to what it names: [`BranchDeletion`] and [`ConfirmedDrop`].
+//! needs a yes to what it names: [`BranchDeletion`], [`ConfirmedDrop`] and
+//! [`ConfirmedAbort`].
 //!
 //! Unlike reading, an action runs hooks, signs and logs in as git does in a terminal.
 //! That is only allowed once the user knows which programs the repository brings along,
@@ -18,6 +19,7 @@ mod branch;
 mod command;
 mod error;
 mod lines;
+mod merge;
 mod message;
 mod push;
 mod restore;
@@ -32,6 +34,7 @@ pub use amend::Amendment;
 pub use branch::{BranchDeletion, SwitchTo};
 pub use error::ActionError;
 pub use lines::ChosenLines;
+pub use merge::ConfirmedAbort;
 pub use message::Message;
 pub use run::{Job, may_act};
 pub use stash::ConfirmedDrop;
@@ -75,6 +78,13 @@ pub enum Action {
     Fetch,
     /// Gets them and moves the branch forward. Refused if both sides have new commits.
     Pull,
+    /// Merges the commits that were fetched into the branch. Stops where both sides have
+    /// changed the same lines.
+    Merge,
+    /// Commits a merge that had stopped, with the message that git has for it.
+    ConcludeMerge,
+    /// Goes back to before a merge that has stopped, and loses what was done in its files.
+    AbortMerge(ConfirmedAbort),
     /// Sends the commits of the branch to its server. A branch that is new there gets
     /// the same name. Refused if the server has commits that are missing here.
     Push,
@@ -97,7 +107,10 @@ impl Action {
             | Self::DeleteBranch(_)
             | Self::Stash(_)
             | Self::ApplyStash(_)
-            | Self::DropStash(_) => false,
+            | Self::DropStash(_)
+            | Self::Merge
+            | Self::ConcludeMerge
+            | Self::AbortMerge(_) => false,
         }
     }
 
@@ -110,7 +123,11 @@ impl Action {
                 // It begins where we are.
                 SwitchTo::New(_) => false,
             },
-            Self::Stash(_) | Self::ApplyStash(_) | Self::Pull => true,
+            Self::Stash(_)
+            | Self::ApplyStash(_)
+            | Self::Pull
+            | Self::Merge
+            | Self::AbortMerge(_) => true,
             // Only files that are gone.
             Self::Restore(_)
             | Self::Stage(_)
@@ -121,6 +138,7 @@ impl Action {
             | Self::RenameBranch { .. }
             | Self::DeleteBranch(_)
             | Self::DropStash(_)
+            | Self::ConcludeMerge
             | Self::Fetch
             | Self::Push => false,
         }
@@ -130,7 +148,7 @@ impl Action {
     #[must_use]
     pub const fn is_commit(&self) -> bool {
         match self {
-            Self::Commit(_) | Self::Amend(_) => true,
+            Self::Commit(_) | Self::Amend(_) | Self::ConcludeMerge => true,
             Self::Stage(_)
             | Self::Unstage(_)
             | Self::Lines(_)
@@ -141,6 +159,8 @@ impl Action {
             | Self::Stash(_)
             | Self::ApplyStash(_)
             | Self::DropStash(_)
+            | Self::Merge
+            | Self::AbortMerge(_)
             | Self::Fetch
             | Self::Pull
             | Self::Push => false,

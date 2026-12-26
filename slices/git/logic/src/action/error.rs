@@ -2,7 +2,7 @@
 
 use onyx_fs::ChangeError;
 
-use crate::{Commit, GitError, Programs, RepoPath};
+use crate::{BranchName, Commit, Distance, GitError, Programs, RepoPath};
 
 /// Why an action was not done, or not to its end.
 #[derive(Debug, thiserror::Error)]
@@ -50,6 +50,21 @@ pub enum ActionError {
         /// What else to look at, as in [`Conflicts`](Self::Conflicts). Often nothing.
         conflicts: Vec<RepoPath>,
     },
+    /// Both sides have commits that the other one does not have. They were fetched, and nothing
+    /// else has changed.
+    #[error("{theirs} has commits that are missing here, and the other way round")]
+    Diverged {
+        /// The branch of the server.
+        theirs: BranchName,
+        /// How many commits each side has alone.
+        distance: Distance,
+    },
+    /// The branch follows none of a server, or one that is gone.
+    #[error("the branch follows no branch of a server")]
+    NoUpstream,
+    /// No merge waits to be finished.
+    #[error("the merge is over already")]
+    NoMerge,
     /// Only a commit is checked out.
     #[error("no branch is checked out")]
     NoBranch,

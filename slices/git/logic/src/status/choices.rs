@@ -19,6 +19,12 @@ impl Status {
         self.paths(only, Change::staged_edit).map(Action::Unstage)
     }
 
+    /// The staged files. One that was renamed counts with both of its names.
+    pub(crate) fn staged_paths(&self) -> Vec<RepoPath> {
+        let paths = self.paths(None, Change::staged_edit);
+        paths.map_or_else(Vec::new, |paths| paths.iter().cloned().collect())
+    }
+
     /// How many files a commit would change.
     #[must_use]
     pub fn staged(&self) -> usize {

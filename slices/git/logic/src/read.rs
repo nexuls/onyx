@@ -57,6 +57,9 @@ pub enum Read {
     Unstaged,
     /// What is staged for the next commit.
     Staged,
+    /// The path of every file that the other side of a merge has changed, each ended by NUL.
+    /// Fails if no merge is under way.
+    FilesOfMerge,
     /// The path of every file in a commit, each ended by NUL.
     FilesIn(CommitId),
     /// Commits, the newest first: id, parents, author, time in seconds, subject and
@@ -87,6 +90,18 @@ const DIFF: [&str; 10] = [
     "--no-color",
     "--src-prefix=a/",
     "--dst-prefix=b/",
+];
+
+const FILES_OF_MERGE: [&str; 9] = [
+    "diff",
+    "--name-only",
+    "-z",
+    "--no-renames",
+    "--no-ext-diff",
+    "--no-textconv",
+    NOT_INSIDE_SUBMODULES,
+    "HEAD...MERGE_HEAD",
+    "--",
 ];
 
 /// An empty repository has a branch without commits, which is no failure. Only names
@@ -188,6 +203,7 @@ impl Read {
                 "--",
             ],
             Self::NewFiles => vec!["ls-files", "-z", "--others", "--exclude-standard"],
+            Self::FilesOfMerge => FILES_OF_MERGE.to_vec(),
             Self::FilesIn(id) => {
                 vec![
                     "ls-tree",

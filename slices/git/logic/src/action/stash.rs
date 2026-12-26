@@ -6,8 +6,9 @@
 use onyx_jobs::Control;
 
 use super::command::Step;
+use super::merge::conflicts;
 use super::{ActionError, Message};
-use crate::{ChangeKind, CommitId, GitError, Read, RepoPath, Repository, Stash};
+use crate::{CommitId, GitError, Read, RepoPath, Repository, Stash};
 
 /// A stash that the user wants to lose. Nothing brings it back.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -107,14 +108,9 @@ pub(super) fn explain(
     if !words.is_empty() && !only_taken {
         return error;
     }
-    let Ok(status) = repository.status(control) else {
+    let Ok(conflicts) = conflicts(repository, control) else {
         return error;
     };
-    let conflicts = status.changes.into_iter().filter_map(|change| {
-        let is_one = matches!(change.kind, ChangeKind::Conflict(_));
-        is_one.then_some(change.path)
-    });
-    let conflicts: Vec<_> = conflicts.collect();
     if only_taken {
         ActionError::AlreadyThere {
             files: taken.to_vec(),

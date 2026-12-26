@@ -91,7 +91,10 @@ pub(crate) const fn doing(action: &Action) -> &'static str {
         | Action::DeleteBranch(_)
         | Action::Stash(_)
         | Action::ApplyStash(_)
-        | Action::DropStash(_) => "Working…",
+        | Action::DropStash(_)
+        | Action::Merge
+        | Action::ConcludeMerge
+        | Action::AbortMerge(_) => "Working…",
     }
 }
 

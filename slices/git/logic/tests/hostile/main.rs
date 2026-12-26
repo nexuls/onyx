@@ -20,6 +20,7 @@ use onyx_git::{
 use onyx_jobs::Control;
 use onyx_testkit::Repo;
 
+mod merging;
 mod traps;
 
 use traps::{Hostile, around};

@@ -21,6 +21,9 @@ pub(crate) const fn not_done(action: &Action) -> &'static str {
         Action::Stash(_) => "Could not put the changes aside",
         Action::ApplyStash(_) => "Could not put all changes back",
         Action::DropStash(_) => "Could not drop the stash",
+        Action::Merge => "Could not finish the merge",
+        Action::ConcludeMerge => "Could not commit the merge",
+        Action::AbortMerge(_) => "Could not abort the merge",
         Action::Fetch => "Could not fetch",
         Action::Pull => "Could not pull",
         Action::Push => "Could not push",
@@ -32,7 +35,9 @@ pub(crate) fn reason(error: &ActionError) -> String {
     match error {
         ActionError::Git(GitError::Failed { words }) if !words.is_empty() => words.clone(),
         // It begins with a name, whose letters stay as they are.
-        ActionError::NotPlaced { .. } | ActionError::InnerPrograms(_) => format!("{error}."),
+        ActionError::NotPlaced { .. }
+        | ActionError::InnerPrograms(_)
+        | ActionError::Diverged { .. } => format!("{error}."),
         ActionError::AlreadyThere { files, conflicts } => already_there(files, conflicts),
         ActionError::Unknown(_)
         | ActionError::Changed
@@ -43,6 +48,8 @@ pub(crate) fn reason(error: &ActionError) -> String {
         | ActionError::Adrift(_)
         | ActionError::NoStash
         | ActionError::Conflicts(_)
+        | ActionError::NoUpstream
+        | ActionError::NoMerge
         | ActionError::NoBranch
         | ActionError::NoServer
         | ActionError::OtherName { .. }

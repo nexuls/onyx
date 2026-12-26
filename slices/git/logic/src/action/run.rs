@@ -2,7 +2,8 @@
 
 use onyx_jobs::Control;
 
-use super::{Action, ActionError, command, stash};
+use super::command::Step;
+use super::{Action, ActionError, command, merge, stash};
 use crate::aside::aside;
 use crate::process::act;
 use crate::{Programs, Repository};
@@ -98,16 +99,25 @@ impl Repository {
         let explain = |error: ActionError| {
             if matches!(action, Action::ApplyStash(_)) {
                 stash::explain(error, &taken, self, control)
+            } else if matches!(action, Action::Merge) {
+                merge::explain(error, self, control)
             } else {
                 error
             }
         };
-        for mut step in command::steps(self, action, control)? {
-            let said = act(&mut step.command, step.input, &mut says, control);
-            words.push(said.map_err(|error| explain(error.into()))?);
-            if let Some(placing) = step.placing {
-                placing.finish()?;
+        let mut run = |steps: Vec<Step>| -> Result<(), ActionError> {
+            for mut step in steps {
+                let said = act(&mut step.command, step.input, &mut says, control);
+                words.push(said.map_err(|error| explain(error.into()))?);
+                if let Some(placing) = step.placing {
+                    placing.finish()?;
+                }
             }
+            Ok(())
+        };
+        run(command::steps(self, action, control)?)?;
+        if matches!(action, Action::Pull) {
+            run(merge::forward(self, control)?)?;
         }
         words.retain(|words| !words.is_empty());
         Ok(words.join("\n"))

@@ -186,6 +186,9 @@ impl Repositories {
                 | Action::Stash(_)
                 | Action::ApplyStash(_)
                 | Action::DropStash(_)
+                | Action::Merge
+                | Action::ConcludeMerge
+                | Action::AbortMerge(_)
                 | Action::Fetch
                 | Action::Pull
                 | Action::Push => {}

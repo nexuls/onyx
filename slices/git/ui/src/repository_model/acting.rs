@@ -84,7 +84,10 @@ impl Acting {
             | Action::DeleteBranch(_)
             | Action::Stash(_)
             | Action::ApplyStash(_)
-            | Action::DropStash(_) => self.local.is_none() && !pulls(&self.remote),
+            | Action::DropStash(_)
+            | Action::Merge
+            | Action::ConcludeMerge
+            | Action::AbortMerge(_) => self.local.is_none() && !pulls(&self.remote),
         }
     }
 
