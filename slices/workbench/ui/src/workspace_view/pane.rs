@@ -3,8 +3,8 @@
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::TitleBar;
 use gpui_kit::prelude::*;
-use gpui_kit::{Context, Role, Window, canvas, div, px, transparent_black};
-use onyx_ui::tokens::{bar, motion, radius};
+use gpui_kit::{Context, Pixels, Role, Window, canvas, div, px, transparent_black};
+use onyx_ui::tokens::{Palette, bar, motion, radius};
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
 use onyx_workbench::{Area, Placement};
 
@@ -72,11 +72,13 @@ impl<V: Content> WorkspaceView<V> {
             .child(self.header(placement, window, cx))
             .child(
                 div()
+                    .relative()
                     .flex_1()
                     .min_h_0()
                     .overflow_hidden()
                     .opacity(visible)
-                    .child(view),
+                    .child(view)
+                    .child(round_corners(&palette)),
             )
             .test_support()
     }
@@ -141,6 +143,21 @@ impl<V: Content> WorkspaceView<V> {
                     ),
             )
     }
+}
+
+/// Covers what a view draws outside the round corners at the bottom, since children are not
+/// cut there. A frame around the view, of which only the corners can be seen.
+fn round_corners(palette: &Palette) -> impl IntoElement + use<> {
+    const FRAME: Pixels = px(8.0);
+    let radius = radius::CARD - px(1.0) + FRAME;
+    div()
+        .absolute()
+        .inset(-FRAME)
+        // Those at the top are out of sight, below the tabs.
+        .top(-radius - FRAME)
+        .border(FRAME)
+        .border_color(palette.base.hsla())
+        .rounded(radius)
 }
 
 /// Whether a pane is at the top left and at the top right of the window.
