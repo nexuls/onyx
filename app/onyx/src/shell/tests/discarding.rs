@@ -67,11 +67,13 @@ async fn changes_go_to_the_trash_and_come_back(cx: &mut TestAppContext) {
     assert_eq!(read(&repo, "x").unwrap(), "three\n");
     assert_eq!(read(&repo, "new").unwrap(), "one\n");
 
-    // The same with a key, for one file.
+    // The same with keys, for one file.
     click(window, "new, not under version control", cx);
     press(window, "delete", cx);
     wait_for_files(&repo, "MM x\n D in/gone\n", cx);
     wait_for_label(window, "Discarded the changes of “new”", cx);
+    press(window, main_key!("z"), cx);
+    wait_for_files(&repo, CHANGED, cx);
 }
 
 #[gpui_kit::test]
