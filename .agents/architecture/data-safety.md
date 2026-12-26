@@ -69,7 +69,7 @@ A changed file goes to the trash, and git writes the original in its place. Both
 ## Branches and stash
 
 - Git refuses to switch if a changed file would be overwritten. We never force it.
-- Git takes ignored files for worthless and replaces them without a word. Switching is told not to (`--no-overwrite-ignore`). For pulling, merging, aborting, and putting changes aside or getting them back that setting is missing or not enough, so `action/in_the_way.rs` looks first and stops with the name of the file. It also stops if a folder or another repository stands where git would write or delete. One case is [still open](../plans/m4-git.md#still-open).
+- Git takes ignored files for worthless and replaces them without a word. Switching is told not to (`--no-overwrite-ignore`). For pulling, merging, aborting, and putting changes aside or getting them back that setting is missing or not enough, so `action/in_the_way.rs` looks first and stops with the name of the file. It also stops if a folder or another repository stands where git would write or delete. Which files git would write is asked of git itself (`git merge-tree`, in `action/foretold.rs`), since it also puts files into folders that were renamed, or under names such as `a~HEAD`. Only an [old git](../plans/m4-git.md#still-open) cannot tell.
 - Commits that no branch, tag or server has are listed before a branch is deleted. Leaving such commits by switching is refused.
 - Changes that were put aside stay there when they are brought back. Dropping them needs a `ConfirmedDrop`.
 - Nothing is forced on a server. Every push names its branch and its place, so settings cannot force it. Before a branch goes to a server for the first time, the user sees where.

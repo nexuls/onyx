@@ -26,7 +26,7 @@ That matters, because the settings inside a repository can name programs, and gi
 
 - turns off the file system monitor, optional locks, external diffs, text conversion, showing signatures, and fetching of missing objects;
 - does not look inside submodules;
-- first lists the settings with their scope, and blanks every content filter that comes from the repository itself. Filters from the user's own settings, where Git LFS normally is, stay on;
+- first lists the settings with their scope, and blanks every content filter that comes from the repository itself, and every program of it that merges files, which only trying a merge would run. Filters from the user's own settings, where Git LFS normally is, stay on;
 - does not accept a bare repository that merely lies in a folder (`safe.bareRepository=explicit`), nor one that claims a folder without a `.git` in it. With `core.worktree=/` a repository can claim the whole disk.
 
 Three details matter, each tried:
