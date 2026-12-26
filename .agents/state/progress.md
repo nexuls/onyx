@@ -1,12 +1,20 @@
 # Progress
 
 **Now:** Onyx browses files: panes with draggable tabs, list and grid, sidebar with drives, live updates. Files open with the usual app or another one. It copies, moves, links, renames, trashes and deletes them, and takes that back. In a git repository it marks changed files, shows the changes, commits and the history with its graph, stages files, hunks and single lines, commits and amends, discards changes, switches and edits branches, puts changes aside, fetches, pulls, merges and pushes. A status bar in each pane tells about what is in it. Text files are edited in tabs, and shells run in others. Geode turns the window into a workspace for one folder. Open tabs and pinned folders return at the next start.
-**Milestone:** [M4](../plans/m4-git.md), built, except for a way to open the history of one file. [M1](../plans/m1-browse.md), [M2](../plans/m2-transfer.md) and [M3](../plans/m3-workspace-tools.md) are built as well; M2 was not yet tried with other file managers. CI from M0 is paused, and not all of it passes, see [bugs](upcoming.md#bugs).
+**Milestone:** [M4](../plans/m4-git.md), built. [M1](../plans/m1-browse.md), [M2](../plans/m2-transfer.md) and [M3](../plans/m3-workspace-tools.md) are built as well; M2 was not yet tried with other file managers. CI from M0 is paused, and not all of it passes, see [bugs](upcoming.md#bugs).
 **Next step:** using git in Onyx for a day of real work, or trying M2 with other file managers, see [upcoming](upcoming.md).
 
 Newest entry first. Each entry says what changed, how it was checked, and what was left open.
 
 ## Log
+
+### 2026-12-26: The history of a file or folder, and the last gap in merging
+
+- **"Show history"** in the menu of files and folders, in the tree of Geode and by Ctrl+Shift+H, opens the commits that changed it, with the chosen commit beside them. A file is followed through its older names, and each commit begins at that file. The tab returns at the next start. This completes GIT-02.
+- **Fixed, could lose files:** a merge or a stash could still replace an ignored file, where git moves new files into a folder that was renamed, or writes to a name such as `a~HEAD`. Git is now asked beforehand where it would write.
+- **Fixed:** aborting a merge left changes of the other side in a file that was renamed here.
+- **Checked:** `cargo xtask check`, the hostile repository, 72 more random walks with folders that move, nothing lost, pictures on dark and light, and the running app in both modes.
+- **Not checked:** running on Windows and macOS, and an older git, which cannot tell where it would write.
 
 ### 2026-12-26: A fast swipe on a touchpad scrolls further, and runs out
 

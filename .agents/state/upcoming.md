@@ -63,7 +63,6 @@ What is left is [using it for a day of real work](../plans/m4-git.md#still-open)
 | The trash could open in a tab, with its own menu, and files could be dragged out of it | when someone misses it |
 | Files in the trash without a note of where they were are not listed | when someone misses them |
 | Several chosen files and typing to find a line, in the tree of Geode | when someone misses it |
-| The history of one folder or file is built, but nothing in the app opens it yet. A line in the menu of a file could | when someone misses it |
 | Choosing part of a line in a diff, and searching whole messages of commits | when someone misses it |
 | Search and links in a terminal | when someone misses them |
 | Steps of the path bar shrink to "…" in very narrow panes | when someone is bothered |

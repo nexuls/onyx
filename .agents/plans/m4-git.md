@@ -136,6 +136,8 @@ In order. Each one ends with the project building and tests passing. After task 
 - Listings, status and drawing were measured, see [below](#measured).
 - Working on Onyx for a day with nothing else is left to the user, see [still open](#still-open).
 
+**The history of a file or folder** came after that: "Show history" in the menu, or Ctrl+Shift+H, opens it in a tab of its own, with the chosen commit beside it. A file is followed through its older names.
+
 ## Measured
 
 On 2026-12-26 with git 2.56.1, in release builds, files cached.
@@ -159,8 +161,7 @@ The graph of those 83,404 commits has the same parents as git names, with up to 
 ## Still open
 
 - Using it for a day of real work, and with a real hosting service.
-- The history of one folder or file (GIT-02) is built, but nothing in the app opens it.
-- If the other side adds an ignored file to a folder that was renamed here, git may put it into the new folder and replace an ignored file there. The [guard](../architecture/data-safety.md#branches-and-stash) does not foresee that.
+- With a git older than 2.38, and for a stash with some later ones, the [guard](../architecture/data-safety.md#branches-and-stash) does not know where git puts files in a folder that was renamed. An ignored file there can then be replaced.
 - A repository without a working tree, or with a damaged `HEAD`, looks like no repository.
 - With a folder that may not be read, changes do not show up by themselves.
 - A locked signing key is explained, but no terminal is offered to unlock it.
