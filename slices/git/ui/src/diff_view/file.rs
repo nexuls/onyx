@@ -7,6 +7,8 @@ use std::sync::Arc;
 use gpui_kit::Task;
 use onyx_git::{Area, Colors, Columns, Content, Diff, FileDiff, Row, Sheet, Side};
 
+use super::FileKey;
+
 /// Files with more lines are not shown at once. Such a file was mostly written by a
 /// program, and hides those that somebody wants to read.
 pub(super) const LARGE: usize = 3_000;
@@ -33,10 +35,15 @@ impl Prepared {
         known: &[(Arc<FileDiff>, Arc<Sheet>)],
         large: Large,
     ) -> Vec<Self> {
-        let known: HashMap<_, _> = known.iter().map(|known| (&known.0.path, known)).collect();
+        // The same path can be there twice, with a part that is staged.
+        let mut by_path: HashMap<_, Vec<_>> = HashMap::new();
+        for known in known {
+            by_path.entry(&known.0.path).or_default().push(known);
+        }
         let areas: Vec<_> = (0..diff.files.len()).map(|file| diff.area(file)).collect();
         let prepare = |(file, area): (Arc<FileDiff>, Area)| {
-            let known = known.get(&file.path).filter(|(known, _)| **known == *file);
+            let known = by_path.get(&file.path).into_iter().flatten();
+            let known = known.copied().find(|(known, _)| *known == file);
             if let Some((known, sheet)) = known {
                 return Self {
                     area,
@@ -58,6 +65,10 @@ impl Prepared {
             Self { area, file, sheet }
         };
         diff.files.into_iter().zip(areas).map(prepare).collect()
+    }
+
+    pub(super) fn key(&self) -> FileKey {
+        (self.area, self.file.path.clone())
     }
 }
 
@@ -93,6 +104,8 @@ pub(super) enum Body {
 pub(super) struct Lines {
     pub(super) sheet: Arc<Sheet>,
     pub(super) rows: Rc<[Row]>,
+    /// The row at which each hunk begins.
+    pub(super) hunks: Rc<[usize]>,
     /// Those of the first lines, until all are known.
     pub(super) colors: Vec<Rc<Colors>>,
     pub(super) coloring: Coloring,
@@ -115,12 +128,7 @@ impl FilePart {
             (Some(sheet), Some(Body::Lines(lines))) if Arc::ptr_eq(sheet, &lines.sheet) => {
                 Body::Lines(lines)
             }
-            (Some(sheet), _) => Body::Lines(Lines {
-                sheet: Arc::clone(sheet),
-                rows: sheet.rows(columns).into(),
-                colors: Vec::new(),
-                coloring: Coloring::NotYet,
-            }),
+            (Some(sheet), _) => Body::Lines(Lines::new(Arc::clone(sheet), columns)),
             (None, _) if lines(&file) > 0 => Body::Large(None),
             (None, _) => Body::Note,
         };
@@ -138,8 +146,16 @@ impl FilePart {
 
     pub(super) fn lay_out(&mut self, columns: Columns) {
         if let Body::Lines(lines) = &mut self.body {
-            lines.rows = lines.sheet.rows(columns).into();
+            lines.lay_out(columns);
         }
+    }
+
+    pub(super) fn key(&self) -> FileKey {
+        (self.area, self.file.path.clone())
+    }
+
+    pub(super) fn is(&self, (area, path): &FileKey) -> bool {
+        self.area == *area && self.file.path == *path
     }
 
     /// The rows in sight, if there are any.
@@ -152,6 +168,35 @@ impl FilePart {
 }
 
 impl Lines {
+    fn new(sheet: Arc<Sheet>, columns: Columns) -> Self {
+        let mut lines = Self {
+            sheet,
+            rows: [].into(),
+            hunks: [].into(),
+            colors: Vec::new(),
+            coloring: Coloring::NotYet,
+        };
+        lines.lay_out(columns);
+        lines
+    }
+
+    fn lay_out(&mut self, columns: Columns) {
+        self.rows = self.sheet.rows(columns).into();
+        let rows = self.rows.iter().enumerate().skip(1);
+        let later = rows.filter_map(|(place, row)| match row {
+            Row::Hunk(_) => Some(place),
+            Row::Line(_) | Row::Pair(_) => None,
+        });
+        // The first one can lack its own row.
+        self.hunks = std::iter::once(0).chain(later).collect();
+    }
+
+    /// The rows at which hunks begin, except for the first one, which is where the file
+    /// begins.
+    pub(super) fn later_hunks(&self) -> impl DoubleEndedIterator<Item = usize> {
+        self.hunks.iter().copied().skip(1)
+    }
+
     /// The highest number of a line, and the length of the longest line.
     pub(super) fn extent(&self) -> (u32, usize) {
         let lines = self.sheet.lines.iter();

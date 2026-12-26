@@ -13,10 +13,11 @@ use std::sync::Arc;
 
 use super::file::{Body, LARGE};
 use super::metrics::Heights;
-use super::page::Place;
+use super::place::Place;
 use super::*;
 
 mod keys;
+mod places;
 
 pub(super) struct Setup {
     pub(super) repo: Repo,

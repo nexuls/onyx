@@ -2,9 +2,9 @@
 //! lines and pages.
 
 use gpui_kit::{Context, Pixels, point, px};
-use onyx_git::{Changed, Edit, Row};
+use onyx_git::{Changed, Edit};
 
-use super::file::FilePart;
+use super::file::{FilePart, Lines};
 use super::metrics::Heights;
 use super::page::{Page, row_top};
 use super::{DiffEvent, DiffView, FileKey, State};
@@ -15,14 +15,14 @@ use super::{DiffEvent, DiffView, FileKey, State};
 pub(super) struct Stop {
     pub(super) place: Position,
     /// How far everything was scrolled then.
-    offset: Pixels,
+    pub(super) offset: Pixels,
 }
 
 /// The start of a file, or of a run of changes in it. In the order of the page.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub(super) struct Position {
     pub(super) file: usize,
-    row: Option<usize>,
+    pub(super) row: Option<usize>,
 }
 
 /// So many lines at once, as with a wheel.
@@ -95,11 +95,7 @@ impl DiffView {
             self.chosen = None;
             cx.emit(DiffEvent::FileShown);
         }
-        let into = place.row.map_or(Pixels::ZERO, |row| {
-            // The heading stays above it.
-            row_top(row, &heights) - heights.heading
-        });
-        let top = page.top(place.file, &heights) + into;
+        let top = page.top_of(place, &heights);
         self.scroll_within(top, &heights);
         self.stop = Some(Stop {
             place,
@@ -109,7 +105,7 @@ impl DiffView {
     }
 
     /// Scrolls, but not further than the end.
-    fn scroll_within(&self, top: Pixels, heights: &Heights) {
+    pub(super) fn scroll_within(&self, top: Pixels, heights: &Heights) {
         let State::Ready(page) = &self.state else {
             return;
         };
@@ -236,10 +232,5 @@ impl DiffView {
 
 /// The rows where a run of changes starts. The first run is where the file starts.
 fn hunks(part: &FilePart) -> impl Iterator<Item = usize> {
-    let rows = part.lines().into_iter().flat_map(|lines| lines.rows.iter());
-    let rows = rows.enumerate().skip(1);
-    rows.filter_map(|(place, row)| match row {
-        Row::Hunk(_) => Some(place),
-        Row::Line(_) | Row::Pair(_) => None,
-    })
+    part.lines().into_iter().flat_map(Lines::later_hunks)
 }

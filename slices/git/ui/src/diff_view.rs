@@ -29,6 +29,7 @@ mod metrics;
 mod moving;
 mod page;
 mod paint;
+mod place;
 mod render;
 mod row;
 #[cfg(test)]
@@ -240,15 +241,22 @@ impl DiffView {
     /// Changes the page, and scrolls so that the line at the top is there again.
     fn keep_place(&mut self, cx: &mut Context<Self>, change: impl FnOnce(&mut Self)) {
         let heights = metrics::Heights::new(cx);
-        let from = -self.scroll.offset().y;
-        let place = match &self.state {
-            State::Ready(page) => page.place_at(from, &heights),
-            State::Loading(_) | State::Failed(_) => None,
+        let offset = self.scroll.offset().y;
+        let stop = self.stop.take().filter(|stop| stop.offset == offset);
+        let (place, stop) = match &self.state {
+            State::Ready(page) => {
+                let stop = stop.map(|stop| page.top_of(stop.place, &heights));
+                let stop = stop.and_then(|stop| page.place_at(stop, &heights));
+                (page.place_at(-offset, &heights), stop)
+            }
+            State::Loading(_) | State::Failed(_) => (None, None),
         };
         change(self);
         if let (State::Ready(page), Some(place)) = (&self.state, place) {
-            let top = page.find(&place, &heights).unwrap_or(Pixels::ZERO);
-            self.scroll_to(top);
+            let stop = stop.and_then(|stop| page.position_of(&stop));
+            self.scroll_within(page.find(&place, &heights), &heights);
+            let offset = self.scroll.offset().y;
+            self.stop = stop.map(|place| Stop { place, offset });
         }
         cx.notify();
     }

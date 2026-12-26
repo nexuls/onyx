@@ -5,10 +5,12 @@ use std::ops::Range;
 use std::sync::Arc;
 
 use gpui_kit::Pixels;
-use onyx_git::{Columns, FileDiff, Pair, RepoPath, Row, Sheet};
+use onyx_git::{Area, Columns, FileDiff, Sheet};
 
+use super::FileKey;
 use super::file::{Body, FilePart, Prepared};
 use super::metrics::Heights;
+use super::moving::Position;
 
 /// All files below each other.
 pub(super) struct Page {
@@ -33,27 +35,26 @@ pub(super) struct Sight {
     pub(super) rows: Range<usize>,
 }
 
-/// What is at the top of the view, to find it again when the page has changed.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub(super) struct Place {
-    path: RepoPath,
-    /// A line of its sheet.
-    line: Option<usize>,
-    /// How far this is above the view.
-    above: Pixels,
-}
-
 impl Page {
     /// Files that were there before stay folded, and keep their colours.
     pub(super) fn new(files: &[Prepared], old: Vec<FilePart>, columns: Columns) -> Self {
-        // The same path is there twice if a file has become a link. The last one is taken
+        // The same file is there twice if it has become a link. The last one is taken
         // first, so the list is turned around.
-        let mut known: HashMap<RepoPath, Vec<FilePart>> = HashMap::new();
+        let mut known: HashMap<FileKey, Vec<FilePart>> = HashMap::new();
         for part in old.into_iter().rev() {
-            known.entry(part.file.path.clone()).or_default().push(part);
+            known.entry(part.key()).or_default().push(part);
         }
-        let files = files.iter().map(|prepared| {
-            let old = known.get_mut(&prepared.file.path).and_then(Vec::pop);
+        let keys = files.iter().map(Prepared::key);
+        let old: Vec<_> = keys
+            .map(|key| known.get_mut(&key).and_then(Vec::pop))
+            .collect();
+        let files = files.iter().zip(old).map(|(prepared, old)| {
+            // One that is not there any more was staged as a whole, or taken back.
+            let old = old.or_else(|| {
+                let (_, path) = prepared.key();
+                let mut areas = [Area::Files, Area::Staged].into_iter();
+                areas.find_map(|area| known.get_mut(&(area, path.clone()))?.pop())
+            });
             FilePart::new(prepared, old, columns)
         });
         let mut page = Self {
@@ -119,6 +120,15 @@ impl Page {
             .sum()
     }
 
+    /// Where to scroll to for a position of the keys.
+    pub(super) fn top_of(&self, position: Position, heights: &Heights) -> Pixels {
+        let into = position.row.map_or(Pixels::ZERO, |row| {
+            // The heading stays above it.
+            row_top(row, heights) - heights.heading
+        });
+        self.top(position.file, heights) + into
+    }
+
     /// Everything between two heights.
     pub(super) fn sights(&self, view: Range<Pixels>, heights: &Heights) -> Vec<Sight> {
         let mut sights = Vec::new();
@@ -147,50 +157,6 @@ impl Page {
             top = end;
         }
         sights
-    }
-
-    /// What is at this height.
-    pub(super) fn place_at(&self, at: Pixels, heights: &Heights) -> Option<Place> {
-        let sights = self.sights(at..at + heights.row, heights);
-        let sight = sights.first()?;
-        let part = self.files.get(sight.file)?;
-        let into = at - sight.top;
-        let mut rows = part
-            .lines()
-            .into_iter()
-            .flat_map(|lines| &lines.rows[sight.rows.clone()]);
-        // The start of a hunk is no line, but the next one is close.
-        let line = rows.find_map(|row| Some((row, line(*row)?)));
-        let row = |wanted: &Row| {
-            let lines = part.lines()?;
-            lines.rows.iter().position(|row| row == wanted)
-        };
-        Some(match line.filter(|_| into > Pixels::ZERO) {
-            Some((found, line)) => Place {
-                path: part.file.path.clone(),
-                line: Some(line),
-                above: into - row_top(row(found)?, heights),
-            },
-            None => Place {
-                path: part.file.path.clone(),
-                line: None,
-                above: into,
-            },
-        })
-    }
-
-    /// How far to scroll for a place to be at the top again. If its line is gone, its
-    /// file has to do.
-    pub(super) fn find(&self, place: &Place, heights: &Heights) -> Option<Pixels> {
-        let mut files = self.files.iter();
-        let file = files.position(|part| part.file.path == place.path)?;
-        let top = self.top(file, heights);
-        let Some(wanted) = place.line else {
-            return Some(top + place.above);
-        };
-        let rows = self.files[file].lines().map(|lines| &lines.rows);
-        let row = rows.and_then(|rows| rows.iter().position(|row| has_line(*row, wanted)));
-        Some(row.map_or(top, |row| top + row_top(row, heights) + place.above))
     }
 }
 
@@ -224,20 +190,4 @@ fn height(part: &FilePart, heights: &Heights) -> Pixels {
 )]
 pub(super) fn rows(height: Pixels, row: Pixels) -> usize {
     (height / row).max(0.0) as usize
-}
-
-/// A line that a row shows. The new one, since it stays when others are removed.
-const fn line(row: Row) -> Option<usize> {
-    match row {
-        Row::Hunk(_) => None,
-        Row::Line(line)
-        | Row::Pair(Pair::Old(line) | Pair::New(line) | Pair::Both { new: line, .. }) => Some(line),
-    }
-}
-
-fn has_line(row: Row, wanted: usize) -> bool {
-    match row {
-        Row::Pair(Pair::Both { old, new }) => old == wanted || new == wanted,
-        Row::Hunk(_) | Row::Line(_) | Row::Pair(_) => line(row) == Some(wanted),
-    }
 }
