@@ -69,6 +69,7 @@ A changed file goes to the trash, and git writes the original in its place. Both
 ## Branches and stash
 
 - Git refuses to switch if a changed file would be overwritten. We never force it.
+- Git takes ignored files for worthless and replaces them without a word. Switching is told not to (`--no-overwrite-ignore`). For pulling, merging, aborting, and putting changes aside or getting them back that setting is missing or not enough, so `action/in_the_way.rs` looks first and stops with the name of the file. It also stops if a folder or another repository stands where git would write or delete. One case is [still open](../plans/m4-git.md#still-open).
 - Commits that no branch, tag or server has are listed before a branch is deleted. Leaving such commits by switching is refused.
 - Changes that were put aside stay there when they are brought back. Dropping them needs a `ConfirmedDrop`.
 - Nothing is forced on a server. Every push names its branch and its place, so settings cannot force it. Before a branch goes to a server for the first time, the user sees where.
@@ -86,7 +87,7 @@ A changed file goes to the trash, and git writes the original in its place. Both
 
 ## Tests required for any new write path
 
-M2 has a test for each line. They are in `foundation/fs/src/change/`, `foundation/fs/tests/volume.rs` and `slices/transfer/logic/src/engine/tests/`. Those for discarding are in `discard.rs` there and in `slices/git/logic/src/action/tests/restoring.rs`. Repeat the list for every new write path.
+M2 has a test for each line. They are in `foundation/fs/src/change/`, `foundation/fs/tests/volume.rs` and `slices/transfer/logic/src/engine/tests/`. Those for ignored files are named `what_git_does_not_know_is_never_replaced`, in `slices/git/logic/src/action/tests/`. Those for discarding are in `discard.rs` there and in `slices/git/logic/src/action/tests/restoring.rs`. Repeat the list for every new write path.
 
 - [ ] Target already exists, as a file and as a folder
 - [ ] Source disappears midway
