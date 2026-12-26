@@ -5251,7 +5251,11 @@ dependencies = [
 name = "onyx-apps"
 version = "0.1.0"
 dependencies = [
+ "onyx-core",
+ "onyx-fs",
  "onyx-platform",
+ "onyx-testkit",
+ "thiserror 2.0.24",
 ]
 
 [[package]]

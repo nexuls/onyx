@@ -11,5 +11,11 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+onyx-core.workspace = true
+onyx-fs.workspace = true
 onyx-platform.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+onyx-testkit.workspace = true
 
