@@ -5,7 +5,7 @@ use onyx_jobs::Control;
 use super::command::Step;
 use super::{Action, ActionError, command, login, merge, push, stash};
 use crate::aside::aside;
-use crate::process::act;
+use crate::process::{act, stop_together};
 use crate::{Programs, Repository};
 
 /// An action under way.
@@ -114,6 +114,9 @@ impl Repository {
         };
         let mut run = |steps: Vec<Step>| -> Result<(), ActionError> {
             for mut step in steps {
+                if action.is_remote() {
+                    stop_together(&mut step.command);
+                }
                 let said = act(&mut step.command, step.input, &mut says, control);
                 words.push(said.map_err(|error| explain(error.into()))?);
                 if let Some(placing) = step.placing {

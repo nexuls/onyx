@@ -18,7 +18,7 @@ use crate::GitError;
 
 mod acting;
 
-pub(crate) use acting::act;
+pub(crate) use acting::{act, stop_together};
 
 /// How often a waiting job looks whether it was cancelled.
 const GLANCE: Duration = Duration::from_millis(20);

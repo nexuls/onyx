@@ -122,11 +122,34 @@ fn pass_on(mut from: impl Read + Send + 'static, to: Sender<Vec<u8>>) -> Result<
     })
 }
 
+/// Stopping this program will reach everything that it has started, as Ctrl+C does in a
+/// terminal. Git leaves its helpers alone when it stops, and one that waits for a server
+/// would go on doing so.
+///
+/// Such a program cannot read from a terminal, but waits until it is stopped. So this is
+/// only for what the user can stop.
+#[cfg(unix)]
+pub(crate) fn stop_together(command: &mut Command) {
+    use std::os::unix::process::CommandExt as _;
+    command.process_group(0);
+}
+
+#[cfg(not(unix))]
+pub(crate) const fn stop_together(_: &mut Command) {}
+
 #[cfg(unix)]
 fn ask_to_stop(child: &Child) {
-    use rustix::process::{Pid, Signal, kill_process};
+    use rustix::process::{Pid, Signal, getpgid, kill_process, kill_process_group};
     // It is still ours, because nobody has waited for it yet.
-    if let Err(error) = kill_process(Pid::from_child(child), Signal::TERM) {
+    let program = Pid::from_child(child);
+    let asked = if getpgid(Some(program)) == Ok(program) {
+        // One that waits for a terminal hears nothing until it goes on.
+        kill_process_group(program, Signal::TERM)
+            .and_then(|()| kill_process_group(program, Signal::CONT))
+    } else {
+        kill_process(program, Signal::TERM)
+    };
+    if let Err(error) = asked {
         log::warn!("git could not be asked to stop: {error}");
     }
 }
@@ -232,5 +255,37 @@ mod tests {
         stops.join().unwrap();
         assert!(matches!(result, Err(GitError::Cancelled)));
         assert!(tidy.exists());
+    }
+
+    #[test]
+    fn what_it_has_started_is_stopped_with_it() {
+        let tree = Tree::new(&[]);
+        let started = tree.at("started");
+        let control = Control::default();
+        let stops = std::thread::spawn({
+            let (control, started) = (control.clone(), started.clone());
+            move || {
+                while !started.exists() {
+                    std::thread::yield_now();
+                }
+                control.cancel();
+            }
+        });
+        let mut command = shell("sleep 600 & echo $! > \"$0\"; wait");
+        stop_together(command.arg(&started));
+        let result = act(&mut command, Vec::new(), |_| {}, &control);
+        stops.join().unwrap();
+        assert!(matches!(result, Err(GitError::Cancelled)));
+        let helper = std::fs::read_to_string(started).unwrap();
+        let is_alive = || {
+            let mut asks = Command::new("kill");
+            asks.args(["-0", helper.trim()]).stderr(Stdio::null());
+            asks.status().unwrap().success()
+        };
+        let start = Instant::now();
+        while is_alive() {
+            assert!(start.elapsed() < Duration::from_secs(10), "it goes on");
+            std::thread::sleep(GLANCE);
+        }
     }
 }
