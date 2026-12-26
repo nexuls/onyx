@@ -8,6 +8,13 @@ Newest entry first. Each entry says what changed, how it was checked, and what w
 
 ## Log
 
+### 2026-12-26: Icons for the parts of the sidebar in Geode
+
+- **Files, Changes and History** are icons with tooltips over the whole width of the sidebar. A mark on the line below them slides to the one in front.
+- **Two lines:** below these icons, and above Settings, there also in the explorer. The lower one is level with the line of the status bars.
+- **Checked:** `cargo xtask check`, pictures on dark and light, and the menu with its tooltips in the running app.
+- **Not checked:** running on Windows and macOS.
+
 ### 2026-12-26: Names of changed files have the whole row
 
 - **No empty room** is kept any more for the buttons that stage and discard a file. They stand over the end of its name, and only while the pointer is on the row. The name does not move when they come.

@@ -10,7 +10,7 @@ use gpui_kit::{
     Role, StyleRefinement, Window, div, px, transparent_black,
 };
 use onyx_ui::components::{ResizeHandle, WindowEdge};
-use onyx_ui::tokens::{bar, radius, space};
+use onyx_ui::tokens::{bar, button, radius, space};
 use onyx_ui::{
     ActiveStrata as _, Hover, ToHsla as _, hover_on_base, logo, wordmark, wordmark_width,
 };
@@ -120,17 +120,26 @@ impl Shell {
             )
     }
 
+    /// The way to the settings. The line above it goes on in that of the status bars.
     fn foot(window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement + use<> {
         let palette = cx.strata().palette();
         let accent = palette.accent.hsla();
         let hover = Hover::new("settings-row", window, cx);
-        div().flex_none().pl(space::SMALL).child(
+        let foot = div()
+            .flex_none()
+            .h(bar::FOOTER + px(1.0))
+            .pl(space::SMALL)
+            .flex()
+            .items_center()
+            .border_t_1()
+            .border_color(palette.hairline.hsla());
+        foot.child(
             div()
                 .id("settings-row")
                 .role(Role::Button)
                 .aria_label("Settings")
                 .tab_index(0)
-                .h(px(28.0))
+                .h(button::ROW)
                 .px(space::SMALL - px(1.0))
                 .border_1()
                 .border_color(transparent_black())

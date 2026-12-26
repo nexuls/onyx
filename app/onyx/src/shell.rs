@@ -44,6 +44,7 @@ mod places;
 mod render;
 mod repositories;
 mod shrunk;
+mod side_menu;
 mod sidebar;
 mod status_bar;
 mod switcher;

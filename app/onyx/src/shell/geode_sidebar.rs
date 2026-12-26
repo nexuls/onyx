@@ -11,12 +11,12 @@ use gpui_kit::{
 };
 use onyx_geode_ui::TreeView;
 use onyx_git_ui::{Choice, Part, RepositoryEvent, RepositoryView};
-use onyx_ui::components::Segments;
 use onyx_ui::tokens::space;
 use onyx_workbench::SidePart;
 
 use super::Shell;
 use super::geode_folder::Geode;
+use super::side_menu::side_menu;
 use crate::files::Files;
 
 impl Shell {
@@ -115,33 +115,14 @@ impl Shell {
                 geode.repository.clone().cached(filled).into_any_element()
             }
         };
-        let options = [
-            (SidePart::Files, "Files"),
-            (SidePart::Changes, "Changes"),
-            (SidePart::History, "History"),
-        ];
-        let shell = cx.weak_entity();
-        let choice = Segments::new("Shown in the sidebar", side, options, {
-            move |side, window, cx| {
-                // Fails only while the window closes.
-                let _ = shell.update(cx, |shell, cx| shell.show_side(side, window, cx));
-            }
-        });
-        let choice = choice.small();
+        let menu = side_menu(side, geode.tree.entity_id(), &cx.weak_entity(), window, cx);
         div()
             .size_full()
             .flex()
             .flex_col()
             .child(self.geode_picker(&geode.folder, window, cx))
-            .child(
-                div()
-                    .flex_none()
-                    .flex()
-                    .pl(space::SMALL)
-                    .pb(space::SMALL)
-                    .child(choice),
-            )
-            .child(div().flex_1().min_h_0().child(body))
+            .child(menu)
+            .child(div().flex_1().min_h_0().pt(space::TIGHT).child(body))
             .into_any_element()
     }
 }
