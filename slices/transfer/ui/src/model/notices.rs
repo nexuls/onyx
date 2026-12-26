@@ -4,7 +4,7 @@ use std::time::Duration;
 
 use gpui_kit::Context;
 
-use super::{Shown, TransferModel};
+use super::{Shown, Subject, TransferModel};
 use crate::notice::{Notice, Offer};
 
 /// How long a notice stays that needs no answer.
@@ -64,6 +64,7 @@ impl TransferModel {
         match self.notices.remove(at).notice.offer {
             Some(Offer::Undo) => self.undo(cx),
             Some(Offer::Delete(items)) => self.delete_for_good(items, cx),
+            Some(Offer::Discard(discard)) => self.ask(Subject::Discard(discard), cx),
             None => {}
         }
         cx.notify();

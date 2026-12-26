@@ -12,8 +12,8 @@ use std::time::Instant;
 use gpui_kit::{Context, EventEmitter, Task};
 use onyx_core::{AbsPath, NonEmpty};
 use onyx_transfer::{
-    Answer, ClipboardService, ConfirmedDelete, ConfirmedErase, Conflict, History, Journal, Past,
-    Question, Request, Trash, TrashedItem,
+    Answer, ClipboardService, ConfirmedDelete, ConfirmedErase, Conflict, Discard, History, Journal,
+    Past, Question, Request, Trash, TrashedItem,
 };
 
 use self::jobs::{Purpose, Running};
@@ -88,7 +88,9 @@ pub(crate) enum Subject {
     },
     /// These would be gone for good.
     Delete(NonEmpty<AbsPath>),
-    /// The same for things in the trash.
+    /// The changes of these files would be.
+    Discard(Discard),
+    /// The same as for deleting, for things in the trash.
     Erase(NonEmpty<TrashedItem>),
     /// The window should close, but jobs are running.
     Leave,
@@ -228,6 +230,9 @@ impl TransferModel {
         match self.asks.pop_front_if(answered).map(|ask| ask.subject) {
             Some(Subject::Delete(items)) => {
                 self.run(Request::Delete(ConfirmedDelete::by_the_user(items)), cx);
+            }
+            Some(Subject::Discard(discard)) => {
+                self.run(Request::Discard(discard.for_good()), cx);
             }
             Some(Subject::Erase(items)) => {
                 self.run(Request::Erase(ConfirmedErase::by_the_user(items)), cx);

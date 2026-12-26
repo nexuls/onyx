@@ -4,7 +4,7 @@
 //! always said, and stays until the user has read it.
 
 use onyx_core::{AbsPath, NonEmpty};
-use onyx_transfer::Report;
+use onyx_transfer::{Discard, Report};
 
 use crate::titles::{Title, capital, quoted};
 
@@ -18,6 +18,8 @@ pub(crate) enum Offer {
     Undo,
     /// To delete what cannot go to the trash.
     Delete(NonEmpty<AbsPath>),
+    /// To lose changes that cannot go there.
+    Discard(Discard),
 }
 
 /// A few words about a finished job.

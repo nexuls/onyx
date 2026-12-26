@@ -8,6 +8,7 @@
 //! never replaces anything.
 
 mod conflict;
+mod discard;
 mod dropped;
 mod engine;
 mod history;
@@ -19,6 +20,7 @@ mod report;
 mod request;
 
 pub use conflict::{Answer, Choice, Conflict, Side};
+pub use discard::{Discard, Originals, Unwanted};
 pub use dropped::intent_for;
 pub use engine::{TransferJob, start};
 pub use history::{History, Past};

@@ -15,6 +15,7 @@ use crate::names::numbered;
 use crate::{Answer, Conflict, Progress, Report, Request};
 
 mod copy;
+mod discard;
 mod link;
 mod place;
 mod transfer;
@@ -73,6 +74,7 @@ impl<'a> Engine<'a> {
             Request::Link { items, into } => self.link(&items, &into),
             Request::Trash(items) => self.throw_away(&items),
             Request::Delete(confirmed) => self.delete(&confirmed),
+            Request::Discard(discard) => self.discard(&discard),
             Request::Restore(items) => self.restore(&items),
             Request::Erase(confirmed) => self.erase(&confirmed),
             Request::Rename { item, name } => {

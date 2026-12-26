@@ -91,6 +91,7 @@ impl TransferModel {
             kind: Kind::Other,
             makes: false,
             cut,
+            discard: None,
         };
         self.start(request, title, purpose, cx);
     }

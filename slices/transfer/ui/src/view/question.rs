@@ -20,11 +20,12 @@ use super::{QUESTION, TransferView};
 use crate::TransferModel;
 use crate::actions::{self, Dismiss};
 use crate::model::Subject;
-use crate::titles::{quoted, things, trashed};
+use crate::titles::{discarded, quoted, things, trashed};
 use crate::words;
 
 /// More names than this are counted, not listed.
 const MOST: usize = 6;
+const DELETE: &str = "Delete for good";
 
 impl TransferView {
     /// The question that waits for an answer, over a shade.
@@ -42,12 +43,22 @@ impl TransferView {
             ),
             Subject::Delete(items) => (
                 format!("Delete {} for good?", things(items)),
-                self.delete(names(items.count(), items.iter()), &palette, cx),
+                self.delete(names(items.count(), items.iter()), DELETE, &palette, cx),
+            ),
+            Subject::Discard(discard) => (
+                format!("Discard the changes of {} for good?", discarded(discard)),
+                self.delete(
+                    names(discard.paths().count(), discard.paths()),
+                    "Discard for good",
+                    &palette,
+                    cx,
+                ),
             ),
             Subject::Erase(items) => (
                 format!("Delete {} from the trash for good?", trashed(items)),
                 self.delete(
                     names(items.count(), items.iter().map(TrashedItem::original)),
+                    DELETE,
                     &palette,
                     cx,
                 ),
@@ -174,7 +185,13 @@ impl TransferView {
             .into_any_element()
     }
 
-    fn delete(&self, names: Vec<String>, palette: &Palette, cx: &Context<Self>) -> AnyElement {
+    fn delete(
+        &self,
+        names: Vec<String>,
+        yes: &'static str,
+        palette: &Palette,
+        cx: &Context<Self>,
+    ) -> AnyElement {
         body()
             .children((!names.is_empty()).then(|| {
                 let names = names.into_iter().map(|name| div().truncate().child(name));
@@ -188,7 +205,7 @@ impl TransferView {
                 buttons()
                     .child(div().flex_1())
                     .child(Self::stop_button("Cancel", cx).track_focus(&self.answer))
-                    .child(Self::confirm_button("Delete for good", cx)),
+                    .child(Self::confirm_button(yes, cx)),
             )
             .into_any_element()
     }

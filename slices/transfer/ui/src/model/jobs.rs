@@ -3,10 +3,10 @@
 use std::time::{Duration, Instant};
 
 use gpui_kit::{Context, Task};
-use onyx_transfer::{Control, Event, FileClip, Pace, Progress, Report, Request, State};
+use onyx_transfer::{Control, Discard, Event, FileClip, Pace, Progress, Report, Request, State};
 
 use super::{Subject, TransferEvent, TransferModel};
-use crate::notice::{Kind, Notice};
+use crate::notice::{Kind, Notice, Offer};
 use crate::titles::Title;
 
 /// Shorter jobs never show up, which would only flicker.
@@ -40,6 +40,8 @@ pub(crate) enum Purpose {
         makes: bool,
         /// The clipboard to clear when everything has been moved.
         cut: Option<FileClip>,
+        /// To be offered again for what cannot go to the trash.
+        discard: Option<Discard>,
     },
     /// It takes back another job.
     Undo,
@@ -48,10 +50,10 @@ pub(crate) enum Purpose {
 }
 
 impl Purpose {
-    pub(super) const fn of(request: &Request) -> Self {
+    pub(super) fn of(request: &Request) -> Self {
         Self::New {
             kind: match request {
-                Request::Trash(_) => Kind::Trash,
+                Request::Trash(_) | Request::Discard(_) => Kind::Trash,
                 Request::Restore(_) => Kind::Restore,
                 Request::Copy { .. }
                 | Request::Move { .. }
@@ -68,6 +70,11 @@ impl Purpose {
                 Request::CreateFolder { .. } | Request::CreateFile { .. }
             ),
             cut: None,
+            discard: if let Request::Discard(discard) = request {
+                Some(discard.clone())
+            } else {
+                None
+            },
         }
     }
 
@@ -207,7 +214,17 @@ impl TransferModel {
             self.withdraw_undo();
         }
         let notice = Notice::about(&report, &job.title, job.purpose.kind(), job.visible);
-        if let Some(notice) = notice {
+        if let Some(mut notice) = notice {
+            if let (
+                Some(Offer::Delete(items)),
+                Purpose::New {
+                    discard: Some(discard),
+                    ..
+                },
+            ) = (&notice.offer, &job.purpose)
+            {
+                notice.offer = discard.only(items).map(Offer::Discard);
+            }
             self.notify(notice, cx);
         }
         let makes = matches!(job.purpose, Purpose::New { makes: true, .. });

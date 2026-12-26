@@ -3,7 +3,7 @@
 use onyx_core::{AbsPath, NewName, NonEmpty};
 use onyx_fs::{ConfirmedDelete, ConfirmedErase, TrashedItem};
 
-use crate::Journal;
+use crate::{Discard, Journal};
 
 /// What the user wants. Paths are absolute, so it means the same whatever is on
 /// screen when the work begins.
@@ -34,6 +34,8 @@ pub enum Request {
     Trash(NonEmpty<AbsPath>),
     /// Deletes for good.
     Delete(ConfirmedDelete),
+    /// Throws the changes of files away, and puts their originals back.
+    Discard(Discard),
     /// Puts items of the trash back where they were.
     Restore(NonEmpty<TrashedItem>),
     /// Deletes items of the trash for good.

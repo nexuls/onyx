@@ -8,7 +8,7 @@ use crate::journal::Change;
 
 impl Engine<'_> {
     /// For work that is one step for each item, whatever is in it.
-    fn expect(&mut self, count: usize, first: &AbsPath) {
+    pub(super) fn expect(&mut self, count: usize, first: &AbsPath) {
         self.progress(first, |progress| {
             progress.total.items = count as u64;
             progress.counted = true;

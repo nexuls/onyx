@@ -7,7 +7,8 @@ use gpui_kit::{
     AnyWindowHandle, InputEvent as _, KeyUpEvent, Keystroke, TestAppContext, VisualTestContext,
     WindowOptions,
 };
-use onyx_transfer::Request;
+use onyx_core::{AbsPath, NonEmpty};
+use onyx_transfer::{Discard, Originals, Request, Unwanted};
 
 use super::*;
 use crate::model::tests::Desk;
@@ -116,6 +117,50 @@ async fn a_notice_brings_files_back_from_the_trash(cx: &mut TestAppContext) {
     click(&mut desk, window, "Undo");
     desk.wait("end", |model| !model.is_busy());
     assert_eq!(desk.list(), ["a = 1"]);
+}
+
+#[gpui_kit::test]
+async fn changes_are_lost_only_after_a_question(cx: &mut TestAppContext) {
+    let mut desk = Desk::new(&["a = 1", "b = 2"], cx);
+    let (window, _) = open(&mut desk).await;
+    let discard = |desk: &mut Desk<'_>, names: &[&str]| {
+        let write = |paths: &[AbsPath]| {
+            for path in paths {
+                let mut new = std::fs::OpenOptions::new();
+                let made = new.write(true).create_new(true).open(path.as_path());
+                made.map_err(|error| error.to_string())?;
+            }
+            Ok(())
+        };
+        let files = names.iter().map(|name| Unwanted::Changed(desk.path(name)));
+        let files = NonEmpty::from_items(files).unwrap();
+        let request = Request::Discard(Discard::new(files, Originals::new(write)));
+        desk.act(|model, cx| model.run(request, cx));
+        desk.wait("end", |model| !model.is_busy());
+    };
+    discard(&mut desk, &["a"]);
+    assert_eq!(desk.list(), ["a = ", "b = 2"]);
+    click(&mut desk, window, "Undo");
+    desk.wait("end", |model| !model.is_busy());
+    assert_eq!(desk.list(), ["a = 1", "b = 2"]);
+
+    // Nothing can be put into the trash any more.
+    desk.files.remove(".trash/files");
+    desk.files.write(".trash/files", "in the way");
+    discard(&mut desk, &["a", "b"]);
+    assert_eq!(desk.list(), ["a = 1", "b = 2"]);
+    let question = "Discard the changes of 2 items for good?";
+    click(&mut desk, window, "Discard for good…");
+    assert!(is_shown(&mut desk, window, question));
+    press(&mut desk, window, "enter");
+    assert!(!is_shown(&mut desk, window, question));
+    assert_eq!(desk.list(), ["a = 1", "b = 2"]);
+
+    discard(&mut desk, &["a", "b"]);
+    click(&mut desk, window, "Discard for good…");
+    click(&mut desk, window, "Discard for good");
+    desk.wait("end", |model| !model.is_busy());
+    assert_eq!(desk.list(), ["a = ", "b = "]);
 }
 
 /// The view over the bell, as in the window.

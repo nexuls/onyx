@@ -51,6 +51,12 @@ pub enum Reason {
     /// Replacing the target would take the source with it.
     #[error("it lies in the folder it would replace")]
     InTarget,
+    /// A file was expected.
+    #[error("a folder is in its place")]
+    Folder,
+    /// Nobody could write the original of a file. The words say why.
+    #[error("{0}")]
+    NoOriginal(String),
     /// The folder could not be looked into.
     #[error("{0}")]
     Unreadable(String),

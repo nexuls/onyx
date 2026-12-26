@@ -1,7 +1,7 @@
 //! [`Title`]: what a job is, in words, while it runs and after.
 
 use onyx_core::{AbsPath, NonEmpty};
-use onyx_transfer::{Request, TrashedItem};
+use onyx_transfer::{Discard, Request, TrashedItem};
 
 /// The words for one job.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -37,6 +37,11 @@ impl Title {
             Request::Delete(confirmed) => {
                 Self::new("deleting", "Deleted", &things(confirmed.items()))
             }
+            Request::Discard(discard) => Self::new(
+                "discarding",
+                "Discarded",
+                &format!("the changes of {}", discarded(discard)),
+            ),
             Request::Restore(items) => Self::new("restoring", "Restored", &trashed(items)),
             Request::Erase(confirmed) => {
                 let what = format!("{} from the trash", trashed(confirmed.items()));
@@ -96,6 +101,13 @@ pub(crate) fn things(items: &NonEmpty<AbsPath>) -> String {
 /// The same for things in the trash, by the names they had.
 pub(crate) fn trashed(items: &NonEmpty<TrashedItem>) -> String {
     one_or_count(items.first().original(), items.count())
+}
+
+/// The same for files that lose their changes.
+pub(crate) fn discarded(discard: &Discard) -> String {
+    let mut paths = discard.paths();
+    let first = paths.next();
+    first.map_or_else(String::new, |first| one_or_count(first, 1 + paths.count()))
 }
 
 fn one_or_count(first: &AbsPath, count: usize) -> String {

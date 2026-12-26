@@ -158,6 +158,7 @@ impl TransferView {
             let label = match offer {
                 Offer::Undo => "Undo",
                 Offer::Delete(_) => "Delete for good…",
+                Offer::Discard(_) => "Discard for good…",
             };
             let button = word_button(("offer", id), label, Room::Bar);
             div()

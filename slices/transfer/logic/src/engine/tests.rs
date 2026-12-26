@@ -13,6 +13,7 @@ use crate::{Choice, Problem, Reason};
 mod conflicts;
 #[cfg(unix)]
 mod denied;
+mod discard;
 #[cfg(unix)]
 mod links;
 #[cfg(target_os = "linux")]
