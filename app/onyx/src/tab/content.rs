@@ -1,0 +1,84 @@
+//! What a tab is about: to remember it, and to say it in the strip.
+
+use gpui_kit::{App, Entity};
+use onyx_core::AbsPath;
+use onyx_git::DiffOf;
+use onyx_git_ui::{RepositoryPage, Subject};
+use onyx_workbench::TabContent;
+use onyx_workbench_ui::{TabLabel, TabState};
+
+use super::{TabView, label};
+
+impl TabView {
+    /// What to remember, to open the same again.
+    pub(crate) fn content(&self, cx: &App) -> TabContent {
+        match self {
+            Self::Folder(view) => TabContent::Folder(view.read(cx).folder().clone()),
+            Self::File { view, .. } => TabContent::File(view.read(cx).path().clone()),
+            Self::Terminal(view) => TabContent::Terminal(view.read(cx).folder().clone()),
+            Self::Start(view) => TabContent::Start(view.read(cx).folder().clone()),
+            Self::Repository(view) => TabContent::Repository(repository_of(view, cx).clone()),
+            Self::History(view) => match view.read(cx).subject().clone() {
+                Subject::File(file) => TabContent::FileHistory(file),
+                Subject::Folder(folder) => TabContent::FolderHistory(folder),
+            },
+            Self::Changes { view, .. } => {
+                let view = view.read(cx);
+                let repository = view.root().clone();
+                match view.of() {
+                    DiffOf::Current => match view.only() {
+                        Some(path) => TabContent::Change {
+                            file: path.in_folder(&repository),
+                            repository,
+                        },
+                        None => TabContent::Changes(repository),
+                    },
+                    DiffOf::Commit(id) => TabContent::Commit {
+                        repository,
+                        id: id.as_str().to_owned(),
+                    },
+                }
+            }
+        }
+    }
+
+    /// What the tab says. `home` has a name of its own.
+    pub(crate) fn label(&self, home: Option<&AbsPath>, cx: &App) -> TabLabel {
+        match self {
+            Self::Folder(view) => label::of_folder(view.read(cx).folder(), home),
+            Self::File { view, .. } => {
+                let state = if view.read(cx).is_unsaved(cx) {
+                    TabState::Unsaved
+                } else if self.is_passing(cx) {
+                    TabState::Passing
+                } else {
+                    TabState::Idle
+                };
+                label::of_file(view.read(cx).path(), state)
+            }
+            Self::Terminal(view) => {
+                let view = view.read(cx);
+                label::of_terminal(view.folder(), home, view.running())
+            }
+            Self::Start(_) => label::of_start(),
+            Self::Repository(view) => label::of_repository(repository_of(view, cx)),
+            Self::History(view) => label::of_history(view.read(cx).subject().path()),
+            Self::Changes { view, kept } => {
+                let view = view.read(cx);
+                let state = if *kept {
+                    TabState::Idle
+                } else {
+                    TabState::Passing
+                };
+                label::of_changes(view.title(), view.of(), state)
+            }
+        }
+    }
+}
+
+/// Its top folder. Until that is found, and where there is none, the folder it was
+/// opened for.
+fn repository_of<'a>(view: &Entity<RepositoryPage>, cx: &'a App) -> &'a AbsPath {
+    let view = view.read(cx);
+    view.root(cx).unwrap_or_else(|| view.folder(cx))
+}

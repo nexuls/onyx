@@ -263,7 +263,7 @@ async fn the_git_view_opens_from_the_path_and_from_the_menu(cx: &mut TestAppCont
     mouse.run_until_parked();
     let item = mouse.update(|window, _| {
         let above = window.find_by_label("Delete for good…").bounds();
-        above.center() + gpui_kit::point(px(0.0), above.size.height * 1.4)
+        above.center() + gpui_kit::point(px(0.0), above.size.height * 2.4)
     });
     mouse.simulate_click(item, Modifiers::default());
     wait_until("the same tab", cx, |cx| {

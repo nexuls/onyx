@@ -29,6 +29,10 @@ pub enum TabContent {
         /// Where it is. It may be gone, if that is the change.
         file: AbsPath,
     },
+    /// The commits that changed a file.
+    FileHistory(AbsPath),
+    /// The commits that changed something in a folder.
+    FolderHistory(AbsPath),
     /// What a commit changed.
     Commit {
         /// The top folder of its repository.
@@ -45,6 +49,8 @@ const REPOSITORY: &str = "repository";
 const CHANGES: &str = "changes";
 const CHANGE: &str = "change";
 const COMMIT: &str = "commit";
+const FILE_HISTORY: &str = "file_history";
+const FOLDER_HISTORY: &str = "folder_history";
 
 impl TabContent {
     /// The folder this is about: itself, the one a file is in, or the one a
@@ -57,6 +63,7 @@ impl TabContent {
             | Self::Start(path)
             | Self::Repository(path)
             | Self::Changes(path)
+            | Self::FolderHistory(path)
             | Self::Change {
                 repository: path, ..
             }
@@ -64,7 +71,9 @@ impl TabContent {
                 repository: path, ..
             } => path.clone(),
             // Only the root of a drive has none, and that is no file.
-            Self::File(path) => path.parent().unwrap_or_else(|| path.clone()),
+            Self::File(path) | Self::FileHistory(path) => {
+                path.parent().unwrap_or_else(|| path.clone())
+            }
         }
     }
 
@@ -78,6 +87,8 @@ impl TabContent {
             Self::Start(path) => json!({ START: path_to_text(path) }),
             Self::Repository(path) => json!({ REPOSITORY: path_to_text(path) }),
             Self::Changes(path) => json!({ CHANGES: path_to_text(path) }),
+            Self::FileHistory(path) => json!({ FILE_HISTORY: path_to_text(path) }),
+            Self::FolderHistory(path) => json!({ FOLDER_HISTORY: path_to_text(path) }),
             Self::Change { repository, file } => {
                 json!({ CHANGE: path_to_text(file), REPOSITORY: path_to_text(repository) })
             }
@@ -109,6 +120,8 @@ impl TabContent {
             .or_else(|| path(json.get(START)?).map(Self::Start))
             .or_else(|| path(json.get(REPOSITORY)?).map(Self::Repository))
             .or_else(|| path(json.get(CHANGES)?).map(Self::Changes))
+            .or_else(|| path(json.get(FILE_HISTORY)?).map(Self::FileHistory))
+            .or_else(|| path(json.get(FOLDER_HISTORY)?).map(Self::FolderHistory))
     }
 }
 
@@ -126,6 +139,8 @@ mod tests {
             TabContent::Start(path.clone()),
             TabContent::Repository(path.clone()),
             TabContent::Changes(path.clone()),
+            TabContent::FileHistory(path.clone()),
+            TabContent::FolderHistory(path.clone()),
             TabContent::Change {
                 repository: path.clone(),
                 file: path.clone(),

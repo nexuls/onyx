@@ -90,6 +90,12 @@ impl Files {
                     .detach();
                 cx.subscribe_in(&view, window, Self::on_page_event)
             }
+            TabView::History(view) => {
+                let view = view.clone();
+                cx.subscribe_in(&view, window, Self::on_file_wanted)
+                    .detach();
+                cx.subscribe_in(&view, window, Self::on_history_event)
+            }
             TabView::Changes { view, .. } => {
                 let view = view.clone();
                 cx.subscribe_in(&view, window, Self::on_changes_event)

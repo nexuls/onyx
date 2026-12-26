@@ -4,7 +4,10 @@
 
 use gpui_kit::{App, Context, Entity, Window};
 use onyx_core::AbsPath;
-use onyx_git_ui::{ChangesEvent, ChangesView, Choice, Layout, RepositoryEvent, RepositoryPage};
+use onyx_git_ui::{
+    ChangesEvent, ChangesView, Choice, Layout, PathHistory, RepositoryEvent, RepositoryPage,
+    Subject,
+};
 use onyx_workbench::TabContent;
 
 use super::{Files, Place};
@@ -27,6 +30,40 @@ impl Files {
         // Without one, the tab says that there is none.
         let folder = root.unwrap_or_else(|| self.folder(cx));
         self.show_only_once(&TabContent::Repository(folder), window, cx);
+    }
+
+    /// Shows the commits that changed a file or folder.
+    pub(crate) fn open_history(
+        &mut self,
+        subject: Subject,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let content = match subject {
+            Subject::File(file) => TabContent::FileHistory(file),
+            Subject::Folder(folder) => TabContent::FolderHistory(folder),
+        };
+        self.show_only_once(&content, window, cx);
+    }
+
+    /// What the current tab offers a history of: what is chosen in it, or else its folder,
+    /// or the file that is open. Nothing if several are chosen.
+    pub(crate) fn subject(&self, cx: &App) -> Option<Subject> {
+        match self.current(cx).read(cx) {
+            TabView::Folder(view) => {
+                let view = view.read(cx);
+                let file = view.chosen_file().map(Subject::File);
+                let one = file.or_else(|| view.chosen_folder().map(Subject::Folder));
+                let around = || Subject::Folder(view.folder().clone());
+                one.or_else(|| view.chosen().is_none().then(around))
+            }
+            TabView::File { view, .. } => Some(Subject::File(view.read(cx).path().clone())),
+            TabView::Terminal(_)
+            | TabView::Start(_)
+            | TabView::Repository(_)
+            | TabView::History(_)
+            | TabView::Changes { .. } => None,
+        }
     }
 
     fn show_only_once(
@@ -128,9 +165,21 @@ impl Files {
         }
     }
 
-    pub(super) fn on_file_wanted(
+    pub(super) fn on_history_event(
         &mut self,
-        _: &Entity<RepositoryPage>,
+        page: &Entity<PathHistory>,
+        event: &RepositoryEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if let Some(root) = page.read(cx).root(cx).cloned() {
+            self.follow_repository(root, event, window, cx);
+        }
+    }
+
+    pub(super) fn on_file_wanted<V>(
+        &mut self,
+        _: &Entity<V>,
         event: &ChangesEvent,
         window: &mut Window,
         cx: &mut Context<Self>,
@@ -164,6 +213,10 @@ pub(super) fn look_again(tab: &Entity<TabView>, cx: &mut App) {
             view.update(cx, |view, cx| view.look_again(cx));
         }
         TabView::Changes { view, .. } => {
+            let view = view.clone();
+            view.update(cx, |view, cx| view.look_again(cx));
+        }
+        TabView::History(view) => {
             let view = view.clone();
             view.update(cx, |view, cx| view.look_again(cx));
         }

@@ -4,9 +4,10 @@
 use std::collections::HashSet;
 use std::rc::Rc;
 
-use gpui_kit::{Context, Entity, Window};
+use gpui_kit::{Context, Entity, Focusable as _, Window};
 use onyx_core::{AbsPath, NonEmpty};
 use onyx_geode_ui::{TreeEvent, TreeView};
+use onyx_git_ui::Subject;
 use onyx_transfer::Request;
 use onyx_workbench::SidePart;
 
@@ -90,6 +91,25 @@ impl Shell {
             None if in_tree => {}
             None => files.edit_chosen(window, cx),
         });
+    }
+
+    /// Shows the commits that changed what is chosen, or else the folder around it. While the
+    /// keys are in the tabs, it is about the file that is open there.
+    pub(super) fn show_history(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let tree = self.tree_in_front(cx).filter(|tree| !tree.is_naming());
+        let tree = tree.filter(|tree| tree.focus_handle(cx).contains_focused(window, cx));
+        let subject = match tree {
+            Some(tree) => {
+                let file = tree.chosen_file().map(Subject::File);
+                Some(file.unwrap_or_else(|| Subject::Folder(tree.folder())))
+            }
+            None => self.files.read(cx).subject(cx),
+        };
+        if let Some(subject) = subject {
+            self.with_files(window, cx, |files, window, cx| {
+                files.open_history(subject, window, cx);
+            });
+        }
     }
 
     /// Goes to a folder in the tree.

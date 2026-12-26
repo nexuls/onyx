@@ -7,7 +7,7 @@ use gpui_kit::prelude::*;
 use gpui_kit::{Context, Entity, Focusable as _, Window};
 use onyx_core::AbsPath;
 use onyx_editor_ui::EditText;
-use onyx_git_ui::OpenRepository;
+use onyx_git_ui::{OpenRepository, ShowHistory};
 use onyx_places_ui::TogglePin;
 use onyx_terminal_ui::OpenShell;
 use onyx_workbench::{Side, Workspace};
@@ -149,6 +149,9 @@ impl Shell {
             }))
             .on_action(cx.listener(|shell, _: &OpenRepository, window, cx| {
                 shell.open_repository(window, cx);
+            }))
+            .on_action(cx.listener(|shell, _: &ShowHistory, window, cx| {
+                shell.show_history(window, cx);
             }))
             .on_action(cx.listener(|shell, _: &OpenTerminal, window, cx| {
                 shell.open_terminal(window, cx);

@@ -2,7 +2,7 @@
 
 use gpui_kit::{MouseMoveEvent, PlatformInput, point};
 use onyx_git::{Area, CommitId, RepoPath};
-use onyx_git_ui::{Choice, Part, RepositoryEvent};
+use onyx_git_ui::{Choice, Part, RepositoryEvent, Subject};
 use onyx_testkit::Repo;
 use onyx_workbench::SidePart;
 
@@ -61,6 +61,7 @@ fn is_ready(shell: &Shell, cx: &App) -> bool {
     let shown = match tab {
         TabView::Repository(view) => view.read(cx).is_settled(cx),
         TabView::Changes { view, .. } => view.read(cx).is_settled(cx),
+        TabView::History(view) => view.read(cx).is_settled(cx),
         TabView::Folder(_) | TabView::File { .. } | TabView::Terminal(_) | TabView::Start(_) => {
             true
         }
@@ -141,6 +142,23 @@ fn save_screenshots_of_a_commit_in_one_page() {
         save(name, look, |shell, root, id, window, cx| {
             let event = RepositoryEvent::Commit(id.clone(), Choice::Opened);
             choose(shell, root, &event, window, cx);
+        });
+    }
+}
+
+#[test]
+#[ignore = "needs a GPU, and writes pictures"]
+fn save_screenshots_of_the_history_of_a_folder() {
+    for (name, look) in [
+        ("git-path-history-dark", Appearance::Dark),
+        ("git-path-history-light", Appearance::Light),
+    ] {
+        save(name, look, |shell, root, _, window, cx| {
+            let src = EntryName::parse("src").unwrap();
+            let subject = Subject::Folder(root.join(&src));
+            shell.with_files(window, cx, |files, window, cx| {
+                files.open_history(subject, window, cx);
+            });
         });
     }
 }

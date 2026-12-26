@@ -42,6 +42,8 @@ impl Shell {
                 | TabContent::Start(_)
                 | TabContent::Repository(_)
                 | TabContent::Changes(_)
+                | TabContent::FileHistory(_)
+                | TabContent::FolderHistory(_)
                 | TabContent::Change { .. }
                 | TabContent::Commit { .. } => None,
             };

@@ -11,7 +11,7 @@ use onyx_apps_ui::OpenWith;
 use onyx_browse_ui::{BrowseView, Open, OpenInNewTab, Refresh, Rename, SelectAll};
 use onyx_editor_ui::EditText;
 use onyx_geode_ui::{OpenInGeode, OpenLine, RenameLine, TreeView};
-use onyx_git_ui::OpenRepository;
+use onyx_git_ui::{OpenRepository, ShowHistory};
 use onyx_places_ui::TogglePin;
 use onyx_terminal_ui::OpenShell;
 use onyx_transfer_ui::{
@@ -33,7 +33,9 @@ pub(crate) fn fill(
         };
         let view = view.read(cx);
         let pins = memory.read(cx).pins();
-        match view.chosen() {
+        let chosen = view.chosen();
+        let one = chosen.as_ref().is_none_or(|items| items.count() == 1);
+        match chosen {
             Some(items) => {
                 let folder = view.chosen_folder();
                 let folder = folder.map(|folder| Folder {
@@ -43,7 +45,9 @@ pub(crate) fn fill(
             }
             None => about_folder(menu, pins.contains(view.folder())),
         }
-        .when(view.is_versioned(), with_git)
+        .when(view.is_versioned(), |menu| {
+            with_git(menu.separator().when(one, with_history))
+        })
     }
 }
 
@@ -82,7 +86,9 @@ pub(crate) fn fill_tree(
         } else {
             menu.command("Paste", paste, Paste)
         }
-        .when(tree.is_versioned(), with_git)
+        .when(tree.is_versioned(), |menu| {
+            with_git(with_history(menu.separator()))
+        })
     }
 }
 
@@ -110,11 +116,14 @@ fn with_terminal(menu: PopupMenu) -> PopupMenu {
     menu.command("Open a terminal here", icon, OpenShell)
 }
 
-/// About the whole repository, whatever is chosen, so it stands apart at the end.
+/// Not if several are chosen, since a history is about one.
+fn with_history(menu: PopupMenu) -> PopupMenu {
+    menu.command("Show history", IconName::RotateCcwClock, ShowHistory)
+}
+
+/// About the whole repository, whatever is chosen, so it is the last one.
 fn with_git(menu: PopupMenu) -> PopupMenu {
-    let icon = IconName::GitBranch;
-    menu.separator()
-        .command("Open Git view", icon, OpenRepository)
+    menu.command("Open Git view", IconName::GitBranch, OpenRepository)
 }
 
 fn with_apps(menu: PopupMenu) -> PopupMenu {

@@ -72,6 +72,16 @@ pub(super) fn of_repository(folder: &AbsPath) -> TabLabel {
     }
 }
 
+/// The file or folder, with the sign for what was before.
+pub(super) fn of_history(path: &AbsPath) -> TabLabel {
+    TabLabel {
+        title: name(path),
+        icon: IconName::RotateCcwClock.into(),
+        folder: None,
+        state: TabState::Idle,
+    }
+}
+
 /// A commit, or what is not committed.
 pub(super) fn of_changes(title: SharedString, of: &DiffOf, state: TabState) -> TabLabel {
     let icon = match of {
