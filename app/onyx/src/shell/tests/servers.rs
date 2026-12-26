@@ -11,6 +11,9 @@ fn repo() -> (Repo, Repo) {
     let server = Repo::new();
     server.git(&["init", "--quiet", "--bare", "--initial-branch=main", "bare"]);
     let repo = Repo::new();
+    // The app runs without the settings of the tests, and a merge needs a name.
+    repo.git(&["config", "user.name", "Ada"]);
+    repo.git(&["config", "user.email", "ada@example.invalid"]);
     repo.write("x", "one\n");
     repo.commit("First");
     repo.git(&["remote", "add", "origin", place(&server).as_str()]);
@@ -54,8 +57,57 @@ async fn a_branch_is_published_only_after_a_look_at_the_place(cx: &mut TestAppCo
 
     go_on_elsewhere(&server, "y");
     repo.commit("Ours");
+    // The buttons follow what the view knows by now.
+    wait_for_label(window, "0 files changed, 1 to push", cx);
     click(window, "Push", cx);
     wait_for_label(window, "Fetch first?", cx);
     press_button(window, cx);
     wait_for_label(window, "0 files changed, 1 to push, 1 to pull", cx);
+}
+
+#[gpui_kit::test]
+async fn a_merge_is_offered_finished_and_aborted(cx: &mut TestAppContext) {
+    let (repo, server) = repo();
+    repo.git(&["push", "--quiet", "--set-upstream", "origin", "main"]);
+    go_on_elsewhere(&server, "x");
+    repo.write("x", "ours\n");
+    repo.commit("Ours");
+    repo.git(&["fetch", "--quiet"]);
+    let ours = tip(&repo, "main");
+    let read = |repo: &Repo| std::fs::read_to_string(repo.at("x")).unwrap();
+    let (window, _shell) = open(repo.path(), cx).await;
+    press(window, main_key!("alt-g"), cx);
+    let question = "Merge 1 commit of origin/main?";
+    click(window, "Pull", cx);
+    wait_for_label(window, question, cx);
+    press(window, "escape", cx);
+    assert_eq!(read(&repo), "ours\n");
+
+    click(window, "Pull", cx);
+    wait_for_label(window, question, cx);
+    press_button(window, cx);
+    let conflict = "A merge has a conflict in 1 file";
+    wait_for_label(window, conflict, cx);
+    assert!(read(&repo).contains("<<<<<<<"));
+    // Enter leaves it as it is.
+    click(window, "Abort…", cx);
+    wait_for_label(window, "Abort the merge?", cx);
+    press_button(window, cx);
+    assert!(read(&repo).contains("<<<<<<<"));
+    click(window, "Abort…", cx);
+    click(window, "Abort the merge", cx);
+    wait_until("the way back", cx, |_| read(&repo) == "ours\n");
+    assert_eq!(tip(&repo, "main"), ours);
+    wait_for_label(window, "0 files changed, 1 to push, 1 to pull", cx);
+
+    click(window, "Pull", cx);
+    wait_for_label(window, question, cx);
+    press_button(window, cx);
+    wait_for_label(window, conflict, cx);
+    repo.write("x", "both\n");
+    repo.git(&["add", "x"]);
+    wait_for_label(window, "A merge is not finished", cx);
+    click(window, "Commit the merge", cx);
+    wait_until("the merge", cx, |_| !tip(&repo, "main^2").is_empty());
+    assert_eq!(tip(&repo, "main^1"), ours);
 }

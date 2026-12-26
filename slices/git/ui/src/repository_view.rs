@@ -21,6 +21,7 @@ mod over;
 mod render;
 #[cfg(test)]
 mod tests;
+mod unfinished;
 
 /// What the user has chosen.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -29,6 +30,8 @@ pub enum RepositoryEvent {
     Commit(CommitId, Choice),
     /// A file among the current changes. A folder stands for its files.
     Change(Area, RepoPath, Choice),
+    /// Not something to look at: they go on in a terminal.
+    TerminalWanted,
 }
 
 /// What of a repository is on screen.

@@ -21,7 +21,7 @@ pub(crate) const fn not_done(action: &Action) -> &'static str {
         Action::Stash(_) => "Could not put the changes aside",
         Action::ApplyStash(_) => "Could not put all changes back",
         Action::DropStash(_) => "Could not drop the stash",
-        Action::Merge => "Could not finish the merge",
+        Action::Merge => "The merge is not finished",
         Action::ConcludeMerge => "Could not commit the merge",
         Action::AbortMerge(_) => "Could not abort the merge",
         Action::Fetch => "Could not fetch",

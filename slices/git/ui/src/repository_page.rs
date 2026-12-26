@@ -210,7 +210,8 @@ impl RepositoryPage {
     ) {
         match event {
             RepositoryEvent::Commit(_, Choice::Opened)
-            | RepositoryEvent::Change(_, _, Choice::Opened) => cx.emit(event.clone()),
+            | RepositoryEvent::Change(_, _, Choice::Opened)
+            | RepositoryEvent::TerminalWanted => cx.emit(event.clone()),
             RepositoryEvent::Commit(id, Choice::Moved | Choice::Pressed) => {
                 self.show_commit(id.clone(), window, cx);
             }

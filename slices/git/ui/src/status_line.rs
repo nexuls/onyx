@@ -154,7 +154,8 @@ fn actions(model: &Entity<RepositoryModel>, state: &State) -> AnyElement {
                 model.update(cx, |model, cx| model.act(action.clone(), cx));
             })
     };
-    let behind = distance.is_some_and(|distance| distance.behind > 0);
+    // Git takes nothing on top of a merge that is not finished.
+    let may_pull = state.unfinished.is_none() && distance.is_some_and(|both| both.behind > 0);
     div()
         .flex_none()
         .flex()
@@ -167,7 +168,7 @@ fn actions(model: &Entity<RepositoryModel>, state: &State) -> AnyElement {
         .child(button(
             "pull",
             IconName::ArrowDown,
-            ("Pull", behind),
+            ("Pull", may_pull),
             Action::Pull,
         ))
         .child(button("push", IconName::ArrowUp, push, Action::Push))

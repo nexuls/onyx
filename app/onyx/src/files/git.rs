@@ -57,6 +57,10 @@ impl Files {
                 let id = id.as_str().to_owned();
                 (TabContent::Commit { repository, id }, *choice)
             }
+            RepositoryEvent::TerminalWanted => {
+                self.open_shell(repository, window, cx);
+                return;
+            }
             RepositoryEvent::Change(_, path, choice) => {
                 let content = match &self.place {
                     Place::Explorer => TabContent::Changes(repository),

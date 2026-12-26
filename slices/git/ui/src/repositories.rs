@@ -160,13 +160,6 @@ impl Repositories {
         }
     }
 
-    /// The user has agreed to a [`Question`].
-    pub fn go_on(&self, root: &AbsPath, action: Action, cx: &mut Context<Self>) {
-        if let Some(model) = self.model(root) {
-            model.update(cx, |model, cx| model.act(action, cx));
-        }
-    }
-
     /// Reads everything again where changes would be missed otherwise.
     pub fn look_again(&self, cx: &Context<Self>) {
         for model in self.open.values().filter_map(WeakEntity::upgrade) {
@@ -229,6 +222,13 @@ impl Repositories {
             }
             Err(ActionError::FetchFirst) => {
                 let question = Question::Fetch;
+                cx.emit(RepositoriesEvent::Asked { root, question });
+            }
+            Err(ActionError::Diverged { theirs, distance }) => {
+                let question = Question::Merge {
+                    theirs: theirs.clone(),
+                    distance: *distance,
+                };
                 cx.emit(RepositoriesEvent::Asked { root, question });
             }
             // That was the wish of the user.

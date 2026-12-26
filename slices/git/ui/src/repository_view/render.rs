@@ -17,9 +17,9 @@ impl Render for RepositoryView {
         }
         let palette = cx.strata().palette();
         let whereabouts = self.model.read(cx).whereabouts();
-        let bar = match &whereabouts {
-            Whereabouts::In(model) => self.bar(model, cx),
-            Whereabouts::Unknown | Whereabouts::Nowhere => None,
+        let (bar, unfinished) = match &whereabouts {
+            Whereabouts::In(model) => (self.bar(model, cx), self.unfinished(model, cx)),
+            Whereabouts::Unknown | Whereabouts::Nowhere => (None, None),
         };
         let content = match (whereabouts, self.part) {
             (Whereabouts::In(_), _) if let Some(over) = &self.over => {
@@ -57,6 +57,7 @@ impl Render for RepositoryView {
             .flex()
             .flex_col()
             .children(bar)
+            .children(unfinished)
             .child(div().flex_1().min_h_0().children(content))
     }
 }

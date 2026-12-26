@@ -63,6 +63,30 @@ fn unfinished(state: &State) -> String {
     format!(" · {words}")
 }
 
+/// The same in a sentence, and what to do about it. `conflicts` counts the files that have
+/// both versions.
+pub(crate) fn unfinished_line(unfinished: &Unfinished, conflicts: usize) -> (String, &'static str) {
+    let what = match unfinished {
+        Unfinished::Merge => "A merge",
+        Unfinished::Rebase(_) => "A rebase",
+        Unfinished::CherryPick => "A cherry-pick",
+        Unfinished::Revert => "A revert",
+        Unfinished::Mail => "Applying patches",
+        Unfinished::Bisect => "A bisect",
+    };
+    let title = match conflicts {
+        0 => format!("{what} is not finished"),
+        1 => format!("{what} has a conflict in 1 file"),
+        _ => format!("{what} has conflicts in {}", files(conflicts)),
+    };
+    let hint = match (unfinished, conflicts) {
+        (Unfinished::Merge, 0) => "No conflicts are left.",
+        (_, 0) => "Go on or stop it in a terminal.",
+        _ => "Choose between both versions in each file, then run git add on it.",
+    };
+    (title, hint)
+}
+
 /// What the numbers beside the branch mean, for people who hear them.
 pub(crate) fn counts(state: &State) -> String {
     let changed = files(state.status.changes.len());

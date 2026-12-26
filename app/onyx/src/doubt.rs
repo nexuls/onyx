@@ -143,7 +143,38 @@ impl Doubt {
                 go_on: "Fetch",
                 risk: Risk::None,
             },
+            Question::Merge { theirs, distance } => Self {
+                title: format!("Merge {} of {theirs}?", commits(distance.behind)).into(),
+                names: Vec::new(),
+                hint: format!(
+                    "Your branch has {} that the server does not have, so it cannot just move \
+                     forward. Merging keeps both sides, and joins them with a new commit.",
+                    commits(distance.ahead)
+                )
+                .into(),
+                go_on: "Merge",
+                risk: Risk::None,
+            },
+            Question::AbortMerge(files) => Self {
+                title: "Abort the merge?".into(),
+                names: files
+                    .iter()
+                    .map(|file| file.as_path().display().to_string().into())
+                    .collect(),
+                hint: "The files of the merge go back to before it. What you have \
+                       solved so far in them is lost. Your other changes stay."
+                    .into(),
+                go_on: "Abort the merge",
+                risk: Risk::Harm,
+            },
         }
+    }
+}
+
+fn commits(count: usize) -> String {
+    match count {
+        1 => "1 commit".to_owned(),
+        _ => format!("{count} commits"),
     }
 }
 

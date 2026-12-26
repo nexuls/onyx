@@ -238,7 +238,8 @@ impl RepositoryModel {
                 ActionError::Published
                 | ActionError::OnlyThere(_)
                 | ActionError::Unpublished(_)
-                | ActionError::FetchFirst,
+                | ActionError::FetchFirst
+                | ActionError::Diverged { .. },
             ) => {}
             // The others would only ask the same. The user can press again.
             Err(ActionError::Unknown(_)) => self.acting.waiting.clear(),
