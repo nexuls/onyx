@@ -172,7 +172,7 @@ fn first_change(lines: &Lines, from: usize) -> Option<usize> {
     let mut rows = lines.rows.iter().enumerate().skip(from);
     let has_changed = |line: usize| {
         let line = lines.sheet.lines.get(line);
-        line.is_some_and(|line| !matches!(line.side, onyx_git::Side::Both { .. }))
+        line.is_some_and(|line| line.side.has_changed())
     };
     let row = rows.find(|(_, row)| match **row {
         Row::Hunk(_) => false,

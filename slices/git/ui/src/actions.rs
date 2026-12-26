@@ -53,6 +53,10 @@ actions!(
         ChooseUp,
         ChooseDown,
         CopyLines,
+        /// Puts the chosen lines, or else the change at hand, into the next commit.
+        StageLines,
+        /// Takes them out again.
+        UnstageLines,
         /// Forgets which lines were chosen.
         Unchoose,
         PreviousEntry,
@@ -105,6 +109,8 @@ pub fn init(cx: &mut App) {
         KeyBinding::new("shift-up", ChooseUp, diff),
         KeyBinding::new("shift-down", ChooseDown, diff),
         KeyBinding::new(main_key!("c"), CopyLines, diff),
+        KeyBinding::new("s", StageLines, diff),
+        KeyBinding::new("u", UnstageLines, diff),
         KeyBinding::new("escape", Unchoose, diff),
     ]);
     // Also while the list beside a diff has the keys.
@@ -114,6 +120,8 @@ pub fn init(cx: &mut App) {
         KeyBinding::new("alt-down", NextFile, changes),
         KeyBinding::new("shift-f7", PreviousChange, changes),
         KeyBinding::new("f7", NextChange, changes),
+        KeyBinding::new("s", StageLines, changes),
+        KeyBinding::new("u", UnstageLines, changes),
         KeyBinding::new("f5", ReadAgain, changes),
         KeyBinding::new("f5", ReadAgain, Some(REPOSITORY)),
     ]);
@@ -165,6 +173,8 @@ pub fn shortcuts() -> Vec<ShortcutGroup> {
                 Shortcut::new("Choose lines upwards or downwards", ChooseUp).and(ChooseDown),
                 Shortcut::new("Copy the chosen lines", CopyLines),
                 Shortcut::new("Choose no lines", Unchoose),
+                Shortcut::new("Stage the chosen lines or the change", StageLines),
+                Shortcut::new("Take them back", UnstageLines),
             ],
         },
         ShortcutGroup {

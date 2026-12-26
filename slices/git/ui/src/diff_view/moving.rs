@@ -181,7 +181,9 @@ impl DiffView {
         cx.notify();
     }
 
-    pub(super) fn scroll_to_end(&self, end: bool, cx: &mut Context<Self>) {
+    pub(super) fn scroll_to_end(&mut self, end: bool, cx: &mut Context<Self>) {
+        // Also where everything fits, and nothing scrolls.
+        self.stop = None;
         let top = if end { Pixels::MAX } else { Pixels::ZERO };
         self.scroll_within(top, &Heights::new(cx));
         cx.notify();

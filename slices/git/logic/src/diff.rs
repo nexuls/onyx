@@ -202,6 +202,14 @@ impl FileDiff {
     }
 }
 
+impl Side {
+    /// Whether only one of the files has the line.
+    #[must_use]
+    pub const fn has_changed(self) -> bool {
+        !matches!(self, Self::Both { .. })
+    }
+}
+
 impl Patch {
     /// Its hunks, from top to bottom.
     #[must_use]

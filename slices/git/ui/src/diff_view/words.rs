@@ -1,6 +1,6 @@
 //! What is said about a changed file.
 
-use onyx_git::{Area, CommitId, Content, Edit, FileDiff, Mode};
+use onyx_git::{Area, CommitId, Content, Edit, FileDiff, Mode, RepoPath, Way};
 
 /// What happened to a file besides its lines.
 pub(super) fn remark(file: &FileDiff, area: Area) -> Option<String> {
@@ -76,6 +76,41 @@ fn submodule(old: Option<&CommitId>, new: Option<&CommitId>) -> String {
         (None, Some(new)) => format!("The commit {} is checked out.", new.short()),
         (Some(old), None) => format!("The commit {} was checked out.", old.short()),
         (None, None) => "Another repository is in this folder.".into(),
+    }
+}
+
+/// What the button of a hunk says.
+pub(super) const fn stage(way: Way) -> &'static str {
+    match way {
+        Way::Stage => "Stage",
+        Way::Unstage => "Take back",
+    }
+}
+
+/// The same for people who hear it, and cannot see where the button is.
+pub(super) fn stage_hunk(way: Way, line: Option<u32>, path: &RepoPath) -> String {
+    let (line, path) = (line.unwrap_or(1), path.as_path().display());
+    match way {
+        Way::Stage => format!("Stage the change at line {line} of {path}"),
+        Way::Unstage => format!("Take the change at line {line} of {path} back"),
+    }
+}
+
+/// The same for a file that is not shown in lines.
+pub(super) fn stage_file(way: Way, path: &RepoPath) -> String {
+    let path = path.as_path().display();
+    match way {
+        Way::Stage => format!("Stage {path}"),
+        Way::Unstage => format!("Take {path} back"),
+    }
+}
+
+/// What the button of the chosen lines says.
+pub(super) fn stage_lines(way: Way, count: usize) -> String {
+    let lines = if count == 1 { "line" } else { "lines" };
+    match way {
+        Way::Stage => format!("Stage {count} {lines}"),
+        Way::Unstage => format!("Take {count} {lines} back"),
     }
 }
 

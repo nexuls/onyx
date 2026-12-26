@@ -151,14 +151,7 @@ impl RepositoryView {
         let Whereabouts::In(model) = self.model.read(cx).whereabouts() else {
             return;
         };
-        let action = model.read(cx).state().and_then(|state| match area {
-            Area::Files => state.status.staging(path),
-            Area::Staged => state.status.unstaging(path),
-            Area::Commit => None,
-        });
-        if let Some(action) = action {
-            model.update(cx, |model, cx| model.act(action, cx));
-        }
+        model.update(cx, |model, cx| model.stage(area, path, cx));
     }
 
     /// Reads everything again. For when the user asks for it.

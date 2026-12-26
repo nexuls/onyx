@@ -9,7 +9,7 @@ use std::collections::BTreeSet;
 use std::ops::Range;
 
 use super::sheet::Change;
-use super::{Content, FileDiff, Line, Mode, Patch, Sheet, Side, quoted};
+use super::{Content, FileDiff, Line, Mode, Patch, Sheet, quoted};
 use crate::Edit;
 
 /// Which way lines go.
@@ -90,7 +90,10 @@ impl FileDiff {
                 Way::Stage => hunk.first_old,
                 Way::Unstage => hunk.first_new,
             });
-            bare |= hunk.lines.last().is_some_and(Line::has_changed);
+            bare |= hunk
+                .lines
+                .last()
+                .is_some_and(|line| line.side.has_changed());
             empties &= after == 0;
             let [old, new] = [(first, before), (first + shift, after)].map(span);
             hunks.extend_from_slice(format!("@@ -{old} +{new} @@\n").as_bytes());
@@ -248,11 +251,4 @@ fn with_breaks(entries: Vec<Entry<'_>>) -> Vec<Entry<'_>> {
 fn span((first, count): (i64, usize)) -> String {
     let first = if count == 0 { first - 1 } else { first };
     format!("{first},{count}")
-}
-
-impl Line {
-    /// Whether it is on one side only.
-    pub(crate) const fn has_changed(&self) -> bool {
-        !matches!(self.side, Side::Both { .. })
-    }
 }

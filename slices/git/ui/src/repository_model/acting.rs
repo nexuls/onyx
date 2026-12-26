@@ -7,7 +7,7 @@
 use std::collections::VecDeque;
 
 use gpui_kit::{Context, EventEmitter, SharedString, Task};
-use onyx_git::{Action, ActionError, GitError, Job};
+use onyx_git::{Action, ActionError, Area, GitError, Job, RepoPath};
 
 use super::RepositoryModel;
 use crate::words;
@@ -79,6 +79,18 @@ impl RepositoryModel {
         self.acting.waiting.push_back(action);
         self.start_next(cx);
         cx.notify();
+    }
+
+    /// Stages a file or all of them, or takes them back, depending on where they are.
+    pub(crate) fn stage(&mut self, area: Area, path: Option<&RepoPath>, cx: &mut Context<Self>) {
+        let action = self.state().and_then(|state| match area {
+            Area::Files => state.status.staging(path),
+            Area::Staged => state.status.unstaging(path),
+            Area::Commit => None,
+        });
+        if let Some(action) = action {
+            self.act(action, cx);
+        }
     }
 
     /// The programs that may run from now on.

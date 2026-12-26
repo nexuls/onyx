@@ -6,11 +6,13 @@ use gpui_kit::component::button::Button;
 use gpui_kit::component::{Icon, Sizable as _};
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, Context, Role, SharedString, div, px, transparent_black};
+use onyx_git::{Content, Way};
 use onyx_ui::tokens::{Edited, space, text};
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
 
 use super::DiffView;
 use super::file::{Body, FilePart, lines};
+use super::staging::whole;
 use super::words;
 use crate::actions::{FoldFile, OpenFile};
 use crate::letter::letter;
@@ -120,6 +122,14 @@ pub(super) fn note(place: usize, part: &FilePart, cx: &Context<DiffView>) -> Opt
         let button = Button::new("show-large").small().label("Show it");
         button.on_click(cx.listener(move |view, _, _, cx| view.unfold_large(place, cx)))
     });
+    let stage = Way::from(part.area).map(|way| {
+        let button = Button::new("stage-file").small().label(words::stage(way));
+        let button = button.accessibility_label(words::stage_file(way, &part.file.path));
+        let wanted = whole(part);
+        button.on_click(cx.listener(move |_, _, _, cx| cx.emit(wanted.clone())))
+    });
+    // Git has to know first how a conflict ends.
+    let stage = stage.filter(|_| part.file.content != Content::Conflict);
     let note = div()
         .id("note")
         .role(Role::Note)
@@ -134,6 +144,7 @@ pub(super) fn note(place: usize, part: &FilePart, cx: &Context<DiffView>) -> Opt
         .text_sm()
         .text_color(cx.strata().palette().muted.hsla())
         .child(div().min_w_0().truncate().child(words))
-        .children(button);
+        .children(button)
+        .children(stage);
     Some(note.into_any_element())
 }

@@ -11,7 +11,7 @@ use gpui_kit::{
     App, Bounds, Context, EventEmitter, FocusHandle, Focusable, Pixels, ScrollHandle, SharedString,
     Task,
 };
-use onyx_git::{Area, Changed, Columns, Diff, RepoPath};
+use onyx_git::{Area, Changed, ChosenLines, Columns, Diff, RepoPath};
 
 use self::chosen::Chosen;
 use self::file::{Large, Prepared};
@@ -33,6 +33,7 @@ mod paint;
 mod place;
 mod render;
 mod row;
+mod staging;
 #[cfg(test)]
 mod tests;
 mod words;
@@ -58,6 +59,10 @@ pub enum DiffEvent {
     FileShown,
     /// The user wants to work with a file.
     FileWanted(RepoPath),
+    /// The user wants to stage lines, or to take them back.
+    LinesWanted(ChosenLines),
+    /// The same with all of a file.
+    StagingWanted(Area, RepoPath),
 }
 
 /// A file of a diff, which can have one part that is staged and one that is not.
@@ -74,6 +79,8 @@ pub struct DiffView {
     /// Where the keys went, if nothing was scrolled since then.
     stop: Option<Stop>,
     chosen: Option<Chosen>,
+    /// What the user wants to stage, until there is a newer diff.
+    wanted_lines: Vec<ChosenLines>,
     /// The next diff is about something else, so nothing of this one is kept.
     fresh: bool,
     /// What will be shown next, while it is read or prepared.
@@ -135,6 +142,7 @@ impl DiffView {
             wanted: None,
             stop: None,
             chosen: None,
+            wanted_lines: Vec::new(),
             fresh: false,
             next: None,
             columns,
@@ -181,6 +189,7 @@ impl DiffView {
     fn take(&mut self, changed: Vec<Changed>, files: &[Prepared], cx: &mut Context<Self>) {
         let columns = self.columns;
         self.next = None;
+        self.wanted_lines.clear();
         let fresh = std::mem::take(&mut self.fresh);
         let on_screen = self.file_on_screen().filter(|_| !fresh);
         self.changed = changed;

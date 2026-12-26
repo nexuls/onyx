@@ -3,12 +3,16 @@
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::prelude::*;
 use gpui_kit::{Axis, Context, DragMoveEvent, Pixels, Role, Window, div, px};
+use onyx_git::Way;
 use onyx_ui::components::ResizeHandle;
 use onyx_ui::tokens::space;
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
 
 use super::ChangesView;
-use crate::actions::{CHANGES, NextChange, NextFile, PreviousChange, PreviousFile, ReadAgain};
+use crate::actions::{
+    CHANGES, NextChange, NextFile, PreviousChange, PreviousFile, ReadAgain, StageLines,
+    UnstageLines,
+};
 
 /// Most names fit, with some of their folder.
 pub(super) const USUAL: Pixels = px(240.0);
@@ -79,6 +83,13 @@ impl Render for ChangesView {
             }))
             .on_action(cx.listener(|view, _: &NextChange, _, cx| {
                 view.diff.update(cx, |diff, cx| diff.step_change(true, cx));
+            }))
+            .on_action(cx.listener(|view, _: &StageLines, _, cx| {
+                view.diff.update(cx, |diff, cx| diff.stage(Way::Stage, cx));
+            }))
+            .on_action(cx.listener(|view, _: &UnstageLines, _, cx| {
+                view.diff
+                    .update(cx, |diff, cx| diff.stage(Way::Unstage, cx));
             }))
             .size_full()
             .flex()

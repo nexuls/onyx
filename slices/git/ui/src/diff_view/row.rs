@@ -69,13 +69,19 @@ fn drawing(lines: &Lines, row: Row) -> Option<Drawing> {
 
 /// Where a hunk starts, and in which function.
 fn hunk_words(sheet: &Sheet, hunk: usize) -> Option<SharedString> {
+    let number = first_number(sheet, hunk)?;
     let hunk = sheet.hunks.get(hunk)?;
-    let number = match sheet.lines.get(hunk.lines.start)?.side {
-        Side::Old(number) | Side::New(number) | Side::Both { new: number, .. } => number,
-    };
     Some(match hunk.heading.trim() {
         "" => format!("Line {number}").into(),
         heading => format!("Line {number}  ·  {heading}").into(),
+    })
+}
+
+/// The number of the first line of a hunk.
+pub(super) fn first_number(sheet: &Sheet, hunk: usize) -> Option<u32> {
+    let first = sheet.hunks.get(hunk)?.lines.start;
+    Some(match sheet.lines.get(first)?.side {
+        Side::Old(number) | Side::New(number) | Side::Both { new: number, .. } => number,
     })
 }
 

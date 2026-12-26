@@ -42,7 +42,7 @@ impl ChosenLines {
         };
         let wanted: BTreeSet<_> = lines.into_iter().collect();
         let all = patch.lines().enumerate();
-        let chosen = all.filter(|(place, line)| line.has_changed() && wanted.contains(place));
+        let chosen = all.filter(|(place, line)| line.side.has_changed() && wanted.contains(place));
         let lines: BTreeSet<_> = chosen.map(|(place, _)| place).collect();
         (file.has_parts(way) && !lines.is_empty()).then(|| Self {
             way,

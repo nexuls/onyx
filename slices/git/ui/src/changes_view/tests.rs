@@ -10,6 +10,8 @@ use onyx_testkit::Repo;
 use super::*;
 use crate::testing::Shown;
 
+mod staging;
+
 fn repo() -> Repo {
     let repo = Repo::new();
     for name in ["a", "b", "c"] {

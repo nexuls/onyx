@@ -10,7 +10,7 @@ use gpui_kit::{
     Task, Window,
 };
 use onyx_core::AbsPath;
-use onyx_git::{Area, CommitId, Details, DiffOf, RepoPath};
+use onyx_git::{Action, Area, CommitId, Details, DiffOf, RepoPath};
 
 use crate::diff_view::{Arrangement, DiffEvent, DiffView, FileKey};
 use crate::file_list::{FileList, FileListEvent, Purpose};
@@ -234,6 +234,23 @@ impl ChangesView {
                 let file = path.in_folder(&self.root);
                 cx.emit(ChangesEvent::FileWanted(file));
             }
+            DiffEvent::LinesWanted(lines) => {
+                let action = Action::Lines(lines.clone());
+                self.with_model(cx, |model, cx| model.act(action, cx));
+            }
+            DiffEvent::StagingWanted(area, path) => {
+                self.with_model(cx, |model, cx| model.stage(*area, Some(path), cx));
+            }
+        }
+    }
+
+    fn with_model(
+        &self,
+        cx: &mut Context<Self>,
+        act: impl FnOnce(&mut RepositoryModel, &mut Context<RepositoryModel>),
+    ) {
+        if let Some(source) = &self.source {
+            source.model.update(cx, act);
         }
     }
 

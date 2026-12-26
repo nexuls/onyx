@@ -10,7 +10,7 @@ use gpui_kit::{
     AnyElement, Axis, Context, Div, MouseButton, Pixels, Role, SharedString, Window, canvas, div,
     relative,
 };
-use onyx_git::Columns;
+use onyx_git::{Columns, Way};
 use onyx_ui::tokens::space;
 use onyx_ui::{ActiveStrata as _, ToHsla as _, edge_fade};
 
@@ -23,8 +23,8 @@ use super::row::row;
 use super::{DiffView, Loading, State};
 use crate::actions::{
     ChooseDown, ChooseUp, CopyLines, DIFF, FoldFile, LineDown, LineUp, LookLeft, LookRight,
-    NextChange, NextFile, OpenFile, PageDown, PageUp, PreviousChange, PreviousFile, ToEnd, ToStart,
-    Unchoose,
+    NextChange, NextFile, OpenFile, PageDown, PageUp, PreviousChange, PreviousFile, StageLines,
+    ToEnd, ToStart, Unchoose, UnstageLines,
 };
 
 impl Render for DiffView {
@@ -217,6 +217,7 @@ impl DiffView {
             .w_full()
             .h(sight.height)
             .children(rows)
+            .children(self.staging(part, sight, heights, cx))
             .children(note)
             .child(heading);
         Some(file.into_any_element())
@@ -242,5 +243,7 @@ fn with_commands<E: InteractiveElement>(view: E, cx: &Context<DiffView>) -> E {
         .on_action(cx.listener(|view, _: &CopyLines, _, cx| view.copy(cx)))
         .on_action(cx.listener(|view, _: &ChooseUp, _, cx| view.choose_next(false, cx)))
         .on_action(cx.listener(|view, _: &ChooseDown, _, cx| view.choose_next(true, cx)))
+        .on_action(cx.listener(|view, _: &StageLines, _, cx| view.stage(Way::Stage, cx)))
+        .on_action(cx.listener(|view, _: &UnstageLines, _, cx| view.stage(Way::Unstage, cx)))
         .on_action(cx.listener(|view, _: &Unchoose, _, cx| view.choose_nothing(cx)))
 }
