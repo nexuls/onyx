@@ -96,6 +96,15 @@ impl BranchDeletion {
     }
 }
 
+/// Git would otherwise replace files that are ignored, and nothing has a copy of those.
+const SWITCH: [&str; 5] = [
+    "switch",
+    "--quiet",
+    "--no-guess",
+    "--no-recurse-submodules",
+    "--no-overwrite-ignore",
+];
+
 pub(super) fn switch(
     repository: &Repository,
     to: &SwitchTo,
@@ -108,10 +117,7 @@ pub(super) fn switch(
             return Err(ActionError::Adrift(adrift.len()));
         }
     }
-    let mut step = plain(
-        repository,
-        &["switch", "--quiet", "--no-guess", "--no-recurse-submodules"],
-    );
+    let mut step = plain(repository, &SWITCH);
     let command = &mut step.command;
     match to {
         SwitchTo::Branch(branch) => command.arg(name("", branch)),

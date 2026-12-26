@@ -68,6 +68,22 @@ fn what_is_in_the_way_is_named_and_stays() {
 }
 
 #[test]
+fn an_ignored_file_is_not_replaced() {
+    let repo = with_side();
+    repo.write(".git/info/exclude", "new\n");
+    repo.write("new", "secret\n");
+    let to_side = || switch(&repo, SwitchTo::Branch(name("side")));
+    assert_fails(to_side(), "\tnew\n");
+    assert_eq!(std::fs::read(repo.at("new")).unwrap(), b"secret\n");
+    // Nor if it is in a folder that would become a file.
+    repo.remove("new");
+    repo.write(".git/info/exclude", "in\n");
+    repo.write("new/in", "secret\n");
+    assert_fails(to_side(), "\tnew\n");
+    assert_eq!(std::fs::read(repo.at("new/in")).unwrap(), b"secret\n");
+}
+
+#[test]
 fn a_branch_of_a_server_gets_one_here_that_follows_it() {
     let (repo, _server) = with_server();
     repo.git(&["push", "--quiet", "origin", "main:feat/x"]);
