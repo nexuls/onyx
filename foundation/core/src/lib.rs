@@ -6,6 +6,7 @@
 //! services, which keeps it quick to build and easy to test.
 
 mod abs_path;
+mod access;
 mod byte_size;
 mod capacity;
 mod category;
@@ -22,6 +23,7 @@ mod permissions;
 mod place;
 
 pub use abs_path::{AbsPath, AbsPathError};
+pub use access::{Access, AccessEdit, AccessRules, GroupId, PermissionsEdit, UserId};
 pub use byte_size::ByteSize;
 pub use capacity::{Capacity, CapacityError};
 pub use category::Category;
@@ -34,5 +36,5 @@ pub use name_key::NameKey;
 pub use new_name::{NameRules, NewName, NewNameError};
 pub use non_empty::NonEmpty;
 pub use percent::{percent_decode, percent_encode};
-pub use permissions::Permissions;
+pub use permissions::{PermissionBit, Permissions, PermissionsError, Right, Who};
 pub use place::{StandardFolder, Volume, VolumeKind};

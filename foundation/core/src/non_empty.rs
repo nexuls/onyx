@@ -42,6 +42,15 @@ impl<T> NonEmpty<T> {
         1 + self.rest.len()
     }
 
+    /// The same list with something else in place of each item.
+    #[must_use]
+    pub fn map<'a, U>(&'a self, mut change: impl FnMut(&'a T) -> U) -> NonEmpty<U> {
+        NonEmpty {
+            first: change(&self.first),
+            rest: self.rest.iter().map(change).collect(),
+        }
+    }
+
     /// The items in order.
     pub fn iter(&self) -> impl Iterator<Item = &T> {
         std::iter::once(&self.first).chain(&self.rest)
@@ -63,6 +72,13 @@ mod tests {
         assert_eq!(items.first(), &3);
         assert_eq!(items.count(), 3);
         assert_eq!(items.iter().copied().collect::<Vec<_>>(), [3, 1, 2]);
+    }
+
+    #[test]
+    fn every_item_is_mapped() {
+        let items = NonEmpty::from_items([3, 1, 2]).unwrap();
+        let doubled = items.map(|item| item * 2);
+        assert_eq!(Some(doubled), NonEmpty::from_items([6, 2, 4]));
     }
 
     #[test]
