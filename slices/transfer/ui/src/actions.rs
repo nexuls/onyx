@@ -9,6 +9,8 @@ use onyx_ui::{Shortcut, ShortcutGroup, main_key};
 
 /// Set on a question.
 pub(crate) const QUESTION: &str = "TransferQuestion";
+/// Set on the list of everything that was said.
+pub(crate) const NOTICES: &str = "TransferNotices";
 
 actions!(
     transfer,
@@ -37,7 +39,7 @@ actions!(
         Undo,
         /// Does again what was taken back.
         Redo,
-        /// Leaves a question without doing anything.
+        /// Leaves a question without doing anything, or the list of notices.
         Dismiss
     ]
 );
@@ -68,6 +70,7 @@ pub fn init(list: &'static str, view: &'static str, cx: &mut App) {
         KeyBinding::new(main_key!("shift-z"), Redo, view),
         KeyBinding::new(main_key!("y"), Redo, view),
         KeyBinding::new("escape", Dismiss, Some(QUESTION)),
+        KeyBinding::new("escape", Dismiss, Some(NOTICES)),
     ]);
 }
 
@@ -103,7 +106,7 @@ pub fn shortcuts() -> Vec<ShortcutGroup> {
             Shortcut::new("Do again", Redo),
             Shortcut::words("Copy dragged files", COPY_HELD),
             Shortcut::words("Move dragged files", MOVE_HELD),
-            Shortcut::new("Leave a question", Dismiss),
+            Shortcut::new("Leave a question, or the notices", Dismiss),
         ],
     }]
 }

@@ -5,16 +5,14 @@ use std::time::{Duration, Instant};
 use gpui_kit::{Context, Task};
 use onyx_transfer::{Control, Event, FileClip, Pace, Progress, Report, Request, State};
 
-use super::{Shown, Subject, TransferEvent, TransferModel};
-use crate::notice::{Kind, Notice, Offer};
+use super::{Subject, TransferEvent, TransferModel};
+use crate::notice::{Kind, Notice};
 use crate::titles::Title;
 
 /// Shorter jobs never show up, which would only flicker.
 const PATIENCE: Duration = Duration::from_millis(500);
 /// After this long the user has turned to something else.
 const ATTENTION: Duration = Duration::from_secs(2);
-/// How long a notice stays that needs no answer.
-const READING: Duration = Duration::from_secs(8);
 
 /// A job, and what is known of it.
 pub(crate) struct Running {
@@ -236,58 +234,5 @@ impl TransferModel {
         }
         self.settle_leaving(trouble, cx);
         self.leave_if_ready(cx);
-    }
-
-    /// Shows trouble that another part of the app had. It stays until it is read.
-    pub fn report(
-        &mut self,
-        title: impl Into<String>,
-        line: impl Into<String>,
-        cx: &mut Context<Self>,
-    ) {
-        self.notify(Notice::trouble(title, line), cx);
-    }
-
-    /// Shows a notice.
-    pub(crate) fn notify(&mut self, notice: Notice, cx: &mut Context<Self>) {
-        let id = self.next();
-        let end = (!notice.trouble).then(|| {
-            let reading = cx.background_executor().timer(READING);
-            cx.spawn(async move |model, cx| {
-                reading.await;
-                let _ = model.update(cx, |model, cx| model.close_notice(id, cx));
-            })
-        });
-        self.notices.push(Shown {
-            id,
-            notice,
-            _end: end,
-        });
-        cx.notify();
-    }
-
-    /// Takes a notice away.
-    pub(crate) fn close_notice(&mut self, id: u64, cx: &mut Context<Self>) {
-        self.notices.retain(|shown| shown.id != id);
-        cx.notify();
-    }
-
-    /// Does what a notice offers.
-    pub(crate) fn accept_offer(&mut self, id: u64, cx: &mut Context<Self>) {
-        let Some(at) = self.notices.iter().position(|shown| shown.id == id) else {
-            return;
-        };
-        match self.notices.remove(at).notice.offer {
-            Some(Offer::Undo) => self.undo(cx),
-            Some(Offer::Delete(items)) => self.delete_for_good(items, cx),
-            None => {}
-        }
-        cx.notify();
-    }
-
-    /// The offer means the last job. After another one it would be a lie.
-    pub(super) fn withdraw_undo(&mut self) {
-        self.notices
-            .retain(|shown| shown.notice.offer != Some(Offer::Undo));
     }
 }

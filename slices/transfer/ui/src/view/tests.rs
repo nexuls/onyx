@@ -1,5 +1,7 @@
 //! Tests of the questions and cards, with real files and simulated keys.
 
+use std::time::Duration;
+
 use gpui_kit::test::TestQueryExt as _;
 use gpui_kit::{
     AnyWindowHandle, InputEvent as _, KeyUpEvent, Keystroke, TestAppContext, VisualTestContext,
@@ -114,4 +116,46 @@ async fn a_notice_brings_files_back_from_the_trash(cx: &mut TestAppContext) {
     click(&mut desk, window, "Undo");
     desk.wait("end", |model| !model.is_busy());
     assert_eq!(desk.list(), ["a = 1"]);
+}
+
+/// The view over the bell, as in the window.
+struct Frame(Entity<TransferView>);
+
+impl Render for Frame {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let bell = self
+            .0
+            .update(cx, |view, cx| view.bell(cx).into_any_element());
+        let frame = div().size_full().flex().items_end().justify_end();
+        frame.child(bell).child(self.0.clone())
+    }
+}
+
+#[gpui_kit::test]
+async fn what_has_gone_can_be_read_again(cx: &mut TestAppContext) {
+    let mut desk = Desk::new(&["a = 1"], cx);
+    let model = desk.model.clone();
+    let (_, view) = open(&mut desk).await;
+    let opening = desk.cx.update(|cx| {
+        cx.observe(&model, |_, cx| cx.refresh_windows()).detach();
+        gpui_kit::open_window(WindowOptions::default(), cx, move |_, cx| {
+            cx.new(|_| Frame(view))
+        })
+    });
+    let window = opening.await.unwrap().0;
+    let items = desk.items(&["a"]);
+    desk.act(|model, cx| model.run(Request::Trash(items), cx));
+    desk.wait("end", |model| !model.is_busy());
+    desk.cx.executor().advance_clock(Duration::from_secs(10));
+    desk.cx.run_until_parked();
+    assert!(!is_shown(&mut desk, window, "Undo"));
+
+    click(&mut desk, window, "Notifications, something new");
+    let said = "Moved “a” to the trash";
+    assert!(is_shown(&mut desk, window, said));
+    press(&mut desk, window, "escape");
+    assert!(!is_shown(&mut desk, window, said));
+    click(&mut desk, window, "Notifications");
+    click(&mut desk, window, "Clear");
+    assert!(!is_shown(&mut desk, window, said));
 }

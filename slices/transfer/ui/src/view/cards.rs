@@ -17,7 +17,7 @@ use crate::model::jobs::Running;
 use crate::notice::Offer;
 use crate::words;
 
-const WIDTH: Pixels = px(340.0);
+pub(super) const WIDTH: Pixels = px(340.0);
 /// More cards than this would cover the files.
 const MOST: usize = 4;
 
@@ -60,9 +60,9 @@ impl TransferView {
             .collect();
         div()
             .absolute()
-            // Above the line about the folder, inside the pane.
+            // Above the bar at the bottom, inside the pane.
             .right(space::GAP + space::SMALL)
-            .bottom(space::GAP + bar::FOOTER + space::SMALL)
+            .bottom(bar::FOOTER + space::SMALL)
             .w(WIDTH)
             .max_w_full()
             .flex()
@@ -75,7 +75,11 @@ impl TransferView {
             .children(shown)
     }
 
-    fn job_card(job: &Running, palette: &Palette, cx: &Context<Self>) -> impl IntoElement + use<> {
+    pub(super) fn job_card(
+        job: &Running,
+        palette: &Palette,
+        cx: &Context<Self>,
+    ) -> impl IntoElement + use<> {
         let id = job.id;
         let state = job.control.state();
         let part = job
@@ -227,6 +231,6 @@ fn heading_with(icon: Option<Icon>, title: SharedString) -> Div {
         .child(div().flex_1().min_w_0().line_clamp(2).child(title))
 }
 
-fn detail(text: SharedString, palette: &Palette) -> Div {
+pub(super) fn detail(text: SharedString, palette: &Palette) -> Div {
     div().text_xs().text_color(palette.muted.hsla()).child(text)
 }

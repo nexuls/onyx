@@ -22,6 +22,7 @@ use crate::titles::Title;
 
 mod clipboard;
 pub(crate) mod jobs;
+mod notices;
 #[cfg(test)]
 pub(crate) mod tests;
 
@@ -53,6 +54,10 @@ pub struct TransferModel {
     cut: Rc<HashSet<AbsPath>>,
     pub(crate) jobs: Vec<Running>,
     pub(crate) notices: Vec<Shown>,
+    /// Everything that was said lately, the last first.
+    pub(crate) told: VecDeque<Notice>,
+    /// Whether something was said that has gone by itself since the list was open.
+    pub(crate) missed: bool,
     asks: VecDeque<Ask>,
     history: History,
     /// The number of the next job, notice or question.
@@ -101,6 +106,8 @@ impl TransferModel {
             cut: Rc::default(),
             jobs: Vec::new(),
             notices: Vec::new(),
+            told: VecDeque::new(),
+            missed: false,
             asks: VecDeque::new(),
             history: History::default(),
             next: 0,

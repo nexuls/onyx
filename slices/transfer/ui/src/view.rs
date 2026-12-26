@@ -13,12 +13,13 @@ use onyx_ui::tokens::motion;
 
 use crate::TransferModel;
 
+mod bell;
 mod cards;
 mod question;
 #[cfg(test)]
 mod tests;
 
-/// No question is left, so the keys can go back to where they were.
+/// No question is left and no list is open, so the keys can go back to where they were.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Settled;
 
@@ -32,6 +33,10 @@ pub struct TransferView {
     asked: Option<u64>,
     /// Whether the answer is meant for all further questions of its kind.
     for_all: bool,
+    /// Whether everything that was said is listed, in place of the cards.
+    listed: bool,
+    /// Has the keys while it is.
+    list: FocusHandle,
     /// How far each card, and the question, has appeared.
     appearing: HashMap<u64, Glide<f32>>,
     _changes: Subscription,
@@ -60,6 +65,8 @@ impl TransferView {
             answer: cx.focus_handle(),
             asked: None,
             for_all: false,
+            listed: false,
+            list: cx.focus_handle(),
             appearing: HashMap::new(),
         }
     }
@@ -77,6 +84,7 @@ impl TransferView {
             self.asked = asked;
             self.for_all = false;
             if asked.is_some() {
+                self.listed = false;
                 window.focus(&self.answer, cx);
             } else {
                 self.appearing.remove(&QUESTION);
@@ -95,6 +103,18 @@ impl TransferView {
         glide.clone().to(1.0, motion::normal(), window, cx)
     }
 
+    /// Lists everything that was said lately, or goes back to the cards.
+    fn toggle_list(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.listed = !self.listed;
+        if self.listed {
+            self.model.update(cx, TransferModel::read_all);
+            window.focus(&self.list, cx);
+        } else {
+            cx.emit(Settled);
+        }
+        cx.notify();
+    }
+
     /// An area over the whole window that lets the mouse through.
     fn layer() -> Div {
         div().absolute().inset_0()
@@ -103,8 +123,12 @@ impl TransferView {
 
 impl Render for TransferView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let cards = self.cards(window, cx);
+        let list = self.listed.then(|| self.told(window, cx));
+        let cards = (!self.listed).then(|| self.cards(window, cx));
         let question = self.question(window, cx);
-        Self::layer().child(cards).children(question)
+        Self::layer()
+            .children(cards)
+            .children(list)
+            .children(question)
     }
 }
