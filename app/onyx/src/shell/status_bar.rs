@@ -21,7 +21,7 @@ use onyx_ui::tokens::text;
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
 use onyx_workbench::PaneId;
 
-use crate::files::Files;
+use crate::files::{Files, Place};
 use crate::tab::TabView;
 
 /// What matters most in a bar. The last ones are left out first.
@@ -51,6 +51,8 @@ enum Rank {
 pub(super) struct Bars {
     repositories: Entity<Repositories>,
     panes: HashMap<PaneId, Entity<StatusBar>>,
+    /// Those of the tabs that are leaving the screen, which number their panes anew.
+    left: Option<(Place, HashMap<PaneId, Entity<StatusBar>>)>,
     pub(super) bell: Entity<Bell>,
 }
 
@@ -67,6 +69,7 @@ impl Bars {
         Self {
             repositories,
             panes: HashMap::new(),
+            left: None,
             bell,
         }
     }
@@ -92,8 +95,19 @@ impl Bars {
         }
     }
 
-    pub(super) fn of(&self, pane: PaneId) -> Option<&Entity<StatusBar>> {
-        self.panes.get(&pane)
+    /// The tabs of this place leave the screen, and take their bars along.
+    pub(super) fn leave(&mut self, place: Place) {
+        self.left = Some((place, std::mem::take(&mut self.panes)));
+    }
+
+    /// They are gone.
+    pub(super) fn forget_left(&mut self) {
+        self.left = None;
+    }
+
+    pub(super) fn of(&self, place: &Place, pane: PaneId) -> Option<&Entity<StatusBar>> {
+        let left = self.left.as_ref().filter(|(left, _)| left == place);
+        left.map_or(&self.panes, |(_, panes)| panes).get(&pane)
     }
 }
 

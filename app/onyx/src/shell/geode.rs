@@ -9,11 +9,12 @@ use gpui_kit::prelude::*;
 use gpui_kit::{Context, Entity, Subscription, Window};
 use onyx_core::AbsPath;
 use onyx_geode_ui::{NextGeode, OpenHereInGeode, OpenInGeode, PreviousGeode, ToggleGeode};
-use onyx_ui::{Glide, Logo};
+use onyx_ui::Logo;
 use onyx_workbench::TabContent;
 
 use super::Shell;
 use super::closing::Leaving;
+use super::geode_folder::Geode;
 use crate::files::Files;
 use crate::tab::TabView;
 
@@ -94,9 +95,8 @@ impl Shell {
             self.geodes.push(geode.clone());
             geode
         });
-        self.show_files(geode.files.clone(), window, cx);
         let first = self.focus_of(&geode, cx);
-        self.geode = Some(geode);
+        self.show_files(geode.files.clone(), Some(geode), window, cx);
         self.note_current(cx);
         // Nothing is open yet, so the first keys choose a file.
         let current = self.files.read(cx).current(cx).read(cx).content(cx);
@@ -107,19 +107,28 @@ impl Shell {
 
     /// Goes back to the explorer. What is open in Geode stays open.
     pub(super) fn show_explorer(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.geode.take().is_some() {
-            self.show_files(self.explorer.clone(), window, cx);
+        if self.geode.is_some() {
+            self.show_files(self.explorer.clone(), None, window, cx);
             self.memory.update(cx, |memory, cx| memory.hide_geodes(cx));
             self.note_current(cx);
         }
     }
 
-    /// Puts other tabs on screen.
-    fn show_files(&mut self, files: Entity<Files>, window: &mut Window, cx: &mut Context<Self>) {
+    /// Puts other tabs on screen: those of a folder in Geode, or of the explorer.
+    fn show_files(
+        &mut self,
+        files: Entity<Files>,
+        geode: Option<Geode>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         self.file_events = Self::hear(&files, window, cx);
-        self.arrival = Glide::from(0.0, window, cx);
         files.update(cx, |files, cx| files.focus(window, cx));
-        self.files = files;
+        let files_before = std::mem::replace(&mut self.files, files);
+        let geode_before = std::mem::replace(&mut self.geode, geode);
+        self.bars.leave(files_before.read(cx).place().clone());
+        self.passage
+            .start(files_before, geode_before, &self.files, window, cx);
     }
 
     /// Which of the two is on screen.

@@ -200,6 +200,10 @@ impl Files {
         cx.emit(FilesEvent::FilesDropped { files, into });
     }
 
+    pub(crate) const fn place(&self) -> &Place {
+        &self.place
+    }
+
     pub(crate) const fn workspace(&self) -> &Entity<WorkspaceView<TabView>> {
         &self.workspace
     }

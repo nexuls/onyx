@@ -17,11 +17,11 @@ use onyx_places_ui::PlacesView;
 use onyx_terminal::Program;
 use onyx_transfer_ui::{Settled, TransferModel, TransferView};
 use onyx_trash::Source;
-use onyx_ui::Glide;
 use onyx_workbench::{Sidebar, TabContent, Workspace};
 
 use self::dialog::Dialog;
 use self::geode_folder::Geode;
+use self::passage::Passage;
 use self::status_bar::Bars;
 use crate::files::{Files, Place};
 use crate::memory::Memory;
@@ -39,9 +39,11 @@ mod geode_folder;
 mod geode_menu;
 mod geode_picker;
 mod geode_sidebar;
+mod passage;
 mod places;
 mod render;
 mod repositories;
+mod shrunk;
 mod sidebar;
 mod status_bar;
 mod switcher;
@@ -74,8 +76,8 @@ pub(crate) struct Shell {
     geode: Option<Geode>,
     /// All folders in Geode that were on screen since the start.
     geodes: Vec<Geode>,
-    /// How far the current one of the two has appeared.
-    arrival: Glide<f32>,
+    /// The way from one of them to the next.
+    passage: Passage,
     /// What runs in the tabs that are terminals.
     program: Program,
     places: Entity<PlacesView>,
@@ -133,7 +135,7 @@ impl Shell {
             let may_close = shell.update(cx, |shell, cx| shell.may_close(window, cx));
             may_close.unwrap_or(true)
         });
-        let chrome = chrome::chrome(&cx.weak_entity());
+        let chrome = chrome::chrome(&cx.weak_entity(), Place::Explorer);
         let files = cx.new(|cx| {
             let (home, memory) = (home.clone(), memory.clone());
             let (program, repositories) = (program.clone(), repositories.clone());
@@ -192,7 +194,7 @@ impl Shell {
             files,
             geode: None,
             geodes: Vec::new(),
-            arrival: Glide::from(1.0, window, cx),
+            passage: Passage::over(window, cx),
             program,
             places,
             transfers,
@@ -219,6 +221,9 @@ impl Shell {
         let left = self.memory.read(cx).session().geodes.shown();
         if let Some(folder) = left.map(|geode| geode.folder.clone()) {
             self.enter_geode(&folder, window, cx);
+            // The explorer was never on screen, so nothing leaves it.
+            self.passage = Passage::over(window, cx);
+            self.bars.forget_left();
         }
         self.note_current(cx);
     }

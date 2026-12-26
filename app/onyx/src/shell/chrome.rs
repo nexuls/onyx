@@ -15,6 +15,7 @@ use onyx_workbench_ui::Chrome;
 
 use super::switcher::switch_and_sidebar;
 use super::{Shell, switcher};
+use crate::files::Place;
 
 /// A button and the space around it.
 const BUTTON: Pixels = px(36.0);
@@ -28,7 +29,9 @@ const SETTINGS_TIP: &str = if cfg!(target_os = "macos") {
 };
 
 /// The pieces for the panes, which are made before the shell is ready.
-pub(super) fn chrome(shell: &WeakEntity<Shell>) -> Chrome {
+///
+/// `place` is what these panes are for.
+pub(super) fn chrome(shell: &WeakEntity<Shell>, place: Place) -> Chrome {
     let leading = shell.clone();
     let trailing = shell.clone();
     let (footer, corner) = (shell.clone(), shell.clone());
@@ -37,7 +40,7 @@ pub(super) fn chrome(shell: &WeakEntity<Shell>) -> Chrome {
         trailing: Rc::new(move |_, cx| trailing_part(&trailing, cx).into_any_element()),
         footer: Rc::new(move |pane, _, cx| {
             let bar = footer.upgrade();
-            let bar = bar.and_then(|shell| shell.read(cx).bars.of(pane).cloned());
+            let bar = bar.and_then(|shell| shell.read(cx).bars.of(&place, pane).cloned());
             div().size_full().children(bar).into_any_element()
         }),
         corner: Rc::new(move |_, cx| {

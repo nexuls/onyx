@@ -6,11 +6,11 @@ use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{Icon, Sizable as _, TitleBar};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    Axis, ClickEvent, Context, DragMoveEvent, IntoElement, MouseButton, Pixels, Render, Role,
-    StyleRefinement, Window, div, px, transparent_black,
+    AnyElement, Axis, ClickEvent, Context, DragMoveEvent, IntoElement, MouseButton, Pixels, Render,
+    Role, StyleRefinement, Window, div, px, transparent_black,
 };
 use onyx_ui::components::{ResizeHandle, WindowEdge};
-use onyx_ui::tokens::{bar, motion, radius, space};
+use onyx_ui::tokens::{bar, radius, space};
 use onyx_ui::{
     ActiveStrata as _, Hover, ToHsla as _, hover_on_base, logo, wordmark, wordmark_width,
 };
@@ -44,14 +44,6 @@ impl Shell {
         cx: &mut Context<Self>,
     ) -> impl IntoElement + use<> {
         let width = px(self.sidebar.width());
-        // Drawn again only when a place changes, not in each frame of a movement
-        // elsewhere.
-        let filled = StyleRefinement::default().size_full();
-        let body = match &self.geode {
-            Some(geode) => self.geode_sidebar(geode, window, cx),
-            None => self.places.clone().cached(filled).into_any_element(),
-        };
-        let arrived = self.arrival.to(1.0, motion::normal(), window, cx);
         let inside = div()
             .absolute()
             .top_0()
@@ -62,7 +54,7 @@ impl Shell {
             .flex()
             .flex_col()
             .child(self.head(window, cx))
-            .child(div().flex_1().min_h_0().opacity(arrived).child(body))
+            .child(self.passing_pages(window, cx))
             .child(Self::foot(window, cx));
         div()
             .id("sidebar")
@@ -75,6 +67,14 @@ impl Shell {
             .w(shown)
             .overflow_hidden()
             .when(shown > px(0.0), |sidebar| sidebar.child(inside))
+    }
+
+    /// The sidebar of the explorer.
+    pub(super) fn explorer_sidebar(&self) -> AnyElement {
+        // Drawn again only when a place changes, not in each frame of a movement
+        // elsewhere.
+        let filled = StyleRefinement::default().size_full();
+        self.places.clone().cached(filled).into_any_element()
     }
 
     /// In line with the tabs beside it. It moves the window, as they do.
@@ -91,6 +91,7 @@ impl Shell {
             .flex()
             .items_center()
             .gap(space::SMALL)
+            .opacity(self.arrived())
             .child(logo(current, mark, cx))
             .when(has_room, |name| name.child(wordmark(current, LETTERS, cx)));
         let shell = cx.weak_entity();

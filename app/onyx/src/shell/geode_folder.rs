@@ -55,7 +55,7 @@ impl Shell {
             tree.set_cut(Rc::clone(self.transfers.read(cx).cut()), cx);
             tree
         });
-        let chrome = chrome::chrome(&cx.weak_entity());
+        let chrome = chrome::chrome(&cx.weak_entity(), Place::Geode(folder.clone()));
         let files = cx.new(|cx| {
             let (home, program) = (self.home.clone(), self.program.clone());
             let (place, memory) = (Place::Geode(folder.clone()), self.memory.clone());

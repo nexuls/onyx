@@ -105,7 +105,7 @@ async fn every_pane_has_a_bar_of_its_own(cx: &mut TestAppContext) {
             let panes = shell.files.read(cx).workspace().read(cx).workspace();
             let bars = panes
                 .panes()
-                .filter(|pane| shell.bars.of(pane.id()).is_some());
+                .filter(|pane| shell.bars.of(&Place::Explorer, pane.id()).is_some());
             (bars.count(), panes.count())
         })
     };
