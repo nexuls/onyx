@@ -16,6 +16,7 @@ mod start;
 mod tab;
 mod terminal;
 mod trust;
+mod unlock;
 mod versions;
 
 use std::sync::Arc;

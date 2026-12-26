@@ -25,6 +25,7 @@ fn wait_for_trash(shell: &Entity<Shell>, wanted: &str, cx: &mut TestAppContext) 
                 | Content::Closing(_)
                 | Content::Trust(_)
                 | Content::Doubt(_)
+                | Content::Unlock(_)
                 | Content::Properties(_),
             )
             | None => "closed".into(),

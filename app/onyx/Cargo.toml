@@ -15,6 +15,7 @@ workspace = true
 driver = ["gpui-kit/driver"]
 
 [dependencies]
+async-channel.workspace = true
 env_logger.workspace = true
 gpui-kit.workspace = true
 log.workspace = true

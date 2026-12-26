@@ -17,6 +17,7 @@ use crate::closing::ClosingView;
 use crate::doubt::DoubtView;
 use crate::settings::{Page, SettingsEvent, SettingsView};
 use crate::trust::TrustView;
+use crate::unlock::UnlockView;
 
 /// What lies over the files, or is on its way out.
 pub(super) struct Dialog {
@@ -34,6 +35,7 @@ pub(super) enum Content {
     Closing(Entity<ClosingView>),
     Trust(Entity<TrustView>),
     Doubt(Entity<DoubtView>),
+    Unlock(Entity<UnlockView>),
 }
 
 impl Content {
@@ -46,6 +48,7 @@ impl Content {
             Self::Closing(view) => view.update(cx, |view, cx| view.focus(window, cx)),
             Self::Trust(view) => view.update(cx, |view, cx| view.focus(window, cx)),
             Self::Doubt(view) => view.update(cx, |view, cx| view.focus(window, cx)),
+            Self::Unlock(view) => view.update(cx, |view, cx| view.focus(window, cx)),
         }
     }
 
@@ -58,6 +61,7 @@ impl Content {
             Self::Closing(view) => view.clone().into_any_element(),
             Self::Trust(view) => view.clone().into_any_element(),
             Self::Doubt(view) => view.clone().into_any_element(),
+            Self::Unlock(view) => view.clone().into_any_element(),
         }
     }
 
@@ -69,6 +73,7 @@ impl Content {
             Self::Apps(_) => (px(440.0), Some(px(520.0))),
             Self::Properties(_) => (px(500.0), Some(px(620.0))),
             Self::Closing(_) | Self::Trust(_) | Self::Doubt(_) => (px(480.0), None),
+            Self::Unlock(_) => (px(400.0), None),
         }
     }
 }

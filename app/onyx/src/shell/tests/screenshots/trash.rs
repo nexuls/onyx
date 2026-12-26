@@ -13,6 +13,7 @@ fn is_listed(shell: &Shell, cx: &App) -> bool {
             | Content::Closing(_)
             | Content::Trust(_)
             | Content::Doubt(_)
+            | Content::Unlock(_)
             | Content::Properties(_),
         )
         | None => false,

@@ -59,6 +59,7 @@ pub(super) fn all_shortcuts() -> Vec<ShortcutGroup> {
     groups.push(crate::closing::shortcuts());
     groups.push(crate::trust::shortcuts());
     groups.push(crate::doubt::shortcuts());
+    groups.push(crate::unlock::shortcuts());
     groups.push(ShortcutGroup {
         title: "Settings and help",
         shortcuts: vec![
