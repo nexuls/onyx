@@ -74,6 +74,16 @@ async fn changes_go_to_the_trash_and_come_back(cx: &mut TestAppContext) {
     wait_for_label(window, "Discarded the changes of “new”", cx);
     press(window, main_key!("z"), cx);
     wait_for_files(&repo, CHANGED, cx);
+
+    // Also if no file is left in the list.
+    repo.git(&["reset", "--quiet"]);
+    wait_for_files(&repo, " M x\n D in/gone\n?? new\n", cx);
+    click(window, "new, not under version control", cx);
+    click(window, "Discard all changes", cx);
+    wait_for_files(&repo, "", cx);
+    wait_for_label(window, "Nothing has changed.", cx);
+    press(window, main_key!("z"), cx);
+    wait_for_files(&repo, " M x\n D in/gone\n?? new\n", cx);
 }
 
 #[gpui_kit::test]

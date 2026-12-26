@@ -2,7 +2,7 @@
 
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::prelude::*;
-use gpui_kit::{AnyElement, Context, Role, SharedString, Window, div};
+use gpui_kit::{AnyElement, Context, Focusable as _, Role, SharedString, Window, div};
 use onyx_ui::tokens::space;
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
 
@@ -12,7 +12,13 @@ use crate::folder::Whereabouts;
 use crate::words;
 
 impl Render for RepositoryView {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        // An empty list is not drawn, and the keys that it had would do nothing.
+        let files = self.files.read(cx);
+        if files.is_empty() && files.focus_handle(cx).is_focused(window) {
+            let focus = self.focus.clone();
+            window.defer(cx, move |window, cx| window.focus(&focus, cx));
+        }
         if self.part == Part::History {
             self.catch_up(cx);
         }

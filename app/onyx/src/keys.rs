@@ -7,7 +7,7 @@ use onyx_apps_ui::OpenWith;
 use onyx_browse_ui::{LIST_KEYS, VIEW_KEYS};
 use onyx_editor_ui::EditText;
 use onyx_geode_ui::TREE_KEYS;
-use onyx_git_ui::FILES_KEYS;
+use onyx_git_ui::{FILES_KEYS, REPOSITORY_KEYS};
 use onyx_terminal_ui::CONTEXT as TERMINAL;
 use onyx_transfer_ui::{Redo, Undo};
 use onyx_ui::main_key;
@@ -45,12 +45,14 @@ fn share_with_the_tree(cx: &mut App) {
 
 /// Changes that were discarded can come back right where they were.
 fn undo_among_changes(cx: &mut App) {
-    let files = Some(FILES_KEYS);
-    cx.bind_keys([
-        KeyBinding::new(main_key!("z"), Undo, files),
-        KeyBinding::new(main_key!("shift-z"), Redo, files),
-        KeyBinding::new(main_key!("y"), Redo, files),
-    ]);
+    // The list is gone once all of them were discarded.
+    for place in [FILES_KEYS, REPOSITORY_KEYS] {
+        cx.bind_keys([
+            KeyBinding::new(main_key!("z"), Undo, Some(place)),
+            KeyBinding::new(main_key!("shift-z"), Redo, Some(place)),
+            KeyBinding::new(main_key!("y"), Redo, Some(place)),
+        ]);
+    }
 }
 
 /// Shells and the programs in them need nearly all keys, so there Onyx gives up

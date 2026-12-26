@@ -12,7 +12,7 @@ pub(crate) const CHANGES: &str = "GitChanges";
 /// Set on the message of the next commit.
 pub(crate) const MESSAGE: &str = "GitMessage";
 /// Set on all of a repository.
-pub(crate) const REPOSITORY: &str = "GitRepository";
+pub const REPOSITORY: &str = "GitRepository";
 /// Set on the list of branches, with its field.
 pub(crate) const BRANCHES: &str = "GitBranches";
 /// Set on what was put aside, with its field.
