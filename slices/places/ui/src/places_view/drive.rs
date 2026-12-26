@@ -115,7 +115,7 @@ fn about(volume: &Volume) -> String {
 
 #[cfg(test)]
 mod tests {
-    use onyx_core::{AbsPath, ByteSize, Capacity};
+    use onyx_core::{AbsPath, ByteSize, Capacity, Release};
 
     use super::*;
 
@@ -129,6 +129,7 @@ mod tests {
             folder,
             kind: VolumeKind::Internal,
             capacity: Capacity::parse(gigabytes(400), gigabytes(100)).ok(),
+            release: Release::Never,
         };
         let words = format!("{shown}: 300.0 GB of 400.0 GB used (75%)");
         assert_eq!(about(&volume), words);

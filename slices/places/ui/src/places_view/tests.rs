@@ -5,7 +5,7 @@ use gpui_kit::{
     AnyWindowHandle, AppContext as _, Entity, Modifiers, MouseButton, TestAppContext,
     VisualTestContext, WindowOptions, point, px,
 };
-use onyx_core::{StandardFolder, Volume, VolumeKind};
+use onyx_core::{Release, StandardFolder, Volume, VolumeKind};
 use onyx_ui::main_key;
 
 use super::*;
@@ -66,6 +66,7 @@ fn places(drives: &[&str]) -> Places {
                 folder: path(name),
                 kind: VolumeKind::Internal,
                 capacity: None,
+                release: Release::Never,
             })
             .collect(),
     }

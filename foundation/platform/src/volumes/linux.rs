@@ -9,7 +9,7 @@ use std::io;
 use std::path::Path;
 use std::time::Duration;
 
-use onyx_core::{ByteSize, Capacity, Volume, VolumeKind};
+use onyx_core::{ByteSize, Capacity, Release, Volume, VolumeKind};
 use rustix::event::{PollFd, PollFlags, Timespec, poll};
 
 use self::mounts::{Mount, Storage, parse_mounts};
@@ -69,6 +69,7 @@ fn from_mounts(mounts: Vec<Mount>) -> Vec<Volume> {
                 folder: mount.folder,
                 kind,
                 capacity: None,
+                release: Release::Never,
             })
         })
         .collect();

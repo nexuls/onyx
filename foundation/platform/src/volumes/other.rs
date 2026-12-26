@@ -7,7 +7,7 @@ use std::io;
 use std::thread;
 use std::time::Duration;
 
-use onyx_core::{AbsPath, ByteSize, Capacity, Volume, VolumeKind};
+use onyx_core::{AbsPath, ByteSize, Capacity, Release, Volume, VolumeKind};
 use sysinfo::Disks;
 
 use super::Mounts;
@@ -61,6 +61,7 @@ pub(super) fn volumes() -> Vec<Volume> {
                 folder,
                 kind,
                 capacity: Capacity::parse(ByteSize::new(total), ByteSize::new(free)).ok(),
+                release: Release::Never,
             })
         })
         .collect();

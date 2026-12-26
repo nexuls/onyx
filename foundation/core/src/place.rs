@@ -1,6 +1,6 @@
 //! Places a user goes to often: standard folders and volumes.
 
-use crate::{AbsPath, Capacity};
+use crate::{AbsPath, Capacity, Release};
 
 /// A folder that systems create for every user.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -52,4 +52,6 @@ pub struct Volume {
     pub kind: VolumeKind,
     /// How full it is, when that can be found out quickly.
     pub capacity: Option<Capacity>,
+    /// Whether it can be taken away.
+    pub release: Release,
 }

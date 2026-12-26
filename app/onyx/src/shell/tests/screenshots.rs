@@ -5,7 +5,7 @@ use std::path::PathBuf;
 use gpui_kit::{Keystroke, Pixels, Size, px, size};
 use onyx_browse::Column;
 use onyx_browse_ui::BrowseView;
-use onyx_core::{ByteSize, Capacity, Volume, VolumeKind};
+use onyx_core::{ByteSize, Capacity, Device, Release, Volume, VolumeKind};
 use onyx_editor_ui::EditorView;
 use onyx_theme::Look;
 use onyx_ui::testing::save_screenshot_after;
@@ -55,6 +55,11 @@ fn places(folder: &AbsPath) -> Places {
         kind,
         capacity: space
             .map(|(total, free)| Capacity::parse(gigabytes(total), gigabytes(free)).unwrap()),
+        release: match kind {
+            VolumeKind::System | VolumeKind::Network => Release::Never,
+            VolumeKind::Internal => Release::Unmount(Device::named(name)),
+            VolumeKind::Removable => Release::Eject(Device::named(name)),
+        },
     };
     let mut folders = vec![(StandardFolder::Home, folder.clone())];
     for (kind, name) in [

@@ -72,7 +72,7 @@ impl Board {
 #[cfg(test)]
 #[cfg(unix)]
 mod tests {
-    use onyx_core::VolumeKind;
+    use onyx_core::{Release, VolumeKind};
 
     use super::*;
 
@@ -93,6 +93,7 @@ mod tests {
                 folder: path("/"),
                 kind: VolumeKind::System,
                 capacity: None,
+                release: Release::Never,
             }],
         };
         let board = Board {
