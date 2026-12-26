@@ -1,0 +1,24 @@
+[package]
+name = "onyx-properties"
+description = "What is known of files, and changes of who may do what with them"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+blake3.workspace = true
+md-5.workspace = true
+onyx-core.workspace = true
+onyx-fs.workspace = true
+onyx-jobs.workspace = true
+onyx-platform.workspace = true
+sha2.workspace = true
+
+[dev-dependencies]
+onyx-testkit.workspace = true
+proptest.workspace = true
