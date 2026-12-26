@@ -31,20 +31,31 @@ pub struct Tool {
     pub words: SharedString,
     /// The command.
     pub action: Box<dyn Action>,
+    /// Where it is of use.
+    pub place: ToolPlace,
+}
+
+/// Where a button of the app is shown.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ToolPlace {
+    /// In every folder.
+    Everywhere,
+    /// Only in folders that are under version control.
+    Versioned,
 }
 
 pub(crate) fn toolbar(
     toolbar: &Toolbar,
     path_bar: Entity<PathBar>,
-    tool: Option<&Tool>,
+    tools: &[&Tool],
     cx: &mut Context<BrowseView>,
 ) -> impl IntoElement + use<> {
     let button = |id: &'static str, icon, tooltip: &'static str| {
         Button::new(id).ghost().small().icon(icon).tooltip(tooltip)
     };
-    let tool = tool.map(|tool| {
+    let tools = tools.iter().enumerate().map(|(position, tool)| {
         let action = tool.action.boxed_clone();
-        Button::new("app-tool")
+        Button::new(("app-tool", position))
             .ghost()
             .small()
             .icon(tool.icon)
@@ -55,6 +66,7 @@ pub(crate) fn toolbar(
                 window.dispatch_action(action.boxed_clone(), cx);
             }))
     });
+    let tools: Vec<_> = tools.collect();
     div()
         .flex_none()
         .p(space::SMALL)
@@ -94,5 +106,5 @@ pub(crate) fn toolbar(
             Arrangement::Grid(_) => button("list", IconName::List, "Show as list")
                 .on_click(cx.listener(|view, _, _, cx| view.show_list(cx))),
         })
-        .children(tool)
+        .children(tools)
 }

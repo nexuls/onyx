@@ -1,6 +1,6 @@
 //! Tests of the tabs with commits, changes and whole repositories.
 
-use gpui_kit::{Modifiers, VisualTestContext};
+use gpui_kit::{Modifiers, MouseButton, VisualTestContext, px};
 use onyx_fs::Stored as _;
 use onyx_git::{Area, RepoPath};
 use onyx_git_ui::{Choice, RepositoryEvent, RepositoryPage};
@@ -233,4 +233,42 @@ async fn geode_shows_the_repository_in_its_sidebar(cx: &mut TestAppContext) {
     assert_eq!(chosen(cx), (true, true));
     click(window, "Branch: main", cx);
     assert_eq!(chosen(cx), (false, false));
+}
+
+#[gpui_kit::test]
+async fn the_git_view_opens_from_the_path_and_from_the_menu(cx: &mut TestAppContext) {
+    const LABEL: &str = "Open Git view";
+    let repo = repo();
+    let tree = Tree::new(&["a = 1"]);
+    let (window, shell) = open(tree.path(), cx).await;
+    wait_for_status(&shell, "1 item", cx);
+    let offered = cx.update_window(window, |_, window, cx| {
+        window.draw(cx).clear(cx);
+        window.try_find_by_label(LABEL).is_some()
+    });
+    assert!(!offered.unwrap());
+    let folder = cx.update(|cx| shell.read(cx).files.read(cx).view(cx).cloned().unwrap());
+    cx.update(|cx| folder.update(cx, |view, cx| view.go_to(repo.path(), cx)));
+    wait_for_status(&shell, "2 items, 1 hidden", cx);
+    click(window, LABEL, cx);
+    repository(&shell, cx);
+    press(window, "ctrl-tab", cx);
+    assert_eq!(tabs(&shell, cx).1, 0);
+
+    // In the menu it is the last one, below a line.
+    let mut mouse = VisualTestContext::from_window(window, cx);
+    let row = mouse.update(|window, _| window.find_by_label("x").bounds().center());
+    mouse.simulate_mouse_down(row, MouseButton::Right, Modifiers::default());
+    mouse.simulate_mouse_up(row, MouseButton::Right, Modifiers::default());
+    mouse.run_until_parked();
+    let item = mouse.update(|window, _| {
+        let above = window.find_by_label("Delete for good…").bounds();
+        above.center() + gpui_kit::point(px(0.0), above.size.height * 1.4)
+    });
+    mouse.simulate_click(item, Modifiers::default());
+    wait_until("the same tab", cx, |cx| {
+        let tab = shell.read(cx).files.read(cx).current(cx).read(cx);
+        matches!(tab, TabView::Repository(_))
+    });
+    assert_eq!(tabs(&shell, cx).0.len(), 2);
 }

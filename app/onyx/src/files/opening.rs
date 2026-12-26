@@ -10,8 +10,10 @@ use super::{Files, FilesEvent, Links, Place};
 use crate::menu;
 use crate::tab::{Surroundings, TabView, name_of};
 use crate::versions::Versioned;
-use onyx_browse_ui::Tool;
+use gpui_kit::assets::IconName;
+use onyx_browse_ui::{Tool, ToolPlace};
 use onyx_geode_ui::OpenHereInGeode;
+use onyx_git_ui::OpenRepository;
 use onyx_ui::Logo;
 
 impl Files {
@@ -61,11 +63,7 @@ impl Files {
                 view.update(cx, |view, cx| {
                     view.set_menu(menu::fill(cx.weak_entity(), memory));
                     view.set_cut(cut, cx);
-                    view.set_tool(Tool {
-                        icon: Logo::Geode.into(),
-                        words: "Open in Geode".into(),
-                        action: Box::new(OpenHereInGeode),
-                    });
+                    view.set_tools(tools());
                 });
                 versions = Some(Versioned::files(&view, &self.repositories, cx));
                 cx.subscribe_in(&view, window, Self::on_browse_event)
@@ -232,4 +230,22 @@ impl Files {
             workspace.close(spot, window, cx);
         });
     }
+}
+
+/// The buttons beside the path of a folder that belong to other slices.
+fn tools() -> Vec<Tool> {
+    vec![
+        Tool {
+            icon: IconName::GitBranch.into(),
+            words: "Open Git view".into(),
+            action: Box::new(OpenRepository),
+            place: ToolPlace::Versioned,
+        },
+        Tool {
+            icon: Logo::Geode.into(),
+            words: "Open in Geode".into(),
+            action: Box::new(OpenHereInGeode),
+            place: ToolPlace::Everywhere,
+        },
+    ]
 }

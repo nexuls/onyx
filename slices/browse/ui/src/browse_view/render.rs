@@ -10,7 +10,7 @@ use onyx_ui::tokens::space;
 
 use super::{Arrangement, BrowseView, Screen};
 use crate::actions::{self, GRID, LIST, VIEW};
-use crate::toolbar::{self, Toolbar};
+use crate::toolbar::{self, ToolPlace, Toolbar};
 use crate::{BrowseEvent, list, status};
 
 impl Render for BrowseView {
@@ -24,6 +24,12 @@ impl Render for BrowseView {
             filters: self.filter.is_some(),
             arrangement: self.arrangement,
         };
+        let versioned = self.is_versioned();
+        let tools = self.tools.iter().filter(|tool| match tool.place {
+            ToolPlace::Everywhere => true,
+            ToolPlace::Versioned => versioned,
+        });
+        let tools: Vec<_> = tools.collect();
         let body = match &self.screen {
             Screen::Opening { long: false } => div().flex_1().into_any_element(),
             Screen::Opening { long: true } => status::loading(cx),
@@ -81,7 +87,7 @@ impl Render for BrowseView {
             .child(toolbar::toolbar(
                 &toolbar,
                 self.path_bar.clone(),
-                self.tool.as_ref(),
+                &tools,
                 cx,
             ))
             .children(field)

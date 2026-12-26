@@ -78,7 +78,7 @@ pub struct BrowseView {
     naming_next: Option<EntryName>,
     menu: Option<FillMenu>,
     /// A button of the app beside those of this slice.
-    pub(crate) tool: Option<Tool>,
+    pub(crate) tools: Vec<Tool>,
     /// Files that wait to be moved, here or in other folders.
     cut: Rc<HashSet<AbsPath>>,
     /// What version control says about the files, if it knows them.
@@ -161,7 +161,7 @@ impl BrowseView {
             naming: None,
             naming_next: None,
             menu: None,
-            tool: None,
+            tools: Vec::new(),
             cut: Rc::default(),
             marks: None,
             window: window.window_handle(),
@@ -170,10 +170,10 @@ impl BrowseView {
         }
     }
 
-    /// Puts a button of the app beside the path. This slice does not know what it
-    /// is for.
-    pub fn set_tool(&mut self, tool: Tool) {
-        self.tool = Some(tool);
+    /// Puts buttons of the app beside the path. This slice does not know what they
+    /// are for.
+    pub fn set_tools(&mut self, tools: Vec<Tool>) {
+        self.tools = tools;
     }
 
     /// The folder on screen.

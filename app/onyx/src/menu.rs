@@ -11,6 +11,7 @@ use onyx_apps_ui::OpenWith;
 use onyx_browse_ui::{BrowseView, Open, OpenInNewTab, Refresh, Rename, SelectAll};
 use onyx_editor_ui::EditText;
 use onyx_geode_ui::{OpenInGeode, OpenLine, RenameLine, TreeView};
+use onyx_git_ui::OpenRepository;
 use onyx_places_ui::TogglePin;
 use onyx_terminal_ui::OpenShell;
 use onyx_transfer_ui::{
@@ -42,6 +43,7 @@ pub(crate) fn fill(
             }
             None => about_folder(menu, pins.contains(view.folder())),
         }
+        .when(view.is_versioned(), with_git)
     }
 }
 
@@ -80,6 +82,7 @@ pub(crate) fn fill_tree(
         } else {
             menu.command("Paste", paste, Paste)
         }
+        .when(tree.is_versioned(), with_git)
     }
 }
 
@@ -105,6 +108,13 @@ fn with_geode(menu: PopupMenu) -> PopupMenu {
 fn with_terminal(menu: PopupMenu) -> PopupMenu {
     let icon = IconName::SquareTerminal;
     menu.command("Open a terminal here", icon, OpenShell)
+}
+
+/// About the whole repository, whatever is chosen, so it stands apart at the end.
+fn with_git(menu: PopupMenu) -> PopupMenu {
+    let icon = IconName::GitBranch;
+    menu.separator()
+        .command("Open Git view", icon, OpenRepository)
 }
 
 fn with_apps(menu: PopupMenu) -> PopupMenu {
