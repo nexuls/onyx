@@ -8,6 +8,12 @@ Newest entry first. Each entry says what changed, how it was checked, and what w
 
 ## Log
 
+### 2026-12-26: Names of changed files have the whole row
+
+- **No empty room** is kept any more for the buttons that stage and discard a file. They stand over the end of its name, and only while the pointer is on the row. The name does not move when they come.
+- **Checked:** `cargo xtask check`, and pictures of the row below the pointer on dark and light.
+- **Not checked:** running on Windows and macOS.
+
 ### 2026-12-26: A switch between Onyx and Geode
 
 - **A switch with both logos** is in the head of the sidebar, with the button that hides the sidebar on its right. While the sidebar is hidden, both are before the first tab. The cross that led back to the explorer is gone.

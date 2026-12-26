@@ -8,8 +8,8 @@ use gpui_kit::component::button::Button;
 use gpui_kit::component::scroll::ScrollableElement as _;
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, Axis, ClickEvent, Context, ElementId, FontWeight, Role, SharedString, Window, div,
-    uniform_list,
+    AnyElement, App, Axis, ClickEvent, Context, Div, ElementId, FontWeight, Hsla, Role,
+    SharedString, Window, div, linear_color_stop, linear_gradient, uniform_list,
 };
 use onyx_git::{Area, Changed, Extent, RepoPath};
 use onyx_ui::components::{Available as _, Room, icon_button};
@@ -114,10 +114,10 @@ impl FileList {
                 let path = Some(file.path.clone());
                 discard_button(("discard", place).into(), words.into(), path, cx)
             });
-            // They keep their room, so that nothing moves below the pointer.
-            let buttons = div().flex_none().flex().opacity(0.0);
-            let buttons = buttons.children(discard).child(stage);
-            buttons.group_hover("file", |buttons| buttons.opacity(1.0))
+            // In the sidebar the color below the pointer lets the ground through.
+            let ground = ground.hsla();
+            let below = if chosen { ground } else { ground.blend(hover) };
+            over_the_name(below, div().flex().children(discard).child(stage))
         });
         let outline = (chosen && focused).then(|| {
             let outline = div().absolute().inset_0().rounded(radius::CONTROL);
@@ -155,29 +155,15 @@ impl FileList {
             }))
             .child(
                 div()
+                    .relative()
                     .flex_1()
                     .min_w_0()
+                    .h_full()
                     .flex()
-                    .items_baseline()
-                    .gap(space::SMALL)
-                    .child(
-                        div()
-                            .flex_none()
-                            .max_w_full()
-                            .truncate()
-                            .text_color(ink)
-                            .child(name),
-                    )
-                    .child(
-                        div()
-                            .min_w_0()
-                            .truncate()
-                            .text_size(text::SMALL)
-                            .text_color(palette.muted.hsla())
-                            .child(folder),
-                    ),
+                    .items_center()
+                    .child(name_and_folder(name, folder, ink, cx))
+                    .children(staging),
             )
-            .children(staging)
             .child(letter)
             .children(outline)
             .into_any_element()
@@ -224,6 +210,34 @@ impl FileList {
             .children(all)
             .into_any_element()
     }
+}
+
+/// The folder is cut off before the name is.
+fn name_and_folder(name: String, folder: String, ink: Hsla, cx: &App) -> Div {
+    let name = div().flex_none().max_w_full().truncate().child(name);
+    let folder = div().min_w_0().truncate().child(folder);
+    let muted = cx.strata().palette().muted.hsla();
+    let line = div().w_full().flex().items_baseline().gap(space::SMALL);
+    line.child(name.text_color(ink))
+        .child(folder.text_size(text::SMALL).text_color(muted))
+}
+
+/// Shows the buttons of a file on the end of its name while the pointer is on the row. The
+/// name has the whole width otherwise, and does not move when they come. `ground` is the
+/// color of the row then, which hides what is below them.
+fn over_the_name(ground: Hsla, buttons: Div) -> Div {
+    let from = linear_color_stop(ground.opacity(0.0), 0.0);
+    let shade = linear_gradient(90.0, from, linear_color_stop(ground, 1.0));
+    div()
+        .absolute()
+        .right_0()
+        .top_0()
+        .h_full()
+        .flex()
+        .opacity(0.0)
+        .group_hover("file", |place| place.opacity(1.0))
+        .child(div().w(space::LARGE).h_full().bg(shade))
+        .child(buttons.h_full().items_center().bg(ground))
 }
 
 /// A plus where something can be staged, and a minus where it can be taken back.

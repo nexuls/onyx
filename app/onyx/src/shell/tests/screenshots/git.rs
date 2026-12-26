@@ -1,6 +1,6 @@
 //! Pictures of repositories, commits and changes, in the explorer and in Geode.
 
-use gpui_kit::point;
+use gpui_kit::{MouseMoveEvent, PlatformInput, point};
 use onyx_git::{Area, CommitId, RepoPath};
 use onyx_git_ui::{Choice, Part, RepositoryEvent};
 use onyx_testkit::Repo;
@@ -50,6 +50,7 @@ fn repo() -> Repo {
     repo.write("notes.md", "Divide.\nMultiply.\n");
     repo.write("ideas/roots.txt", "Roots\n");
     repo.write("ideas/later/powers.txt", "Powers\n");
+    repo.write("ideas/what-to-do-about-very-long-names.txt", "Cut\n");
     repo
 }
 
@@ -188,6 +189,34 @@ fn save_screenshots_of_chosen_lines() {
         save_after(name, look, show(Part::Changes), |window, cx| {
             let at = |y| point(px(800.0), px(y));
             hold(at(166.0), at(186.0), window, cx);
+        });
+    }
+}
+
+/// The buttons of a file stand over the end of its name, and only below the pointer.
+#[test]
+#[ignore = "needs a GPU, and writes pictures"]
+fn save_screenshots_of_the_buttons_of_a_file() {
+    for (name, look) in [
+        ("git-file-buttons-dark", Appearance::Dark),
+        ("git-file-buttons-light", Appearance::Light),
+    ] {
+        let prepare = |shell: &mut Shell,
+                       root: &AbsPath,
+                       _: &CommitId,
+                       window: &mut Window,
+                       cx: &mut Context<Shell>| {
+            shell.enter_geode(root, window, cx);
+            shell.show_side(SidePart::Changes, window, cx);
+        };
+        save_after(name, look, prepare, |window, cx| {
+            // Above the file with the long name.
+            let pointer = MouseMoveEvent {
+                position: point(px(80.0), px(314.0)),
+                ..MouseMoveEvent::default()
+            };
+            window.dispatch_event(PlatformInput::MouseMove(pointer), cx);
+            window.draw(cx).clear(cx);
         });
     }
 }
