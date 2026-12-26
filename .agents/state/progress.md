@@ -1,12 +1,22 @@
 # Progress
 
 **Now:** Onyx browses files: panes with draggable tabs, list and grid, sidebar with drives, live updates. Files open with the usual app or another one. It copies, moves, links, renames, trashes and deletes them, and takes that back. In a git repository it marks changed files, shows the changes, commits and the history with its graph, stages files, hunks and single lines, commits and amends, discards changes, switches and edits branches, puts changes aside, fetches, pulls, merges and pushes. A status bar in each pane tells about what is in it. Text files are edited in tabs, and shells run in others. Geode turns the window into a workspace for one folder. Open tabs and pinned folders return at the next start.
-**Milestone:** [M3](../plans/m3-workspace-tools.md), built. [M1](../plans/m1-browse.md) and [M2](../plans/m2-transfer.md) are built as well; M2 was not yet tried with other file managers. CI from M0 is paused, and not all of it passes, see [bugs](upcoming.md#bugs).
-**Next step:** trying M2 with other file managers, or the last task of [M4](../plans/m4-git.md), looking at everything together, see [upcoming](upcoming.md).
+**Milestone:** [M4](../plans/m4-git.md), built, except for a way to open the history of one file. [M1](../plans/m1-browse.md), [M2](../plans/m2-transfer.md) and [M3](../plans/m3-workspace-tools.md) are built as well; M2 was not yet tried with other file managers. CI from M0 is paused, and not all of it passes, see [bugs](upcoming.md#bugs).
+**Next step:** using git in Onyx for a day of real work, or trying M2 with other file managers, see [upcoming](upcoming.md).
 
 Newest entry first. Each entry says what changed, how it was checked, and what was left open.
 
 ## Log
+
+### 2026-12-26: Git, everything together
+
+- **Fixed, could lose files:** git replaces ignored files without a word when switching, merging, aborting a merge, or getting a stash back. Putting changes aside could even delete a whole repository that stood where a known file was. All of these now stop and name what is in the way.
+- **Fixed in staging:** known files in ignored folders can be staged, and "Stage all" leaves other repositories alone.
+- **Fixed in what is said:** a stash that is all back is not called incomplete, and there are plain sentences for a stash without any commit, a repository that cannot be read or is gone, and a file that may not be read. Paths cannot mislead with hidden characters. Long sentences wrap.
+- **Fixed in the list:** Ctrl+Z works when no change is left, and the buttons for all files are off without any.
+- **Checked:** all [exit criteria](../plans/m4-git.md#exit-criteria) of M4. 64 odd repositories, about 72 random walks of 40 actions with nothing lost, and about 40 of the repositories in the running app. Parts of a file committed there with hooks and with SSH and GPG signatures that git accepts. In a hostile repository nothing ran, where an ordinary git runs 14 programs. The [measurements](../plans/m4-git.md#measured) are in the plan.
+- **Not checked:** a day of real work, a real hosting service, and running on Windows and macOS.
+- **Left open:** the list is in the [plan](../plans/m4-git.md#still-open). One case there can still replace an ignored file: a merge that adds to a folder which was renamed.
 
 ### 2026-12-26: The graph as in VS Code
 

@@ -7,13 +7,13 @@
 
 ## Exit criteria
 
-- [ ] In a real repository with merges, the graph shows the same parents and branches as `git log --graph`
+- [x] In a real repository with merges, the graph shows the same parents and branches as `git log --graph`
 - [x] A commit is opened in Onyx and in Geode, each in its own layout
-- [ ] Part of a file is staged and committed, with the hooks and signing of the user
+- [x] Part of a file is staged and committed, with the hooks and signing of the user
 - [x] That commit is pushed, and a change of someone else is pulled
 - [x] A branch is made, switched to, and switched back from
-- [ ] Walking through a hostile repository runs none of its programs
-- [ ] A listing appears as fast inside a large repository as outside of one
+- [x] Walking through a hostile repository runs none of its programs
+- [x] A listing appears as fast inside a large repository as outside of one
 
 ## How it looks
 
@@ -21,7 +21,7 @@ The two modes share all logic and the parts that draw a diff and the graph. Only
 
 ### Onyx, the explorer
 
-- Changed files carry a mark, and the status bar of the pane names the branch. Pressing the branch, "Open Git view" beside the path, or the same in the menu opens the **page of the repository**, laid out like GitHub Desktop, as the user asked on 2026-12-26: Changes and History as two tabs at the left, what is chosen beside them, and the commit box below the changes. New files are listed one by one, also those in new folders. A slight line separates the commits.
+- Changed files carry a mark, and the status bar of the pane names the branch. Pressing the branch, "Open Git view" beside the path, or the same in the menu opens the **page of the repository**, laid out like GitHub Desktop, as the user asked on 2026-12-26: Changes and History as two tabs at the left, what is chosen beside them, and the commit box below the changes. New files are listed one by one, also those in new folders. No lines separate the commits, so that those of the graph run on.
 - Current changes, or a commit, open in **one tab with all files below each other**, as on GitHub. Each file has a heading that folds it and stays in view while its diff scrolls. A commit has its message, author and numbers at the top.
 
 ```text
@@ -130,9 +130,41 @@ In order. Each one ends with the project building and tests passing. After task 
 - Push sets the upstream of a new branch after saying where it goes. A refused push offers to fetch. There is no force push.
 - **Done when:** all of it works between local repositories in tests, and once each by hand over SSH and HTTPS.
 
-### 11. Together
+### 11. Together (done on 2026-12-26)
 
-- Work on Onyx itself for a day with nothing else. Measure listings, status and drawing. Update the documents.
+- Every action was tried in 64 odd repositories and in random walks, and the running app in about 40 of them, with hooks, signing and a server. What was found is in [progress](../state/progress.md).
+- Listings, status and drawing were measured, see [below](#measured).
+- Working on Onyx for a day with nothing else is left to the user, see [still open](#still-open).
+
+## Measured
+
+On 2026-12-26 with git 2.56.1, in release builds, files cached.
+
+| What | Time |
+| --- | --- |
+| Listing 20,900 files inside a repository of 100,000, and outside of one | 52 to 60 ms, 49 to 57 ms |
+| The same listing while that repository is being read | 53 to 55 ms |
+| Status with 100,000 files, 2,000 of them changed | 208 ms |
+| History of git itself, 83,404 commits: first, all | 866 ms, 1.16 s |
+| Its graph, and a search in it | 233 ms, 14 ms |
+
+| Drawing a frame | Half are below | 99 of 100 | Slowest |
+| --- | --- | --- | --- |
+| Diff of 50,000 lines | 3.1 ms | 3.9 ms | 5.3 ms |
+| History with its graph | 3.9 ms | 5.5 ms | 6.7 ms |
+| Folder of 100,000 files with marks | 2.9 ms | 4.7 ms | 7.0 ms |
+
+The graph of those 83,404 commits has the same parents as git names, with up to 280 columns.
+
+## Still open
+
+- Using it for a day of real work, and with a real hosting service.
+- The history of one folder or file (GIT-02) is built, but nothing in the app opens it.
+- If the other side adds an ignored file to a folder that was renamed here, git may put it into the new folder and replace an ignored file there. The [guard](../architecture/data-safety.md#branches-and-stash) does not foresee that.
+- A repository without a working tree, or with a damaged `HEAD`, looks like no repository.
+- With a folder that may not be read, changes do not show up by themselves.
+- A locked signing key is explained, but no terminal is offered to unlock it.
+- Staging a repository that lies inside of another one, by its own button, stores only a link to its commit, as git does.
 
 ## Measured beforehand
 

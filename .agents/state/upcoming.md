@@ -43,7 +43,9 @@ Every feature is built. What is left is trying two things by hand:
 - [x] 8. Commit and discard
 - [x] 9. Branches and stash
 - [x] 10. Fetch, pull and push
-- [ ] 11. Together
+- [x] 11. Together
+
+What is left is [using it for a day of real work](../plans/m4-git.md#still-open), also with a real hosting service.
 
 ## Waiting for the user
 

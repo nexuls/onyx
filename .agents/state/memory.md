@@ -67,6 +67,10 @@ Things that surprised us and would cost time again. One short entry each: the fa
 - **`git stash` enters submodules too,** and no setting stops it. It is refused if one of them brings programs (`submodules.rs`). `git switch` does not enter them. (Seen 2026-12-26, git 2.56.1)
 - **`git stash apply --quiet` says nothing about conflicts.** The files have to be read from the status afterwards. (Seen 2026-12-26, git 2.56.1)
 - **`git stash apply` goes on when new files are there already.** It ends with 128, but the rest is back, and conflicts are not mentioned. Which files were there has to be looked up before. (Seen 2026-12-26, git 2.56.1)
+- **Git replaces ignored files silently** in `switch`, `merge`, `merge --abort` and `stash apply`. `--no-overwrite-ignore` exists only for `switch` and for merges that move forward. `git stash push -u` even deletes a whole repository that stands where a known file was. `action/in_the_way.rs` looks before. (Seen 2026-12-26, git 2.56.1)
+- **`git ls-files --others` says nothing about a repository in the place of a known file,** so the guard walks the folder itself. (Seen 2026-12-26, git 2.56.1)
+- **`git add` refuses a known file if its folder is ignored.** `git add --update` takes it. (Seen 2026-12-26, git 2.56.1)
+- **`git diff` in a folder that is no repository any more** explains how to use it, instead of saying so. Ask `git rev-parse --git-dir` when it fails. (Seen 2026-12-26, git 2.56.1)
 - **A focus on something that is not drawn swallows every key.** A list without rows has none, so `RepositoryView` keeps a focus of its own.
 - **`git merge --abort` throws away what was staged after the merge,** also new files, which are then gone. `action/merge.rs` takes out of the index first what the merge has no part in. (Seen 2026-12-26, git 2.56.1)
 - **It also refuses at random** if a file of the merge was only saved again, because it compares times. A `git status` before it corrects them. A test failed in two of twelve runs until then. (Seen 2026-12-26, git 2.56.1)
