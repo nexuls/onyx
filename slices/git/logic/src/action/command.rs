@@ -6,7 +6,7 @@ use onyx_jobs::Control;
 
 use super::push::Target;
 use super::restore::Placing;
-use super::{Action, ActionError, Message, lines, restore, stage};
+use super::{Action, ActionError, Message, branch, lines, restore, stage};
 use crate::Repository;
 
 /// Submodules are repositories of their own, whose programs nobody has looked at. Git
@@ -59,6 +59,9 @@ pub(super) fn steps(
             amendment.check(repository, control)?;
             commit(repository, Some("--amend"), amendment.message())
         }
+        Action::Switch(to) => branch::switch(repository, to, control)?,
+        Action::RenameBranch { from, to } => branch::rename(repository, from, to),
+        Action::DeleteBranch(deletion) => deletion.step(repository, control)?,
         Action::Fetch => alone(&["fetch", "--progress", NO_SUBMODULES]),
         // The user may have another default, which could rewrite commits.
         Action::Pull => alone(&[

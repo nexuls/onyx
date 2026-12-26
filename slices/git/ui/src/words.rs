@@ -2,7 +2,7 @@
 
 use onyx_git::{
     Action, ActionError, Area, Changed, CommitId, Counts, Extent, GitError, Head, RepoPath, State,
-    Status, Unfinished, Way,
+    Status, SwitchTo, Unfinished, Way,
 };
 use onyx_ui::components::MarkLetter;
 
@@ -68,7 +68,10 @@ pub(crate) const fn doing(action: &Action) -> &'static str {
         | Action::Lines(_)
         | Action::Restore(_)
         | Action::Commit(_)
-        | Action::Amend(_) => "Working…",
+        | Action::Amend(_)
+        | Action::Switch(_)
+        | Action::RenameBranch { .. }
+        | Action::DeleteBranch(_) => "Working…",
     }
 }
 
@@ -159,6 +162,10 @@ pub(crate) const fn not_done(action: &Action) -> &'static str {
         Action::Restore(_) => "Could not put the files back",
         Action::Commit(_) => "Could not commit",
         Action::Amend(_) => "Could not amend the last commit",
+        Action::Switch(SwitchTo::New(_)) => "Could not make the branch",
+        Action::Switch(_) => "Could not switch",
+        Action::RenameBranch { .. } => "Could not rename the branch",
+        Action::DeleteBranch(_) => "Could not delete the branch",
         Action::Fetch => "Could not fetch",
         Action::Pull => "Could not pull",
         Action::Push => "Could not push",
@@ -175,6 +182,9 @@ pub(crate) fn reason(error: &ActionError) -> String {
         | ActionError::Changed
         | ActionError::NotLast
         | ActionError::Published
+        | ActionError::BranchMoved
+        | ActionError::OnlyThere(_)
+        | ActionError::Adrift(_)
         | ActionError::NoBranch
         | ActionError::NoServer
         | ActionError::OtherName { .. }

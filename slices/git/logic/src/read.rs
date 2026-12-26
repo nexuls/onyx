@@ -39,6 +39,11 @@ pub enum Read {
     /// A branch of a server that has this commit, as far as is known here. Nothing if none
     /// has it.
     ServersWith(CommitId),
+    /// The commits that are in this branch and in no other, nor in a tag or on a server, in
+    /// the format of [`History`](Self::History).
+    OnlyIn(BranchName),
+    /// The commits that are checked out and in no branch, in the same format.
+    Adrift,
     /// The whole message of a commit, as it was written.
     Message(CommitId),
     /// The name of every server, each on a line.
@@ -98,6 +103,8 @@ const PUSH_TARGET: &str =
     "--format=%(upstream:remotename)%00%(upstream:remoteref)%00%(push:remotename)";
 const BRANCHES: &str = "--format=%(refname)%00%(symref)%00%(objectname)%00%(creatordate:unix)%00\
      %(upstream)%00%(HEAD)%00%(worktreepath)%00";
+/// Everything that commits are found by.
+const NAMED: [&str; 4] = ["--branches", "--remotes", "--tags", "--"];
 const COMMIT: &str = "--format=%H%x00%P%x00%an%x00%at%x00%s%x00%D";
 const COMMIT_WITH_MESSAGE: &str = "--format=%H%x00%P%x00%an%x00%at%x00%s%x00%D%x00%ae%x00%b";
 
@@ -139,6 +146,8 @@ impl Read {
                 "refs/remotes/",
                 "refs/tags/",
             ],
+            Self::OnlyIn(branch) => return only_in(branch),
+            Self::Adrift => [&LOG[..], &[COMMIT, "HEAD", "--not"], &NAMED].concat(),
             Self::PushTarget(branch) => {
                 // Not a name of git, if it is no text on Windows. Then nothing is found.
                 let name = os_string(branch.as_bytes()).unwrap_or_else(|| "?".into());
@@ -190,6 +199,21 @@ impl Read {
         };
         words.into_iter().map(OsString::from).collect()
     }
+}
+
+/// Without the branch itself, which would otherwise count as another one.
+fn only_in(branch: &BranchName) -> Vec<OsString> {
+    let name = os_string(branch.as_bytes()).unwrap_or_else(|| "?".into());
+    let with = |before: &str| {
+        let mut word = OsString::from(before);
+        word.push(&name);
+        word
+    };
+    let mut words: Vec<_> = LOG.iter().map(OsString::from).collect();
+    words.extend([COMMIT.into(), with("refs/heads/"), "--not".into()]);
+    words.extend(["HEAD".into(), with("--exclude=")]);
+    words.extend(NAMED.iter().map(OsString::from));
+    words
 }
 
 fn history(of: &HistoryOf) -> Vec<&OsStr> {

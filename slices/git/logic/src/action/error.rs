@@ -2,7 +2,7 @@
 
 use onyx_fs::ChangeError;
 
-use crate::{GitError, Programs};
+use crate::{Commit, GitError, Programs};
 
 /// Why an action was not done, or not to its end.
 #[derive(Debug, thiserror::Error)]
@@ -21,6 +21,15 @@ pub enum ActionError {
     /// The commit to replace is on a server, and the user has not said that this is fine.
     #[error("the commit is on a server already")]
     Published,
+    /// The branch to delete is another one than the user has seen, or is gone.
+    #[error("the branch has changed by now, so look at it again")]
+    BranchMoved,
+    /// These commits are in no other branch, and the user has not said that they can go.
+    #[error("the branch has commits that are nowhere else")]
+    OnlyThere(Vec<Commit>),
+    /// So many commits were made without a branch. Nobody would find them again.
+    #[error("the latest commits are in no branch, so make one for them first")]
+    Adrift(usize),
     /// Only a commit is checked out.
     #[error("no branch is checked out")]
     NoBranch,

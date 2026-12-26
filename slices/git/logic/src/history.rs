@@ -18,6 +18,7 @@ mod details;
 mod lanes;
 mod records;
 mod search;
+mod stranded;
 
 pub(crate) use commit::parse_time;
 pub use commit::{Commit, Reference};

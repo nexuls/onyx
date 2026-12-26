@@ -71,7 +71,10 @@ impl Acting {
             | Action::Lines(_)
             | Action::Restore(_)
             | Action::Commit(_)
-            | Action::Amend(_) => self.local.is_none() && !pulls(&self.remote),
+            | Action::Amend(_)
+            | Action::Switch(_)
+            | Action::RenameBranch { .. }
+            | Action::DeleteBranch(_) => self.local.is_none() && !pulls(&self.remote),
         }
     }
 

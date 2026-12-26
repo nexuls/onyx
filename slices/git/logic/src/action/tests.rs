@@ -4,9 +4,10 @@ use onyx_jobs::Control;
 use onyx_testkit::Repo;
 
 use super::*;
-use crate::{Git, GitError, Programs, Repository};
+use crate::{BranchName, CommitId, Git, GitError, Programs, Repository};
 
 mod amending;
+mod branches;
 mod lines;
 mod restoring;
 

@@ -32,7 +32,9 @@ mod status;
 mod unfinished;
 mod vantage;
 
-pub use action::{Action, ActionError, Amendment, ChosenLines, Job, Message, may_act};
+pub use action::{
+    Action, ActionError, Amendment, BranchDeletion, ChosenLines, Job, Message, SwitchTo, may_act,
+};
 pub use branch_name::{BranchName, BranchNameError};
 pub use branches::{Branch, Branches, Place, RemoteBranch, Tag};
 pub use changed::{Area, Changed, Extent};

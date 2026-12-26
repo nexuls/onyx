@@ -216,6 +216,9 @@ impl Repositories {
                 | Action::Unstage(_)
                 | Action::Lines(_)
                 | Action::Restore(_)
+                | Action::Switch(_)
+                | Action::RenameBranch { .. }
+                | Action::DeleteBranch(_)
                 | Action::Fetch
                 | Action::Pull
                 | Action::Push => {}

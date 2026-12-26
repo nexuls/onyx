@@ -14,8 +14,8 @@ use std::collections::BTreeSet;
 
 use onyx_core::NonEmpty;
 use onyx_git::{
-    Action, ActionError, Amendment, ChosenLines, CommitId, DiffOf, Git, Head, HistoryOf, Message,
-    Programs, Read, RepoPath, Repository, Way,
+    Action, ActionError, Amendment, BranchName, ChosenLines, CommitId, DiffOf, Git, Head,
+    HistoryOf, Message, Programs, Read, RepoPath, Repository, SwitchTo, Way,
 };
 use onyx_jobs::Control;
 use onyx_testkit::Repo;
@@ -83,10 +83,12 @@ fn reading_a_hostile_repository_runs_nothing_of_it() {
         Read::History(HistoryOf::File(path("a.txt"))),
         Read::Commit(hostile.merge.clone()),
         Read::Details(hostile.merge.clone()),
-        Read::PushTarget(main),
+        Read::PushTarget(main.clone()),
         Read::Servers,
         Read::Entries,
         Read::Tip,
+        Read::OnlyIn(main.clone()),
+        Read::Adrift,
         Read::Message(hostile.merge.clone()),
         Read::ServersWith(hostile.merge.clone()),
     ];
@@ -95,7 +97,9 @@ fn reading_a_hostile_repository_runs_nothing_of_it() {
         let repository = around(&hostile);
         let answer = repository.read(&question, &control).unwrap();
         assert!(repository.status(&control).unwrap().changes.len() > 1);
-        assert!(!answer.is_empty(), "{question:?}");
+        // Nothing is only in one place here.
+        let is_empty = matches!(question, Read::OnlyIn(_) | Read::Adrift);
+        assert_eq!(answer.is_empty(), is_empty, "{question:?}");
         assert_eq!(hostile.sprung(), BTreeSet::new(), "{question:?}");
     }
 }
@@ -124,6 +128,7 @@ fn nothing_runs_before_the_user_has_agreed() {
     let add = ["update-index", "--add", "--cacheinfo", &entry];
     hostile.repo.git(&add);
     let gone = RepoPath::parse("gone.txt").unwrap();
+    let side = BranchName::parse("side").unwrap();
     let actions = [
         (Action::Lines(lines.unwrap()), "process"),
         (Action::Stage(paths.clone()), "clean"),
@@ -141,6 +146,7 @@ fn nothing_runs_before_the_user_has_agreed() {
         (Action::Fetch, "get"),
         (Action::Pull, "get"),
         (Action::Push, "send"),
+        (Action::Switch(SwitchTo::Branch(side)), "clean"),
     ];
     let control = Control::default();
     for (action, trap) in actions {

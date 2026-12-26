@@ -2,7 +2,8 @@
 //!
 //! A closed list, as for [`Read`](crate::Read). None of these loses anything: files
 //! stay as they are, and commits stay reachable. What throws something away needs a type
-//! of its own, such as [`Discarding`](crate::Discarding), and goes through the trash.
+//! of its own, such as [`Discarding`](crate::Discarding), and goes through the trash, or
+//! needs a yes to what it names, such as [`BranchDeletion`].
 //!
 //! Unlike reading, an action runs hooks, signs and logs in as git does in a terminal.
 //! That is only allowed once the user knows which programs the repository brings along,
@@ -10,9 +11,10 @@
 
 use onyx_core::NonEmpty;
 
-use crate::RepoPath;
+use crate::{BranchName, RepoPath};
 
 mod amend;
+mod branch;
 mod command;
 mod error;
 mod lines;
@@ -26,6 +28,7 @@ mod stage;
 mod tests;
 
 pub use amend::Amendment;
+pub use branch::{BranchDeletion, SwitchTo};
 pub use error::ActionError;
 pub use lines::ChosenLines;
 pub use message::Message;
@@ -47,6 +50,18 @@ pub enum Action {
     Commit(Message),
     /// Replaces the last commit, by one that has what is staged as well.
     Amend(Amendment),
+    /// Checks out something else. Refused where a changed file would be overwritten, and
+    /// where commits would be left that are in no branch.
+    Switch(SwitchTo),
+    /// Gives a branch a name that is free.
+    RenameBranch {
+        /// The branch.
+        from: BranchName,
+        /// Its new name.
+        to: BranchName,
+    },
+    /// Takes a branch away, and commits that only it has after a yes to that.
+    DeleteBranch(BranchDeletion),
     /// Gets the commits of the server, without changing any file.
     Fetch,
     /// Gets them and moves the branch forward. Refused if both sides have new commits.
@@ -67,7 +82,10 @@ impl Action {
             | Self::Lines(_)
             | Self::Restore(_)
             | Self::Commit(_)
-            | Self::Amend(_) => false,
+            | Self::Amend(_)
+            | Self::Switch(_)
+            | Self::RenameBranch { .. }
+            | Self::DeleteBranch(_) => false,
         }
     }
 
@@ -80,6 +98,9 @@ impl Action {
             | Self::Unstage(_)
             | Self::Lines(_)
             | Self::Restore(_)
+            | Self::Switch(_)
+            | Self::RenameBranch { .. }
+            | Self::DeleteBranch(_)
             | Self::Fetch
             | Self::Pull
             | Self::Push => false,
