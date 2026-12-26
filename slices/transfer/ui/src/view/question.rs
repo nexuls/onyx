@@ -134,6 +134,7 @@ impl TransferView {
         let same = Checkbox::new("for-all")
             .label(others)
             .checked(self.for_all)
+            .cursor_pointer()
             .on_click(cx.listener(|view, checked: &bool, _, cx| {
                 view.for_all = *checked;
                 cx.notify();

@@ -149,6 +149,7 @@ impl Shell {
                 .bg(hover_on_base(&palette).opacity(hover.amount()))
                 .text_sm()
                 .text_color(palette.muted.hsla())
+                .cursor_pointer()
                 .on_hover(hover.listener())
                 .on_click(cx.listener(|shell, _, window, cx| shell.toggle_settings(window, cx)))
                 .child(Icon::new(IconName::Settings).with_size(px(16.0)))

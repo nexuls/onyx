@@ -95,6 +95,7 @@ impl TreeView {
             .children(self.parts(line, name, cx))
             .children(mark.map(MarkLetter::new));
         self.with_mouse(row, line, cx)
+            .cursor_pointer()
             .on_click(cx.listener(move |view, event: &ClickEvent, window, cx| {
                 view.click(path.clone(), event.click_count(), window, cx);
             }))

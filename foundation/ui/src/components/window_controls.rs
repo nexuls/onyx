@@ -115,6 +115,7 @@ fn control(
         .role(Role::Button)
         .aria_label(label)
         .size(button::BAR)
+        .cursor_pointer()
         .flex()
         .items_center()
         .justify_center()

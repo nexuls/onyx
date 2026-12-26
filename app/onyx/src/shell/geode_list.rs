@@ -168,6 +168,7 @@ impl Shell {
             .text_sm()
             .text_color(palette.text.hsla())
             .tooltip(move |window, cx| Tooltip::new(path.clone()).build(window, cx))
+            .cursor_pointer()
             .on_hover(hover.listener())
             .on_click(cx.listener(move |shell, _, window, cx| {
                 shell.enter_geode(&folder, window, cx);

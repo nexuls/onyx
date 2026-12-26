@@ -48,6 +48,7 @@ impl Shell {
             .focus_visible(|row| row.border_color(accent))
             .bg(hover_on_base(&palette).opacity(hover.amount()))
             .text_sm()
+            .cursor_pointer()
             .on_hover(hover.listener())
             .on_click(
                 cx.listener(|shell, _, _, cx| shell.change_sidebar(cx, Sidebar::toggle_folders)),

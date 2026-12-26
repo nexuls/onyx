@@ -115,6 +115,7 @@ fn frame(
         .border_1()
         .border_color(outline)
         .rounded(radius::CONTROL)
+        .cursor_pointer()
         .text_sm()
         .text_color(palette.text.hsla())
         .map(|place| {

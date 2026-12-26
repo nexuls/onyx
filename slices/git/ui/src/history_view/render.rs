@@ -200,6 +200,7 @@ impl HistoryView {
             .h(self.ground.commit(cx))
             .w_full()
             .rounded(radius::CONTROL)
+            .cursor_pointer()
             .map(|row| self.ground.text(row))
             .map(|row| {
                 if chosen {

@@ -129,6 +129,7 @@ impl FileList {
             .items_center()
             .gap(space::SMALL)
             .rounded(radius::CONTROL)
+            .cursor_pointer()
             .group("file")
             .map(|row| self.ground.text(row))
             .map(|row| {

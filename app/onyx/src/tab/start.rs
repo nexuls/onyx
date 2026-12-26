@@ -67,6 +67,7 @@ impl StartView {
             .border_color(transparent_black())
             .focus_visible(|row| row.border_color(accent))
             .bg(palette.hover.hsla().opacity(hover.amount()))
+            .cursor_pointer()
             .on_hover(hover.listener())
             .on_click(cx.listener(move |view, _, window, cx| {
                 // The command starts here, whatever had the keys before.

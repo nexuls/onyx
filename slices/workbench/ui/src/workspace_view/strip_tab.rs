@@ -103,6 +103,7 @@ impl<V: Content> WorkspaceView<V> {
             .gap(space::TIGHT)
             .rounded(radius::CONTROL)
             .overflow_hidden()
+            .cursor_pointer()
             .text_sm()
             .text_color(text.hsla())
             .when(item.held, |tab| lifted(tab, &palette))

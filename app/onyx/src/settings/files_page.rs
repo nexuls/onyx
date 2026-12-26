@@ -114,5 +114,6 @@ fn switch(
     change: impl Fn(bool, &mut Window, &mut App) + 'static,
 ) -> SettingsRow {
     let switch = Switch::new(title).checked(on).accessibility_label(title);
+    let switch = switch.cursor_pointer();
     SettingsRow::new(title).child(switch.on_change(move |on, window, cx| change(*on, window, cx)))
 }
