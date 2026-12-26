@@ -169,7 +169,7 @@ fn folders_that_come_later_are_followed() {
         repo.write("marker", "");
         followed.wait_for_changes(&["marker"]);
         repo.write("new/er/a", "");
-        followed.wait_for_changes(&["marker", "new"]);
+        followed.wait_for_changes(&["marker", "new/er/a"]);
         repo.git(&["add", "--all"]);
         repo.git(&["commit", "--quiet", "-m", "Second"]);
         followed.wait_for_changes(&[]);
@@ -183,7 +183,7 @@ fn folders_that_come_later_are_followed() {
         // What was ignored may count from now on.
         repo.write("ignored/b", "");
         repo.write(".gitignore", "\n");
-        followed.wait_for_changes(&[".gitignore", "new/er/a", "ignored"]);
+        followed.wait_for_changes(&[".gitignore", "new/er/a", "ignored/b"]);
         repo.write("ignored/.gitignore", "*\n");
         followed.wait_for_changes(&[".gitignore", "new/er/a"]);
     }

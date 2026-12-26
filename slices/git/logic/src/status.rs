@@ -80,7 +80,8 @@ pub enum ChangeKind {
     },
     /// Git does not know the file.
     NewFile,
-    /// Git knows nothing in this folder. What is in it is not listed.
+    /// Another repository, which this one knows nothing about. What is in it is not
+    /// listed.
     NewFolder,
     /// A merge could not decide.
     Conflict(Conflict),

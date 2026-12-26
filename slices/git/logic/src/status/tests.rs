@@ -54,6 +54,9 @@ fn every_kind_of_change_is_understood() {
     repo.write("both", "2");
     repo.write("ignored", "");
     repo.write("folder/a", "");
+    repo.write("folder/in/b", "");
+    repo.git(&["init", "--quiet", "other"]);
+    repo.write("other/c", "");
     repo.write(" file ", "");
     repo.git(&["update-index", "--force-remove", "gone"]);
     // Git ignores the settings of the repository for this.
@@ -70,9 +73,12 @@ fn every_kind_of_change_is_understood() {
         ("gone", Staged(Edit::Deleted)),
         ("new name", Staged(Edit::Renamed(path("old name")))),
         (" file ", NewFile),
-        ("folder", NewFolder),
+        ("folder/a", NewFile),
+        ("folder/in/b", NewFile),
         // Only removed from the index.
         ("gone", NewFile),
+        // What is in another repository is its own business.
+        ("other", NewFolder),
     ];
     assert_eq!(
         changes(&repo),
@@ -234,7 +240,7 @@ fn files_that_are_there_get_a_mark_and_folders_tell_of_the_others() {
         ("kept/a", Some(Mark::New)),
         ("twice/a", None),
         ("twice/b", Some(Mark::Added)),
-        ("folder", Some(Mark::New)),
+        ("folder", Some(Mark::Inside)),
         ("folder/a", Some(Mark::New)),
         ("same", None),
     ] {

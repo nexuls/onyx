@@ -230,11 +230,13 @@ fn current_changes_are_staged_ones_then_others_then_new_files() {
     assert_eq!(only("a"), (2, Some(1)));
     assert_eq!(only("new"), (1, Some(0)));
 
-    // The status knows the same, but only the folder of the new file.
-    let status = Status::parse(&repo.git(&["status", "--porcelain=v2", "-z", "--branch"]));
+    // The status knows the same, but not what is in the other repository.
+    let all = "--untracked-files=all";
+    let status = Status::parse(&repo.git(&["status", "--porcelain=v2", "-z", "--branch", all]));
     let status = status.unwrap().changed();
     let folder = status.iter().find(|line| line.extent == Extent::Folder);
-    assert!(folder.is_some(), "{status:?}");
+    assert_eq!(folder.unwrap().path, path("inner"));
+    assert!(status.iter().any(|line| line.path == path("new/c")));
     assert_eq!(
         (status[0].area, status[1].area),
         (Area::Staged, Area::Files)

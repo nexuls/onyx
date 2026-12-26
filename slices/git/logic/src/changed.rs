@@ -35,7 +35,7 @@ pub struct Changed {
 /// How much a line of the list stands for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Extent {
-    /// Everything in a folder in which git knows nothing.
+    /// Everything in a folder that is a repository of its own.
     Folder,
     /// A file whose lines nobody has counted.
     File,

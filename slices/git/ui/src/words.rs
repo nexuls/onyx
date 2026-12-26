@@ -81,7 +81,7 @@ pub(crate) fn folder_and_name(path: &RepoPath) -> (String, String) {
 /// Everything in a line of a list, for people who hear it.
 pub(crate) fn changed(file: &Changed) -> String {
     let what = if file.extent == Extent::Folder {
-        "folder not under version control"
+        "another repository"
     } else {
         file.mark.map_or("deleted", MarkLetter::words)
     };

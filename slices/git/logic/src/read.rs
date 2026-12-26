@@ -12,7 +12,8 @@ use crate::{BranchName, CommitId, HistoryOf};
 /// A question to a repository. The answer is in the format that git has for programs.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Read {
-    /// The branch, and which files are changed.
+    /// The branch, and which files are changed. New files are listed one by one, and
+    /// another repository is one entry, which ends with a slash.
     Status,
     /// The path of every file that is in the index.
     KnownFiles,
@@ -98,7 +99,7 @@ impl Read {
                 "--ahead-behind",
                 "--show-stash",
                 "--find-renames",
-                "--untracked-files=normal",
+                "--untracked-files=all",
                 NOT_INSIDE_SUBMODULES,
             ],
             Self::KnownFiles => vec!["ls-files", "-z", "--cached"],
