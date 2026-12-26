@@ -1,6 +1,7 @@
 //! Tests of staging hunks and lines from the page about the current changes.
 
 use gpui_kit::test::TestQueryExt as _;
+use gpui_kit::{Modifiers, VisualTestContext, point, px};
 
 use super::*;
 
@@ -76,6 +77,21 @@ async fn keys_go_through_a_file_and_stage(cx: &mut TestAppContext) {
     shown.press("u", cx);
     shown.wait_for("a, 2 added, 2 removed", cx);
     wait_for_index(&shown, &numbers(|_| None), cx);
+}
+
+#[gpui_kit::test]
+async fn a_click_beside_a_change_means_its_hunk(cx: &mut TestAppContext) {
+    let shown = open(changed(), DiffOf::Current, Layout::Below, cx).await;
+    let button = "Stage the change at line 47 of a";
+    shown.wait_for(button, cx);
+    let mut mouse = VisualTestContext::from_window(shown.window, cx);
+    let place = mouse.update(|window, _| window.find_by_label(button).bounds().center());
+    // The line below the head of the hunk.
+    let below = place + point(px(-200.0), px(25.0));
+    mouse.simulate_click(below, Modifiers::default());
+    shown.press("s", cx);
+    let second = numbers(|number| (number == 50).then_some("fifty"));
+    wait_for_index(&shown, &second, cx);
 }
 
 #[gpui_kit::test]

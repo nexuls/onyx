@@ -28,7 +28,10 @@ impl DiffView {
         let chosen = self.chosen_changes(page);
         let place = match &chosen {
             Some((place, _)) => Some(*place),
-            None => self.position(page, &Heights::new(cx)),
+            // A click on a line that stayed the same means the hunk around it.
+            None => self
+                .chosen_hunk(page)
+                .or_else(|| self.position(page, &Heights::new(cx))),
         };
         let part = place.and_then(|place| page.files.get(place.file));
         let Some((place, part)) = place.zip(part) else {
@@ -55,6 +58,19 @@ impl DiffView {
             self.stop = Some(Stop { place, offset });
             self.want(lines, cx);
         }
+    }
+
+    /// The hunk in which lines were chosen last.
+    fn chosen_hunk(&self, page: &Page) -> Option<Position> {
+        let chosen = self.chosen.as_ref()?;
+        let file = page
+            .files
+            .iter()
+            .position(|part| chosen.is_in(&part.file))?;
+        let (last, _) = chosen.end();
+        let mut later = page.files.get(file)?.lines()?.later_hunks();
+        let row = later.rfind(|start| *start <= last);
+        Some(Position { file, row })
     }
 
     /// The changes among the chosen lines, and the hunk of the first one.
