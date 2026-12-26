@@ -9,7 +9,7 @@ use gpui_kit::prelude::*;
 use gpui_kit::{
     App, Context, EventEmitter, FocusHandle, KeyBinding, SharedString, Window, actions, div,
 };
-use onyx_git::{Amendment, BranchDeletion, Commit};
+use onyx_git::{Amendment, BranchDeletion, Commit, Stash};
 use onyx_ui::components::{Room, word_button};
 use onyx_ui::tokens::space;
 use onyx_ui::{ActiveStrata as _, Shortcut, ShortcutGroup, ToHsla as _};
@@ -81,6 +81,22 @@ impl Doubt {
             names: names.map(Into::into).collect(),
             hint: "No other branch has this work, neither here nor on a server.".into(),
             go_on: "Delete anyway",
+        }
+    }
+
+    /// Git keeps no way back to them.
+    pub(crate) fn dropping(stash: &Stash) -> Self {
+        let message = stash.message.as_ref();
+        let what = message.map_or_else(
+            || "changes that were put aside".to_owned(),
+            |message| format!("“{message}”"),
+        );
+        Self {
+            title: format!("Drop {what} for good?").into(),
+            names: Vec::new(),
+            hint: "The changes cannot come back. If you need them, get them into the files first."
+                .into(),
+            go_on: "Drop for good",
         }
     }
 }

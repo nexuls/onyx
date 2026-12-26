@@ -1,8 +1,8 @@
 //! What is said about a repository.
 
 use onyx_git::{
-    Action, ActionError, Area, Changed, CommitId, Counts, Extent, GitError, Head, RepoPath, State,
-    Status, SwitchTo, Unfinished, Way,
+    Action, ActionError, Area, Changed, CommitId, Counts, Extent, GitError, Head, RepoPath, Stash,
+    State, Status, SwitchTo, Unfinished, Way,
 };
 use onyx_ui::components::MarkLetter;
 
@@ -88,6 +88,25 @@ pub(crate) const fn doing(action: &Action) -> &'static str {
         | Action::Stash(_)
         | Action::ApplyStash(_)
         | Action::DropStash(_) => "Working…",
+    }
+}
+
+/// What was put aside: `“Try it” on main`.
+pub(crate) fn stash(stash: &Stash) -> String {
+    let message = stash.message.as_ref();
+    let what = message.map_or_else(|| "changes".into(), |message| format!("“{message}”"));
+    match &stash.branch {
+        Some(branch) => format!("{what} on {branch}"),
+        None => what,
+    }
+}
+
+/// What was put aside, for a short row: its message is what tells it from the others.
+pub(crate) fn stash_title(stash: &Stash) -> String {
+    match (&stash.message, &stash.branch) {
+        (Some(message), _) => message.to_string(),
+        (None, Some(branch)) => format!("Changes on {branch}"),
+        (None, None) => "Changes".into(),
     }
 }
 

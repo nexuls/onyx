@@ -19,6 +19,7 @@ fn wanted(
             RepositoriesEvent::AmendingDoubted { .. }
             | RepositoriesEvent::TrustWanted { .. }
             | RepositoriesEvent::DeletingDoubted { .. }
+            | RepositoriesEvent::DroppingDoubted { .. }
             | RepositoriesEvent::Failed { .. }
             | RepositoriesEvent::KnownChanged => None,
         })
@@ -84,6 +85,7 @@ async fn unknown_programs_are_asked_about_before_anything_moves(cx: &mut TestApp
             RepositoriesEvent::DiscardWanted { .. } => panic!("nobody was asked"),
             RepositoriesEvent::AmendingDoubted { .. }
             | RepositoriesEvent::DeletingDoubted { .. }
+            | RepositoriesEvent::DroppingDoubted { .. }
             | RepositoriesEvent::Failed { .. }
             | RepositoriesEvent::KnownChanged => None,
         })

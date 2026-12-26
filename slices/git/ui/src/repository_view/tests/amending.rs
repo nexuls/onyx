@@ -74,6 +74,7 @@ async fn a_commit_on_a_server_is_replaced_only_after_a_yes(cx: &mut TestAppConte
             RepositoriesEvent::TrustWanted { .. }
             | RepositoriesEvent::DiscardWanted { .. }
             | RepositoriesEvent::DeletingDoubted { .. }
+            | RepositoriesEvent::DroppingDoubted { .. }
             | RepositoriesEvent::Failed { .. }
             | RepositoriesEvent::KnownChanged => None,
         })

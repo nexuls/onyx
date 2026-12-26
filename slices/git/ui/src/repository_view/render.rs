@@ -7,7 +7,7 @@ use onyx_ui::tokens::space;
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
 
 use super::{Part, RepositoryView};
-use crate::actions::{Commit, REPOSITORY, ReadAgain, ShowBranches};
+use crate::actions::{Commit, REPOSITORY, ReadAgain, ShowBranches, ShowStashes};
 use crate::folder::Whereabouts;
 
 impl Render for RepositoryView {
@@ -44,6 +44,9 @@ impl Render for RepositoryView {
             .on_action(cx.listener(|view, _: &ReadAgain, _, cx| view.refresh(cx)))
             .on_action(cx.listener(|view, _: &ShowBranches, window, cx| {
                 view.toggle_branches(window, cx);
+            }))
+            .on_action(cx.listener(|view, _: &ShowStashes, window, cx| {
+                view.toggle_stashes(window, cx);
             }))
             .on_action(cx.listener(|view, _: &Commit, _, cx| {
                 view.commit.update(cx, |commit, cx| commit.commit(cx));

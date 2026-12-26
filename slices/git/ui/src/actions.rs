@@ -15,6 +15,8 @@ pub(crate) const MESSAGE: &str = "GitMessage";
 pub(crate) const REPOSITORY: &str = "GitRepository";
 /// Set on the list of branches, with its field.
 pub(crate) const BRANCHES: &str = "GitBranches";
+/// Set on what was put aside, with its field.
+pub(crate) const STASHES: &str = "GitStashes";
 /// Set on a diff.
 pub(crate) const DIFF: &str = "GitDiff";
 /// Set on its commits, but not on the search.
@@ -74,6 +76,8 @@ actions!(
         Commit,
         /// Shows the branches, or goes back from there.
         ShowBranches,
+        /// Shows what was put aside, or goes back from there.
+        ShowStashes,
         /// Gives a branch another name.
         RenameEntry,
         /// Leaves a name, a search or the list, one after the other.
@@ -154,11 +158,10 @@ pub fn init(cx: &mut App) {
         KeyBinding::new(discard, DiscardEntry, files),
     ]);
     let repository = Some(REPOSITORY);
-    cx.bind_keys([KeyBinding::new(
-        main_key!("alt-b"),
-        ShowBranches,
-        repository,
-    )]);
+    cx.bind_keys([
+        KeyBinding::new(main_key!("alt-b"), ShowBranches, repository),
+        KeyBinding::new(main_key!("alt-s"), ShowStashes, repository),
+    ]);
     // The field has the keys, but only one line for them.
     let branches = Some("GitBranches > Input");
     cx.bind_keys([
@@ -166,6 +169,15 @@ pub fn init(cx: &mut App) {
         KeyBinding::new("down", NextEntry, branches),
         KeyBinding::new("f2", RenameEntry, branches),
         KeyBinding::new("escape", GoBack, branches),
+    ]);
+    let stashes = Some(STASHES);
+    cx.bind_keys([
+        KeyBinding::new("up", PreviousEntry, stashes),
+        KeyBinding::new("down", NextEntry, stashes),
+        KeyBinding::new("enter", OpenEntry, stashes),
+        KeyBinding::new("escape", GoBack, stashes),
+        KeyBinding::new("down", NextEntry, Some("GitStashes > Input")),
+        KeyBinding::new("escape", GoBack, Some("GitStashes > Input")),
     ]);
     // The field would start a new line.
     let message = Some("GitMessage > Input");
@@ -191,8 +203,9 @@ pub fn shortcuts() -> Vec<ShortcutGroup> {
                 Shortcut::new("Discard the changes of the file", DiscardEntry),
                 Shortcut::new("Commit what is staged", Commit),
                 Shortcut::new("Show the branches, or go back", ShowBranches),
+                Shortcut::new("Put changes aside, or go back", ShowStashes),
                 Shortcut::new("Rename the chosen branch", RenameEntry),
-                Shortcut::new("Leave the branches", GoBack),
+                Shortcut::new("Leave the branches, or what was put aside", GoBack),
             ],
         },
         ShortcutGroup {

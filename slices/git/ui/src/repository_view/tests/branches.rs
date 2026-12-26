@@ -126,6 +126,7 @@ async fn what_is_in_the_way_is_told(cx: &mut TestAppContext) {
             | RepositoriesEvent::DiscardWanted { .. }
             | RepositoriesEvent::AmendingDoubted { .. }
             | RepositoriesEvent::DeletingDoubted { .. }
+            | RepositoriesEvent::DroppingDoubted { .. }
             | RepositoriesEvent::KnownChanged => None,
         })
     };

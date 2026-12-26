@@ -34,6 +34,7 @@ mod session;
 mod settings;
 #[cfg(unix)]
 mod shells;
+mod stashes;
 mod status_bar;
 mod terminal;
 mod transfers;

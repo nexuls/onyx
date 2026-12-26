@@ -13,6 +13,7 @@ use super::*;
 mod amending;
 mod branches;
 mod discarding;
+mod stashes;
 
 use crate::testing::Shown;
 use crate::{RepositoriesEvent, Wanted};
@@ -178,6 +179,7 @@ async fn hooks_wait_for_an_answer_and_can_refuse(cx: &mut TestAppContext) {
         RepositoriesEvent::AmendingDoubted { .. }
         | RepositoriesEvent::DiscardWanted { .. }
         | RepositoriesEvent::DeletingDoubted { .. }
+        | RepositoriesEvent::DroppingDoubted { .. }
         | RepositoriesEvent::Failed { .. }
         | RepositoriesEvent::KnownChanged => None,
     };

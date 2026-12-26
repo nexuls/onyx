@@ -62,6 +62,14 @@ impl Shell {
                 };
                 self.ask_first(doubt, go_on, window, cx);
             }
+            RepositoriesEvent::DroppingDoubted { root, stash } => {
+                let doubt = Doubt::dropping(stash);
+                let (root, stash) = (root.clone(), stash.clone());
+                let go_on = move |all: &mut Repositories, cx: &mut Context<Repositories>| {
+                    all.drop_stash(&root, &stash, cx);
+                };
+                self.ask_first(doubt, go_on, window, cx);
+            }
             RepositoriesEvent::TrustWanted {
                 root,
                 programs,

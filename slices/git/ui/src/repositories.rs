@@ -7,7 +7,7 @@ use gpui_kit::{AppContext as _, Context, Entity, EventEmitter, SharedString, Wea
 use onyx_core::AbsPath;
 use onyx_git::{
     Action, ActionError, Amendment, BranchDeletion, Commit, Discarding, Draft, FindGit, GitError,
-    Known, Looks, Programs, Repository,
+    Known, Looks, Programs, Repository, Stash,
 };
 
 use crate::repository_model::{Answered, RepositoryModel};
@@ -16,6 +16,7 @@ use crate::words;
 mod amending;
 mod branches;
 mod discarding;
+mod stashes;
 
 pub(crate) use amending::last;
 pub use discarding::Restorer;
@@ -69,6 +70,14 @@ pub enum RepositoriesEvent {
         deletion: BranchDeletion,
         /// The commits, the newest first.
         commits: Vec<Commit>,
+    },
+    /// Changes that were put aside are to be lost, and nothing brings them back. If the user
+    /// wants that, call [`Repositories::drop_stash`].
+    DroppingDoubted {
+        /// The top folder of the repository.
+        root: AbsPath,
+        /// The changes.
+        stash: Stash,
     },
     /// Something was not done, and no view of the repository says so.
     Failed {

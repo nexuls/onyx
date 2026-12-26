@@ -25,6 +25,8 @@ pub struct RepositoryPage {
     /// Made once the repository is found.
     changes: Option<Shown>,
     commit: Option<Shown>,
+    /// What was put aside, while that is the list.
+    stash: Option<Shown>,
     _subscriptions: [Subscription; 4],
 }
 
@@ -72,6 +74,7 @@ impl RepositoryPage {
             repositories,
             changes: None,
             commit: None,
+            stash: None,
         }
     }
 
@@ -101,7 +104,7 @@ impl RepositoryPage {
     #[must_use]
     pub fn is_settled(&self, cx: &App) -> bool {
         let panel = self.panel.read(cx);
-        let shown = self.shown(panel.part());
+        let shown = self.shown(cx);
         // Without a repository or a commit, nothing comes.
         let settled = shown.is_none_or(|shown| shown.view.read(cx).is_settled(cx));
         panel.is_settled(cx) && settled
@@ -121,8 +124,10 @@ impl RepositoryPage {
             .update(cx, |panel, cx| panel.toggle_branches(window, cx));
     }
 
-    const fn shown(&self, part: Part) -> Option<&Shown> {
-        match part {
+    fn shown(&self, cx: &App) -> Option<&Shown> {
+        let panel = self.panel.read(cx);
+        match panel.part() {
+            _ if panel.shows_stashes() => self.stash.as_ref(),
             Part::Changes => self.changes.as_ref(),
             Part::History => self.commit.as_ref(),
         }
@@ -178,13 +183,20 @@ impl RepositoryPage {
     }
 
     fn show_commit(&mut self, id: CommitId, window: &Window, cx: &mut Context<Self>) {
-        if let Some(shown) = &self.commit {
+        let is_stash = self.panel.read(cx).shows_stashes();
+        let shown = if is_stash { &self.stash } else { &self.commit };
+        if let Some(shown) = shown {
             shown.view.update(cx, |view, cx| view.show_commit(id, cx));
             return;
         }
         if let Some(root) = self.root(cx).cloned() {
             let shown = self.open(root, DiffOf::Commit(id), Layout::List, window, cx);
-            self.commit = Some(shown);
+            let place = if is_stash {
+                &mut self.stash
+            } else {
+                &mut self.commit
+            };
+            *place = Some(shown);
             cx.notify();
         }
     }

@@ -30,7 +30,7 @@ impl Render for RepositoryPage {
         let palette = cx.strata().palette();
         let part = self.panel.read(cx).part();
         let width = px(self.repositories.read(cx).looks().panel());
-        let shown = self.shown(part).map(|shown| shown.view.clone());
+        let shown = self.shown(cx).map(|shown| shown.view.clone());
         let panel = div()
             .flex_none()
             .w(width)

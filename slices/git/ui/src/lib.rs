@@ -23,6 +23,7 @@ mod repositories;
 mod repository_model;
 mod repository_page;
 mod repository_view;
+mod stashes_view;
 mod status_line;
 #[cfg(test)]
 mod testing;
