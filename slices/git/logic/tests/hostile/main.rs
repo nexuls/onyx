@@ -97,6 +97,7 @@ fn reading_a_hostile_repository_runs_nothing_of_it() {
         Read::Adrift,
         Read::Message(hostile.merge.clone()),
         Read::ServersWith(hostile.merge.clone()),
+        Read::StagedTree,
         Read::Files(Files::OfStash {
             base,
             stash: hostile.merge.clone(),

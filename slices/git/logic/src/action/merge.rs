@@ -6,8 +6,8 @@ use onyx_jobs::Control;
 
 use super::command::Step;
 use super::in_the_way::{self, Before};
-use super::{ActionError, stage};
-use crate::{ChangeKind, Files, GitError, Head, Read, RepoPath, Repository, Unfinished};
+use super::{ActionError, foretold, stage};
+use crate::{ChangeKind, GitError, Head, RepoPath, Repository, Unfinished};
 
 /// The branch that ours follows, as it was fetched last.
 const THEIRS: &str = "@{upstream}";
@@ -75,7 +75,8 @@ fn merge(
     how: &'static str,
     control: &Control,
 ) -> Result<Step, ActionError> {
-    in_the_way::check(repository, Files::ToMerge, Before::Nothing, control)?;
+    let files = foretold::to_merge(repository, control)?;
+    in_the_way::check(repository, &files, Before::Nothing, control)?;
     let words = NOT_IN_SUBMODULES.into_iter().chain(MERGE);
     Ok(Step::new(
         repository,
@@ -100,12 +101,8 @@ pub(super) fn conclude(repository: &Repository, control: &Control) -> Result<Ste
 /// if they are in a file of the merge.
 pub(super) fn abort(repository: &Repository, control: &Control) -> Result<Vec<Step>, ActionError> {
     under_way(repository, control)?;
-    in_the_way::check(repository, Files::OfMerge, Before::Nothing, control)?;
-    let answer = repository.read(&Read::Files(Files::OfMerge), control)?;
-    let of_merge = answer.split(|byte| *byte == 0);
-    let of_merge: Vec<_> = of_merge
-        .filter_map(|name| RepoPath::parse(name).ok())
-        .collect();
+    let of_merge = foretold::of_merge(repository, control)?;
+    in_the_way::check(repository, &of_merge, Before::Nothing, control)?;
     let staged = repository.status(control)?.staged_paths();
     let others = staged.into_iter().filter(|path| !of_merge.contains(path));
     let first = NonEmpty::from_items(others).map(|others| stage::unstage(repository, &others));

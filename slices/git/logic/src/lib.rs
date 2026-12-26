@@ -32,6 +32,7 @@ mod stashes;
 mod status;
 mod submodules;
 mod summary;
+mod tree_id;
 mod unfinished;
 mod vantage;
 mod web_page;
@@ -60,7 +61,7 @@ pub use known::{Draft, Known};
 pub use look::{FindGit, Look};
 pub use looks::Looks;
 pub use programs::Programs;
-pub use read::{Files, Read};
+pub use read::{Files, Merging, Read};
 pub use repo_path::{RepoPath, RepoPathError};
 pub use repository::{FindError, Repository};
 pub use stashes::Stash;
@@ -68,6 +69,7 @@ pub use status::{
     Change, ChangeKind, Conflict, Discarded, Discarding, Distance, Edit, Head, Status, Upstream,
 };
 pub use summary::{Summarizing, Summary};
+pub use tree_id::TreeId;
 pub use unfinished::Unfinished;
 pub use vantage::Vantage;
 pub use web_page::{Site, WebPage};

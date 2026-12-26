@@ -183,3 +183,56 @@ fn aborting_leaves_alone_what_is_not_of_the_merge() {
     assert_eq!(read(&repo, "new"), "mine, more\n");
     assert_eq!(read(&repo, "renamed"), "mine\n");
 }
+
+/// Both sides have changed `c`. We have also moved `old` and `moved`, and changed `both`.
+/// They have added to `old`, changed `moved`, and made a folder of `both`.
+fn moved() -> (Repo, Repo) {
+    let (repo, server) = with_server();
+    let long = "a line that is long enough\n".repeat(20);
+    for name in ["old/one", "old/two", "old/three", "moved"] {
+        repo.write(name, &format!("{name}\n{long}"));
+    }
+    repo.write("both", "one\n");
+    repo.write("c", "one\n");
+    repo.commit("More");
+    publish(&repo);
+    let other = Repo::new();
+    let place = server.at("bare");
+    let place = place.to_str().unwrap();
+    other.git(&["pull", "--quiet", place, "main"]);
+    other.write("old/x.ig", "server\n");
+    other.write("moved", &format!("moved\n{long}server\n"));
+    other.write("c", "server\n");
+    other.remove("both");
+    other.write("both/in", "server\n");
+    other.commit("Theirs");
+    other.git(&["push", "--quiet", place, "main"]);
+    repo.git(&["mv", "old", "new"]);
+    repo.git(&["mv", "moved", "elsewhere"]);
+    repo.write("both", "mine\n");
+    repo.write("c", "mine\n");
+    repo.commit("Ours");
+    repo.write(".git/info/exclude", "*.ig\n*~*\n");
+    act(&repo, &Action::Fetch).unwrap();
+    (repo, server)
+}
+
+#[test]
+fn nothing_is_replaced_where_git_puts_a_file_elsewhere() {
+    let (repo, _server) = moved();
+    for path in ["new/x.ig", "both~HEAD"] {
+        repo.write(path, "secret\n");
+        assert_in_the_way(act(&repo, &Action::Merge), path);
+        assert_eq!(read(&repo, path), "secret\n");
+        repo.remove(path);
+    }
+    // Nothing is written here, so nothing is in the way.
+    repo.write("old/x.ig", "secret\n");
+    let result = act(&repo, &Action::Merge);
+    assert!(
+        matches!(result, Err(ActionError::Conflicts(_))),
+        "{result:?}"
+    );
+    assert_eq!(read(&repo, "new/x.ig"), "server\n");
+    assert_eq!(read(&repo, "old/x.ig"), "secret\n");
+}

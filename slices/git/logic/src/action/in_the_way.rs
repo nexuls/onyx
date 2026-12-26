@@ -10,7 +10,7 @@ use onyx_core::AbsPath;
 use onyx_jobs::Control;
 
 use super::ActionError;
-use crate::{Files, Read, RepoPath, Repository};
+use crate::{Read, RepoPath, Repository};
 
 /// What git does with a file that it does not know, right where it would write another.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -24,13 +24,12 @@ pub(super) enum Before {
 /// Fails if something that git does not know is where one of these files would be written.
 pub(super) fn check(
     repository: &Repository,
-    files: Files,
+    files: &[RepoPath],
     before: Before,
     control: &Control,
 ) -> Result<(), ActionError> {
     let root = repository.root();
-    let files = repository.read(&Read::Files(files), control)?;
-    let there = parsed(&files).filter_map(|file| Obstacle::at(&file, root));
+    let there = files.iter().filter_map(|file| Obstacle::at(file, root));
     let there = there.filter(|there| match there {
         Obstacle::File(_) => before == Before::Nothing,
         Obstacle::Folder(_) | Obstacle::Above(_) => true,
@@ -54,7 +53,7 @@ pub(super) fn check(
     }
 }
 
-fn parsed(names: &[u8]) -> impl Iterator<Item = RepoPath> {
+pub(super) fn parsed(names: &[u8]) -> impl Iterator<Item = RepoPath> {
     let names = names.split(|byte| *byte == 0);
     names.filter_map(|name| RepoPath::parse(name).ok())
 }

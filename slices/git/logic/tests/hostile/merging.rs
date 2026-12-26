@@ -2,7 +2,7 @@
 
 use std::collections::BTreeSet;
 
-use onyx_git::{Action, ActionError, ConfirmedAbort, Files, Programs, Read};
+use onyx_git::{Action, ActionError, ConfirmedAbort, Files, Merging, Programs, Read};
 use onyx_jobs::Control;
 
 use super::around;
@@ -30,6 +30,14 @@ fn a_merge_asks_first_and_stays_out_of_submodules() {
         }
         hostile.touch();
         let repository = around(&hostile);
+        // Trying a merge runs none of its programs either. Without a conflict there would be
+        // nothing to merge with one.
+        let merging = if action == Action::Merge {
+            Merging::Upstream
+        } else {
+            Merging::UnderWay
+        };
+        let _ = repository.read(&Read::Merged(merging), &control);
         if action != Action::Merge {
             repository
                 .read(&Read::Files(Files::OfMerge), &control)

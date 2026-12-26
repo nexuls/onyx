@@ -242,3 +242,36 @@ fn without_a_commit_there_is_nothing_to_go_back_to() {
     assert!(matches!(result, Err(ActionError::NoCommit)), "{result:?}");
     assert_eq!(read(&repo, "a"), "one\n");
 }
+
+#[test]
+fn nothing_is_replaced_where_git_puts_a_file_elsewhere() {
+    let repo = Repo::new();
+    for name in ["old/one", "old/two", "old/three", "both"] {
+        repo.write(name, &format!("{name}\n").repeat(20));
+    }
+    repo.commit("First");
+    repo.write("old/x.ig", "stashed\n");
+    repo.remove("both");
+    repo.write("both/in", "stashed\n");
+    repo.git(&["add", "--all"]);
+    stash(&repo, "").unwrap();
+    let one = stashes(&repo).remove(0);
+    // This is only staged, which counts as well.
+    repo.git(&["mv", "old", "new"]);
+    repo.write("both", "mine\n");
+    repo.git(&["add", "both"]);
+    repo.write(".git/info/exclude", "*.ig\n*~*\n");
+    let apply = Action::ApplyStash(one.id);
+    for path in ["new/x.ig", "both~Updated upstream"] {
+        repo.write(path, "secret\n");
+        assert_in_the_way(act(&repo, &apply), path);
+        assert_eq!(read(&repo, path), "secret\n");
+        repo.remove(path);
+    }
+    let result = act(&repo, &apply);
+    assert!(
+        matches!(result, Err(ActionError::Conflicts(_))),
+        "{result:?}"
+    );
+    assert_eq!(read(&repo, "new/x.ig"), "stashed\n");
+}

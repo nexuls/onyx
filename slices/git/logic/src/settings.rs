@@ -16,7 +16,12 @@ pub(crate) struct Settings(Vec<(OsString, OsString)>);
 
 /// Git writes names in lower case, except for the middle part.
 const MONITOR: &str = "core.fsmonitor";
-const FILTERS: &[u8] = b"filter.";
+/// Whether this names programs that git runs when it reads: content filters, and those that
+/// merge two versions of a file, for finding out where a merge would lead.
+fn has_program(name: &[u8]) -> bool {
+    let merges = name.starts_with(b"merge.") && name.ends_with(b".driver");
+    merges || name.starts_with(b"filter.")
+}
 
 impl Settings {
     /// Those that hold for every repository. They are enough for commands that look
@@ -39,7 +44,8 @@ impl Settings {
     /// A content filter is a program that changes files on their way into and out of a
     /// repository, and even `git status` runs it. Those of the user stay, or files of
     /// Git LFS would look changed. Whatever the repository sets itself is set back to
-    /// what the user has, or to nothing.
+    /// what the user has, or to nothing. The same holds for programs that merge a file. It
+    /// counts as a conflict without them, which changes nothing about its name.
     ///
     /// Fails when the list cannot be understood, or when it lacks our own settings.
     /// Then git ignored them, and would ignore the new ones too.
@@ -50,7 +56,7 @@ impl Settings {
         for (scope, name, value) in parse(list)? {
             match scope {
                 b"command" => protected |= name == MONITOR.as_bytes() && value == b"false",
-                _ if !name.starts_with(FILTERS) => {}
+                _ if !has_program(name) => {}
                 // The last one counts, as it does for git.
                 b"system" | b"global" => _ = users.insert(name, value),
                 // `local` and `worktree`, and whatever git may invent.
@@ -133,7 +139,8 @@ mod tests {
     fn filters_of_the_repository_lose_their_programs() {
         let settings = settings(
             "local\0filter.a.b=c.clean\nrm\0local\0filter.a.b=c.required\ntrue\0\
-             worktree\0filter.w.process\nrm\0new\0filter.n.smudge\0local\0user.name\nAda\0",
+             worktree\0filter.w.process\nrm\0new\0filter.n.smudge\0local\0user.name\nAda\0\
+             local\0merge.m.driver\nrm\0local\0merge.ff\nonly\0",
         )
         .unwrap();
         for (name, value) in [
@@ -141,10 +148,12 @@ mod tests {
             ("filter.a.b=c.required", "false"),
             ("filter.w.process", ""),
             ("filter.n.smudge", ""),
+            ("merge.m.driver", ""),
         ] {
             assert_eq!(settings.get(name), Some(OsStr::new(value)), "{name}");
         }
         assert_eq!(settings.get("user.name"), None);
+        assert_eq!(settings.get("merge.ff"), None);
     }
 
     #[test]

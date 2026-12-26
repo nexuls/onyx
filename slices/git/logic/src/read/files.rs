@@ -1,6 +1,6 @@
 //! [`Files`]: lists of the files that git has written, or is about to write.
 
-use crate::CommitId;
+use crate::{CommitId, TreeId};
 
 use super::NOT_INSIDE_SUBMODULES;
 
@@ -18,6 +18,10 @@ pub enum Files {
         /// The stash itself.
         stash: CommitId,
     },
+    /// Those that differ from the last commit in the outcome of a merge.
+    SinceTip(TreeId),
+    /// Those that differ from the first in the second.
+    Between(TreeId, TreeId),
     /// Those of the last commit that are gone from the index or the folder, or are
     /// something else by now, such as a repository.
     Missing,
@@ -43,6 +47,10 @@ impl Files {
             Self::ToMerge => &[WRITTEN, NO_SUBMODULES, "HEAD...@{upstream}"],
             Self::OfStash { base, stash } => {
                 &[WRITTEN, NO_SUBMODULES, base.as_str(), stash.as_str()]
+            }
+            Self::SinceTip(outcome) => &[WRITTEN, NO_SUBMODULES, "HEAD", outcome.as_str()],
+            Self::Between(before, after) => {
+                &[WRITTEN, NO_SUBMODULES, before.as_str(), after.as_str()]
             }
             Self::Missing => &["--diff-filter=DT", NOT_INSIDE_SUBMODULES, "HEAD"],
         };

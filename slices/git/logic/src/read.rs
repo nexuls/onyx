@@ -10,8 +10,10 @@ use crate::os_bytes::os_string;
 use crate::{BranchName, CommitId, HistoryOf};
 
 mod files;
+mod merging;
 
 pub use files::Files;
+pub use merging::Merging;
 
 /// A question to a repository. The answer is in the format that git has for programs.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -66,6 +68,11 @@ pub enum Read {
     Staged,
     /// The path of every file that git has written or would write, each ended by NUL.
     Files(Files),
+    /// The id of what is staged, as a whole. Fails if there are conflicts. Git locks the
+    /// index for it, so it must be left to end.
+    StagedTree,
+    /// What a merge would lead to: the id of a [`TreeId`](crate::TreeId) on the first line.
+    Merged(Merging),
     /// The path of every file in a commit, each ended by NUL.
     FilesIn(CommitId),
     /// Commits, the newest first: id, parents, author, time in seconds, subject and
@@ -205,6 +212,11 @@ impl Read {
             ],
             Self::NewFiles => vec!["ls-files", "-z", "--others", "--exclude-standard"],
             Self::Files(files) => files.arguments(),
+            // It would run the hook for changes of the index.
+            Self::StagedTree => vec!["-c", "core.hooksPath=/dev/null", "write-tree"],
+            Self::Merged(merging) => {
+                return merging.arguments().into_iter().map(Into::into).collect();
+            }
             Self::FilesIn(id) => {
                 vec![
                     "ls-tree",
