@@ -3,14 +3,14 @@
 //!
 //! In a row of icons a logo is one of them, in one colour. As a [`Symbol`] it goes
 //! wherever an icon goes. On its own, drawn by [`logo`], the crystal of Geode has
-//! the accent colour.
+//! the accent colour. [`wordmark`] draws the name.
 
 use std::borrow::Cow;
 
 use gpui_kit::assets::{AllAssets, IconName, IconNamed};
 use gpui_kit::component::{Icon, Sizable as _};
 use gpui_kit::prelude::*;
-use gpui_kit::{App, AssetSource, Pixels, Result, SharedString, div};
+use gpui_kit::{App, AssetSource, Pixels, Result, Role, SharedString, div, svg};
 
 use crate::{ActiveStrata as _, ToHsla as _};
 
@@ -26,8 +26,19 @@ pub enum Logo {
 const STONE: &str = "brand/geode-stone.svg";
 const CRYSTAL: &str = "brand/geode-crystal.svg";
 
+const ONYX_NAME: &str = "brand/onyx-name.svg";
+const GEODE_NAME: &str = "brand/geode-name.svg";
+
 /// The files that are ours, by the path the app asks for.
-const FILES: [(&str, &[u8]); 4] = [
+const FILES: [(&str, &[u8]); 6] = [
+    (
+        ONYX_NAME,
+        include_bytes!("../../../assets/brand/onyx/wordmark.svg"),
+    ),
+    (
+        GEODE_NAME,
+        include_bytes!("../../../assets/brand/geode/wordmark.svg"),
+    ),
     (
         "brand/onyx.svg",
         include_bytes!("../../../assets/brand/onyx/symbolic.svg"),
@@ -108,6 +119,38 @@ pub fn logo(logo: Logo, size: Pixels, cx: &App) -> impl IntoElement + use<> {
         .children(crystal)
 }
 
+/// How wide a [`wordmark`] is.
+#[must_use]
+pub fn wordmark_width(name: Logo, height: Pixels) -> Pixels {
+    // Of the files, whose letters are 100 high.
+    height
+        * match name {
+            Logo::Onyx => 5.779,
+            Logo::Geode => 7.29,
+        }
+}
+
+/// The name in the letters of the brand, which are drawn and need no font. All of them
+/// are capitals of this height.
+pub fn wordmark(name: Logo, height: Pixels, cx: &App) -> impl IntoElement + use<> {
+    let (path, label) = match name {
+        Logo::Onyx => (ONYX_NAME, "Onyx"),
+        Logo::Geode => (GEODE_NAME, "Geode"),
+    };
+    let letters = svg()
+        .path(path)
+        .size_full()
+        .text_color(cx.strata().palette().text.hsla());
+    div()
+        .id(path)
+        .role(Role::Heading)
+        .aria_label(label)
+        .flex_none()
+        .w(wordmark_width(name, height))
+        .h(height)
+        .child(letters)
+}
+
 /// Icons and logos for the app: pass it to `with_assets`.
 ///
 /// The Kit's smaller default set holds only the icons its own components use,
@@ -143,7 +186,11 @@ mod tests {
             IconName::Folder.into(),
         ];
         let paths = symbols.map(IconNamed::path);
-        for path in paths.iter().map(AsRef::as_ref).chain([STONE, CRYSTAL]) {
+        for path in paths
+            .iter()
+            .map(AsRef::as_ref)
+            .chain([STONE, CRYSTAL, ONYX_NAME, GEODE_NAME])
+        {
             let file = Assets.load(path).ok().flatten();
             assert!(file.is_some_and(|file| !file.is_empty()), "{path}");
         }

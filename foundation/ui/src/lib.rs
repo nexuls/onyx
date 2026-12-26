@@ -32,7 +32,7 @@ pub use fade::{edge_fade, scroll_fade};
 pub use glide::Glide;
 pub use hover::{Hover, hover_on_base};
 pub use line::{figures, fitted_line, shaped_line};
-pub use logo::{Assets, Logo, Symbol, logo};
+pub use logo::{Assets, Logo, Symbol, logo, wordmark, wordmark_width};
 pub use menu::{MenuCommands, menu_row};
 pub use shortcuts::{Shortcut, ShortcutGroup};
 pub use theme::{ActiveStrata, Strata, ToHsla, appearance_of, init, set_density, set_look, shows};
