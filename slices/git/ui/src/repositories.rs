@@ -6,14 +6,15 @@ use std::sync::Arc;
 use gpui_kit::{AppContext as _, Context, Entity, EventEmitter, SharedString, WeakEntity};
 use onyx_core::AbsPath;
 use onyx_git::{
-    Action, ActionError, Amendment, Discarding, Draft, FindGit, GitError, Known, Looks, Programs,
-    Repository,
+    Action, ActionError, Amendment, BranchDeletion, Commit, Discarding, Draft, FindGit, GitError,
+    Known, Looks, Programs, Repository,
 };
 
 use crate::repository_model::{Answered, RepositoryModel};
 use crate::words;
 
 mod amending;
+mod branches;
 mod discarding;
 
 pub(crate) use amending::last;
@@ -58,6 +59,16 @@ pub enum RepositoriesEvent {
         root: AbsPath,
         /// What the user wanted.
         amendment: Amendment,
+    },
+    /// The branch to delete has commits that nothing else has, so nobody would find them
+    /// again. Nothing was done. If they can go, call [`Repositories::delete_with_commits`].
+    DeletingDoubted {
+        /// The top folder of the repository.
+        root: AbsPath,
+        /// What the user wanted.
+        deletion: BranchDeletion,
+        /// The commits, the newest first.
+        commits: Vec<Commit>,
     },
     /// Something was not done, and no view of the repository says so.
     Failed {
@@ -235,6 +246,15 @@ impl Repositories {
                 if let Action::Amend(amendment) = action {
                     let amendment = amendment.clone();
                     cx.emit(RepositoriesEvent::AmendingDoubted { root, amendment });
+                }
+            }
+            Err(ActionError::OnlyThere(commits)) => {
+                if let Action::DeleteBranch(deletion) = action {
+                    cx.emit(RepositoriesEvent::DeletingDoubted {
+                        root,
+                        deletion: deletion.clone(),
+                        commits: commits.clone(),
+                    });
                 }
             }
             // That was the wish of the user.

@@ -214,7 +214,7 @@ impl RepositoryModel {
                 }
             }
             // The user is asked about it.
-            Err(ActionError::Published) => {}
+            Err(ActionError::Published | ActionError::OnlyThere(_)) => {}
             // The others would only ask the same. The user can press again.
             Err(ActionError::Unknown(_)) => self.acting.waiting.clear(),
             Err(error) => {

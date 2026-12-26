@@ -8,8 +8,10 @@
 //! one repository share a [`Repositories`], and so one thread and one watch.
 
 mod actions;
+mod branches_view;
 mod changes_view;
 mod choice;
+mod choice_row;
 mod commit_box;
 mod diff_view;
 mod file_list;

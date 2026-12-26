@@ -13,6 +13,8 @@ pub(crate) const CHANGES: &str = "GitChanges";
 pub(crate) const MESSAGE: &str = "GitMessage";
 /// Set on all of a repository.
 pub(crate) const REPOSITORY: &str = "GitRepository";
+/// Set on the list of branches, with its field.
+pub(crate) const BRANCHES: &str = "GitBranches";
 /// Set on a diff.
 pub(crate) const DIFF: &str = "GitDiff";
 /// Set on its commits, but not on the search.
@@ -70,6 +72,12 @@ actions!(
         DiscardEntry,
         /// Commits what is staged.
         Commit,
+        /// Shows the branches, or goes back from there.
+        ShowBranches,
+        /// Gives a branch another name.
+        RenameEntry,
+        /// Leaves a name, a search or the list, one after the other.
+        GoBack,
         /// Reads everything from git again.
         ReadAgain
     ]
@@ -145,6 +153,20 @@ pub fn init(cx: &mut App) {
         KeyBinding::new("space", StageEntry, files),
         KeyBinding::new(discard, DiscardEntry, files),
     ]);
+    let repository = Some(REPOSITORY);
+    cx.bind_keys([KeyBinding::new(
+        main_key!("alt-b"),
+        ShowBranches,
+        repository,
+    )]);
+    // The field has the keys, but only one line for them.
+    let branches = Some("GitBranches > Input");
+    cx.bind_keys([
+        KeyBinding::new("up", PreviousEntry, branches),
+        KeyBinding::new("down", NextEntry, branches),
+        KeyBinding::new("f2", RenameEntry, branches),
+        KeyBinding::new("escape", GoBack, branches),
+    ]);
     // The field would start a new line.
     let message = Some("GitMessage > Input");
     cx.bind_keys([
@@ -168,6 +190,9 @@ pub fn shortcuts() -> Vec<ShortcutGroup> {
                 Shortcut::new("Stage the file, or take it back", StageEntry),
                 Shortcut::new("Discard the changes of the file", DiscardEntry),
                 Shortcut::new("Commit what is staged", Commit),
+                Shortcut::new("Show the branches, or go back", ShowBranches),
+                Shortcut::new("Rename the chosen branch", RenameEntry),
+                Shortcut::new("Leave the branches", GoBack),
             ],
         },
         ShortcutGroup {

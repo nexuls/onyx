@@ -9,6 +9,7 @@ use gpui_kit::{App, Context, Entity, EventEmitter, FocusHandle, Focusable, Subsc
 use onyx_core::AbsPath;
 use onyx_git::{Area, CommitId, Head, HistoryOf, References, RepoPath};
 
+use self::over::Over;
 use crate::commit_box::CommitBox;
 use crate::diff_view::FileKey;
 use crate::file_list::{FileList, FileListEvent, Purpose};
@@ -16,6 +17,7 @@ use crate::folder::Whereabouts;
 use crate::history_view::{HistoryEvent, HistoryView};
 use crate::{Choice, FolderModel, Ground, Repositories};
 
+mod over;
 mod render;
 #[cfg(test)]
 mod tests;
@@ -48,6 +50,10 @@ pub struct RepositoryView {
     files: Entity<FileList>,
     commit: Entity<CommitBox>,
     history: Entity<HistoryView>,
+    /// Covers the part for a moment.
+    over: Option<Over>,
+    ground: Ground,
+    focus: FocusHandle,
     /// What the history on screen was made from.
     read: Option<Origin>,
     _subscriptions: [Subscription; 3],
@@ -65,7 +71,12 @@ impl EventEmitter<RepositoryEvent> for RepositoryView {}
 
 impl Focusable for RepositoryView {
     fn focus_handle(&self, cx: &App) -> FocusHandle {
+        if let Some(over) = &self.over {
+            return over.focus_handle(cx);
+        }
         match self.part {
+            // Without files, their list is not there to take the keys.
+            Part::Changes if self.files.read(cx).is_empty() => self.focus.clone(),
             Part::Changes => self.files.focus_handle(cx),
             Part::History => self.history.focus_handle(cx),
         }
@@ -111,6 +122,9 @@ impl RepositoryView {
             files,
             commit,
             history,
+            over: None,
+            ground,
+            focus: cx.focus_handle(),
             read: None,
         }
     }
@@ -135,8 +149,9 @@ impl RepositoryView {
 
     /// Brings the changes or the history on screen.
     pub fn show(&mut self, part: Part, cx: &mut Context<Self>) {
-        if self.part != part {
+        if self.part != part || self.over.is_some() {
             self.part = part;
+            self.over = None;
             cx.notify();
         }
     }
@@ -187,6 +202,7 @@ impl RepositoryView {
         match self.model.read(cx).whereabouts() {
             Whereabouts::Unknown => false,
             Whereabouts::Nowhere => true,
+            Whereabouts::In(_) if let Some(over) = &self.over => over.is_settled(cx),
             Whereabouts::In(model) => match self.part {
                 Part::Changes => model.read(cx).state().is_some(),
                 Part::History => self.read.is_some() && self.history.read(cx).is_settled(),

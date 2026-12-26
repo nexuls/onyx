@@ -9,13 +9,16 @@ use gpui_kit::prelude::*;
 use gpui_kit::{
     App, Context, EventEmitter, FocusHandle, KeyBinding, SharedString, Window, actions, div,
 };
-use onyx_git::Amendment;
+use onyx_git::{Amendment, BranchDeletion, Commit};
 use onyx_ui::components::{Room, word_button};
+use onyx_ui::tokens::space;
 use onyx_ui::{ActiveStrata as _, Shortcut, ShortcutGroup, ToHsla as _};
 
 use crate::question;
 
 const CONTEXT: &str = "GitDoubt";
+/// More names than this are counted, not listed.
+const MOST: usize = 6;
 
 actions!(
     doubt,
@@ -41,6 +44,8 @@ pub(crate) fn shortcuts() -> ShortcutGroup {
 /// What there is to think about.
 pub(crate) struct Doubt {
     title: SharedString,
+    /// What it is about, one below the other.
+    names: Vec<SharedString>,
     hint: SharedString,
     /// The button that does it nevertheless.
     go_on: &'static str,
@@ -53,11 +58,29 @@ impl Doubt {
         let commit = amendment.commit().short();
         Self {
             title: format!("Amend {commit} although it was pushed?").into(),
+            names: Vec::new(),
             hint: "A server has this commit, so others may have it too. Your branch would get \
                    another version of it and part ways with theirs. The server then refuses an \
                    ordinary push, and Onyx never forces one."
                 .into(),
             go_on: "Amend anyway",
+        }
+    }
+
+    /// Nothing leads to these commits afterwards.
+    pub(crate) fn deleting(deletion: &BranchDeletion, commits: &[Commit]) -> Self {
+        let count = match commits.len() {
+            1 => "a commit that is".to_owned(),
+            count => format!("{count} commits that are"),
+        };
+        let names = commits
+            .iter()
+            .map(|one| format!("{} {}", one.id.short(), one.subject));
+        Self {
+            title: format!("Delete “{}” with {count} nowhere else?", deletion.branch()).into(),
+            names: names.map(Into::into).collect(),
+            hint: "No other branch has this work, neither here nor on a server.".into(),
+            go_on: "Delete anyway",
         }
     }
 }
@@ -90,6 +113,16 @@ impl DoubtView {
     pub(crate) fn focus(&self, window: &mut Window, cx: &mut Context<Self>) {
         window.focus(&self.harmless, cx);
     }
+
+    fn names(&self) -> Option<impl IntoElement + use<>> {
+        let names = &self.doubt.names;
+        let more = names.len().saturating_sub(MOST);
+        let more = (more > 0).then(|| div().child(format!("and {more} more")));
+        let names = names.iter().take(MOST).cloned();
+        let names = names.map(|name| div().truncate().child(name));
+        let list = div().flex().flex_col().gap(space::TIGHT);
+        (!self.doubt.names.is_empty()).then(|| list.children(names).children(more))
+    }
 }
 
 impl Render for DoubtView {
@@ -104,6 +137,7 @@ impl Render for DoubtView {
             .test_support()
             .key_context(CONTEXT)
             .on_action(cx.listener(|_, _: &LeaveAsItIs, _, cx| cx.emit(DoubtAnswer::Leave)))
+            .children(self.names())
             .child(
                 div()
                     .text_color(cx.strata().palette().muted.hsla())

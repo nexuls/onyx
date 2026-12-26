@@ -115,6 +115,12 @@ impl RepositoryPage {
         cx.notify();
     }
 
+    /// Shows the branches in place of the list, or goes back from there.
+    pub fn toggle_branches(&self, window: &mut Window, cx: &mut Context<Self>) {
+        self.panel
+            .update(cx, |panel, cx| panel.toggle_branches(window, cx));
+    }
+
     const fn shown(&self, part: Part) -> Option<&Shown> {
         match part {
             Part::Changes => self.changes.as_ref(),

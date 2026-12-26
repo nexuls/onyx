@@ -11,6 +11,7 @@ use onyx_testkit::Repo;
 use super::*;
 
 mod amending;
+mod branches;
 mod discarding;
 
 use crate::testing::Shown;
@@ -176,6 +177,7 @@ async fn hooks_wait_for_an_answer_and_can_refuse(cx: &mut TestAppContext) {
         } => Some((programs.clone(), wanted.clone())),
         RepositoriesEvent::AmendingDoubted { .. }
         | RepositoriesEvent::DiscardWanted { .. }
+        | RepositoriesEvent::DeletingDoubted { .. }
         | RepositoriesEvent::Failed { .. }
         | RepositoriesEvent::KnownChanged => None,
     };

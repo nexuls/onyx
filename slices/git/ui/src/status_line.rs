@@ -91,26 +91,13 @@ impl StatusLine {
 fn branch(state: &State) -> impl IntoElement + use<> {
     let words = SharedString::from(words::branch(state));
     let label = format!("Branch: {words}");
-    let short = SharedString::from(shortened(&words));
+    let short = SharedString::from(words::shortened(&words));
     word_button("branch", short, Room::Row)
         .ghost()
         .icon(IconName::GitBranch)
         .tooltip(format!("{words}\nShow the changes and the history"))
         .accessibility_label(label)
         .on_click(|_, window, cx| window.dispatch_action(Box::new(OpenRepository), cx))
-}
-
-/// Keeps both ends of a long name: the kind of branch is in one, and what tells it from
-/// others often in the other.
-fn shortened(name: &str) -> String {
-    const END: usize = 15;
-    let count = name.chars().count();
-    if count <= 2 * END + 2 {
-        return name.to_owned();
-    }
-    let start: String = name.chars().take(END).collect();
-    let end: String = name.chars().skip(count - END).collect();
-    format!("{start}…{end}")
 }
 
 /// What is not committed, and which commits only one of the two sides has.

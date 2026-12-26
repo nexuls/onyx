@@ -7,7 +7,7 @@ use onyx_ui::tokens::space;
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
 
 use super::{Part, RepositoryView};
-use crate::actions::{Commit, REPOSITORY, ReadAgain};
+use crate::actions::{Commit, REPOSITORY, ReadAgain, ShowBranches};
 use crate::folder::Whereabouts;
 
 impl Render for RepositoryView {
@@ -16,7 +16,15 @@ impl Render for RepositoryView {
             self.catch_up(cx);
         }
         let palette = cx.strata().palette();
-        let content = match (self.model.read(cx).whereabouts(), self.part) {
+        let whereabouts = self.model.read(cx).whereabouts();
+        let bar = match &whereabouts {
+            Whereabouts::In(model) => self.bar(model, cx),
+            Whereabouts::Unknown | Whereabouts::Nowhere => None,
+        };
+        let content = match (whereabouts, self.part) {
+            (Whereabouts::In(_), _) if let Some(over) = &self.over => {
+                Some(over.view().into_any_element())
+            }
             (Whereabouts::Unknown, _) => None,
             (Whereabouts::Nowhere, _) => Some(message(
                 "nowhere",
@@ -32,14 +40,21 @@ impl Render for RepositoryView {
             .aria_label("Repository")
             .test_support()
             .key_context(REPOSITORY)
+            .track_focus(&self.focus)
             .on_action(cx.listener(|view, _: &ReadAgain, _, cx| view.refresh(cx)))
+            .on_action(cx.listener(|view, _: &ShowBranches, window, cx| {
+                view.toggle_branches(window, cx);
+            }))
             .on_action(cx.listener(|view, _: &Commit, _, cx| {
                 view.commit.update(cx, |commit, cx| commit.commit(cx));
             }))
             .size_full()
             .overflow_hidden()
             .text_color(palette.text.hsla())
-            .children(content)
+            .flex()
+            .flex_col()
+            .children(bar)
+            .child(div().flex_1().min_h_0().children(content))
     }
 }
 

@@ -11,6 +11,19 @@ pub(crate) fn branch(state: &State) -> String {
     checked_out(state) + &unfinished(state)
 }
 
+/// Keeps both ends of a long name: the kind of branch is in one, and what tells it from
+/// others often in the other.
+pub(crate) fn shortened(name: &str) -> String {
+    const END: usize = 15;
+    let count = name.chars().count();
+    if count <= 2 * END + 2 {
+        return name.to_owned();
+    }
+    let start: String = name.chars().take(END).collect();
+    let end: String = name.chars().skip(count - END).collect();
+    format!("{start}…{end}")
+}
+
 fn checked_out(state: &State) -> String {
     match (&state.unfinished, &state.status.head) {
         // Meanwhile only a commit is checked out, but the user means their branch.

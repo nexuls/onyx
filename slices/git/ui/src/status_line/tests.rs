@@ -5,6 +5,7 @@ use onyx_testkit::Repo;
 
 use super::*;
 use crate::testing::Shown;
+use crate::words::shortened;
 
 /// Draws the line, as a bar does.
 struct Frame(Entity<StatusLine>);

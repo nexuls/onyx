@@ -18,6 +18,7 @@ fn wanted(
             } => Some((files.files().iter().cloned().collect(), restorer.clone())),
             RepositoriesEvent::AmendingDoubted { .. }
             | RepositoriesEvent::TrustWanted { .. }
+            | RepositoriesEvent::DeletingDoubted { .. }
             | RepositoriesEvent::Failed { .. }
             | RepositoriesEvent::KnownChanged => None,
         })
@@ -82,6 +83,7 @@ async fn unknown_programs_are_asked_about_before_anything_moves(cx: &mut TestApp
             } => Some((programs.clone(), wanted.clone())),
             RepositoriesEvent::DiscardWanted { .. } => panic!("nobody was asked"),
             RepositoriesEvent::AmendingDoubted { .. }
+            | RepositoriesEvent::DeletingDoubted { .. }
             | RepositoriesEvent::Failed { .. }
             | RepositoriesEvent::KnownChanged => None,
         })

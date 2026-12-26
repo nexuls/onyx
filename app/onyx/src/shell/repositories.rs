@@ -50,6 +50,18 @@ impl Shell {
                 };
                 self.ask_first(Doubt::amending(amendment), go_on, window, cx);
             }
+            RepositoriesEvent::DeletingDoubted {
+                root,
+                deletion,
+                commits,
+            } => {
+                let doubt = Doubt::deleting(deletion, commits);
+                let (root, wanted) = (root.clone(), deletion.clone());
+                let go_on = move |all: &mut Repositories, cx: &mut Context<Repositories>| {
+                    all.delete_with_commits(&root, wanted, cx);
+                };
+                self.ask_first(doubt, go_on, window, cx);
+            }
             RepositoriesEvent::TrustWanted {
                 root,
                 programs,
