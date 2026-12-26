@@ -12,7 +12,7 @@ use gpui_kit::{
     App, Context, Entity, EventEmitter, FocusHandle, Focusable, Pixels, SharedString, Subscription,
     UniformListScrollHandle, Window, point,
 };
-use onyx_git::{Commit, CommitId, HistoryOf, Repository};
+use onyx_git::{Commit, CommitId, HistoryOf, RepoPath, Repository};
 
 use self::commits::Commits;
 use self::finding::Finding;
@@ -136,6 +136,11 @@ impl HistoryView {
     pub fn is_settled(&self) -> bool {
         let found = self.finding.as_ref().is_none_or(Finding::is_done);
         self.reading.is_none() && found
+    }
+
+    /// What the file was called in a commit, if this is the history of one.
+    pub(crate) fn path_in(&self, id: &CommitId) -> Option<RepoPath> {
+        self.commits.get(self.commits.row_of(id)?)?.path.clone()
     }
 
     /// So many commits are in the list so far.

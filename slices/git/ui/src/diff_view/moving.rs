@@ -2,7 +2,7 @@
 //! lines and pages.
 
 use gpui_kit::{Context, Pixels, point, px};
-use onyx_git::{Changed, Edit};
+use onyx_git::{Changed, Edit, RepoPath};
 
 use super::file::{FilePart, Lines};
 use super::metrics::Heights;
@@ -53,11 +53,13 @@ impl DiffView {
 
     /// The place of a file, or of one that has as much to do with it as possible.
     pub(super) fn nearest(&self, (area, path): &FileKey) -> usize {
+        // Also if it was moved out of there.
+        let is_in = |file: &RepoPath| file.as_path().starts_with(path.as_path());
         let likeness = |file: &Changed| match file.path == *path {
             true if file.area == *area => 3,
             // It was staged since then, or the other way round.
             true => 2,
-            false if file.path.as_path().starts_with(path.as_path()) => 1,
+            false if is_in(&file.path) || file.was.as_ref().is_some_and(is_in) => 1,
             false => 0,
         };
         let files = self.changed.iter().enumerate();

@@ -22,6 +22,7 @@ mod history_view;
 mod letter;
 mod numbers;
 mod origin;
+mod path_history;
 mod repositories;
 mod repository_model;
 mod repository_page;
@@ -34,7 +35,8 @@ mod testing;
 mod words;
 
 pub use actions::{
-    FILES as FILES_KEYS, OpenRepository, REPOSITORY as REPOSITORY_KEYS, init, shortcuts,
+    FILES as FILES_KEYS, OpenRepository, REPOSITORY as REPOSITORY_KEYS, ShowHistory, init,
+    shortcuts,
 };
 pub use changes_view::{ChangesEvent, ChangesView, Layout};
 pub use choice::Choice;
@@ -42,6 +44,7 @@ pub use diff_view::{Arrangement, DiffEvent, DiffView};
 pub use folder::FolderModel;
 pub use ground::Ground;
 pub use history_view::{HistoryEvent, HistoryView};
+pub use path_history::{PathHistory, Subject};
 pub use repositories::{Next, Question, Repositories, RepositoriesEvent, Restorer, Wanted};
 pub use repository_page::RepositoryPage;
 pub use repository_view::{Part, RepositoryEvent, RepositoryView};

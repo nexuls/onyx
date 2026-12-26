@@ -27,6 +27,8 @@ actions!(
     [
         /// Shows the changes and the history of the repository around here.
         OpenRepository,
+        /// Shows the commits that changed what is chosen.
+        ShowHistory,
         PreviousCommit,
         NextCommit,
         PageUp,
@@ -89,7 +91,10 @@ actions!(
 
 /// Binds the keys. Call once at the start.
 pub fn init(cx: &mut App) {
-    cx.bind_keys([KeyBinding::new(main_key!("alt-g"), OpenRepository, None)]);
+    cx.bind_keys([
+        KeyBinding::new(main_key!("alt-g"), OpenRepository, None),
+        KeyBinding::new(main_key!("shift-h"), ShowHistory, None),
+    ]);
     let commits = Some(COMMITS);
     // The field would take this one for itself.
     let search = Some("GitHistory > Input");
@@ -138,6 +143,7 @@ pub fn init(cx: &mut App) {
         KeyBinding::new("u", UnstageLines, changes),
         KeyBinding::new("f5", ReadAgain, changes),
         KeyBinding::new("f5", ReadAgain, Some(REPOSITORY)),
+        KeyBinding::new("f5", ReadAgain, Some(HISTORY)),
     ]);
     let files = Some(FILES);
     // As for moving files to the trash.
@@ -195,6 +201,7 @@ pub fn shortcuts() -> Vec<ShortcutGroup> {
             title: "Git",
             shortcuts: vec![
                 Shortcut::new("Show the changes and the history", OpenRepository),
+                Shortcut::new("Show the history of the chosen file or folder", ShowHistory),
                 Shortcut::new("Read everything again", ReadAgain),
                 Shortcut::new("Previous or next changed file", PreviousEntry).and(NextEntry),
                 Shortcut::new("First or last changed file", FirstEntry).and(LastEntry),

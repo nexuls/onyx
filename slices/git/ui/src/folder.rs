@@ -2,7 +2,7 @@
 
 use gpui_kit::{App, Context, Entity, Subscription, Task};
 use onyx_core::{AbsPath, Marks};
-use onyx_git::{Look, Repository, Vantage};
+use onyx_git::{Look, RepoPath, Repository, Vantage};
 
 use crate::Repositories;
 use crate::repository_model::RepositoryModel;
@@ -98,6 +98,13 @@ impl FolderModel {
         }
         let state = found.model.read(cx).state()?;
         Some(found.vantage.marks(&state.marks))
+    }
+
+    /// Where something on screen is in the repository. `None` for its top folder, and as
+    /// long as none was found.
+    #[must_use]
+    pub fn path_of(&self, path: &AbsPath) -> Option<RepoPath> {
+        self.found.as_ref()?.vantage.path_of(path)
     }
 
     /// The top folder of the repository, if one was found.

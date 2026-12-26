@@ -176,6 +176,11 @@ impl ChangesView {
         }
     }
 
+    /// The next commit that is read begins at this file.
+    pub(crate) fn begin_at(&self, file: FileKey, cx: &mut Context<Self>) {
+        self.diff.update(cx, |diff, _| diff.begin_at(file));
+    }
+
     /// A few words for its tab. A commit has only its number until it is read.
     #[must_use]
     pub fn title(&self) -> SharedString {

@@ -26,6 +26,8 @@ pub struct Changed {
     pub area: Area,
     /// Where the file is, or was.
     pub path: RepoPath,
+    /// Where it was before, in a diff that knows of its renaming.
+    pub was: Option<RepoPath>,
     /// `None` if the file is gone.
     pub mark: Option<Mark>,
     /// How much it is.
@@ -59,6 +61,7 @@ impl Change {
         Changed {
             area,
             path: self.path.clone(),
+            was: None,
             mark,
             extent,
         }
@@ -100,6 +103,14 @@ impl Diff {
             Changed {
                 area,
                 path: file.path.clone(),
+                was: match &file.edit {
+                    Edit::Renamed(from) => Some(from.clone()),
+                    Edit::Copied(_)
+                    | Edit::Added
+                    | Edit::Modified
+                    | Edit::Retyped
+                    | Edit::Deleted => None,
+                },
                 mark: file.mark(area),
                 extent: Extent::Lines(file.counts()),
             }

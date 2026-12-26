@@ -177,6 +177,11 @@ impl DiffView {
         self.fresh = true;
     }
 
+    /// The next diff begins at this file.
+    pub(crate) fn begin_at(&mut self, file: FileKey) {
+        self.wanted = Some(file);
+    }
+
     /// Says why there is no diff.
     pub fn fail(&mut self, words: impl Into<SharedString>, cx: &mut Context<Self>) {
         self.next = None;
