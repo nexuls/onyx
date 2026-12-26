@@ -4,6 +4,7 @@
 //! `cfg(target_os)` therefore appears only here and in `onyx-fs`. All calls may
 //! block, so they must not run on the UI thread.
 
+pub mod accounts;
 pub mod apps;
 pub mod clipboard;
 #[cfg(all(unix, not(target_os = "macos")))]
