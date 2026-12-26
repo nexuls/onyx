@@ -76,6 +76,25 @@ A changed file goes to the trash, and git writes the original in its place. Both
 - Pulling merges only after a yes. Aborting a merge needs `ConfirmedAbort`, and first takes out of the index what the merge has no part in, because git would delete that.
 - Before git changes files, the app asks about unsaved text in editors below that folder. `RepositoryModel::act` does not start such an action, so no button can forget it. If a text cannot be saved, git does not run.
 
+## Permissions
+
+`change_access` in `onyx-fs` is the only way in which permissions and owners change.
+
+- It goes from folder to folder through what it has opened, never follows a link, and stays on the volume.
+- Files and folders have separate rules, so that a folder never loses the right to be entered by accident. A folder that is about to be closed is changed after its content, and one that is about to be opened before it.
+- The result is read back, because some drives accept the call and ignore it. That is reported as a failure.
+- The job writes down what each item had. Undo gives it back only where the item still has what the job gave it.
+- Changing the owner clears the bits that let a program run as somebody else.
+
+## Files of the desktop
+
+`mimeapps.list` belongs to all programs. Onyx reads it, changes the lines about one type, and writes it with `rewrite`, which refuses if another program was faster. Everything else in it stays as it was, to the byte.
+
+## Drives
+
+- Nothing is ever unmounted by force. If a file is open, the drive stays, and the message says so.
+- A device goes with all its volumes: they are unmounted, encrypted parts are locked, and only then it is switched off. UDisks2 answers when everything is written.
+
 ## Undo
 
 - Each finished job records its inverse in a journal: what moved from where to where.
@@ -87,7 +106,7 @@ A changed file goes to the trash, and git writes the original in its place. Both
 
 ## Tests required for any new write path
 
-M2 has a test for each line. They are in `foundation/fs/src/change/`, `foundation/fs/tests/volume.rs` and `slices/transfer/logic/src/engine/tests/`. Those for ignored files are named `what_git_does_not_know_is_never_replaced`, in `slices/git/logic/src/action/tests/`. Those for discarding are in `discard.rs` there and in `slices/git/logic/src/action/tests/restoring.rs`. Repeat the list for every new write path.
+M2 has a test for each line. They are in `foundation/fs/src/change/`, `foundation/fs/tests/volume.rs` and `slices/transfer/logic/src/engine/tests/`. Those for ignored files are named `what_git_does_not_know_is_never_replaced`, in `slices/git/logic/src/action/tests/`. Those for permissions are in `foundation/fs/src/change/access/tests.rs` and `slices/transfer/logic/src/engine/tests/access.rs`. Those for discarding are in `discard.rs` there and in `slices/git/logic/src/action/tests/restoring.rs`. Repeat the list for every new write path.
 
 - [ ] Target already exists, as a file and as a folder
 - [ ] Source disappears midway

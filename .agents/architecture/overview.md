@@ -75,7 +75,8 @@ Example: the user drops three files on a folder.
 | Errors | `thiserror` in libraries, `anyhow` only in `app` and `xtask` | decided |
 | Trash | `trash` | planned, check restore support per OS in M2 |
 | File watching | `notify` | planned |
-| Volumes on Linux | UDisks2 over D-Bus (`zbus`) | planned |
+| Drives on Linux | UDisks2 over D-Bus (`zbus`) | in use, [0012](../decisions/0012-udisks2.md) |
+| Checksums | `blake3`, and `sha2` and `md-5` of RustCrypto | in use |
 | Archives | `zip`, `tar` with codecs, `sevenz-rust2` | planned |
 | Text editor | the code editor of `gpui-kit`, with `syntect` for the colours | in use |
 | Terminal | `alacritty_terminal` | decided, [0009](../decisions/0009-terminal-engine.md) |

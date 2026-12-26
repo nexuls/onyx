@@ -8,16 +8,16 @@ A slice is one user-facing capability with everything it needs: types, rules, si
 | --- | --- | --- |
 | `browse` | One folder view: listing, sort, filter, selection, history, path bar | M1 |
 | `workbench` | Tabs, panes, windows, session restore | M1 |
-| `places` | Sidebar, pinned folders, volumes, the line that opens the trash | M1 |
-| `transfer` | Create, rename, copy, move, trash, delete, clipboard, undo | M2 |
+| `places` | Sidebar, pinned folders, volumes, mounting and ejecting, the line that opens the trash | M1 |
+| `transfer` | Create, rename, copy, move, trash, delete, change permissions, clipboard, undo | M2 |
 | `trash` | What was thrown away: list, put back, delete for good | M2 |
-| `apps` | Choosing the app that opens a file | M1 |
+| `apps` | Choosing the app that opens a file, once or for good | M1 |
 | `editor` | One text file: its form on the disk, editing, saving, changes from outside | M3 |
 | `terminal` | One shell: its screen, its keys, what runs in it | M3 |
 | `geode` | One folder as a tree, for working in it | M3 |
 | `git` | Status, history and its graph, diffs, commits, branches, stash, pull and push | M4 |
 | `remote` | Connections to SFTP, S3 and FTP servers | M5 |
-| `properties` | Metadata, permissions, ownership, checksums | M6 |
+| `properties` | What is known about files, an edit of their permissions until it is applied, checksums | M6 |
 | `preview` | Preview panel, quick look, viewers, thumbnails | M7 |
 | `archive` | Create, extract and browse archives | M8 |
 | `search` | Recursive name and content search | M9 |

@@ -20,6 +20,9 @@ foundation/platform/src/
 ├── volumes.rs          list volumes, wait for changes
 ├── volumes/linux.rs    the kernel's list of mounts
 ├── volumes/other.rs    Windows and macOS, through sysinfo
+├── drives.rs           trait DriveService: mount, unlock, eject
+├── drives/udisks.rs    the same through UDisks2
+├── accounts.rs         users and groups by their numbers
 ├── clipboard.rs …
 ```
 
@@ -32,13 +35,14 @@ foundation/platform/src/
 | Service | Linux | macOS | Windows |
 | --- | --- | --- | --- |
 | Volumes, listing | `/proc/self/mountinfo`, which also reports changes | `sysinfo`, every 2 s | `sysinfo`, every 2 s |
-| Volumes, mounting (M6) | UDisks2 over D-Bus | DiskArbitration | volume APIs |
+| Volumes, mounting and ejecting | UDisks2 over D-Bus, [0012](../decisions/0012-udisks2.md) | planned for M10: DiskArbitration | planned for M10: volume APIs |
 | Trash | FreeDesktop trash spec | Finder trash | Recycle Bin |
 | Open with | desktop entries, `mimeapps.list` | planned: Launch Services | planned: shell associations |
 | File type | names in the shared MIME database; unknown names are checked for text | uniform type identifiers | extension registry, then content |
 | Standard folders | XDG user dirs | fixed names in the home folder | fixed names; moved folders need Known Folders, not done yet |
 | File clipboard | own adapter, see below | pasteboard file URLs | `CF_HDROP` |
 | Themes and icons | GTK, KDE, Qt colour schemes, icon packs, [0006](../decisions/0006-system-themes.md) | planned, APP-15 | planned, APP-15 |
+| Users and groups | `/etc/passwd`, `/etc/group`, and `getent` for others | the same files, which lack most accounts | not done |
 | Permissions | mode bits, owner, group | mode bits, owner, group | attributes, ACLs |
 
 ## Known limits of GPUI
@@ -59,6 +63,8 @@ Found by reading the 0.3.0 sources on 2026-12-24. Check again after each upgrade
 - Desktops differ. Test on at least GNOME, KDE and one tiling compositor. Do not assume a system tray, server-side decorations or a portal.
 - Cut and paste between file managers uses more than `text/uri-list`: GNOME-family apps use `x-special/gnome-copied-files`, and KDE marks cuts with `application/x-kde-cutselection`. Support reading and writing all of them.
 - Flatpak limits file access and system services. Native packages come first.
+- **Drives.** Listing asks UDisks2 with a limit of 5 seconds, and works without it, only with less. Mounting has no limit, because polkit may be asking the user. `HintIgnore` hides partitions of the system, and `HintSystem` tells built-in drives from those that can be unplugged. A drive with the system or the home folder on it gets no button.
+- **The usual app for a type** is a line in `mimeapps.list` in the settings folder of the user. Only the lines about that type change.
 - `gsettings` is run as a program, with a limit of one second, since not every desktop has it.
 - An icon pack marked `Hidden=true` is not offered, but is honoured when it is the system's. Tools that generate packs do this.
 
