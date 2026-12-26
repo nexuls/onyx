@@ -10,7 +10,7 @@ use gpui_kit::prelude::*;
 use gpui_kit::{
     App, Context, EventEmitter, FocusHandle, KeyBinding, SharedString, Window, actions, div,
 };
-use onyx_git::{Amendment, BranchDeletion, Commit, Stash};
+use onyx_git::{Amendment, BranchDeletion, Commit, Stash, Unanswered};
 use onyx_git_ui::Question;
 use onyx_ui::components::{Room, word_button};
 use onyx_ui::tokens::space;
@@ -167,6 +167,33 @@ impl Doubt {
                 go_on: "Abort the merge",
                 risk: Risk::Harm,
             },
+            Question::Terminal(what) => Self::answering(what),
+        }
+    }
+
+    /// What git can only ask in a terminal.
+    fn answering(what: &Unanswered) -> Self {
+        let (title, line, hint) = match what {
+            Unanswered::Login(line) => (
+                "The server wants a login",
+                line,
+                "Onyx neither asks for passwords nor keeps them. Git asks in a terminal, for \
+                 example after “git fetch”. With an SSH agent or a credential helper it works \
+                 here, too.",
+            ),
+            Unanswered::Server(line) => (
+                "SSH does not know this server yet",
+                line,
+                "You have to confirm once that it is the right one. SSH asks in a terminal, for \
+                 example after “git fetch”, and remembers your answer.",
+            ),
+        };
+        Self {
+            title: title.into(),
+            names: vec![line.clone().into()],
+            hint: hint.into(),
+            go_on: "Open a terminal",
+            risk: Risk::None,
         }
     }
 }

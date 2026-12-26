@@ -11,7 +11,7 @@ use gpui_kit::{
 use onyx_git::{Git, Known, Looks};
 use onyx_testkit::Repo;
 
-use crate::{Repositories, RepositoriesEvent};
+use crate::{Next, Repositories, RepositoriesEvent};
 
 /// A window that shows a view of a repository.
 pub(crate) struct Shown<V> {
@@ -43,8 +43,9 @@ impl<V: Render> Shown<V> {
                     all.update(cx, |all, cx| all.change_files(root, action.clone(), cx));
                 }
                 // As a user does who wants everything.
-                if let RepositoriesEvent::Asked { root, question } = event {
-                    let action = question.clone().agreed();
+                if let RepositoriesEvent::Asked { root, question } = event
+                    && let Next::Act(action) = question.clone().agreed()
+                {
                     all.update(cx, |all, cx| all.go_on(root, action, cx));
                 }
             };

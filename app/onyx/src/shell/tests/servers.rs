@@ -5,6 +5,7 @@ use onyx_testkit::Repo;
 use super::git::{click, wait_for_label, wait_until};
 use super::transfers::{press, press_button};
 use super::*;
+use crate::tab::TabView;
 
 /// A repository with a commit, and a server without any.
 fn repo() -> (Repo, Repo) {
@@ -110,4 +111,27 @@ async fn a_merge_is_offered_finished_and_aborted(cx: &mut TestAppContext) {
     click(window, "Commit the merge", cx);
     wait_until("the merge", cx, |_| !tip(&repo, "main^2").is_empty());
     assert_eq!(tip(&repo, "main^1"), ours);
+}
+
+#[gpui_kit::test]
+async fn a_login_that_git_cannot_ask_for_leads_to_a_terminal(cx: &mut TestAppContext) {
+    let (repo, _server) = repo();
+    repo.git(&["remote", "set-url", "origin", "ssh://localhost/none"]);
+    // Stands for an SSH that found neither key nor window.
+    let ssh = "echo 'ada@localhost: Permission denied (publickey).' >&2; exit 255 #";
+    repo.git(&["config", "core.sshCommand", ssh]);
+    let (window, shell) = open(repo.path(), cx).await;
+    cx.update(|cx| {
+        let files = shell.read(cx).files.clone();
+        let program = onyx_terminal::Program::Other("git".into(), vec!["--version".into()]);
+        files.update(cx, |files, _| files.use_shell(program));
+    });
+    click(window, "Fetch", cx);
+    click(window, "Allow and go on", cx);
+    wait_for_label(window, "The server wants a login", cx);
+    press_button(window, cx);
+    cx.update(|cx| {
+        let tab = shell.read(cx).files.read(cx).current(cx).read(cx);
+        assert!(matches!(tab, TabView::Terminal(_)));
+    });
 }

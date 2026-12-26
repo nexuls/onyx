@@ -239,6 +239,7 @@ impl RepositoryModel {
                 | ActionError::OnlyThere(_)
                 | ActionError::Unpublished(_)
                 | ActionError::FetchFirst
+                | ActionError::Unanswered(_)
                 | ActionError::Diverged { .. },
             ) => {}
             // The others would only ask the same. The user can press again.

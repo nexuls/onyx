@@ -4,7 +4,7 @@ use gpui_kit::prelude::*;
 use gpui_kit::{Context, Entity, Window};
 use onyx_core::{AbsPath, NonEmpty};
 use onyx_git::{Discarded, Discarding, Programs};
-use onyx_git_ui::{Repositories, RepositoriesEvent, Restorer, Wanted};
+use onyx_git_ui::{Next, Repositories, RepositoriesEvent, Restorer, Wanted};
 use onyx_transfer::{Discard, Originals, Request, Unwanted};
 
 use super::Shell;
@@ -73,11 +73,18 @@ impl Shell {
             }
             RepositoriesEvent::Asked { root, question } => {
                 let doubt = Doubt::asking(question);
-                let (root, action) = (root.clone(), question.clone().agreed());
-                let go_on = move |all: &mut Repositories, cx: &mut Context<Repositories>| {
-                    all.go_on(&root, action, cx);
-                };
-                self.ask_first(doubt, go_on, window, cx);
+                let (root, next) = (root.clone(), question.clone().agreed());
+                let go_on =
+                    move |shell: &mut Self, window: &mut Window, cx: &mut Context<Self>| match next
+                    {
+                        Next::Act(action) => shell
+                            .repositories
+                            .update(cx, |all, cx| all.go_on(&root, action, cx)),
+                        Next::Terminal => shell
+                            .files
+                            .update(cx, |files, cx| files.open_shell(root, window, cx)),
+                    };
+                self.ask(doubt, go_on, window, cx);
             }
             RepositoriesEvent::FilesWillChange { root, action } => {
                 let change = Leaving::Files(root.clone(), action.clone());
@@ -153,6 +160,20 @@ impl Shell {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        let go_on = |shell: &mut Self, _: &mut Window, cx: &mut Context<Self>| {
+            shell.repositories.update(cx, go_on);
+        };
+        self.ask(doubt, go_on, window, cx);
+    }
+
+    /// The same, whoever does it then.
+    fn ask(
+        &mut self,
+        doubt: Doubt,
+        go_on: impl FnOnce(&mut Self, &mut Window, &mut Context<Self>) + 'static,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         let view = cx.new(|cx| DoubtView::new(doubt, cx));
         if !self.questions.read(cx).asks() {
             view.update(cx, |view, cx| view.focus(window, cx));
@@ -162,7 +183,7 @@ impl Shell {
             shell.close_dialog(window, cx);
             // The dialog can still be pressed while it fades out.
             if let (DoubtAnswer::GoOn, Some(go_on)) = (answer, waiting.take()) {
-                shell.repositories.update(cx, go_on);
+                go_on(shell, window, cx);
             }
         });
         self.show_dialog(Content::Doubt(view), events, window, cx);

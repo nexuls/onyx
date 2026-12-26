@@ -2,7 +2,7 @@
 
 use onyx_fs::ChangeError;
 
-use super::Publication;
+use super::{Publication, Unanswered};
 use crate::{BranchName, Commit, Distance, GitError, Programs, RepoPath};
 
 /// Why an action was not done, or not to its end.
@@ -81,6 +81,9 @@ pub enum ActionError {
     /// It has commits that are known here, but are not part of the branch.
     #[error("the server has commits that are missing in the branch, so pull first")]
     PullFirst,
+    /// The server wants something from the user, whom git could not ask.
+    #[error("git had a question that it can only ask in a terminal")]
+    Unanswered(Unanswered),
     /// The branch follows one with another name. That is usual for a branch made from
     /// `origin/main`, and pushing there would change the main branch of everybody.
     #[error("{branch} follows {upstream}, which has another name, so push it in a terminal")]

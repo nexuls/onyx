@@ -36,7 +36,7 @@ pub use diff_view::{Arrangement, DiffEvent, DiffView};
 pub use folder::FolderModel;
 pub use ground::Ground;
 pub use history_view::{HistoryEvent, HistoryView};
-pub use repositories::{Question, Repositories, RepositoriesEvent, Restorer, Wanted};
+pub use repositories::{Next, Question, Repositories, RepositoriesEvent, Restorer, Wanted};
 pub use repository_page::RepositoryPage;
 pub use repository_view::{Part, RepositoryEvent, RepositoryView};
 pub use status_line::{Remote, StatusLine, StatusParts};

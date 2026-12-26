@@ -3,7 +3,7 @@
 use onyx_jobs::Control;
 
 use super::command::Step;
-use super::{Action, ActionError, command, merge, push, stash};
+use super::{Action, ActionError, command, login, merge, push, stash};
 use crate::aside::aside;
 use crate::process::act;
 use crate::{Programs, Repository};
@@ -97,6 +97,11 @@ impl Repository {
             Vec::new()
         };
         let explain = |error: ActionError| {
+            let error = if action.is_remote() {
+                login::explain(error)
+            } else {
+                error
+            };
             if matches!(action, Action::ApplyStash(_)) {
                 stash::explain(error, &taken, self, control)
             } else if matches!(action, Action::Merge) {

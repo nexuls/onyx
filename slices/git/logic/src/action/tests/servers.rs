@@ -143,3 +143,19 @@ fn a_push_goes_only_where_the_user_expects_it() {
         Err(ActionError::NoServer)
     ));
 }
+
+#[test]
+fn a_question_of_ssh_is_told_as_one() {
+    let (repo, _server) = with_server();
+    repo.git(&["remote", "set-url", "origin", "ssh://localhost/none"]);
+    let line = "ada@localhost: Permission denied (publickey).";
+    // From the settings of the user, so nobody has to accept it.
+    let ssh = format!("echo '{line}' >&2; exit 255 #");
+    let settings = repo.settings();
+    let file = settings.as_path().to_str().unwrap();
+    repo.git(&["config", "--file", file, "core.sshCommand", &ssh]);
+    match act(&repo, &Action::Fetch) {
+        Err(ActionError::Unanswered(Unanswered::Login(said))) => assert_eq!(said, line),
+        other => panic!("{other:?}"),
+    }
+}

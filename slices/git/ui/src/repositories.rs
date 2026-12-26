@@ -20,7 +20,7 @@ mod stashes;
 pub(crate) use amending::last;
 pub use discarding::Restorer;
 pub use event::{RepositoriesEvent, Wanted};
-pub use question::Question;
+pub use question::{Next, Question};
 
 /// The repositories that something on screen needs. A repository is followed as long
 /// as somebody has its model.
@@ -222,6 +222,10 @@ impl Repositories {
             }
             Err(ActionError::FetchFirst) => {
                 let question = Question::Fetch;
+                cx.emit(RepositoriesEvent::Asked { root, question });
+            }
+            Err(ActionError::Unanswered(what)) => {
+                let question = Question::Terminal(what.clone());
                 cx.emit(RepositoriesEvent::Asked { root, question });
             }
             Err(ActionError::Diverged { theirs, distance }) => {

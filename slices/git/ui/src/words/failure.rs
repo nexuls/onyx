@@ -56,6 +56,7 @@ pub(crate) fn reason(error: &ActionError) -> String {
         | ActionError::Unpublished(_)
         | ActionError::FetchFirst
         | ActionError::PullFirst
+        | ActionError::Unanswered(_)
         | ActionError::OtherName { .. }
         | ActionError::Git(_) => {
             let words = error.to_string();

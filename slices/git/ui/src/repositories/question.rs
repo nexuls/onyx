@@ -2,7 +2,7 @@
 
 use gpui_kit::Context;
 use onyx_core::AbsPath;
-use onyx_git::{Action, BranchName, ConfirmedAbort, Distance, Publication, RepoPath};
+use onyx_git::{Action, BranchName, ConfirmedAbort, Distance, Publication, RepoPath, Unanswered};
 
 use super::{Repositories, RepositoriesEvent};
 
@@ -23,18 +23,30 @@ pub enum Question {
     /// To go back to before a merge, and lose what was done in its files. These are the ones
     /// that still have both versions.
     AbortMerge(Vec<RepoPath>),
+    /// To answer in a terminal what git could not ask here.
+    Terminal(Unanswered),
+}
+
+/// What comes after a yes.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Next {
+    /// Hand it to [`Repositories::go_on`].
+    Act(Action),
+    /// A terminal in the repository, where the user goes on.
+    Terminal,
 }
 
 impl Question {
-    /// The user wants it. Hand the answer to [`Repositories::go_on`].
+    /// The user wants it.
     #[must_use]
-    pub fn agreed(self) -> Action {
-        match self {
+    pub fn agreed(self) -> Next {
+        Next::Act(match self {
             Self::Publish(publication) => Action::Publish(publication),
             Self::Fetch => Action::Fetch,
             Self::Merge { .. } => Action::Merge,
             Self::AbortMerge(_) => Action::AbortMerge(ConfirmedAbort::by_the_user()),
-        }
+            Self::Terminal(_) => return Next::Terminal,
+        })
     }
 }
 
