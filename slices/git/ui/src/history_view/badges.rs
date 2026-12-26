@@ -6,14 +6,18 @@ use gpui_kit::{
     TruncateFrom, Window, fill, point, px, size,
 };
 use onyx_git::Reference;
-use onyx_ui::tokens::{Palette, Vein, space, text};
+use onyx_ui::tokens::{Palette, space, text};
 use onyx_ui::{ToHsla, fitted_line};
+
+use super::hues;
 
 const HEIGHT: Pixels = px(18.0);
 const PADDING: Pixels = px(6.0);
 const ICON: Pixels = px(11.0);
 /// Longer names are cut.
 const LONGEST: Pixels = px(150.0);
+/// How much of its colour is behind a name.
+const TINT: f32 = 0.3;
 
 /// Names in a row, ready to be drawn.
 pub(super) struct Badges(Vec<Badge>);
@@ -96,19 +100,26 @@ impl Badges {
 }
 
 /// The icon and the name, and the colours of the text, the ground and the edge.
+///
+/// Each has the colour of its line. What is checked out is filled with it, and the others
+/// have as much of it as leaves the name easy to read.
 pub(super) fn look(reference: &Reference, palette: &Palette) -> (IconName, String, [Hsla; 3]) {
-    let quiet = |text| [text, palette.raised, palette.hairline].map(ToHsla::hsla);
-    let strong = [palette.on_accent, palette.accent, palette.accent].map(ToHsla::hsla);
-    match reference {
-        Reference::Detached => (IconName::Check, "checked out".into(), strong),
-        Reference::Current(name) => (IconName::Check, name.to_string(), strong),
-        Reference::Branch(name) => (IconName::GitBranch, name.to_string(), quiet(palette.text)),
-        Reference::Remote(name) => (IconName::Cloud, name.to_string(), quiet(palette.muted)),
-        Reference::Tag(name) => {
-            let ink = palette.readable_on(palette.vein(Vein::Amber), palette.raised);
-            (IconName::Tag, name.to_string(), quiet(ink))
+    let color = hues::name(reference, palette);
+    let (icon, name) = match reference {
+        Reference::Detached => (IconName::Check, "checked out".into()),
+        Reference::Current(name) => (IconName::Check, name.to_string()),
+        Reference::Branch(name) => (IconName::GitBranch, name.to_string()),
+        Reference::Remote(name) => (IconName::Cloud, name.to_string()),
+        Reference::Tag(name) => (IconName::Tag, name.to_string()),
+    };
+    let (ink, ground) = match reference {
+        Reference::Detached | Reference::Current(_) => (palette.base, color),
+        Reference::Branch(_) | Reference::Remote(_) | Reference::Tag(_) => {
+            (color, palette.raised.mix(color, TINT))
         }
-    }
+    };
+    let ink = palette.readable_on(ink, ground);
+    (icon, name, [ink, ground, color].map(ToHsla::hsla))
 }
 
 impl Badge {

@@ -27,6 +27,7 @@ mod commits;
 mod finding;
 mod flight;
 mod graph;
+mod hues;
 mod message;
 mod peeking;
 mod reading;

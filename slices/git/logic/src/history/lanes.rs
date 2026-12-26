@@ -8,27 +8,12 @@
 //! ever empty: when a line ends, those to its right move over, so the graph stays narrow. A
 //! commit goes straight on to its first parent, and lines to other parents begin at the
 //! right. Several lanes can lead to the same commit, and end there.
+//!
+//! A line has the colour of what it belongs to, see [`Owner`]. Only the names on the way
+//! down tell that, so it can change at a commit, but never to something less important.
 
-use super::Commit;
+use super::{Commit, Hue, Owner};
 use crate::CommitId;
-
-/// So many colours tell lines apart: as many as a theme has for places.
-const HUES: u8 = 5;
-
-/// One of a few colours. Which one is up to the interface.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-pub struct Hue(u8);
-
-impl Hue {
-    /// All of them.
-    pub const COUNT: usize = HUES as usize;
-
-    /// Its place among all.
-    #[must_use]
-    pub const fn index(self) -> usize {
-        self.0 as usize
-    }
-}
 
 /// A line in a column.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -80,8 +65,8 @@ impl GraphRow {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub(super) struct Lanes {
     columns: Vec<Lane>,
-    /// The colour to try first for a new line.
-    next: Hue,
+    /// The shade to try first for a new line of nobody.
+    next: u8,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -103,10 +88,18 @@ impl Lanes {
             })
             .collect();
         // The first one is most likely the main branch.
-        let dot = from_above.first().copied().unwrap_or_else(|| Line {
-            column: self.columns.len(),
-            hue: self.next_hue(),
-        });
+        let column = from_above
+            .first()
+            .map_or(self.columns.len(), |line| line.column);
+        let above = from_above.iter().map(|line| line.hue);
+        // The first of the most important ones.
+        let above = above.reduce(|best, hue| if hue.owner > best.owner { hue } else { best });
+        let owner = Owner::of(commit);
+        let hue = above.filter(|hue| hue.owner >= owner);
+        let dot = Line {
+            column,
+            hue: hue.unwrap_or_else(|| self.new_hue(owner)),
+        };
 
         let mut parents = commit.parents.iter();
         let mut first = parents.next().map(|parent| Lane {
@@ -146,7 +139,7 @@ impl Lanes {
         let hue = known.map(|lane| lane.hue);
         let line = Line {
             column: self.columns.len(),
-            hue: hue.unwrap_or_else(|| self.next_hue()),
+            hue: hue.unwrap_or_else(|| self.new_hue(Owner::Nobody)),
         };
         self.columns.push(Lane {
             to: parent.clone(),
@@ -156,12 +149,24 @@ impl Lanes {
     }
 
     /// A colour that no line has at the moment, as long as there is one.
-    fn next_hue(&mut self) -> Hue {
-        let after = |hue: Hue, steps: u8| Hue((hue.0 + steps) % HUES);
+    fn new_hue(&mut self, owner: Owner) -> Hue {
+        let shades = owner.shades();
+        // Names have the first shade, so their lines begin with it. Lines of nobody take
+        // turns, so that one does not look like the one that ended just before.
+        let first = if owner == Owner::Nobody { self.next } else { 0 };
         let in_use = |hue: &Hue| self.columns.iter().any(|lane| lane.hue == *hue);
-        let mut hues = (0..HUES).map(|steps| after(self.next, steps));
-        let hue = hues.find(|hue| !in_use(hue)).unwrap_or(self.next);
-        self.next = after(hue, 1);
+        let mut hues = (0..shades).map(|steps| Hue {
+            owner,
+            shade: (first + steps) % shades,
+        });
+        let hue = hues.find(|hue| !in_use(hue));
+        let hue = hue.unwrap_or(Hue {
+            owner,
+            shade: first,
+        });
+        if owner == Owner::Nobody {
+            self.next = (hue.shade + 1) % shades;
+        }
         hue
     }
 }

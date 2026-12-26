@@ -12,8 +12,9 @@ use gpui_kit::{
 };
 use onyx_git::{GraphRow, Hue, Passing};
 use onyx_ui::ToHsla as _;
-use onyx_ui::tokens::{Palette, Vein};
+use onyx_ui::tokens::Palette;
 
+use super::hues;
 use crate::Ground;
 
 /// From one line to the next.
@@ -167,9 +168,7 @@ impl Graph<'_> {
     }
 
     fn color(&self, hue: Hue) -> Hsla {
-        // There are as many of both.
-        let vein = Vein::ALL.get(hue.index()).copied().unwrap_or(Vein::Jade);
-        self.palette.vein(vein).hsla()
+        hues::line(hue, self.palette).hsla()
     }
 }
 

@@ -8,6 +8,13 @@ Newest entry first. Each entry says what changed, how it was checked, and what w
 
 ## Log
 
+### 2026-12-26: Colours that tell local and server commits apart
+
+- **Lines in the history** have the colour of what they belong to: what is checked out, another branch here, `origin`, or another server. Before, a colour only told neighbours apart. Names, also in the card, have the colour of their line instead of grey, and tags are amber.
+- **Open:** the colour of a line comes from the names on it, so the short piece from a merge down to the first named commit still has the colour of a line without a name.
+- **Checked:** `cargo xtask check`, pictures on dark and light, wide and narrow, and the running app on dark.
+- **Not checked:** running on Windows and macOS.
+
 ### 2026-12-26: Fetch, pull and push above the changes
 
 - **Buttons with icons** to fetch, pull and push are beside the branch, in the sidebar of Geode and in the tab of a repository in Onyx. The tooltip says how many commits it is about. While one runs, it is the button that stops it. They are the same as in the status bar.

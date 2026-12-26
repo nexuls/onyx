@@ -15,6 +15,7 @@ use crate::{GitError, Read, RepoPath, Repository};
 
 mod commit;
 mod details;
+mod hue;
 mod lanes;
 mod records;
 mod search;
@@ -23,8 +24,9 @@ mod stranded;
 pub(crate) use commit::parse_time;
 pub use commit::{Commit, Reference};
 pub use details::Details;
+pub use hue::{Hue, Owner};
 use lanes::Lanes;
-pub use lanes::{GraphRow, Hue, Line as GraphLine, Passing};
+pub use lanes::{GraphRow, Line as GraphLine, Passing};
 use records::Records;
 pub use search::Search;
 

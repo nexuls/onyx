@@ -6,6 +6,7 @@ use std::time::SystemTime;
 use proptest::prelude::*;
 
 use super::*;
+use crate::{BranchName, Reference};
 
 fn id(number: usize) -> CommitId {
     CommitId::parse(format!("{number:040x}")).unwrap()
@@ -39,7 +40,7 @@ fn draw(history: &[(usize, &[usize])]) -> Vec<(String, String)> {
         let ending = row.from_above.iter().map(|line| (*line, '^'));
         for (line, sign) in passing.chain(ending).chain([(row.dot, '*')]) {
             signs[line.column] = sign;
-            hues[line.column] = char::from(b'0' + line.hue.0);
+            hues[line.column] = char::from(b'0' + line.hue.shade);
         }
         let columns: Vec<_> = row
             .parents
@@ -159,6 +160,67 @@ fn a_line_to_the_same_commit_has_the_same_colour() {
             ("*^^ ", "010"),
         ],
     );
+}
+
+/// The owner of each dot, where commits have names. Each is followed by its first parent
+/// and maybe others.
+fn owners(history: &[(usize, &[usize], &[Reference])]) -> Vec<Owner> {
+    let mut lanes = Lanes::default();
+    let rows = history.iter().map(|(number, parents, names)| {
+        let mut commit = commit(*number, parents);
+        commit.references = names.to_vec();
+        lanes.step(&commit)
+    });
+    rows.map(|row| row.dot.hue.owner).collect()
+}
+
+fn name(name: &str) -> BranchName {
+    BranchName::parse(name).unwrap()
+}
+
+#[test]
+fn a_line_is_of_the_server_until_a_branch_here_has_it_too() {
+    let server = [Reference::Remote(name("origin/main"))];
+    let here = [Reference::Current(name("main"))];
+    // Something to pull, and then something to push.
+    let pull: &[(_, &[_], &[_])] = &[(1, &[2], &server), (2, &[3], &here), (3, &[], &[])];
+    assert_eq!(
+        owners(pull),
+        [Owner::Origin, Owner::Current, Owner::Current]
+    );
+    let push: &[(_, &[_], &[_])] = &[(1, &[2], &here), (2, &[3], &server), (3, &[], &[])];
+    assert_eq!(owners(push), [Owner::Current; 3]);
+}
+
+#[test]
+fn where_lines_meet_the_most_important_goes_on() {
+    let side = [Reference::Branch(name("side"))];
+    let here = [Reference::Current(name("main"))];
+    let tag = [Reference::Tag(name("v1"))];
+    let history: &[(_, &[_], &[_])] = &[
+        (1, &[4], &side),
+        (2, &[3, 4], &here),
+        (3, &[4], &[]),
+        (4, &[5], &tag),
+        (5, &[], &[]),
+    ];
+    let current = Owner::Current;
+    assert_eq!(
+        owners(history),
+        [Owner::Branch, current, current, current, current]
+    );
+}
+
+#[test]
+fn branches_beside_each_other_have_other_shades() {
+    let names = ["a", "b"].map(|branch| [Reference::Branch(name(branch))]);
+    let mut lanes = Lanes::default();
+    let shades = [1, 2].map(|number| {
+        let mut commit = commit(number, &[3]);
+        commit.references = names[number - 1].to_vec();
+        lanes.step(&commit).dot.hue.shade
+    });
+    assert_eq!(shades, [0, 1]);
 }
 
 /// Parents of each commit, as numbers of later ones. Some name the same twice.
