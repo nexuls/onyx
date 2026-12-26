@@ -110,7 +110,9 @@ impl HistoryView {
             (Progress::Done, _) => Some(words::nothing(self.of()).into()),
         };
         let words = words.map(|words| {
-            let message = div().id("message").role(Role::Status).child(words);
+            // Words of git can be longer than a line.
+            let message = div().min_w_0().text_center().id("message");
+            let message = message.role(Role::Status).child(words);
             message.test_support()
         });
         let muted = cx.strata().palette().muted.hsla();

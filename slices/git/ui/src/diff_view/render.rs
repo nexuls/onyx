@@ -56,7 +56,10 @@ impl Render for DiffView {
 }
 
 fn message(words: SharedString) -> Div {
+    // Words of git can be longer than a line.
     let words = div()
+        .min_w_0()
+        .text_center()
         .id("message")
         .role(Role::Status)
         .aria_label(words.clone())
