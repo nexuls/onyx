@@ -143,8 +143,8 @@ Milestones are described in the [roadmap](../plans/roadmap.md).
 | GIT-09 | In Onyx, all files of a diff below each other in one tab | M4 | done |
 | GIT-10 | In Geode, Changes with the commit box and History in the sidebar | M4 | done |
 | GIT-11 | In Geode, a commit in a tab of its own: list of files, and the diff of the chosen one beside it | M4 | done |
-| GIT-12 | Make, switch, rename and delete branches | M4 | planned |
-| GIT-13 | Stash changes and get them back | M4 | planned |
+| GIT-12 | Make, switch, rename and delete branches | M4 | done |
+| GIT-13 | Stash changes and get them back | M4 | done |
 | GIT-14 | Discard changes to a file, which go to the trash first | M4 | done |
 
 ## Remote servers (`remote`)

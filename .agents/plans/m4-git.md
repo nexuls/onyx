@@ -11,7 +11,7 @@
 - [x] A commit is opened in Onyx and in Geode, each in its own layout
 - [ ] Part of a file is staged and committed, with the hooks and signing of the user
 - [ ] That commit is pushed, and a change of someone else is pulled
-- [ ] A branch is made, switched to, and switched back from
+- [x] A branch is made, switched to, and switched back from
 - [ ] Walking through a hostile repository runs none of its programs
 - [ ] A listing appears as fast inside a large repository as outside of one
 
@@ -114,11 +114,13 @@ In order. Each one ends with the project building and tests passing. After task 
 - The question about programs of a repository, from 0011.
 - **Done when:** the [data safety list](../architecture/data-safety.md#tests-required-for-any-new-write-path) passes for discarding.
 
-### 9. Branches and stash
+### 9. Branches and stash (done)
 
 - List, make, switch and rename branches, and delete merged ones. Deleting one that is not merged needs a confirmation that names the commits. Check out a remote branch. Show tags.
 - Stash with a message, look at it as a diff, apply, and drop after a confirmation.
-- Git decides whether switching is safe, and we never force it. Unsaved text in an open editor asks first.
+- Git decides whether switching is safe, and we never force it. Commits in no branch are not left behind either.
+- Unsaved text in an open editor asks first, before switching, putting aside, getting back and pulling.
+- A button with the branch and one for the stash stand above the changes and the history, in Onyx and Geode. Each shows its list in place of them.
 - **Done when:** switching with changes in the way loses nothing and says which files are in the way.
 
 ### 10. Fetch, pull and push (done between local repositories, not yet tried over SSH and HTTPS)

@@ -1,12 +1,23 @@
 # Progress
 
-**Now:** Onyx browses files: panes with draggable tabs, list and grid, sidebar with drives, live updates. Files open with the usual app or another one. It copies, moves, links, renames, trashes and deletes them, and takes that back. In a git repository it marks changed files, shows the changes, commits and the history with its graph, stages files, hunks and single lines, commits and amends, discards changes, fetches, pulls and pushes. A status bar in each pane tells about what is in it. Text files are edited in tabs, and shells run in others. Geode turns the window into a workspace for one folder. Open tabs and pinned folders return at the next start.
+**Now:** Onyx browses files: panes with draggable tabs, list and grid, sidebar with drives, live updates. Files open with the usual app or another one. It copies, moves, links, renames, trashes and deletes them, and takes that back. In a git repository it marks changed files, shows the changes, commits and the history with its graph, stages files, hunks and single lines, commits and amends, discards changes, switches and edits branches, puts changes aside, fetches, pulls and pushes. A status bar in each pane tells about what is in it. Text files are edited in tabs, and shells run in others. Geode turns the window into a workspace for one folder. Open tabs and pinned folders return at the next start.
 **Milestone:** [M3](../plans/m3-workspace-tools.md), built. [M1](../plans/m1-browse.md) and [M2](../plans/m2-transfer.md) are built as well; M2 was not yet tried with other file managers. CI from M0 is paused, and not all of it passes, see [bugs](upcoming.md#bugs).
-**Next step:** trying M2 with other file managers, or going on with [M4](../plans/m4-git.md): branches and stash, see [upcoming](upcoming.md).
+**Next step:** trying M2 with other file managers, or going on with [M4](../plans/m4-git.md): a merge when both sides have commits, and servers over SSH and HTTPS, see [upcoming](upcoming.md).
 
 Newest entry first. Each entry says what changed, how it was checked, and what was left open.
 
 ## Log
+
+### 2026-12-26: Branches and stash
+
+- **The branch** stands above the changes and the history. It opens a list of branches, those on servers, and tags, with a search that also names a new branch. Branches can be renamed and deleted there.
+- **Switching is never forced.** Git refuses if a changed file is in the way, and the message names it. Commits that are in no branch are not left behind.
+- **Deleting a branch** with commits that nothing else has asks first, and lists them.
+- **Putting changes aside** has a list of its own beside the branch, with the diff of each. Getting them back keeps them in the list, and dropping them asks first.
+- **Unsaved text** in an editor asks before git changes files: save first, go on without, or do nothing. That holds for pulling too.
+- **Checked:** `cargo xtask check`, and the running app on dark and light, in the page and in Geode: both lists, the diff of a stash, the questions before dropping and before deleting a branch, a new branch and the way back, and unsaved text that was saved and put aside.
+- **Not checked:** running on Windows and macOS.
+- **Left open:** changes are not put aside if a submodule brings programs of its own, because git would run them. The message names the submodule.
 
 ### 2026-12-26: Amending and discarding
 

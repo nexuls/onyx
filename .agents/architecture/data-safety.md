@@ -66,6 +66,13 @@ A changed file goes to the trash, and git writes the original in its place. Both
 - Git writes into a `Staging` folder of `onyx-fs`, inside of `.git`. On a full drive it leaves half a file and only then fails, so files get their names once it is done with all of them. If it fails, no original appears and the changes come back from the trash.
 - Without a trash nothing is discarded until the user agrees to lose it. A folder where a file was is left alone.
 
+## Branches and stash
+
+- Git refuses to switch if a changed file would be overwritten. We never force it.
+- Commits that no branch, tag or server has are listed before a branch is deleted. Leaving such commits by switching is refused.
+- Changes that were put aside stay there when they are brought back. Dropping them needs a `ConfirmedDrop`.
+- Before git changes files, the app asks about unsaved text in editors below that folder. `RepositoryModel::act` does not start such an action, so no button can forget it. If a text cannot be saved, git does not run.
+
 ## Undo
 
 - Each finished job records its inverse in a journal: what moved from where to where.
