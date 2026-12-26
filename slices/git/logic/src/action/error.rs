@@ -2,6 +2,7 @@
 
 use onyx_fs::ChangeError;
 
+use super::Publication;
 use crate::{BranchName, Commit, Distance, GitError, Programs, RepoPath};
 
 /// Why an action was not done, or not to its end.
@@ -71,6 +72,15 @@ pub enum ActionError {
     /// The repository knows no server, or several of which none is called `origin`.
     #[error("it is not clear which server to use, so set one in a terminal")]
     NoServer,
+    /// No server has the branch, and the user has not seen where it would go.
+    #[error("no server has the branch yet")]
+    Unpublished(Publication),
+    /// The server has commits of which nothing is known here. Nothing was sent.
+    #[error("the server has commits that were not fetched yet")]
+    FetchFirst,
+    /// It has commits that are known here, but are not part of the branch.
+    #[error("the server has commits that are missing in the branch, so pull first")]
+    PullFirst,
     /// The branch follows one with another name. That is usual for a branch made from
     /// `origin/main`, and pushing there would change the main branch of everybody.
     #[error("{branch} follows {upstream}, which has another name, so push it in a terminal")]

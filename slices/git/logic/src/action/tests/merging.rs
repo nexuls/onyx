@@ -1,5 +1,6 @@
 //! Tests of merging what a server has, and of the way back.
 
+use super::servers::{publish, with_server};
 use super::*;
 use crate::{ConfirmedAbort, Distance, Unfinished};
 
@@ -11,7 +12,7 @@ fn apart(theirs: &str) -> (Repo, Repo) {
         repo.write(name, "one\n");
     }
     repo.commit("More");
-    act(&repo, &Action::Push).unwrap();
+    publish(&repo);
     let other = Repo::new();
     let place = server.at("bare");
     let place = place.to_str().unwrap();

@@ -4,7 +4,7 @@ use gpui_kit::SharedString;
 use onyx_core::AbsPath;
 use onyx_git::{Action, Amendment, BranchDeletion, Commit, Discarding, Programs, Stash};
 
-use super::Restorer;
+use super::{Question, Restorer};
 
 /// What this slice cannot do on its own.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -54,6 +54,13 @@ pub enum RepositoriesEvent {
         root: AbsPath,
         /// The changes.
         stash: Stash,
+    },
+    /// Git could go on, if the user wants that. Then call [`super::Repositories::go_on`].
+    Asked {
+        /// The top folder of the repository.
+        root: AbsPath,
+        /// What to ask.
+        question: Question,
     },
     /// Files are about to change, and nothing was done yet. Once no text that belongs to them
     /// can be lost in an editor, call [`super::Repositories::change_files`].

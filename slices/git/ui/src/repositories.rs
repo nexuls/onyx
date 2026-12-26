@@ -14,11 +14,13 @@ mod amending;
 mod branches;
 mod discarding;
 mod event;
+mod question;
 mod stashes;
 
 pub(crate) use amending::last;
 pub use discarding::Restorer;
 pub use event::{RepositoriesEvent, Wanted};
+pub use question::Question;
 
 /// The repositories that something on screen needs. A repository is followed as long
 /// as somebody has its model.
@@ -158,6 +160,13 @@ impl Repositories {
         }
     }
 
+    /// The user has agreed to a [`Question`].
+    pub fn go_on(&self, root: &AbsPath, action: Action, cx: &mut Context<Self>) {
+        if let Some(model) = self.model(root) {
+            model.update(cx, |model, cx| model.act(action, cx));
+        }
+    }
+
     /// Reads everything again where changes would be missed otherwise.
     pub fn look_again(&self, cx: &Context<Self>) {
         for model in self.open.values().filter_map(WeakEntity::upgrade) {
@@ -191,7 +200,8 @@ impl Repositories {
                 | Action::AbortMerge(_)
                 | Action::Fetch
                 | Action::Pull
-                | Action::Push => {}
+                | Action::Push
+                | Action::Publish(_) => {}
             },
             Err(ActionError::Unknown(programs)) => cx.emit(RepositoriesEvent::TrustWanted {
                 root,
@@ -212,6 +222,14 @@ impl Repositories {
                         commits: commits.clone(),
                     });
                 }
+            }
+            Err(ActionError::Unpublished(publication)) => {
+                let question = Question::Publish(publication.clone());
+                cx.emit(RepositoriesEvent::Asked { root, question });
+            }
+            Err(ActionError::FetchFirst) => {
+                let question = Question::Fetch;
+                cx.emit(RepositoriesEvent::Asked { root, question });
             }
             // That was the wish of the user.
             Err(ActionError::Git(GitError::Cancelled)) => {}

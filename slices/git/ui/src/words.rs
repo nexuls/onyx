@@ -80,6 +80,7 @@ pub(crate) const fn doing(action: &Action) -> &'static str {
         Action::Fetch => "Fetching…",
         Action::Pull => "Pulling…",
         Action::Push => "Pushing…",
+        Action::Publish(_) => "Publishing…",
         Action::Stage(_)
         | Action::Unstage(_)
         | Action::Lines(_)

@@ -31,6 +31,7 @@ mod git;
 mod pins;
 mod rewriting;
 mod screenshots;
+mod servers;
 mod session;
 mod settings;
 #[cfg(unix)]

@@ -27,6 +27,7 @@ pub(crate) const fn not_done(action: &Action) -> &'static str {
         Action::Fetch => "Could not fetch",
         Action::Pull => "Could not pull",
         Action::Push => "Could not push",
+        Action::Publish(_) => "Could not publish the branch",
     }
 }
 
@@ -52,6 +53,9 @@ pub(crate) fn reason(error: &ActionError) -> String {
         | ActionError::NoMerge
         | ActionError::NoBranch
         | ActionError::NoServer
+        | ActionError::Unpublished(_)
+        | ActionError::FetchFirst
+        | ActionError::PullFirst
         | ActionError::OtherName { .. }
         | ActionError::Git(_) => {
             let words = error.to_string();

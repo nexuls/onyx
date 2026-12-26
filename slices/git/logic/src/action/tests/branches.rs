@@ -1,5 +1,6 @@
 //! Tests of switching, making, renaming and deleting branches.
 
+use super::servers::with_server;
 use super::*;
 use crate::{RemoteBranch, SwitchTo};
 

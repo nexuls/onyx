@@ -1,5 +1,6 @@
 //! Tests of replacing the last commit.
 
+use super::servers::{publish, with_server};
 use super::*;
 use crate::CommitId;
 
@@ -58,7 +59,7 @@ fn only_the_commit_that_was_seen_is_replaced() {
 #[test]
 fn a_commit_that_others_may_have_needs_a_yes() {
     let (repo, _server) = with_server();
-    act(&repo, &Action::Push).unwrap();
+    publish(&repo);
     let pushed = last(&repo);
     let wanted = amendment(&repo, "Other");
     let result = act(&repo, &Action::Amend(wanted.clone()));

@@ -128,6 +128,7 @@ async fn what_is_in_the_way_is_told(cx: &mut TestAppContext) {
             | RepositoriesEvent::DeletingDoubted { .. }
             | RepositoriesEvent::DroppingDoubted { .. }
             | RepositoriesEvent::FilesWillChange { .. }
+            | RepositoriesEvent::Asked { .. }
             | RepositoriesEvent::KnownChanged => None,
         })
     };

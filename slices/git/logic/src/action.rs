@@ -36,6 +36,7 @@ pub use error::ActionError;
 pub use lines::ChosenLines;
 pub use merge::ConfirmedAbort;
 pub use message::Message;
+pub use push::Publication;
 pub use run::{Job, may_act};
 pub use stash::ConfirmedDrop;
 
@@ -85,9 +86,11 @@ pub enum Action {
     ConcludeMerge,
     /// Goes back to before a merge that has stopped, and loses what was done in its files.
     AbortMerge(ConfirmedAbort),
-    /// Sends the commits of the branch to its server. A branch that is new there gets
-    /// the same name. Refused if the server has commits that are missing here.
+    /// Sends the commits of the branch to its server. Refused if the server has commits that
+    /// are missing here, and if it does not know the branch yet.
     Push,
+    /// Sends a branch to a server that does not have it, and follows it there.
+    Publish(Publication),
 }
 
 impl Action {
@@ -95,7 +98,7 @@ impl Action {
     #[must_use]
     pub const fn is_remote(&self) -> bool {
         match self {
-            Self::Fetch | Self::Pull | Self::Push => true,
+            Self::Fetch | Self::Pull | Self::Push | Self::Publish(_) => true,
             Self::Stage(_)
             | Self::Unstage(_)
             | Self::Lines(_)
@@ -140,7 +143,8 @@ impl Action {
             | Self::DropStash(_)
             | Self::ConcludeMerge
             | Self::Fetch
-            | Self::Push => false,
+            | Self::Push
+            | Self::Publish(_) => false,
         }
     }
 
@@ -163,7 +167,8 @@ impl Action {
             | Self::AbortMerge(_)
             | Self::Fetch
             | Self::Pull
-            | Self::Push => false,
+            | Self::Push
+            | Self::Publish(_) => false,
         }
     }
 }

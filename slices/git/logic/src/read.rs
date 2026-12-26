@@ -51,6 +51,9 @@ pub enum Read {
     Message(CommitId),
     /// The name of every server, each on a line.
     Servers,
+    /// Where a server is that has this name, for pushing. Several places are on a line each.
+    /// Fails if there is no such server.
+    AddressOf(OsString),
     /// Everything that git keeps track of, with its kind, each ended by NUL.
     Entries,
     /// What changed in the files and is not staged.
@@ -92,6 +95,17 @@ const DIFF: [&str; 10] = [
     "--dst-prefix=b/",
 ];
 
+const STATUS: [&str; 9] = [
+    "status",
+    "--porcelain=v2",
+    "-z",
+    "--branch",
+    "--ahead-behind",
+    "--show-stash",
+    "--find-renames",
+    "--untracked-files=all",
+    NOT_INSIDE_SUBMODULES,
+];
 const FILES_OF_MERGE: [&str; 9] = [
     "diff",
     "--name-only",
@@ -132,17 +146,7 @@ const COMMIT_WITH_MESSAGE: &str = "--format=%H%x00%P%x00%an%x00%at%x00%s%x00%D%x
 impl Read {
     pub(crate) fn arguments(&self) -> Vec<OsString> {
         let words = match self {
-            Self::Status => vec![
-                "status",
-                "--porcelain=v2",
-                "-z",
-                "--branch",
-                "--ahead-behind",
-                "--show-stash",
-                "--find-renames",
-                "--untracked-files=all",
-                NOT_INSIDE_SUBMODULES,
-            ],
+            Self::Status => STATUS.to_vec(),
             Self::KnownFiles => vec!["ls-files", "-z", "--cached"],
             Self::NewFolders => vec![
                 "ls-files",
@@ -181,6 +185,11 @@ impl Read {
                 return vec!["for-each-ref".into(), PUSH_TARGET.into(), whole];
             }
             Self::Entries => vec!["ls-files", "-z", "--stage"],
+            Self::AddressOf(server) => {
+                let words = ["remote", "get-url", "--push", "--all", "--"];
+                let words = words.into_iter().map(OsString::from);
+                return words.chain([server.clone()]).collect();
+            }
             Self::Servers => vec!["remote"],
             Self::Tip => vec!["rev-parse", "--verify", "HEAD^{commit}"],
             Self::ServersWith(id) => vec![

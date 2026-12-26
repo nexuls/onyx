@@ -37,10 +37,15 @@ impl<V: Render> Shown<V> {
             crate::init(cx);
             let repositories = cx
                 .new(|_| Repositories::new(Arc::new(find_git), Looks::default(), Known::default()));
-            // As the app does when nothing is being edited.
             let go_on = |all: Entity<Repositories>, event: &_, cx: &mut App| {
+                // As the app does when nothing is being edited.
                 if let RepositoriesEvent::FilesWillChange { root, action } = event {
                     all.update(cx, |all, cx| all.change_files(root, action.clone(), cx));
+                }
+                // As a user does who wants everything.
+                if let RepositoriesEvent::Asked { root, question } = event {
+                    let action = question.clone().agreed();
+                    all.update(cx, |all, cx| all.go_on(root, action, cx));
                 }
             };
             cx.subscribe(&repositories, go_on).detach();

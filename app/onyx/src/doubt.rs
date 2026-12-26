@@ -1,6 +1,7 @@
 //! The question before git does something that it cannot take back, or that others notice.
 //!
-//! Enter takes the answer that leaves everything as it is.
+//! Enter takes the answer that leaves everything as it is. Where nothing can be lost, it
+//! goes on.
 
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::FocusTrapElement as _;
@@ -10,6 +11,7 @@ use gpui_kit::{
     App, Context, EventEmitter, FocusHandle, KeyBinding, SharedString, Window, actions, div,
 };
 use onyx_git::{Amendment, BranchDeletion, Commit, Stash};
+use onyx_git_ui::Question;
 use onyx_ui::components::{Room, word_button};
 use onyx_ui::tokens::space;
 use onyx_ui::{ActiveStrata as _, Shortcut, ShortcutGroup, ToHsla as _};
@@ -47,8 +49,18 @@ pub(crate) struct Doubt {
     /// What it is about, one below the other.
     names: Vec<SharedString>,
     hint: SharedString,
-    /// The button that does it nevertheless.
+    /// The button that does it.
     go_on: &'static str,
+    risk: Risk,
+}
+
+/// What a yes can lead to.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Risk {
+    /// Something is gone, or in the way of others.
+    Harm,
+    /// Nothing is lost.
+    None,
 }
 
 impl Doubt {
@@ -64,6 +76,7 @@ impl Doubt {
                    ordinary push, and Onyx never forces one."
                 .into(),
             go_on: "Amend anyway",
+            risk: Risk::Harm,
         }
     }
 
@@ -81,6 +94,7 @@ impl Doubt {
             names: names.map(Into::into).collect(),
             hint: "No other branch has this work, neither here nor on a server.".into(),
             go_on: "Delete anyway",
+            risk: Risk::Harm,
         }
     }
 
@@ -97,6 +111,38 @@ impl Doubt {
             hint: "The changes cannot come back. If you need them, get them into the files first."
                 .into(),
             go_on: "Drop for good",
+            risk: Risk::Harm,
+        }
+    }
+}
+
+impl Doubt {
+    /// What git could do next.
+    pub(crate) fn asking(question: &Question) -> Self {
+        match question {
+            Question::Publish(publication) => Self {
+                title: format!(
+                    "Publish “{}” to {}?",
+                    publication.branch(),
+                    publication.server()
+                )
+                .into(),
+                names: vec![publication.address().to_owned().into()],
+                hint: "The branch is new there. Everybody who can see the repository on the \
+                       server will see its commits."
+                    .into(),
+                go_on: "Publish",
+                risk: Risk::None,
+            },
+            Question::Fetch => Self {
+                title: "Fetch first?".into(),
+                names: Vec::new(),
+                hint: "The server has commits that are not here yet, so it did not take yours. \
+                       Fetching changes none of your files."
+                    .into(),
+                go_on: "Fetch",
+                risk: Risk::None,
+            },
         }
     }
 }
@@ -112,7 +158,8 @@ pub(crate) enum DoubtAnswer {
 pub(crate) struct DoubtView {
     doubt: Doubt,
     focus: FocusHandle,
-    harmless: FocusHandle,
+    /// The button that Enter presses.
+    answer: FocusHandle,
 }
 
 impl EventEmitter<DoubtAnswer> for DoubtView {}
@@ -122,12 +169,12 @@ impl DoubtView {
         Self {
             doubt,
             focus: cx.focus_handle(),
-            harmless: cx.focus_handle(),
+            answer: cx.focus_handle(),
         }
     }
 
     pub(crate) fn focus(&self, window: &mut Window, cx: &mut Context<Self>) {
-        window.focus(&self.harmless, cx);
+        window.focus(&self.answer, cx);
     }
 
     fn names(&self) -> Option<impl IntoElement + use<>> {
@@ -147,8 +194,12 @@ impl Render for DoubtView {
             word_button(id, label, Room::Open)
                 .on_click(cx.listener(move |_, _, _, cx| cx.emit(answer)))
         };
-        let leave = answer("leave", "Cancel", DoubtAnswer::Leave).track_focus(&self.harmless);
-        let go_on = answer("go-on", self.doubt.go_on, DoubtAnswer::GoOn).danger();
+        let leave = answer("leave", "Cancel", DoubtAnswer::Leave);
+        let go_on = answer("go-on", self.doubt.go_on, DoubtAnswer::GoOn);
+        let (leave, go_on) = match self.doubt.risk {
+            Risk::Harm => (leave.track_focus(&self.answer), go_on.danger()),
+            Risk::None => (leave, go_on.primary().track_focus(&self.answer)),
+        };
         question::card("doubt-question", self.doubt.title.clone())
             .test_support()
             .key_context(CONTEXT)

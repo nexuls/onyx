@@ -36,7 +36,7 @@ mod vantage;
 
 pub use action::{
     Action, ActionError, Amendment, BranchDeletion, ChosenLines, ConfirmedAbort, ConfirmedDrop,
-    Job, Message, SwitchTo, may_act,
+    Job, Message, Publication, SwitchTo, may_act,
 };
 pub use branch_name::{BranchName, BranchNameError};
 pub use branches::{Branch, Branches, Place, RemoteBranch, Tag};

@@ -88,6 +88,7 @@ fn reading_a_hostile_repository_runs_nothing_of_it() {
         Read::Details(hostile.merge.clone()),
         Read::PushTarget(main.clone()),
         Read::Servers,
+        Read::AddressOf("origin".into()),
         Read::Entries,
         Read::Tip,
         Read::OnlyIn(main.clone()),

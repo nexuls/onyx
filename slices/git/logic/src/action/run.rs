@@ -3,7 +3,7 @@
 use onyx_jobs::Control;
 
 use super::command::Step;
-use super::{Action, ActionError, command, merge, stash};
+use super::{Action, ActionError, command, merge, push, stash};
 use crate::aside::aside;
 use crate::process::act;
 use crate::{Programs, Repository};
@@ -101,6 +101,8 @@ impl Repository {
                 stash::explain(error, &taken, self, control)
             } else if matches!(action, Action::Merge) {
                 merge::explain(error, self, control)
+            } else if matches!(action, Action::Push | Action::Publish(_)) {
+                push::explain(error)
             } else {
                 error
             }

@@ -4,15 +4,14 @@ use std::process::Command;
 
 use onyx_jobs::Control;
 
-use super::push::Target;
 use super::restore::Placing;
-use super::{Action, ActionError, Message, branch, lines, merge, restore, stage, stash};
+use super::{Action, ActionError, Message, branch, lines, merge, push, restore, stage, stash};
 use crate::Repository;
 
 /// Submodules are repositories of their own, whose programs nobody has looked at. Git
 /// would otherwise start in them, to see whether something is changed there.
 const NOT_INSIDE_SUBMODULES: [&str; 2] = ["-c", "diff.ignoreSubmodules=dirty"];
-const NO_SUBMODULES: &str = "--no-recurse-submodules";
+pub(super) const NO_SUBMODULES: &str = "--no-recurse-submodules";
 
 /// A command and what to write to its input.
 pub(super) struct Step {
@@ -70,12 +69,8 @@ pub(super) fn steps(
         Action::Merge => merge::theirs(repository),
         Action::ConcludeMerge => merge::conclude(repository, control)?,
         Action::AbortMerge(_) => return merge::abort(repository, control),
-        Action::Push => {
-            let target = Target::find(repository, control)?;
-            let mut step = alone(&["push", "--progress", NO_SUBMODULES]);
-            target.add_to(&mut step.command);
-            step
-        }
+        Action::Push => push::step(repository, control)?,
+        Action::Publish(publication) => publication.step(repository),
     };
     Ok(vec![step])
 }

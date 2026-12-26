@@ -181,6 +181,7 @@ async fn hooks_wait_for_an_answer_and_can_refuse(cx: &mut TestAppContext) {
         | RepositoriesEvent::DeletingDoubted { .. }
         | RepositoriesEvent::DroppingDoubted { .. }
         | RepositoriesEvent::FilesWillChange { .. }
+        | RepositoriesEvent::Asked { .. }
         | RepositoriesEvent::Failed { .. }
         | RepositoriesEvent::KnownChanged => None,
     };

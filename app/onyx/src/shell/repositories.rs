@@ -71,6 +71,14 @@ impl Shell {
                 };
                 self.ask_first(doubt, go_on, window, cx);
             }
+            RepositoriesEvent::Asked { root, question } => {
+                let doubt = Doubt::asking(question);
+                let (root, action) = (root.clone(), question.clone().agreed());
+                let go_on = move |all: &mut Repositories, cx: &mut Context<Repositories>| {
+                    all.go_on(&root, action, cx);
+                };
+                self.ask_first(doubt, go_on, window, cx);
+            }
             RepositoriesEvent::FilesWillChange { root, action } => {
                 let change = Leaving::Files(root.clone(), action.clone());
                 if !self.ask_before(change.clone(), window, cx) {

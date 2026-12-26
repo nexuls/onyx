@@ -72,7 +72,7 @@ impl Acting {
         };
         match action {
             Action::Pull => self.local.is_none() && self.remote.is_none(),
-            Action::Fetch | Action::Push => self.remote.is_none(),
+            Action::Fetch | Action::Push | Action::Publish(_) => self.remote.is_none(),
             Action::Stage(_)
             | Action::Unstage(_)
             | Action::Lines(_)
@@ -234,7 +234,12 @@ impl RepositoryModel {
                 }
             }
             // The user is asked about it.
-            Err(ActionError::Published | ActionError::OnlyThere(_)) => {}
+            Err(
+                ActionError::Published
+                | ActionError::OnlyThere(_)
+                | ActionError::Unpublished(_)
+                | ActionError::FetchFirst,
+            ) => {}
             // The others would only ask the same. The user can press again.
             Err(ActionError::Unknown(_)) => self.acting.waiting.clear(),
             Err(error) => {
