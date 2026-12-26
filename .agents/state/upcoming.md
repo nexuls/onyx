@@ -76,6 +76,7 @@ What is left is [using it for a day of real work](../plans/m4-git.md#still-open)
 - The test `files_travel_between_folders` failed once on 2026-12-26 while everything else was being built: after pasting, the files were still where they had been. It passed in 90 further runs, 72 of them with six programs at once. Probably the test does not wait for something.
 
 - The test `changes_go_to_the_trash_and_come_back` fails in about one of twenty runs while the computer is busy (seen 2026-12-26). After `git reset`, "Discard all changes" does nothing, and the changes are still there 20 seconds later. Not looked into yet; perhaps the click comes before Onyx has noticed the reset.
+- The test `a_merge_is_offered_finished_and_aborted` fails in about one of eight runs while the computer is busy (seen 2026-12-26). It reads the file `x` while git replaces it, when there is none for a moment.
 - The test `every_area_is_named_for_screen_readers` fails in about one of a hundred runs while the computer is busy (seen 2026-12-26). It looks for the status before the folder was read, and should wait for it.
 
 From CI on 2026-12-24, not looked into yet:
