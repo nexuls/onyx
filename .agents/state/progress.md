@@ -1,12 +1,22 @@
 # Progress
 
-**Now:** Onyx browses files: panes with draggable tabs, list and grid, sidebar with drives, live updates. Files open with the usual app or another one. It copies, moves, links, renames, trashes and deletes them, and takes that back. In a git repository it marks changed files, shows the changes, commits and the history with its graph, stages files, commits, fetches, pulls and pushes. A status bar tells about the tab in front. Text files are edited in tabs, and shells run in others. Geode turns the window into a workspace for one folder. Open tabs and pinned folders return at the next start.
+**Now:** Onyx browses files: panes with draggable tabs, list and grid, sidebar with drives, live updates. Files open with the usual app or another one. It copies, moves, links, renames, trashes and deletes them, and takes that back. In a git repository it marks changed files, shows the changes, commits and the history with its graph, stages files, commits, fetches, pulls and pushes. A status bar in each pane tells about what is in it. Text files are edited in tabs, and shells run in others. Geode turns the window into a workspace for one folder. Open tabs and pinned folders return at the next start.
 **Milestone:** [M3](../plans/m3-workspace-tools.md), built. [M1](../plans/m1-browse.md) and [M2](../plans/m2-transfer.md) are built as well; M2 was not yet tried with other file managers. CI from M0 is paused, and not all of it passes, see [bugs](upcoming.md#bugs).
 **Next step:** trying M2 with other file managers, or going on with [M4](../plans/m4-git.md): staging parts of a file, amending and discarding, see [upcoming](upcoming.md).
 
 Newest entry first. Each entry says what changed, how it was checked, and what was left open.
 
 ## Log
+
+### 2026-12-26: Bars in the panes, single new files, and a smaller look
+
+- **Each pane has its own status bar,** and a narrow one leaves out what matters least. The bell is in the pane at the bottom right. This replaces the bar of the window from earlier today.
+- **Changes** list every new file instead of its folder. In lists and trees, a wholly new folder now has the dot of other changed folders instead of a U, and ignored files in it have no mark.
+- **History** has a slight line between commits.
+- **Everything is a little smaller:** letters 15 px instead of 16, rows 28 instead of 32, bars, tabs and menus in proportion. The git lists in the sidebar of Geode are as they were.
+- **"Open Git view"** is beside the path and in the menus, where there is a repository. In panes below 240 px the buttons beside the path are left out.
+- **Checked:** `cargo xtask check`, pictures on dark and light, three panes beside each other, and the running app: the button, the menu, both parts of the page, the bell, and Geode.
+- **Not checked:** running on Windows and macOS, and how long git takes to list a very large new folder that nobody ignored.
 
 ### 2026-12-26: Committing, a page for a repository, and a status bar
 

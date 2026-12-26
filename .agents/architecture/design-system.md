@@ -29,13 +29,15 @@ This direction may change. Colours are in `foundation/theme/src/palette/strata.r
  USB drive      │                                  │ │ ‹ › ↑  / … / Music      │
                 │                                  │ │                         │
  Appearance     │                                  │ │                         │
+                ├──────────────────────────────────┤ ├─────────────────────────┤
+                │ main  2 changed ↑1    6 items    │ │ 12 items              ♪ │
                 ╰──────────────────────────────────╯ ╰─────────────────────────╯
- main  2 changed ↑1                               1 item selected  rw-r--r--  ♪
 ```
 
-- **One base layer.** The sidebar lies directly on it, without a border. There is no title bar. The user asked for a status bar on 2026-12-26, which lies directly on the base as well.
+- **One base layer.** The sidebar lies directly on it, without a border. There is no title bar.
 - **Panes are cards** on the base, with 14 px corners, a hairline and gaps of 8 px. The gap between two areas is also the handle that resizes them.
-- **One status bar for the whole window** tells about the tab in front. From left to right: branch, changes and distance to the server, fetch, pull and push; then items or what is chosen, permissions, place in the text and how it is stored, and the bell. No view has a status line of its own.
+- **Each pane has a status bar** inside its card, as the user asked on 2026-12-26. From left to right: branch, changes and distance to the server, fetch, pull and push; then items or what is chosen, permissions, place in the text and how it is stored. The bell belongs to the window, and stands in the pane at the bottom right. No view has a status line of its own.
+- **A narrow bar leaves out what matters least,** whole parts and never pieces of them (`FittedRow`). The order is the `Rank` in `shell/status_bar.rs`: items or place in the text, whether it is saved, branch, work with the server, changes, permissions, fetch and its neighbours, encoding, indentation, line endings.
 - **Each card has a header:** a strip of tabs. The current tab is joined to the content under it. The strip is also where the window is dragged, and the outermost strips hold the window buttons.
 - **The focused pane** has a coloured outline, but only when there are several.
 - **Settings** open as a card over the dimmed window.
@@ -87,7 +89,8 @@ For a view this means:
 ## Type, space and shape
 
 - Interface text uses the system font. Sizes and dates use tabular figures so columns line up. Code uses a monospace font.
-- Spacing follows a 4 px grid. Row heights are 24 (compact), 32 (default) and 40 px (comfortable).
+- Spacing follows a 4 px grid. Row heights are 24 (compact), 28 (default) and 36 px (comfortable). In the sidebar, lists of git always have rows of 24 px and small words, which the user called good.
+- Everything that is sized by letters follows `text::BASE`, 15 px. Words in lists and on buttons are `text_sm`, about 13 px. Small ones are `text::SMALL`, 12 px, and never `text_xs`, which would be hard to read.
 - Corners: 8 px for controls and menus, 10 px for panels, 14 px for cards and dialogs. Nested corners are smaller than their parent's.
 - **Menus** are filled with `MenuCommands` (`command`, `risky_command`, `switch`), never with the Kit's own rows. Every row has an icon, and red is only for what cannot be taken back.
 - **Whatever scrolls gets a `scroll_fade`**, in the colour of the surface below it. What scrolls without a `ScrollHandle`, like the text editor and the terminal, uses `edge_fade` and says how far it goes on.

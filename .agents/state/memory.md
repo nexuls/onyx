@@ -99,6 +99,8 @@ Things that surprised us and would cost time again. One short entry each: the fa
 - Limit parallel jobs (`-j6`) for full builds if the desktop is in use.
 - The shell is zsh with aliases such as `get` and `cat`. Run longer scripts with `bash script.sh`.
 
+- Pictures from tests have no root of the Kit, which sets the size of letters in a real window. `testing.rs` does it for them.
+
 ## User preferences
 
 - **Git rules are strict**, above all no `Co-Authored-By` line, ever. See [AGENTS.md](../../AGENTS.md#git-rules-strict-no-exceptions).

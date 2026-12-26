@@ -21,7 +21,7 @@ The two modes share all logic and the parts that draw a diff and the graph. Only
 
 ### Onyx, the explorer
 
-- Changed files carry a mark, and the status bar names the branch. Pressing the branch opens the **page of the repository**, laid out like GitHub Desktop, as the user asked on 2026-12-26: Changes and History as two tabs at the left, what is chosen beside them, and the commit box below the changes.
+- Changed files carry a mark, and the status bar of the pane names the branch. Pressing the branch, "Open Git view" beside the path, or the same in the menu opens the **page of the repository**, laid out like GitHub Desktop, as the user asked on 2026-12-26: Changes and History as two tabs at the left, what is chosen beside them, and the commit box below the changes. New files are listed one by one, also those in new folders. A slight line separates the commits.
 - Current changes, or a commit, open in **one tab with all files below each other**, as on GitHub. Each file has a heading that folds it and stays in view while its diff scrolls. A commit has its message, author and numbers at the top.
 
 ```text
