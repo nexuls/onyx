@@ -46,6 +46,13 @@ impl RepoPath {
         (!path.as_os_str().is_empty()).then(|| Self(path.to_owned()))
     }
 
+    /// The path in the way of the system, from the top folder. `None` for that itself.
+    pub(crate) fn inside(path: &Path) -> Option<Self> {
+        // Without a separator at the end, which joining nothing leaves there.
+        let path: PathBuf = path.components().collect();
+        (!path.as_os_str().is_empty()).then_some(Self(path))
+    }
+
     /// Where this is on the disk.
     #[must_use]
     pub fn in_folder(&self, root: &AbsPath) -> AbsPath {

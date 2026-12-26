@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use onyx_core::{AbsPath, MarkedPaths, Marks};
 
-use crate::Repository;
+use crate::{RepoPath, Repository};
 
 /// A folder on screen, and the same folder in its repository.
 ///
@@ -47,6 +47,14 @@ impl Vantage {
     #[must_use]
     pub fn has(&self, path: &AbsPath) -> bool {
         *path == self.folder || path.is_below(&self.folder)
+    }
+
+    /// Where something on screen is in the repository. `None` for its top folder, and for
+    /// what is not seen from here.
+    #[must_use]
+    pub fn path_of(&self, path: &AbsPath) -> Option<RepoPath> {
+        let rest = path.as_path().strip_prefix(self.folder.as_path()).ok()?;
+        RepoPath::inside(&self.below.join(rest))
     }
 
     /// The marks of the repository, for the paths on screen.
@@ -99,5 +107,13 @@ mod tests {
             assert_eq!(found, Some(wanted), "{seen:?}");
         }
         assert_eq!(Vantage::find(&elsewhere.path(), &repository), None);
+
+        let deep = Vantage::find(&path(elsewhere.at("deep")), &repository).unwrap();
+        let seen = |place| deep.path_of(&path(elsewhere.at(place)));
+        assert_eq!(seen("deep/c"), RepoPath::parse("a/b/c").ok());
+        assert_eq!(seen("deep"), RepoPath::parse("a/b").ok());
+        assert_eq!(seen("b"), None);
+        let top = Vantage::find(&repo.path(), &repository).unwrap();
+        assert_eq!(top.path_of(&repo.path()), None);
     }
 }
