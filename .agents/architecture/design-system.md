@@ -17,7 +17,7 @@ This direction may change. Colours are in `foundation/theme/src/palette/strata.r
 ## Layout
 
 ```text
-◆ Onyx       ⇤  ╭──────────╮───────────────────────╮ ╭──────────╮──────────────╮
+Onyx  [◆|◇]  ⇤  ╭──────────╮───────────────────────╮ ╭──────────╮──────────────╮
                 │ Projects ╰ Downloads   +         │ │ Pictures ╰ +  ─ □ ×     │
 ▌Home           │ ‹ › ↑  / home / projects    ⌕ ▦  │ │ ‹ › ↑  / … / Pictures   │
  Projects       │ Name             Size   Modified │ │ Name             Size   │
@@ -35,6 +35,7 @@ This direction may change. Colours are in `foundation/theme/src/palette/strata.r
 ```
 
 - **One base layer.** The sidebar lies directly on it, without a border. There is no title bar.
+- **The head of the sidebar** has the logo and the name in the letters of the brand (`wordmark`), the switch between Onyx and Geode, and the button that hides the sidebar. While it is hidden, the switch and the button are before the first tab.
 - **Panes are cards** on the base, with 14 px corners, a hairline and gaps of 8 px. The gap between two areas is also the handle that resizes them.
 - **Each pane has a status bar** inside its card, as the user asked on 2026-12-26. From left to right: branch, changes and distance to the server, fetch, pull and push; then items or what is chosen, permissions, place in the text and how it is stored. The bell belongs to the window, and stands in the pane at the bottom right. No view has a status line of its own.
 - **A narrow bar leaves out what matters least,** whole parts and never pieces of them (`FittedRow`). The order is the `Rank` in `shell/status_bar.rs`: items or place in the text, whether it is saved, branch, work with the server, changes, permissions, fetch and its neighbours, encoding, indentation, line endings.
@@ -104,7 +105,7 @@ For a view this means:
 
 Use the tokens in `onyx_ui::tokens::motion` (fast 120 ms, normal 200 ms, slow 300 ms), never a literal duration. `onyx_ui::Glide` moves a value to a target, also when the target changes halfway, and `onyx_ui::Hover` fades a highlight.
 
-In use: tabs making room, panes opening and closing, the preview of a drop, the sidebar, and dialogs. Planned: the preview opening from the selected item.
+In use: tabs making room, panes opening and closing, the preview of a drop, the sidebar, dialogs, and the way between Onyx and Geode: the sidebars slide, with the explorer on the left, and the one that leaves shrinks and fades (`shell/shrunk.rs`), while the panes fade out and in. Planned: the preview opening from the selected item.
 
 - What follows the pointer, such as an edge being dragged, does not glide. It would lag behind the hand.
 - Movements gather speed. A curve that starts at full speed looks like a jump.

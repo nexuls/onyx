@@ -45,7 +45,7 @@ Milestones are described in the [roadmap](../plans/roadmap.md).
 | GEO-03 | Change files in the tree: new, rename, copy, move, trash, drag and drop | M3 | done |
 | GEO-04 | Mark the file on screen in the tree, and follow files that are moved or renamed | M3 | done |
 | GEO-05 | Choose several files in the tree, and find a line by typing | later | later |
-| GEO-06 | Several folders open together, as tabs in the sidebar | M3 | done |
+| GEO-06 | Several folders open together, in a menu at the top of the sidebar | M3 | done |
 | GEO-07 | One click shows a text in a passing tab, which the next one replaces; two clicks keep it | M3 | done |
 
 ## Places: sidebar and volumes (`places`)

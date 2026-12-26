@@ -8,6 +8,15 @@ Newest entry first. Each entry says what changed, how it was checked, and what w
 
 ## Log
 
+### 2026-12-26: A switch between Onyx and Geode
+
+- **A switch with both logos** is in the head of the sidebar, with the button that hides the sidebar on its right. While the sidebar is hidden, both are before the first tab. The cross that led back to the explorer is gone.
+- **The name** beside the switch has its logo again, and the letters of the brand instead of the interface font. A sidebar that is too narrow for it shows the logo alone.
+- **The folders in Geode** are in a menu at the top of its sidebar, and no longer in the explorer. It also offers folders that were closed, any other, and closing. Closing with the middle button is gone with the list.
+- **Switching** slides the sidebars, and the one that leaves shrinks and fades. GPUI cannot scale, so only its box and words get smaller, not its icons and rows. Meanwhile the panes fade out and in. From folder to folder in Geode, both fade. Keys and clicks act at once, and switching back halfway turns the movement round.
+- **Checked:** `cargo xtask check`, pictures on dark and light, and a film of the running app in a display of its own.
+- **Not checked:** how smooth it is on a real screen at 144 Hz, and running on Windows and macOS.
+
 ### 2026-12-26: Git, everything together
 
 - **Fixed, could lose files:** git replaces ignored files without a word when switching, merging, aborting a merge, or getting a stash back. Putting changes aside could even delete a whole repository that stood where a known file was. All of these now stop and name what is in the way.
