@@ -7,11 +7,13 @@ use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::{FocusTrapElement as _, Icon, Sizable as _};
 use gpui_kit::prelude::*;
-use gpui_kit::{App, Context, EventEmitter, FocusHandle, FontWeight, KeyBinding, Role};
+use gpui_kit::{App, Context, EventEmitter, FocusHandle, KeyBinding};
 use gpui_kit::{SharedString, Window, actions, div};
 use onyx_ui::components::{Room, word_button};
 use onyx_ui::tokens::{space, text};
 use onyx_ui::{ActiveStrata as _, Shortcut, ShortcutGroup, ToHsla as _};
+
+use crate::question;
 
 const CONTEXT: &str = "ClosingQuestion";
 /// More names than this are counted, not listed.
@@ -156,7 +158,7 @@ impl Render for ClosingView {
             ClosingAnswer::Lose,
             cx,
         );
-        let buttons = div().flex().flex_wrap().gap(space::SMALL).justify_end();
+        let buttons = question::answers();
         let buttons = if saves {
             let save = Self::button("save", "Save", ClosingAnswer::Save, cx);
             let save = save.primary().track_focus(&self.harmless);
@@ -165,24 +167,10 @@ impl Render for ClosingView {
             let stay = stay.track_focus(&self.harmless);
             buttons.child(stay).child(lose.danger())
         };
-        div()
-            .id("closing-question")
-            .role(Role::AlertDialog)
-            .aria_label(title.clone())
+        question::card("closing-question", title)
+            .test_support()
             .key_context(CONTEXT)
             .on_action(cx.listener(|_, _: &StayOpen, _, cx| cx.emit(ClosingAnswer::Stay)))
-            .test_support()
-            .p(space::LARGE)
-            .flex()
-            .flex_col()
-            .gap(space::MEDIUM)
-            .text_sm()
-            .child(
-                div()
-                    .text_lg()
-                    .font_weight(FontWeight::SEMIBOLD)
-                    .child(title),
-            )
             .when(!names.is_empty(), |card| {
                 let names = names.into_iter().take(MOST).map(line);
                 let more = (more > 0).then(|| div().child(format!("and {more} more")));

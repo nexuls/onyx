@@ -8,6 +8,7 @@ mod files;
 mod keys;
 mod memory;
 mod menu;
+mod question;
 mod settings;
 mod shell;
 mod start;

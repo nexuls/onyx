@@ -11,13 +11,15 @@ use gpui_kit::component::button::ButtonVariants as _;
 use gpui_kit::component::scroll::ScrollableElement as _;
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    App, Context, EventEmitter, FocusHandle, FontWeight, KeyBinding, Role, SharedString, Window,
-    actions, div, px,
+    App, Context, EventEmitter, FocusHandle, KeyBinding, Role, SharedString, Window, actions, div,
+    px,
 };
 use onyx_git::Programs;
 use onyx_ui::components::{Room, word_button};
 use onyx_ui::tokens::{radius, space, text};
 use onyx_ui::{ActiveStrata as _, Shortcut, ShortcutGroup, ToHsla as _};
+
+use crate::question;
 
 const CONTEXT: &str = "TrustQuestion";
 
@@ -103,34 +105,13 @@ impl Render for TrustView {
         let hint = "This repository sets up programs that git starts when it changes something. \
                     They can do whatever you can, so allow them only if you know where they come \
                     from. Onyx asks again if there is a new one.";
-        div()
-            .id("trust-question")
-            .role(Role::AlertDialog)
-            .aria_label(title.clone())
+        question::card("trust-question", title)
+            .test_support()
             .key_context(CONTEXT)
             .on_action(cx.listener(|_, _: &RunNothing, _, cx| cx.emit(TrustAnswer::Refuse)))
-            .test_support()
-            .p(space::LARGE)
-            .flex()
-            .flex_col()
-            .gap(space::MEDIUM)
-            .text_sm()
-            .child(
-                div()
-                    .text_lg()
-                    .font_weight(FontWeight::SEMIBOLD)
-                    .child(title),
-            )
             .child(div().text_color(palette.muted.hsla()).child(hint))
             .child(programs)
-            .child(
-                div()
-                    .flex()
-                    .justify_end()
-                    .gap(space::SMALL)
-                    .child(refuse)
-                    .child(allow),
-            )
+            .child(question::answers().child(refuse).child(allow))
             .focus_trap("trust-trap", &self.focus)
     }
 }
