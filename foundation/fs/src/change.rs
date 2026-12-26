@@ -5,6 +5,7 @@
 //! content, and only if it still has the one that was read before. The rules behind this are in
 //! `.agents/architecture/data-safety.md`.
 
+mod access;
 mod attributes;
 mod content;
 mod copy;
@@ -18,6 +19,7 @@ mod staging;
 mod stamp;
 mod volume;
 
+pub use access::{AccessChange, AccessReport, change_access, restore_access};
 pub use content::{FileContent, ReadFileError, Seen, read_file};
 pub use copy::{Copied, Copying, copy_file, finish_folder};
 pub use create::{create_file, create_folder};

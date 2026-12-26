@@ -17,10 +17,11 @@ mod watch_many;
 mod watch_paths;
 
 pub use change::{
-    ChangeError, ConfirmedDelete, Copied, Copying, Deleted, FileContent, ReadFileError,
-    RewriteError, Seen, Staging, Stamp, copy_file, copy_link, create_file, create_folder,
-    create_link, delete, finish_folder, is_inside, is_on_volume_of, read_file, remove_empty_folder,
-    remove_moved_file, rename, rewrite, write_new,
+    AccessChange, AccessReport, ChangeError, ConfirmedDelete, Copied, Copying, Deleted,
+    FileContent, ReadFileError, RewriteError, Seen, Staging, Stamp, change_access, copy_file,
+    copy_link, create_file, create_folder, create_link, delete, finish_folder, is_inside,
+    is_on_volume_of, read_file, remove_empty_folder, remove_moved_file, rename, restore_access,
+    rewrite, write_new,
 };
 pub use count::count_children;
 pub use read::{FolderError, read_entry, read_folder};

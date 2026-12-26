@@ -35,6 +35,18 @@ pub enum ChangeError {
     /// The drive cannot store links.
     #[error("the drive cannot store links")]
     NoLinks,
+    /// Links have no permissions of their own.
+    #[error("a link has no permissions of its own")]
+    Link,
+    /// The system said yes and did nothing, or only a part of it.
+    #[error("the drive did not accept these permissions")]
+    Ignored,
+    /// Only the owner may do this, or an administrator.
+    #[error("only its owner or an administrator may do this")]
+    NotOwner,
+    /// The owner may not do this, only an administrator.
+    #[error("only an administrator may do this")]
+    NotAdministrator,
     /// The work was stopped from outside.
     #[error("it was cancelled")]
     Stopped,
