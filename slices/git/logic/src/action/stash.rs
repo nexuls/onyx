@@ -11,7 +11,7 @@ use super::command::Step;
 use super::in_the_way::{self, Before};
 use super::merge::conflicts;
 use super::{ActionError, Message};
-use crate::{CommitId, Files, GitError, Read, RepoPath, Repository, Stash};
+use crate::{CommitId, Files, GitError, Head, Read, RepoPath, Repository, Stash};
 
 /// A stash that the user wants to lose. Nothing brings it back.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -45,6 +45,9 @@ pub(super) fn push(
     message: Option<&Message>,
     control: &Control,
 ) -> Result<Step, ActionError> {
+    if let Head::Branch { tip: None, .. } = repository.status(control)?.head {
+        return Err(ActionError::NoCommit);
+    }
     // It starts git inside of submodules, whatever the settings say.
     if let Some(path) = repository.submodule_with_programs(control)? {
         return Err(ActionError::InnerPrograms(path));

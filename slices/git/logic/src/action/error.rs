@@ -34,6 +34,9 @@ pub enum ActionError {
     /// The stash was dropped by somebody else.
     #[error("these changes are not put aside any more")]
     NoStash,
+    /// Changes are put aside from a commit, and there is none yet.
+    #[error("there is no commit yet to go back to, so make the first one")]
+    NoCommit,
     /// Git would work inside of this submodule, which brings programs that nobody has asked
     /// the user about.
     #[error("{} would run programs of its own, so do it in a terminal", .0.as_path().display())]

@@ -233,3 +233,12 @@ fn a_file_that_git_no_longer_knows_comes_back() {
         assert_eq!(status(&repo), wanted);
     }
 }
+
+#[test]
+fn without_a_commit_there_is_nothing_to_go_back_to() {
+    let repo = Repo::new();
+    repo.write("a", "one\n");
+    let result = stash(&repo, "");
+    assert!(matches!(result, Err(ActionError::NoCommit)), "{result:?}");
+    assert_eq!(read(&repo, "a"), "one\n");
+}

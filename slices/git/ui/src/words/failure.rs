@@ -48,6 +48,7 @@ pub(crate) fn reason(error: &ActionError) -> String {
         | ActionError::OnlyThere(_)
         | ActionError::Adrift(_)
         | ActionError::NoStash
+        | ActionError::NoCommit
         | ActionError::Conflicts(_)
         | ActionError::InTheWay(_)
         | ActionError::NoUpstream
