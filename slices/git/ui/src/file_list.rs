@@ -113,6 +113,14 @@ impl FileList {
         self.purpose == Purpose::Stage && file.mark != Some(Mark::Conflict)
     }
 
+    /// Whether a button for all files of an area would do something. Another repository is
+    /// only staged by itself.
+    pub(crate) fn acts_on_all(&self, area: Area) -> bool {
+        self.files
+            .iter()
+            .any(|file| file.area == area && self.stages(file) && file.extent != Extent::Folder)
+    }
+
     /// Stages the chosen file, or takes it back.
     fn stage_chosen(&self, cx: &mut Context<Self>) {
         let file = self.chosen_file().filter(|file| self.stages(file));

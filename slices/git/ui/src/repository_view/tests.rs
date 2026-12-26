@@ -231,6 +231,29 @@ async fn a_folder_without_a_repository_says_so(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
+async fn a_conflict_and_another_repository_are_not_staged_with_everything(cx: &mut TestAppContext) {
+    let repo = repo();
+    repo.git(&["switch", "--quiet", "--create", "side"]);
+    repo.write("a", "side\n");
+    repo.commit("Side");
+    repo.git(&["switch", "--quiet", "main"]);
+    repo.write("a", "main\n");
+    repo.commit("Main");
+    assert!(!repo.try_git(&["merge", "side"]).status.success());
+    repo.git(&["init", "--quiet", "inner"]);
+    let shown = open(repo, Part::Changes, cx).await;
+    shown.wait_for("inner, another repository", cx);
+    let all = |cx: &App| {
+        let files = shown.view.read(cx).files.read(cx);
+        files.acts_on_all(Area::Files)
+    };
+    assert!(!cx.read(all));
+    shown.repo.write("new", "one\n");
+    shown.wait_for("new, not under version control", cx);
+    assert!(cx.read(all));
+}
+
+#[gpui_kit::test]
 async fn a_repository_that_is_broken_says_so(cx: &mut TestAppContext) {
     let shown = open(repo(), Part::Changes, cx).await;
     shown.wait_for("Nothing has changed.", cx);

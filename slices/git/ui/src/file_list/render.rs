@@ -4,6 +4,7 @@ use std::ops::Range;
 
 use gpui_kit::assets::IconName;
 use gpui_kit::base::TestSupportExt as _;
+use gpui_kit::component::button::Button;
 use gpui_kit::component::scroll::ScrollableElement as _;
 use gpui_kit::prelude::*;
 use gpui_kit::{
@@ -11,7 +12,7 @@ use gpui_kit::{
     uniform_list,
 };
 use onyx_git::{Area, Changed, Extent, RepoPath};
-use onyx_ui::components::{Room, icon_button};
+use onyx_ui::components::{Available as _, Room, icon_button};
 use onyx_ui::tokens::{radius, space, text};
 use onyx_ui::{ActiveStrata as _, ToHsla as _, scroll_fade};
 
@@ -195,9 +196,11 @@ impl FileList {
                 Area::Files | Area::Commit => "Stage all",
             };
             let id = ("stage-all", area as usize).into();
-            let stage = staging_button(id, area, words.into(), None, cx);
+            let any = self.acts_on_all(area);
+            let stage = staging_button(id, area, words.into(), None, cx).available(any);
             let discard = (area == Area::Files).then(|| {
-                discard_button("discard-all".into(), "Discard all changes".into(), None, cx)
+                let words = "Discard all changes".into();
+                discard_button("discard-all".into(), words, None, cx).available(any)
             });
             div().flex().children(discard).child(stage)
         });
@@ -230,7 +233,7 @@ fn staging_button(
     words: SharedString,
     path: Option<RepoPath>,
     cx: &Context<FileList>,
-) -> impl IntoElement + use<> {
+) -> Button {
     let icon = match area {
         Area::Staged => IconName::Minus,
         Area::Files | Area::Commit => IconName::Plus,
@@ -250,7 +253,7 @@ fn discard_button(
     words: SharedString,
     path: Option<RepoPath>,
     cx: &Context<FileList>,
-) -> impl IntoElement + use<> {
+) -> Button {
     let button = icon_button(id, IconName::Undo2, Room::Row);
     let button = button.tooltip(words.clone()).accessibility_label(words);
     button.on_click(cx.listener(move |_, _, _, cx| {
