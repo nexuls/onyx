@@ -55,6 +55,7 @@ impl HistoryView {
         let compact = self.ground == Ground::Base;
         let search = Input::new(&self.search)
             .when(compact, Sizable::small)
+            .map(|field| self.ground.text(field))
             .prefix(icon.text_color(cx.strata().palette().muted.hsla()))
             .cleanable(true)
             .aria_label("Search commits");
