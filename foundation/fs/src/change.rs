@@ -14,6 +14,7 @@ mod error;
 mod link;
 mod rename;
 mod rewrite;
+mod staging;
 mod stamp;
 mod volume;
 
@@ -25,6 +26,7 @@ pub use error::ChangeError;
 pub use link::{copy_link, create_link};
 pub use rename::rename;
 pub use rewrite::{RewriteError, rewrite, write_new};
+pub use staging::Staging;
 pub use stamp::{Stamp, is_inside};
 pub use volume::is_on_volume_of;
 
