@@ -27,9 +27,9 @@ fn right_click(window: AnyWindowHandle, label: &str, cx: &mut TestAppContext) {
     mouse.run_until_parked();
 }
 
-/// Chooses the last command but one.
+/// Chooses the third command from below.
 fn choose_history(window: AnyWindowHandle, cx: &mut TestAppContext) {
-    press(window, "up up enter", cx);
+    press(window, "up up up enter", cx);
 }
 
 /// What the current tab shows, once it was read.

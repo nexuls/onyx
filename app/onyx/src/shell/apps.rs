@@ -9,6 +9,8 @@ use onyx_apps::{App, make_usual};
 use onyx_apps_ui::{AppsEvent, AppsView, OpenWith, Purpose};
 use onyx_core::{AbsPath, NonEmpty};
 
+use onyx_properties_ui::Page as PropertyPage;
+
 use super::Shell;
 use super::dialog::Content;
 
@@ -43,27 +45,35 @@ impl Shell {
                     purpose: Purpose::MakeUsual,
                     app,
                     files,
-                } => shell.make_usual(app.clone(), files.clone(), cx),
+                } => shell.make_usual(app.clone(), files.clone(), window, cx),
                 AppsEvent::Closed => {}
             }
         });
         self.show_dialog(Content::Apps(view), events, window, cx);
     }
 
-    /// Makes an app the usual one, and tells it if that fails.
-    fn make_usual(&self, app: App, files: NonEmpty<AbsPath>, cx: &mut Context<Self>) {
+    /// Makes an app the usual one, and goes back to the properties, which show it.
+    fn make_usual(
+        &self,
+        app: App,
+        files: NonEmpty<AbsPath>,
+        window: &Window,
+        cx: &mut Context<Self>,
+    ) {
         let title = format!("{} did not become the usual app", app.title);
         let service = self.apps.clone();
-        let made = cx.background_spawn(async move { make_usual(&*service, &app, &files) });
-        cx.spawn(async move |shell, cx| {
+        let about = files.clone();
+        let made = cx.background_spawn(async move { make_usual(&*service, &app, &about) });
+        cx.spawn_in(window, async move |shell, cx| {
             let made = made.await;
             // Fails when the window has closed.
-            let _ = shell.update(cx, |shell, cx| {
+            let _ = shell.update_in(cx, |shell, window, cx| {
                 if let Err(error) = made {
                     shell.transfers.update(cx, |model, cx| {
                         model.report(title, format!("{error}."), cx);
                     });
                 }
+                shell.show_properties(files, PropertyPage::General, window, cx);
             });
         })
         .detach();

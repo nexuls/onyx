@@ -41,6 +41,7 @@ mod geode_picker;
 mod geode_sidebar;
 mod passage;
 mod places;
+mod properties;
 mod render;
 mod repositories;
 mod shrunk;

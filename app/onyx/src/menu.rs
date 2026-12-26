@@ -13,6 +13,7 @@ use onyx_editor_ui::EditText;
 use onyx_geode_ui::{OpenInGeode, OpenLine, RenameLine, TreeView};
 use onyx_git_ui::{OpenRepository, ShowHistory};
 use onyx_places_ui::TogglePin;
+use onyx_properties_ui::ShowProperties;
 use onyx_terminal_ui::OpenShell;
 use onyx_transfer_ui::{
     Copy, CreateLink, Cut, DeleteForGood, Duplicate, MoveToTrash, NewFile, NewFolder, Paste,
@@ -48,6 +49,7 @@ pub(crate) fn fill(
         .when(view.is_versioned(), |menu| {
             with_git(menu.separator().when(one, with_history))
         })
+        .map(with_properties)
     }
 }
 
@@ -89,6 +91,7 @@ pub(crate) fn fill_tree(
         .when(tree.is_versioned(), |menu| {
             with_git(with_history(menu.separator()))
         })
+        .map(with_properties)
     }
 }
 
@@ -124,6 +127,12 @@ fn with_history(menu: PopupMenu) -> PopupMenu {
 /// About the whole repository, whatever is chosen, so it is the last one.
 fn with_git(menu: PopupMenu) -> PopupMenu {
     menu.command("Open Git view", IconName::GitBranch, OpenRepository)
+}
+
+/// Always the last one, as everywhere.
+fn with_properties(menu: PopupMenu) -> PopupMenu {
+    let icon = IconName::Info;
+    menu.separator().command("Properties", icon, ShowProperties)
 }
 
 fn with_apps(menu: PopupMenu) -> PopupMenu {

@@ -1,4 +1,4 @@
-//! The settings, the trash, the choice of an app or a question, on a card over the dimmed window.
+//! The settings, the trash, properties, the choice of an app or a question, on a card over the dimmed window.
 //!
 //! The window stays visible behind it, so a theme can be judged by what it does
 //! to real files, and a file that is put back can be seen to arrive.
@@ -6,6 +6,7 @@
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, Context, Entity, MouseButton, Pixels, Subscription, Window, div, px};
 use onyx_apps_ui::AppsView;
+use onyx_properties_ui::PropertiesView;
 use onyx_transfer::Request;
 use onyx_trash_ui::{TrashEvent, TrashView};
 use onyx_ui::tokens::{motion, radius, space};
@@ -29,6 +30,7 @@ pub(super) enum Content {
     Settings(Entity<SettingsView>),
     Trash(Entity<TrashView>),
     Apps(Entity<AppsView>),
+    Properties(Entity<PropertiesView>),
     Closing(Entity<ClosingView>),
     Trust(Entity<TrustView>),
     Doubt(Entity<DoubtView>),
@@ -40,6 +42,7 @@ impl Content {
             Self::Settings(view) => view.update(cx, |view, cx| view.focus(window, cx)),
             Self::Trash(view) => view.update(cx, |view, cx| view.focus(window, cx)),
             Self::Apps(view) => view.update(cx, |view, cx| view.focus(window, cx)),
+            Self::Properties(view) => view.update(cx, |view, cx| view.focus(window, cx)),
             Self::Closing(view) => view.update(cx, |view, cx| view.focus(window, cx)),
             Self::Trust(view) => view.update(cx, |view, cx| view.focus(window, cx)),
             Self::Doubt(view) => view.update(cx, |view, cx| view.focus(window, cx)),
@@ -51,6 +54,7 @@ impl Content {
             Self::Settings(view) => view.clone().into_any_element(),
             Self::Trash(view) => view.clone().into_any_element(),
             Self::Apps(view) => view.clone().into_any_element(),
+            Self::Properties(view) => view.clone().into_any_element(),
             Self::Closing(view) => view.clone().into_any_element(),
             Self::Trust(view) => view.clone().into_any_element(),
             Self::Doubt(view) => view.clone().into_any_element(),
@@ -63,6 +67,7 @@ impl Content {
         match self {
             Self::Settings(_) | Self::Trash(_) => (px(800.0), Some(px(640.0))),
             Self::Apps(_) => (px(440.0), Some(px(520.0))),
+            Self::Properties(_) => (px(500.0), Some(px(620.0))),
             Self::Closing(_) | Self::Trust(_) | Self::Doubt(_) => (px(480.0), None),
         }
     }

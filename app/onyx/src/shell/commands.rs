@@ -107,6 +107,7 @@ impl Shell {
         frame
             .on_action(cx.listener(Self::close_tab))
             .on_action(cx.listener(Self::choose_app))
+            .on_action(cx.listener(Self::ask_for_properties))
             .on_action(cx.listener(|shell, _: &EditText, window, cx| {
                 shell.edit_chosen(window, cx);
             }))

@@ -111,6 +111,7 @@ impl Shell {
                 self.repositories
                     .update(cx, |repositories, cx| repositories.look_again(cx));
                 self.refresh_trash(cx);
+                self.refresh_properties(window, cx);
             }
             // There may be unsaved texts as well.
             TransferEvent::ReadyToClose => self.close(window, cx),

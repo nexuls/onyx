@@ -19,6 +19,7 @@ pub(crate) fn init(cx: &mut App) {
     onyx_places_ui::init(cx);
     onyx_geode_ui::init(cx);
     onyx_apps_ui::init(LIST_KEYS, cx);
+    onyx_properties_ui::init(&[VIEW_KEYS, TREE_KEYS], cx);
     onyx_editor_ui::init(LIST_KEYS, cx);
     onyx_git_ui::init(cx);
     onyx_terminal_ui::init(cx);
