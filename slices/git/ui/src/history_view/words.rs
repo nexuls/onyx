@@ -21,15 +21,6 @@ pub(super) fn row(commit: &Commit, date: &str) -> String {
     words
 }
 
-/// How many commits there are. `found` is how many of them a search has found.
-pub(super) fn count(all: usize, found: Option<usize>) -> String {
-    let commits = if all == 1 { "commit" } else { "commits" };
-    match found {
-        Some(found) => format!("{found} of {all} {commits}"),
-        None => format!("{all} {commits}"),
-    }
-}
-
 /// Why the list is empty.
 pub(super) const fn nothing(of: Option<&HistoryOf>) -> &'static str {
     match of {
@@ -83,11 +74,5 @@ mod tests {
             words,
             "Join both, Ada, Today, merge, current branch main, tag v1"
         );
-    }
-
-    #[test]
-    fn commits_are_counted() {
-        assert_eq!(count(1, None), "1 commit");
-        assert_eq!(count(12, Some(1)), "1 of 12 commits");
     }
 }

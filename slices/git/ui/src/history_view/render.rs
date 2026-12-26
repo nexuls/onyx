@@ -44,7 +44,7 @@ impl Render for HistoryView {
             .overflow_hidden()
             .text_color(palette.text.hsla())
             .child(self.header(cx))
-            .children(self.numbers(cx))
+            .children(self.failure(cx))
             .child(self.body(window, cx))
     }
 }
@@ -223,38 +223,24 @@ impl HistoryView {
             .into_any_element()
     }
 
-    /// How many commits there are, and what is wrong if some are missing.
-    fn numbers(&self, cx: &Context<Self>) -> Option<AnyElement> {
-        if self.commits.count() == 0 {
-            return None;
-        }
-        let found = self.finding.as_ref().map(|finding| finding.rows().len());
-        let count = words::count(self.commits.count(), found);
+    /// Why commits are missing below those that are there.
+    fn failure(&self, cx: &Context<Self>) -> Option<AnyElement> {
         let words = match &self.progress {
-            Progress::Quietly | Progress::Done => count,
-            Progress::Long => format!("{count}, reading…"),
-            Progress::Failed(words) => format!("{count}. {words}"),
+            Progress::Failed(words) if self.count() > 0 => words.clone(),
+            Progress::Failed(_) | Progress::Quietly | Progress::Long | Progress::Done => {
+                return None;
+            }
         };
-        let palette = cx.strata().palette();
         let words = div()
-            .id("count")
+            .id("failure")
             .role(Role::Status)
             .aria_label(words.clone())
-            .min_w_0()
-            .truncate()
-            .child(words);
-        let numbers = div()
-            .flex_none()
-            .h(px(24.0))
             .px(space::MEDIUM)
-            .flex()
-            .items_center()
-            .border_b_1()
-            .border_color(palette.hairline.hsla())
+            .pb(space::SMALL)
             .text_size(text::SMALL)
-            .text_color(palette.muted.hsla())
-            .child(words.test_support());
-        Some(numbers.into_any_element())
+            .text_color(cx.strata().palette().muted.hsla())
+            .child(words);
+        Some(words.test_support().into_any_element())
     }
 }
 

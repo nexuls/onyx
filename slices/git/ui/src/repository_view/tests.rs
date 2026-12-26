@@ -79,7 +79,6 @@ async fn it_follows_what_is_done_in_a_terminal(cx: &mut TestAppContext) {
         .view
         .update(cx, |view, cx| view.show(Part::History, cx));
     wait_for_commits(&shown, 2, cx);
-    shown.wait_for("2 commits", cx);
     // A branch elsewhere, which says nothing about the files.
     let tree = "HEAD^{tree}";
     let id = shown
