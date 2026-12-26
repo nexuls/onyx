@@ -31,6 +31,23 @@ impl Shell {
                     .update(cx, |model, cx| model.run(request, cx));
             }
             PlaceEvent::TrashWanted => self.open_trash(window, cx),
+            PlaceEvent::PassphraseWanted(volume) => {
+                let title = format!("“{}” is locked", volume.name);
+                self.transfers.update(cx, |model, cx| {
+                    model.report(title, "Onyx cannot unlock drives yet.", cx);
+                });
+            }
+            PlaceEvent::DriveLeft(folders) => {
+                if let Some(home) = self.home.clone() {
+                    self.files
+                        .update(cx, |files, cx| files.leave(folders, &home, cx));
+                }
+            }
+            PlaceEvent::DriveRefused { title, reason } => {
+                let (title, reason) = (title.clone(), reason.clone());
+                self.transfers
+                    .update(cx, |model, cx| model.report(title, reason, cx));
+            }
             PlaceEvent::PinsChanged(pins) => {
                 let pins = pins.clone();
                 self.memory

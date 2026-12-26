@@ -2,7 +2,7 @@
 
 use gpui_kit::assets::IconName;
 use gpui_kit::{ElementId, SharedString};
-use onyx_core::{StandardFolder, VolumeKind};
+use onyx_core::{Lock, StandardFolder, VolumeKind};
 use onyx_places::Spot;
 
 /// What a line of the sidebar looks like.
@@ -16,12 +16,23 @@ pub(crate) fn face(spot: Spot<'_>) -> (IconName, SharedString) {
             (IconName::Folder, name.into())
         }
         Spot::Drive(volume) => (volume_icon(volume.kind), (&volume.name).into()),
+        Spot::Dormant(volume) => {
+            let icon = match volume.lock {
+                Lock::Open => volume_icon(volume.kind),
+                Lock::Locked => IconName::Lock,
+            };
+            (icon, (&volume.name).into())
+        }
     }
 }
 
 /// Follows the place and not its position. A folder may be there twice.
 pub(crate) fn line_id(spot: Spot<'_>) -> ElementId {
     let section = match spot {
+        Spot::Dormant(volume) => {
+            let device = volume.device.name();
+            return ElementId::from(SharedString::from(format!("dormant {device}")));
+        }
         Spot::Standard(..) => "folder",
         Spot::Trash => "trash",
         Spot::Pinned(_) => "pin",

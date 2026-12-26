@@ -24,6 +24,7 @@ mod apps;
 mod branches;
 mod discarding;
 mod dragging;
+mod drives;
 mod editing;
 mod geode;
 mod geodes;
@@ -75,7 +76,10 @@ fn shell_with(
     cx: &mut Context<Shell>,
 ) -> Shell {
     let model = model(service, cx);
-    let places = cx.new(|cx| PlacesView::new(folder.clone(), Pins::default(), true, cx));
+    let places = cx.new(|cx| {
+        let drives = Arc::new(drives::Pretended(folder.clone()));
+        PlacesView::new(folder.clone(), Pins::default(), true, drives, cx)
+    });
     let memory = cx.new(|_| Memory::read(None));
     // Neither the trash nor the clipboard of whoever runs the tests.
     let trash = Source {

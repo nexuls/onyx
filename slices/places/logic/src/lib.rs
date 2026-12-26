@@ -1,5 +1,5 @@
 //! Where a user may want to go: standard folders, the trash, folders they pinned,
-//! and volumes.
+//! and volumes, mounted or not.
 //!
 //! [`follow`] keeps an eye on the folders and volumes of the system from its own
 //! thread and publishes a new [`Places`] whenever something changed, for example
@@ -14,5 +14,9 @@ mod places;
 
 pub use board::{Board, Spot};
 pub use follow::follow;
+/// Who mounts and ejects drives, and what can go wrong.
+pub use onyx_platform::drives::{
+    DriveError, DriveService, NoDrives, Passphrase, service as drives,
+};
 pub use pins::Pins;
 pub use places::Places;

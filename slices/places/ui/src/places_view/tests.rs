@@ -10,6 +10,9 @@ use onyx_ui::main_key;
 
 use super::*;
 
+mod drives;
+use drives::Pretended;
+
 /// An absolute path on every system.
 fn path(name: &str) -> AbsPath {
     AbsPath::parse(std::env::temp_dir().join(name)).unwrap()
@@ -28,7 +31,15 @@ async fn open(
         onyx_ui::init(cx);
         crate::init(cx);
         gpui_kit::open_window(WindowOptions::default(), cx, |window, cx| {
-            let view = cx.new(|cx| PlacesView::new(path("home/Music/live"), pins(&[]), true, cx));
+            let view = cx.new(|cx| {
+                PlacesView::new(
+                    path("home/Music/live"),
+                    pins(&[]),
+                    true,
+                    Arc::new(Pretended),
+                    cx,
+                )
+            });
             window.focus(&view.focus_handle(cx), cx);
             view
         })
@@ -69,6 +80,7 @@ fn places(drives: &[&str]) -> Places {
                 release: Release::Never,
             })
             .collect(),
+        dormant: Vec::new(),
     }
 }
 

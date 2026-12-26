@@ -26,6 +26,8 @@ actions!(
         MovePinUp,
         MovePinDown,
         RemovePin,
+        /// Takes the drive away, so that it can be unplugged.
+        EjectDrive,
         /// Pins the chosen folder, or the one on screen, or takes it away again.
         TogglePin,
         LeavePlaces
@@ -46,6 +48,7 @@ pub fn init(cx: &mut App) {
         KeyBinding::new("alt-up", MovePinUp, places),
         KeyBinding::new("alt-down", MovePinDown, places),
         KeyBinding::new("delete", RemovePin, places),
+        KeyBinding::new(main_key!("e"), EjectDrive, places),
         KeyBinding::new(main_key!("shift-b"), TogglePin, None),
         KeyBinding::new("escape", LeavePlaces, places),
     ]);
@@ -82,23 +85,27 @@ impl PlacesView {
     }
 
     /// Goes to the place at the cursor. The trash has no tab of its own.
-    pub(super) fn choose(&self, event: fn(AbsPath) -> PlaceEvent, cx: &mut Context<Self>) {
-        match self.board.spots().nth(self.cursor()) {
-            Some(Spot::Trash) => cx.emit(PlaceEvent::TrashWanted),
-            Some(spot) => {
+    pub(super) fn choose(&mut self, event: fn(AbsPath) -> PlaceEvent, cx: &mut Context<Self>) {
+        let spot = self.board.spots().nth(self.cursor());
+        let dormant = match spot {
+            Some(Spot::Trash) => return cx.emit(PlaceEvent::TrashWanted),
+            Some(Spot::Dormant(volume)) => volume.clone(),
+            Some(spot @ (Spot::Standard(..) | Spot::Pinned(_) | Spot::Drive(_))) => {
                 if let Some(folder) = spot.folder() {
                     cx.emit(event(folder.clone()));
                 }
+                return;
             }
-            None => {}
-        }
+            None => return,
+        };
+        self.wake(&dormant, event, cx);
     }
 
     /// The pinned folder at the cursor.
     fn pin_at_cursor(&self) -> Option<AbsPath> {
         match self.board.spots().nth(self.cursor())? {
             Spot::Pinned(folder) => Some(folder.clone()),
-            Spot::Standard(..) | Spot::Trash | Spot::Drive(_) => None,
+            Spot::Standard(..) | Spot::Trash | Spot::Drive(_) | Spot::Dormant(_) => None,
         }
     }
 

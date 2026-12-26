@@ -5,16 +5,18 @@ use std::path::PathBuf;
 use gpui_kit::{Keystroke, Pixels, Size, px, size};
 use onyx_browse::Column;
 use onyx_browse_ui::BrowseView;
-use onyx_core::{ByteSize, Capacity, Device, Release, Volume, VolumeKind};
+use onyx_core::{ByteSize, Capacity, Device, Lock, Release, Volume, VolumeKind};
 use onyx_editor_ui::EditorView;
 use onyx_theme::Look;
 use onyx_ui::testing::save_screenshot_after;
 use onyx_workbench::Side;
 
+use super::drives::dormant;
 use super::*;
 
 mod apps;
 mod dragging;
+mod drives;
 mod editing;
 mod geode;
 mod git;
@@ -79,6 +81,10 @@ fn places(folder: &AbsPath) -> Places {
             volume("Backup", VolumeKind::Internal, Some((2000, 90))),
             volume("Camera", VolumeKind::Removable, Some((64, 41))),
             volume("nas", VolumeKind::Network, None),
+        ],
+        dormant: vec![
+            dormant("Windows", Lock::Open),
+            dormant("Private", Lock::Locked),
         ],
     }
 }

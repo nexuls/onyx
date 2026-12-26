@@ -120,6 +120,18 @@ impl Files {
         }
     }
 
+    /// Goes home from every folder that has just left with its drive.
+    pub(crate) fn leave(&self, gone: &[AbsPath], home: &AbsPath, cx: &mut Context<Self>) {
+        for view in self.all(cx) {
+            view.update(cx, |view, cx| {
+                let folder = view.folder().as_path();
+                if gone.iter().any(|gone| folder.starts_with(gone.as_path())) {
+                    view.go_to(home.clone(), cx);
+                }
+            });
+        }
+    }
+
     /// Every open folder.
     fn all(&self, cx: &App) -> Vec<Entity<BrowseView>> {
         let tabs = self.tabs(cx).into_iter();

@@ -8,10 +8,10 @@ use onyx_ui::tokens::{space, text};
 use onyx_ui::{ActiveStrata as _, ToHsla as _, scroll_fade};
 
 use super::keys::{
-    CONTEXT, FirstPlace, LastPlace, LeavePlaces, MovePinDown, MovePinUp, NextPlace, OpenPlace,
-    OpenPlaceInNewTab, PreviousPlace, RemovePin,
+    CONTEXT, EjectDrive, FirstPlace, LastPlace, LeavePlaces, MovePinDown, MovePinUp, NextPlace,
+    OpenPlace, OpenPlaceInNewTab, PreviousPlace, RemovePin,
 };
-use super::place::{State, place};
+use super::place::{Cursor, State, place};
 use super::{PlaceEvent, PlacesView};
 
 /// What is written above the first place of its kind.
@@ -19,7 +19,7 @@ pub(super) const fn title(spot: Spot<'_>) -> Option<&'static str> {
     match spot {
         Spot::Standard(..) | Spot::Trash => None,
         Spot::Pinned(_) => Some("Pinned"),
-        Spot::Drive(_) => Some("Drives"),
+        Spot::Drive(_) | Spot::Dormant(_) => Some("Drives"),
     }
 }
 
@@ -45,6 +45,7 @@ impl Render for PlacesView {
             .on_action(cx.listener(|view, _: &MovePinUp, _, cx| view.shift_pin(-1, cx)))
             .on_action(cx.listener(|view, _: &MovePinDown, _, cx| view.shift_pin(1, cx)))
             .on_action(cx.listener(|view, _: &RemovePin, _, cx| view.remove_pin(cx)))
+            .on_action(cx.listener(|view, _: &EjectDrive, _, cx| view.release_at_cursor(cx)))
             .on_action(cx.listener(|_, _: &LeavePlaces, _, cx| cx.emit(PlaceEvent::Left)));
         let surface = cx.strata().palette().base.hsla();
         let list = list
@@ -72,8 +73,8 @@ impl PlacesView {
         // A mouse user knows where the pointer is and needs no second mark.
         let shows_cursor = self.focus.is_focused(window) && window.last_input_was_keyboard();
         let cursor = self.cursor();
-        let volumes = self.board.places.volumes.len();
-        let before_drives = self.board.spots().count() - volumes;
+        let drives = |spot: &Spot<'_>| matches!(spot, Spot::Drive(_) | Spot::Dormant(_));
+        let before_drives = self.board.spots().take_while(|spot| !drives(spot)).count();
         let mut lines = Vec::new();
         let mut above = None;
         for (position, spot) in self.board.spots().enumerate() {
@@ -89,8 +90,12 @@ impl PlacesView {
             }
             let state = State {
                 current: current == Some(position),
-                cursor: cursor == position,
-                outlined: shows_cursor && cursor == position,
+                cursor: match cursor == position {
+                    true if shows_cursor => Cursor::Outlined,
+                    true => Cursor::Here,
+                    false => Cursor::Elsewhere,
+                },
+                busy: self.is_busy(spot),
             };
             lines.push(place(
                 spot,

@@ -28,7 +28,7 @@ async fn the_sidebar_works_with_keys_alone(cx: &mut TestAppContext) {
                 (StandardFolder::Home, tree.path()),
                 (StandardFolder::Documents, docs),
             ],
-            volumes: Vec::new(),
+            ..Places::default()
         };
         let view = shell.read(cx).places.clone();
         view.update(cx, |view, cx| view.show(places, cx));

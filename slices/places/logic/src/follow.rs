@@ -2,9 +2,11 @@
 
 use std::io;
 use std::ops::ControlFlow;
+use std::sync::Arc;
 use std::thread;
 use std::time::Duration;
 
+use onyx_platform::drives::DriveService;
 use onyx_platform::volumes::{VolumeChanges, volumes};
 
 use crate::Places;
@@ -18,21 +20,27 @@ const REFRESH: Duration = Duration::from_secs(10);
 /// # Errors
 ///
 /// Fails when no thread can be started.
-pub fn follow(publish: impl FnMut(Places) -> ControlFlow<()> + Send + 'static) -> io::Result<()> {
+pub fn follow(
+    drives: Arc<dyn DriveService>,
+    publish: impl FnMut(Places) -> ControlFlow<()> + Send + 'static,
+) -> io::Result<()> {
     thread::Builder::new()
         .name("places".into())
-        .spawn(move || run(publish))
+        .spawn(move || run(&*drives, publish))
         .map(drop)
 }
 
-fn run(mut publish: impl FnMut(Places) -> ControlFlow<()>) {
+fn run(drives: &dyn DriveService, mut publish: impl FnMut(Places) -> ControlFlow<()>) {
     // Before the first look, so that nothing is missed in between.
     let mut changes = VolumeChanges::new();
     let mut last = None;
     loop {
+        let mut volumes = volumes();
+        let dormant = drives.survey(&mut volumes);
         let places = Places {
             folders: onyx_platform::user_folders(),
-            volumes: volumes(),
+            volumes,
+            dormant,
         };
         if last.as_ref() != Some(&places) {
             if publish(places.clone()).is_break() {
@@ -55,12 +63,14 @@ fn run(mut publish: impl FnMut(Places) -> ControlFlow<()>) {
 mod tests {
     use std::sync::mpsc;
 
+    use onyx_platform::drives::NoDrives;
+
     use super::*;
 
     #[test]
     fn the_first_places_arrive_without_a_change() {
         let (sender, places) = mpsc::channel();
-        follow(move |places| {
+        follow(Arc::new(NoDrives), move |places| {
             let _ = sender.send(places);
             ControlFlow::Break(())
         })

@@ -115,7 +115,13 @@ fn open_window(
         let places = cx.new(|cx| {
             let pins = memory.read(cx).pins().clone();
             let folder = tabs.focused().tabs.current().folder();
-            let mut places = PlacesView::new(folder, pins, Trash::CAN_BE_LISTED, cx);
+            let mut places = PlacesView::new(
+                folder,
+                pins,
+                Trash::CAN_BE_LISTED,
+                onyx_places::drives(),
+                cx,
+            );
             places.follow(cx);
             places
         });

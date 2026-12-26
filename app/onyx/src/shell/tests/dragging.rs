@@ -195,7 +195,7 @@ async fn the_path_and_the_places_take_files(cx: &mut TestAppContext) {
     let music = AbsPath::parse(tree.at("music")).unwrap();
     let places = Places {
         folders: vec![(StandardFolder::Music, music)],
-        volumes: Vec::new(),
+        ..Places::default()
     };
     let sidebar = hand.cx.update(|cx| hand.shell.read(cx).places.clone());
     hand.cx

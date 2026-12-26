@@ -1,6 +1,6 @@
 //! [`Board`]: everything the sidebar lists, in its order.
 
-use onyx_core::{AbsPath, StandardFolder, Volume};
+use onyx_core::{AbsPath, DormantVolume, StandardFolder, Volume};
 
 use crate::{Pins, Places};
 
@@ -27,16 +27,19 @@ pub enum Spot<'a> {
     Pinned(&'a AbsPath),
     /// A mounted volume.
     Drive(&'a Volume),
+    /// A volume that has to be mounted first.
+    Dormant(&'a DormantVolume),
 }
 
 impl<'a> Spot<'a> {
-    /// The folder to go to. The trash is no folder.
+    /// The folder to go to. The trash is no folder, and a drive that is not mounted has
+    /// none yet.
     #[must_use]
     pub const fn folder(self) -> Option<&'a AbsPath> {
         match self {
             Self::Standard(_, folder) | Self::Pinned(folder) => Some(folder),
             Self::Drive(volume) => Some(&volume.folder),
-            Self::Trash => None,
+            Self::Trash | Self::Dormant(_) => None,
         }
     }
 }
@@ -49,7 +52,9 @@ impl Board {
         let trash = self.trash.then_some(Spot::Trash);
         let pins = self.pins.iter().map(Spot::Pinned);
         let drives = self.places.volumes.iter().map(Spot::Drive);
-        folders.chain(trash).chain(pins).chain(drives)
+        let dormant = self.places.dormant.iter().map(Spot::Dormant);
+        let system = folders.chain(trash);
+        system.chain(pins).chain(drives).chain(dormant)
     }
 
     /// The closest line that holds a folder, or is it, by its position. Inside
@@ -95,6 +100,7 @@ mod tests {
                 capacity: None,
                 release: Release::Never,
             }],
+            dormant: Vec::new(),
         };
         let board = Board {
             places,
