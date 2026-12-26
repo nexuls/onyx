@@ -5,8 +5,8 @@ use gpui_kit::prelude::*;
 use gpui_kit::{App, Axis, Context, KeyBinding, NoAction, SharedString, Window, div, px};
 use onyx_core::{ByteSize, Capacity, Category, Mark};
 use onyx_ui::components::{
-    CapacityBar, EntryRow, FileIcon, KeyCaps, ResizeHandle, Segments, SettingsGroup, SettingsRow,
-    VeinBand,
+    CapacityBar, EntryRow, FileIcon, FittedRow, KeyCaps, ResizeHandle, Segments, SettingsGroup,
+    SettingsRow, VeinBand,
 };
 use onyx_ui::tokens::{Color, Density, Palette, RowSizes as _, Vein, radius, space};
 use onyx_ui::{ActiveStrata as _, Logo, ToHsla as _, logo};
@@ -210,6 +210,15 @@ fn controls(palette: &Palette) -> impl IntoElement {
                     .child(Button::new("rename").label("Rename"))
                     .child(Button::new("trash").danger().label("Move to trash")),
             )
+            .children([px(420.0), px(180.0)].map(|width| {
+                // Leaves out what matters least.
+                let row = FittedRow::default()
+                    .left(1, "main")
+                    .left(2, "4 changed")
+                    .right(0, "Ln 1, Col 1")
+                    .right(3, "UTF-8");
+                div().h(px(24.0)).w(width).text_xs().child(row)
+            }))
             .child(
                 // Shows its line only under the pointer.
                 ResizeHandle::new("handle", "Resize", Axis::Vertical)
