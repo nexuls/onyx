@@ -8,6 +8,13 @@ Newest entry first. Each entry says what changed, how it was checked, and what w
 
 ## Log
 
+### 2026-12-26: Fetch, pull and push above the changes
+
+- **Buttons with icons** to fetch, pull and push are beside the branch, in the sidebar of Geode and in the tab of a repository in Onyx. The tooltip says how many commits it is about. While one runs, it is the button that stops it. They are the same as in the status bar.
+- **A long branch name** is cut there, so that the buttons always have room.
+- **Checked:** `cargo xtask check`, a test against a server in a temporary folder, and the running app in both places on dark.
+- **Not checked:** running on Windows and macOS.
+
 ### 2026-12-26: A merge test that failed now and then
 
 - **`a_merge_is_offered_finished_and_aborted`** read a file while git replaced it, when there is none for a moment. It takes that for an empty file now, and waits for the right one.

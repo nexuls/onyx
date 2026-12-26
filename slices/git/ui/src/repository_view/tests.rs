@@ -13,6 +13,7 @@ use super::*;
 mod amending;
 mod branches;
 mod discarding;
+mod servers;
 mod stashes;
 
 use crate::testing::Shown;

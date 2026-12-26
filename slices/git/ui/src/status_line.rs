@@ -8,13 +8,14 @@ use gpui_kit::component::{Icon, Sizable as _};
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, App, Context, Entity, Role, SharedString, div, px};
 use onyx_core::AbsPath;
-use onyx_git::{Action, Distance, Head, State};
-use onyx_ui::components::{Available as _, Room, icon_button, word_button};
+use onyx_git::{Action, State};
+use onyx_ui::components::{Room, icon_button, word_button};
 use onyx_ui::tokens::space;
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
 
 use crate::folder::Whereabouts;
 use crate::repository_model::RepositoryModel;
+use crate::server_buttons::{distance, server_buttons};
 use crate::{FolderModel, OpenRepository, Repositories, words};
 
 /// Follows the repository of the folder on screen, and draws what git says about it.
@@ -74,7 +75,9 @@ impl StatusLine {
             counts: status(state, cx),
             remote: match known.remote_work() {
                 Some((action, says)) => Remote::Working(progress(&model, action, says)),
-                None => Remote::Offered(actions(&model, state)),
+                None => {
+                    Remote::Offered(server_buttons(&model, state, Room::Row, cx).into_any_element())
+                }
             },
         })
     }
@@ -123,55 +126,6 @@ fn status(state: &State, cx: &App) -> AnyElement {
         .text_color(cx.strata().palette().muted.hsla())
         .child(local)
         .children(arrows)
-        .into_any_element()
-}
-
-fn distance(state: &State) -> Option<Distance> {
-    match &state.status.head {
-        Head::Branch { upstream, .. } => upstream.as_ref()?.distance,
-        Head::Detached(_) => None,
-    }
-}
-
-fn actions(model: &Entity<RepositoryModel>, state: &State) -> AnyElement {
-    let (on_branch, followed) = match &state.status.head {
-        Head::Branch { upstream, tip, .. } => (tip.is_some(), upstream.is_some()),
-        Head::Detached(_) => (false, false),
-    };
-    let distance = distance(state);
-    let push = match (followed, distance) {
-        // The server does not know the branch yet, or no longer.
-        (false, _) | (true, None) => ("Publish the branch", on_branch),
-        (true, Some(distance)) => ("Push", distance.ahead > 0),
-    };
-    let button = |id, icon, (words, enabled): (&'static str, bool), action: Action| {
-        let model = model.clone();
-        icon_button(id, icon, Room::Row)
-            .available(enabled)
-            .tooltip(words)
-            .accessibility_label(words)
-            .on_click(move |_, _, cx| {
-                model.update(cx, |model, cx| model.act(action.clone(), cx));
-            })
-    };
-    // Git takes nothing on top of a merge that is not finished.
-    let may_pull = state.unfinished.is_none() && distance.is_some_and(|both| both.behind > 0);
-    div()
-        .flex_none()
-        .flex()
-        .child(button(
-            "fetch",
-            IconName::RefreshCw,
-            ("Fetch", true),
-            Action::Fetch,
-        ))
-        .child(button(
-            "pull",
-            IconName::ArrowDown,
-            ("Pull", may_pull),
-            Action::Pull,
-        ))
-        .child(button("push", IconName::ArrowUp, push, Action::Push))
         .into_any_element()
 }
 

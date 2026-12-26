@@ -15,6 +15,7 @@ use super::{RepositoryEvent, RepositoryView};
 use crate::branches_view::BranchesView;
 use crate::folder::Whereabouts;
 use crate::repository_model::RepositoryModel;
+use crate::server_buttons::server_buttons;
 use crate::stashes_view::{StashesEvent, StashesView};
 use crate::{Ground, Repositories, words};
 
@@ -135,7 +136,8 @@ impl RepositoryView {
         }
     }
 
-    /// The branch, which leads to the others, and the way to what was put aside.
+    /// The branch, which leads to the others, the work with the server, and the way to what
+    /// was put aside.
     pub(super) fn bar(
         &self,
         model: &Entity<RepositoryModel>,
@@ -148,6 +150,8 @@ impl RepositoryView {
         };
         let name = words::branch(state);
         let branch = word_button("choose-branch", words::shortened(&name), room)
+            .min_w_0()
+            .flex_shrink(1.0)
             .ghost()
             .icon(IconName::GitBranch)
             .selected(self.shows_branches())
@@ -156,8 +160,15 @@ impl RepositoryView {
             .on_click(cx.listener(|view, _, window, cx| view.toggle_branches(window, cx)));
         let bar = div().flex_none().px(space::SMALL).pb(space::TIGHT).flex();
         let stashes = self.stashes_button(state.status.stashes, room, cx);
-        let bar = bar.items_center().justify_between();
-        Some(bar.child(branch).child(stashes))
+        let server = server_buttons(model, state, room, cx).child(stashes);
+        // A long name makes room for the buttons.
+        let branch = div()
+            .flex_1()
+            .min_w_0()
+            .flex()
+            .overflow_hidden()
+            .child(branch);
+        Some(bar.items_center().child(branch).child(server))
     }
 
     fn stashes_button(&self, count: usize, room: Room, cx: &Context<Self>) -> Button {

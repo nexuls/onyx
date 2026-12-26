@@ -24,6 +24,7 @@ mod repositories;
 mod repository_model;
 mod repository_page;
 mod repository_view;
+mod server_buttons;
 mod stashes_view;
 mod status_line;
 #[cfg(test)]

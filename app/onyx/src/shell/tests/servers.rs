@@ -1,5 +1,6 @@
 //! Tests of the questions around a server, which is a folder.
 
+use gpui_kit::{Modifiers, VisualTestContext};
 use onyx_testkit::Repo;
 
 use super::git::{click, wait_for_label, wait_until};
@@ -66,6 +67,23 @@ async fn a_branch_is_published_only_after_a_look_at_the_place(cx: &mut TestAppCo
     wait_for_label(window, "0 files changed, 1 to push, 1 to pull", cx);
 }
 
+/// The button is above the changes and in the status bar, and both do the same.
+#[track_caller]
+fn pull(window: AnyWindowHandle, cx: &mut TestAppContext) {
+    let find = |window: &Window| window.find_all_by_label("Pull");
+    wait_until("both buttons", cx, |cx| {
+        cx.update_window(window, |_, window, cx| {
+            window.draw(cx).clear(cx);
+            find(window).len() == 2
+        })
+        .unwrap()
+    });
+    let mut mouse = VisualTestContext::from_window(window, cx);
+    let place = mouse.update(|window, _| find(window)[0].bounds().center());
+    mouse.simulate_click(place, Modifiers::default());
+    mouse.run_until_parked();
+}
+
 #[gpui_kit::test]
 async fn a_merge_is_offered_finished_and_aborted(cx: &mut TestAppContext) {
     let (repo, server) = repo();
@@ -80,12 +98,12 @@ async fn a_merge_is_offered_finished_and_aborted(cx: &mut TestAppContext) {
     let (window, _shell) = open(repo.path(), cx).await;
     press(window, main_key!("alt-g"), cx);
     let question = "Merge 1 commit of origin/main?";
-    click(window, "Pull", cx);
+    pull(window, cx);
     wait_for_label(window, question, cx);
     press(window, "escape", cx);
     assert_eq!(read(&repo), "ours\n");
 
-    click(window, "Pull", cx);
+    pull(window, cx);
     wait_for_label(window, question, cx);
     press_button(window, cx);
     let conflict = "A merge has a conflict in 1 file";
@@ -102,7 +120,7 @@ async fn a_merge_is_offered_finished_and_aborted(cx: &mut TestAppContext) {
     assert_eq!(tip(&repo, "main"), ours);
     wait_for_label(window, "0 files changed, 1 to push, 1 to pull", cx);
 
-    click(window, "Pull", cx);
+    pull(window, cx);
     wait_for_label(window, question, cx);
     press_button(window, cx);
     wait_for_label(window, conflict, cx);
