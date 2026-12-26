@@ -229,3 +229,18 @@ async fn a_folder_without_a_repository_says_so(cx: &mut TestAppContext) {
     let shown = open(repo, Part::History, cx).await;
     shown.wait_for("This folder is in no git repository.", cx);
 }
+
+#[gpui_kit::test]
+async fn a_repository_that_is_broken_says_so(cx: &mut TestAppContext) {
+    let shown = open(repo(), Part::Changes, cx).await;
+    shown.wait_for("Nothing has changed.", cx);
+    shown.repo.write(".git/index", "no index");
+    let said = shown.repo.try_git(&["status"]).stderr;
+    let said = String::from_utf8(said).unwrap();
+    let words = format!("The changes could not be read. Git says: {}", said.trim());
+    shown.wait_for(&words, cx);
+    shown
+        .view
+        .update(cx, |view, cx| view.show(Part::History, cx));
+    shown.wait_for(&words, cx);
+}

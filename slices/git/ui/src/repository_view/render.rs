@@ -2,13 +2,14 @@
 
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::prelude::*;
-use gpui_kit::{AnyElement, Context, Role, Window, div};
+use gpui_kit::{AnyElement, Context, Role, SharedString, Window, div};
 use onyx_ui::tokens::space;
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
 
 use super::{Part, RepositoryView};
 use crate::actions::{Commit, REPOSITORY, ReadAgain, ShowBranches, ShowStashes};
 use crate::folder::Whereabouts;
+use crate::words;
 
 impl Render for RepositoryView {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
@@ -26,12 +27,27 @@ impl Render for RepositoryView {
                 Some(over.view().into_any_element())
             }
             (Whereabouts::Unknown, _) => None,
+            // Nothing else would tell why there is no branch, and no change either.
+            (Whereabouts::In(model), part) if let Some(error) = model.read(cx).failure() => {
+                let words = message("failure", words::failure(error), cx);
+                Some(match part {
+                    Part::Changes => self.changes(words),
+                    Part::History => words,
+                })
+            }
             (Whereabouts::Nowhere, _) => Some(message(
                 "nowhere",
                 "This folder is in no git repository.",
                 cx,
             )),
-            (Whereabouts::In(_), Part::Changes) => Some(self.changes(cx)),
+            (Whereabouts::In(_), Part::Changes) => {
+                let files = if self.files.read(cx).is_empty() {
+                    message("no-changes", "Nothing has changed.", cx)
+                } else {
+                    self.files.clone().into_any_element()
+                };
+                Some(self.changes(files))
+            }
             (Whereabouts::In(_), Part::History) => Some(self.history.clone().into_any_element()),
         };
         div()
@@ -64,12 +80,7 @@ impl Render for RepositoryView {
 
 impl RepositoryView {
     /// The files, with the next commit at the bottom.
-    fn changes(&self, cx: &Context<Self>) -> AnyElement {
-        let files = if self.files.read(cx).is_empty() {
-            message("no-changes", "Nothing has changed.", cx)
-        } else {
-            self.files.clone().into_any_element()
-        };
+    fn changes(&self, files: AnyElement) -> AnyElement {
         div()
             .size_full()
             .flex()
@@ -80,11 +91,16 @@ impl RepositoryView {
     }
 }
 
-fn message(id: &'static str, words: &'static str, cx: &Context<RepositoryView>) -> AnyElement {
+fn message(
+    id: &'static str,
+    words: impl Into<SharedString>,
+    cx: &Context<RepositoryView>,
+) -> AnyElement {
+    let words = words.into();
     let message = div()
         .id(id)
         .role(Role::Status)
-        .aria_label(words)
+        .aria_label(words.clone())
         .child(words);
     div()
         .p(space::MEDIUM)

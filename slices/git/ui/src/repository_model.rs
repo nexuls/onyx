@@ -3,7 +3,7 @@
 use std::sync::Arc;
 
 use gpui_kit::{Context, EventEmitter, Task};
-use onyx_git::{Feed, Programs, Repository, Snapshot, State};
+use onyx_git::{Feed, GitError, Programs, Repository, Snapshot, State};
 
 use self::acting::Acting;
 
@@ -83,6 +83,16 @@ impl RepositoryModel {
     /// What is known. `None` at the beginning, and while it cannot be read.
     pub(crate) fn state(&self) -> Option<&Arc<State>> {
         self.snapshot.as_ref()?.state.as_ref().ok()
+    }
+
+    /// Why nothing is known, if that is so for a reason.
+    pub(crate) fn failure(&self) -> Option<&GitError> {
+        self.snapshot
+            .as_ref()?
+            .state
+            .as_ref()
+            .err()
+            .map(Arc::as_ref)
     }
 
     /// Reads again, also where changes are noticed.
