@@ -46,7 +46,8 @@ fn repo() -> Repo {
     repo.write("src/lib.rs", &after.replace("Adds two", "Adds up two"));
     repo.git(&["add", "src/lib.rs"]);
     repo.write("notes.md", "Divide.\nMultiply.\n");
-    repo.write("ideas.txt", "Roots\n");
+    repo.write("ideas/roots.txt", "Roots\n");
+    repo.write("ideas/later/powers.txt", "Powers\n");
     repo
 }
 
