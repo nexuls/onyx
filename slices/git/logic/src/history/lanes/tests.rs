@@ -20,6 +20,7 @@ fn commit(number: usize, parents: &[usize]) -> Commit {
         time: SystemTime::UNIX_EPOCH,
         subject: "Subject".into(),
         references: Vec::new(),
+        path: None,
     }
 }
 
@@ -42,11 +43,8 @@ fn draw(history: &[(usize, &[usize])]) -> Vec<(String, String)> {
             signs[line.column] = sign;
             hues[line.column] = char::from(b'0' + line.hue.shade);
         }
-        let columns: Vec<_> = row
-            .parents
-            .iter()
-            .map(|line| line.column.to_string())
-            .collect();
+        let columns = row.parents.iter().map(|line| line.column.to_string());
+        let columns: Vec<_> = columns.collect();
         let signs = String::from_iter(signs);
         let hues = String::from_iter(hues);
         (

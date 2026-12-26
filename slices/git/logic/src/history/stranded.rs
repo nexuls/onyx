@@ -26,7 +26,7 @@ impl Repository {
         let mut commits = Vec::new();
         let mut records = Records::default();
         records.push(&self.read(read, control)?, |commit| commits.push(commit))?;
-        records.finish()?;
+        records.finish(|_| {})?;
         Ok(commits)
     }
 }

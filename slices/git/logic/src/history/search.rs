@@ -53,6 +53,7 @@ mod tests {
             time: SystemTime::UNIX_EPOCH,
             subject: "Fix the Größe of tabs".into(),
             references: vec![Reference::Tag(BranchName::parse("v1.2").unwrap())],
+            path: None,
         };
         let finds = |text: &str| Search::parse(text).unwrap().finds(&commit);
         for text in [

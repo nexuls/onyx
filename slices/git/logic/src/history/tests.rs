@@ -80,6 +80,9 @@ fn a_history_has_the_commits_that_were_asked_for() {
     repo.git(&["config", "log.follow", "false"]);
     let file = subjects(&repo, HistoryOf::File(path("new.txt")));
     assert_eq!(file, ["Second", "First"]);
+    let commits = &blocks(find(&repo), HistoryOf::File(path("new.txt")))[0].commits;
+    let names: Vec<_> = commits.iter().map(|commit| commit.path.clone()).collect();
+    assert_eq!(names, [Some(path("new.txt")), Some(path("folder/old.txt"))]);
     let never = subjects(&repo, HistoryOf::File(path("[n]ew.txt")));
     assert_eq!(never, [""; 0]);
 }

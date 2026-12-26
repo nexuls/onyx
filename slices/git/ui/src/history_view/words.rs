@@ -68,6 +68,7 @@ mod tests {
                 Reference::Current(BranchName::parse("main").unwrap()),
                 Reference::Tag(BranchName::parse("v1").unwrap()),
             ],
+            path: None,
         };
         let words = row(&commit, "Today");
         assert_eq!(

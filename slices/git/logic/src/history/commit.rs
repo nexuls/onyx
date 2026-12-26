@@ -4,7 +4,7 @@ use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
 use crate::diff::{LineEnds, shown};
-use crate::{BranchName, CommitId};
+use crate::{BranchName, CommitId, RepoPath};
 
 /// What a list shows of a commit.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -21,6 +21,8 @@ pub struct Commit {
     pub subject: Arc<str>,
     /// What points at it.
     pub references: Vec<Reference>,
+    /// What the file was called then, in the history of a file.
+    pub path: Option<RepoPath>,
 }
 
 /// A name that points at a commit.
@@ -57,6 +59,7 @@ impl Commit {
             time: parse_time(time)?,
             subject: shown(subject, LineEnds::Alike).into(),
             references: references(names),
+            path: None,
         })
     }
 }

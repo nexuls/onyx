@@ -27,7 +27,7 @@ pub use details::Details;
 pub use hue::{Hue, Owner};
 use lanes::Lanes;
 pub use lanes::{GraphRow, Line as GraphLine, Passing};
-use records::Records;
+use records::{Names, Records};
 pub use search::Search;
 
 /// Which commits to show.
@@ -122,7 +122,11 @@ fn read(
         HistoryOf::AllBranches | HistoryOf::CurrentBranch => Some(Lanes::default()),
         HistoryOf::Folder(_) | HistoryOf::File(_) => None,
     };
-    let mut records = Records::default();
+    let names = match of {
+        HistoryOf::File(_) => Names::Follow,
+        HistoryOf::AllBranches | HistoryOf::CurrentBranch | HistoryOf::Folder(_) => Names::Absent,
+    };
+    let mut records = Records::with(names);
     let mut blocks = Blocks::new(lanes, publish);
     let mut understood = Ok(());
     repository.stream(&Read::History(of), control, |chunk| {
@@ -136,8 +140,9 @@ fn read(
             }
         }
     })?;
+    let result = understood.and_then(|()| records.finish(|commit| blocks.push(commit)));
     blocks.publish();
-    understood.and_then(|()| records.finish())
+    result
 }
 
 /// Puts commits into blocks.

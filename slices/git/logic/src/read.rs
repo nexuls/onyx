@@ -77,7 +77,8 @@ pub enum Read {
     FilesIn(CommitId),
     /// Commits, the newest first: id, parents, author, time in seconds, subject and
     /// the names that point at it, each ended by NUL. No commit comes after its
-    /// parents, other than in the history of a folder or file.
+    /// parents, other than in the history of a folder or file. In that of a file its name
+    /// follows, after a line break and ended by NUL.
     History(HistoryOf),
     /// What a commit changed, compared with its first parent.
     Commit(CommitId),
@@ -272,10 +273,20 @@ fn history(of: &HistoryOf) -> Vec<&OsStr> {
         HistoryOf::CurrentBranch => (&["--topo-order"], None),
         // The user can have following as a default, which works for files only.
         HistoryOf::Folder(path) => (&["--no-follow"], Some(path)),
-        HistoryOf::File(path) => (&["--follow"], Some(path)),
+        // With the name that the file had in each commit. Merges have no list of files, and
+        // could otherwise be made again to get one, with programs of the repository.
+        HistoryOf::File(path) => (
+            &["--follow", "--name-only", "--diff-merges=off"],
+            Some(path),
+        ),
     };
+    let names_only = matches!(of, HistoryOf::File(_));
+    let log = LOG.into_iter();
+    let log: Vec<_> = log
+        .filter(|word| !(names_only && *word == "--no-patch"))
+        .collect();
     let words = [
-        &LOG[..],
+        &log[..],
         &[COMMIT, "--decorate=full"],
         which,
         &["HEAD", "--"],
