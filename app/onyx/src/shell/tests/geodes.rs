@@ -10,7 +10,7 @@ use super::geode::{chosen, close, in_geode, titles, wait_for_tree};
 use super::transfers::{press, press_button};
 use super::*;
 
-fn click(label: &'static str, window: AnyWindowHandle, cx: &mut TestAppContext) {
+pub(super) fn click(label: &'static str, window: AnyWindowHandle, cx: &mut TestAppContext) {
     cx.run_until_parked();
     let mut mouse = VisualTestContext::from_window(window, cx);
     let place = mouse.update(|window, cx| {
@@ -33,7 +33,7 @@ fn wait_for_titles(shell: &Entity<Shell>, wanted: &[&str], cx: &mut TestAppConte
     }
 }
 
-fn folder(shell: &Entity<Shell>, cx: &mut TestAppContext) -> Option<AbsPath> {
+pub(super) fn folder(shell: &Entity<Shell>, cx: &mut TestAppContext) -> Option<AbsPath> {
     cx.run_until_parked();
     cx.update(|cx| {
         let geode = shell.read(cx).geode.as_ref();
@@ -41,7 +41,7 @@ fn folder(shell: &Entity<Shell>, cx: &mut TestAppContext) -> Option<AbsPath> {
     })
 }
 
-fn enter(
+pub(super) fn enter(
     shell: &Entity<Shell>,
     folder: &AbsPath,
     window: AnyWindowHandle,
@@ -70,7 +70,9 @@ async fn several_folders_are_open_together(cx: &mut TestAppContext) {
     enter(&shell, &two, window, cx);
     assert_eq!(titles(&shell, cx), ["Start"]);
 
-    // Both are in the sidebar, and each has its own tabs with their texts.
+    // Both are in the menu, and each has its own tabs with their texts.
+    click("Folder in Geode: two", window, cx);
+    assert!(has("two, on screen", window, cx));
     click("one", window, cx);
     assert_eq!(folder(&shell, cx), Some(one.clone()));
     assert_eq!(titles(&shell, cx), ["a.txt"]);
@@ -80,20 +82,29 @@ async fn several_folders_are_open_together(cx: &mut TestAppContext) {
     press(window, "ctrl-alt-pagedown", cx);
     assert_eq!(folder(&shell, cx), Some(one.clone()));
 
-    // The explorer keeps them, and leads back to the last one.
+    // The explorer says nothing about them, but leads back to the last one.
     press(window, main_key!("shift-g"), cx);
     assert!(!in_geode(&shell, cx));
-    assert!(has("Close two", window, cx));
+    assert!(!has("Folder in Geode: one", window, cx));
     press(window, main_key!("shift-g"), cx);
     assert_eq!(folder(&shell, cx), Some(one.clone()));
 
     // One that is not on screen is asked about as well.
     enter(&shell, &two, window, cx);
+    click("Folder in Geode: two", window, cx);
     click("Close one", window, cx);
+    assert!(!has("Close one", window, cx), "the menu is closed");
     assert!(has("Save the changes to “a.txt”?", window, cx));
     press_button(window, cx);
     let start = Instant::now();
-    while has("Close one", window, cx) {
+    let is_open = |cx: &mut TestAppContext| {
+        cx.run_until_parked();
+        cx.update(|cx| {
+            let shell = shell.read(cx);
+            shell.open_geodes(cx).iter().any(|open| open.folder == one)
+        })
+    };
+    while is_open(cx) {
         assert!(start.elapsed() < Duration::from_secs(10), "still open");
         std::thread::sleep(Duration::from_millis(2));
     }
@@ -104,28 +115,30 @@ async fn several_folders_are_open_together(cx: &mut TestAppContext) {
     assert_eq!(folder(&shell, cx), Some(two.clone()));
     close(&shell, &two, window, cx);
     assert!(!in_geode(&shell, cx));
-    assert!(!has("Close two", window, cx));
 }
 
 #[gpui_kit::test]
-async fn the_list_of_folders_folds_everywhere(cx: &mut TestAppContext) {
-    let files = Tree::new(&["one/"]);
-    let one = AbsPath::parse(files.at("one")).unwrap();
+async fn the_menu_of_folders_works_with_keys_alone(cx: &mut TestAppContext) {
+    let files = Tree::new(&["one/", "two/"]);
+    let path = |name| AbsPath::parse(files.at(name)).unwrap();
+    let (one, two) = (path("one"), path("two"));
     let (window, shell) = open(files.path(), cx).await;
-    wait_for_status(&shell, "1 item", cx);
-    assert!(!has("Geodes", window, cx));
-
-    // It is there with the first folder, in Geode and in the explorer.
-    cx.update(|cx| cx.set_reduce_motion(true));
+    wait_for_status(&shell, "2 items", cx);
     enter(&shell, &one, window, cx);
-    assert!(has("Close one", window, cx));
-    click("Geodes", window, cx);
+    enter(&shell, &two, window, cx);
+
+    // The first row is the first folder, and the last one closes the current.
+    click("Folder in Geode: two", window, cx);
+    press(window, "down enter", cx);
+    assert_eq!(folder(&shell, cx), Some(one.clone()));
+    click("Folder in Geode: one", window, cx);
+    press(window, "up enter", cx);
+    assert_eq!(folder(&shell, cx), Some(two.clone()));
+    // What was closed is offered again.
+    click("Folder in Geode: two", window, cx);
     assert!(!has("Close one", window, cx));
-    press(window, main_key!("shift-g"), cx);
-    assert!(!in_geode(&shell, cx));
-    assert!(!has("Close one", window, cx));
-    click("Geodes", window, cx);
-    assert!(has("Close one", window, cx));
+    click("one", window, cx);
+    assert_eq!(folder(&shell, cx), Some(one));
 }
 
 #[gpui_kit::test]

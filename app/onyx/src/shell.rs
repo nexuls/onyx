@@ -8,7 +8,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use gpui_kit::prelude::*;
-use gpui_kit::{Context, Entity, Focusable as _, ScrollHandle, Subscription, Window};
+use gpui_kit::{Context, Entity, Focusable as _, Subscription, Window};
 use onyx_appearance_ui::AppearanceModel;
 use onyx_apps::AppService;
 use onyx_core::AbsPath;
@@ -36,9 +36,8 @@ mod commands;
 mod dialog;
 mod geode;
 mod geode_folder;
-mod geode_heading;
-mod geode_list;
 mod geode_menu;
+mod geode_picker;
 mod geode_sidebar;
 mod places;
 mod render;
@@ -74,8 +73,6 @@ pub(crate) struct Shell {
     geode: Option<Geode>,
     /// All folders in Geode that were on screen since the start.
     geodes: Vec<Geode>,
-    /// Where their tabs in the sidebar are scrolled to.
-    geode_list: ScrollHandle,
     /// How far the current one of the two has appeared.
     arrival: Glide<f32>,
     /// What runs in the tabs that are terminals.
@@ -194,7 +191,6 @@ impl Shell {
             files,
             geode: None,
             geodes: Vec::new(),
-            geode_list: ScrollHandle::new(),
             arrival: Glide::from(1.0, window, cx),
             program,
             places,

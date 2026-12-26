@@ -1,7 +1,8 @@
 //! Pictures of a folder in Geode: the start page, a text beside the tree, and the
 //! button that leads there.
 
-use gpui_kit::{MouseMoveEvent, PlatformInput, point};
+use gpui_kit::Modifiers;
+use gpui_kit::{MouseButton, MouseDownEvent, PlatformInput};
 
 use super::*;
 
@@ -73,8 +74,7 @@ fn save_screenshots_of_geode() {
     save("geode-name", dark, file, &tree, &["shift-f9", "f2"]);
 }
 
-/// Above a folder that is not on screen: its line lights up, and its cross covers
-/// nothing.
+/// With the menu of the folders, and with the switch alone in the explorer.
 #[test]
 #[ignore = "needs a GPU, and writes pictures"]
 fn save_screenshots_of_open_folders() {
@@ -98,22 +98,39 @@ fn save_screenshots_of_open_folders() {
                 let folder = AbsPath::parse(tree.at(folder)).unwrap();
                 shell.enter_geode(&folder, window, cx);
             }
+            if open.len() > few.len() {
+                let folder = AbsPath::parse(tree.at(long)).unwrap();
+                shell.drop_geode(&folder, window, cx);
+            }
             if back {
                 shell.show_explorer(window, cx);
             }
         };
         let act = |window: &mut Window, cx: &mut App| {
             cx.set_reduce_motion(true);
-            for x in [90.0, 100.0, 100.0] {
-                let pointer = MouseMoveEvent {
-                    position: point(px(x), px(112.0)),
-                    ..MouseMoveEvent::default()
-                };
-                window.dispatch_event(PlatformInput::MouseMove(pointer), cx);
+            window.draw(cx).clear(cx);
+            if back {
+                return;
+            }
+            let label = format!("Folder in Geode: {}", name_of(open[open.len() - 1]));
+            let position = window.find_by_label(&label).bounds().center();
+            let press = MouseDownEvent {
+                button: MouseButton::Left,
+                position,
+                modifiers: Modifiers::default(),
+                click_count: 1,
+                first_mouse: false,
+            };
+            window.dispatch_event(PlatformInput::MouseDown(press), cx);
+            for _ in 0..3 {
                 window.draw(cx).clear(cx);
             }
         };
         let ready = |shell: &Shell, cx: &App| back || is_read(shell, cx);
         save_when(name, usual, look, &tree.path(), prepare, ready, act);
     }
+}
+
+fn name_of(path: &str) -> &str {
+    path.rsplit('/').next().unwrap_or(path)
 }

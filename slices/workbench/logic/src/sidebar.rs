@@ -1,4 +1,4 @@
-//! [`Sidebar`]: how wide the sidebar is, and what of it is open.
+//! [`Sidebar`]: how wide the sidebar is, and whether it is open.
 
 use onyx_fs::Stored;
 use serde_json::{Value, json};
@@ -11,7 +11,6 @@ const VERSION: u64 = 1;
 pub struct Sidebar {
     width: f32,
     open: bool,
-    folders_open: bool,
 }
 
 impl Default for Sidebar {
@@ -19,7 +18,6 @@ impl Default for Sidebar {
         Self {
             width: Self::USUAL,
             open: true,
-            folders_open: true,
         }
     }
 }
@@ -50,17 +48,6 @@ impl Sidebar {
         self.open = !self.open;
     }
 
-    /// Whether the list of open folders in it is unfolded.
-    #[must_use]
-    pub const fn shows_folders(self) -> bool {
-        self.folders_open
-    }
-
-    /// Folds the list of open folders, or unfolds it.
-    pub const fn toggle_folders(&mut self) {
-        self.folders_open = !self.folders_open;
-    }
-
     /// Follows the pointer that drags its edge. Far in, it closes, and it comes
     /// back when the pointer does.
     pub const fn drag_to(&mut self, width: f32) {
@@ -87,19 +74,14 @@ impl Stored for Sidebar {
         let (width, open) = (sidebar.get("width"), sidebar.get("open"));
         let known_width = width.map_or(Some(f64::from(Self::USUAL)), Value::as_f64);
         let known_open = open.map_or(Some(true), Value::as_bool);
-        let folders = sidebar.get("folders_open");
-        let known_folders = folders.map_or(Some(true), Value::as_bool);
-        let understood = json["version"] == VERSION
-            && known_width.is_some()
-            && known_open.is_some()
-            && known_folders.is_some();
+        let understood =
+            json["version"] == VERSION && known_width.is_some() && known_open.is_some();
         #[allow(clippy::cast_possible_truncation, reason = "pixels need no more")]
         let width = known_width.map_or(Self::USUAL, |width| width as f32);
         let sidebar = Self {
             // A width from another version may no longer be allowed.
             width: width.clamp(Self::LEAST, Self::MOST),
             open: known_open.unwrap_or(true),
-            folders_open: known_folders.unwrap_or(true),
         };
         (sidebar, understood)
     }
@@ -111,7 +93,6 @@ impl Stored for Sidebar {
             "sidebar": {
                 "width": self.width.round(),
                 "open": self.open,
-                "folders_open": self.folders_open,
             },
         });
         format!("{json:#}\n")
@@ -127,11 +108,9 @@ mod tests {
         let mut sidebar = Sidebar::default();
         sidebar.drag_to(300.4);
         sidebar.toggle();
-        sidebar.toggle_folders();
         let (read, understood) = Sidebar::parse(&sidebar.to_text());
         assert!(understood);
         assert_eq!((read.width(), read.is_open()), (300.0, false));
-        assert!(!read.shows_folders());
 
         let read = |sidebar: &str| Sidebar::parse(&format!(r#"{{"version": 1, {sidebar}}}"#));
         let (wide, understood) = read(r#""sidebar": {"width": 1e99}"#);

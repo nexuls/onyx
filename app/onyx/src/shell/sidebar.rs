@@ -42,7 +42,7 @@ impl Shell {
         // elsewhere.
         let filled = StyleRefinement::default().size_full();
         let body = match &self.geode {
-            Some(geode) => self.geode_sidebar(geode, cx),
+            Some(geode) => self.geode_sidebar(geode, window, cx),
             None => self.places.clone().cached(filled).into_any_element(),
         };
         let arrived = self.arrival.to(1.0, motion::normal(), window, cx);
@@ -56,7 +56,6 @@ impl Shell {
             .flex()
             .flex_col()
             .child(self.head(cx))
-            .children(self.geode_list(window, cx))
             .child(div().flex_1().min_h_0().opacity(arrived).child(body))
             .child(Self::foot(window, cx));
         div()

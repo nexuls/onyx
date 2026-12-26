@@ -95,10 +95,6 @@ impl Shell {
             geode
         });
         self.show_files(geode.files.clone(), window, cx);
-        let open = self.memory.read(cx).session().geodes.open();
-        if let Some(at) = open.iter().position(|open| open.folder == *folder) {
-            self.geode_list.scroll_to_item(at);
-        }
         let first = self.focus_of(&geode, cx);
         self.geode = Some(geode);
         self.note_current(cx);

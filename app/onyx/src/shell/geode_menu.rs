@@ -1,29 +1,29 @@
-//! The button that opens one more folder in Geode, and its menu.
+//! The menu of the folders in Geode: which one is on screen, and which one more.
 
 use gpui_kit::assets::IconName;
-use gpui_kit::component::menu::{DropdownMenu as _, PopupMenu};
+use gpui_kit::component::menu::{PopupMenu, PopupMenuItem};
+use gpui_kit::component::{Icon, Sizable as _};
 use gpui_kit::prelude::*;
-use gpui_kit::{Context, PathPromptOptions, WeakEntity, Window};
+use gpui_kit::{
+    App, ClickEvent, Context, DismissEvent, MouseButton, PathPromptOptions, Pixels, SharedString,
+    WeakEntity, Window, div, px,
+};
 use onyx_core::AbsPath;
 use onyx_ui::components::{Room, icon_button};
-use onyx_ui::{Logo, MenuCommands as _, menu_row};
+use onyx_ui::tokens::{menu, space};
+use onyx_ui::{ActiveStrata as _, Logo, MenuCommands as _, ToHsla as _, logo, menu_row};
 
 use super::Shell;
+use super::geode_picker::Named;
 use crate::tab::name_of;
 
 /// So many closed folders are offered.
 const OFFERED: usize = 8;
+/// What the Kit leaves free on both sides of a row. Rows with names have a width of
+/// their own, since the Kit would let long ones run out of the menu.
+const BESIDE: Pixels = px(24.0);
 
 impl Shell {
-    /// Opens one more folder.
-    pub(super) fn add_geode(cx: &Context<Self>) -> impl IntoElement + use<> {
-        let shell = cx.weak_entity();
-        icon_button("add-geode", IconName::Plus, Room::Row)
-            .accessibility_label("Open another folder in Geode")
-            .tooltip("Open another folder in Geode")
-            .dropdown_menu(move |menu, _, cx| fill(menu, &shell, cx))
-    }
-
     /// Lets the user choose a folder in the dialog of the system.
     fn choose_geode(window: &Window, cx: &mut Context<Self>) {
         let chosen = cx.prompt_for_paths(PathPromptOptions {
@@ -54,30 +54,159 @@ impl Shell {
     }
 }
 
-/// The folders that were closed last, and any other.
-fn fill(menu: PopupMenu, shell: &WeakEntity<Shell>, cx: &mut Context<PopupMenu>) -> PopupMenu {
+/// The open folders, those that were closed last, and any other.
+pub(super) fn fill(
+    menu: PopupMenu,
+    shell: &WeakEntity<Shell>,
+    cx: &mut Context<PopupMenu>,
+) -> PopupMenu {
     let Some(this) = shell.upgrade() else {
         return menu;
     };
-    let left = this.read(cx).memory.read(cx).session().geodes.left();
-    let folders: Vec<_> = left
+    let this = this.read(cx);
+    let open = this.open_geodes(cx);
+    let current = this.geode.as_ref().map(|geode| geode.folder.clone());
+    let left = this.memory.read(cx).session().geodes.left();
+    let left: Vec<_> = left
         .iter()
         .take(OFFERED)
         .map(|left| left.folder.clone())
         .collect();
-    let any = !folders.is_empty();
-    let menu = folders.into_iter().fold(menu, |menu, folder| {
-        let shell = shell.clone();
-        let item = menu_row(name_of(&folder), Logo::Geode);
-        menu.row(item.on_click(move |_, window, cx| {
-            // Fails only while the window closes.
-            let _ = shell.update(cx, |shell, cx| shell.enter_geode(&folder, window, cx));
-        }))
+    // Below the button, and as wide.
+    let width = (px(this.sidebar.width()) - space::SMALL).max(menu::NARROWEST);
+    let this_menu = cx.weak_entity();
+    let menu = open.into_iter().enumerate().fold(menu, |menu, (at, open)| {
+        let is_current = current.as_ref() == Some(&open.folder);
+        menu.row(open_row(
+            at,
+            open,
+            is_current,
+            width - BESIDE,
+            shell,
+            &this_menu,
+        ))
     });
-    let shell = shell.clone();
+    let menu = menu.when(!left.is_empty(), PopupMenu::separator);
+    let menu = left.into_iter().fold(menu, |menu, folder| {
+        let row = closed_row(name_of(&folder), width - BESIDE);
+        menu.row(row.on_click(enter(folder, shell)))
+    });
+    let chooser = shell.clone();
     let choose = menu_row("Choose a folder…", IconName::FolderOpen);
     let choose = choose.on_click(move |_, window, cx| {
-        let _ = shell.update(cx, |_, cx| Shell::choose_geode(window, cx));
+        let _ = chooser.update(cx, |_, cx| Shell::choose_geode(window, cx));
     });
-    menu.when(any, PopupMenu::separator).row(choose)
+    let menu = menu.separator().row(choose);
+    // The crosses in the rows cannot be reached with keys.
+    let menu = menu.when_some(current, |menu, folder| {
+        let shell = shell.clone();
+        let row = menu_row("Close this folder", IconName::X);
+        menu.row(row.on_click(move |_, window, cx| {
+            let _ = shell.update(cx, |shell, cx| shell.close_geode(&folder, window, cx));
+        }))
+    });
+    menu.min_w(width).max_w(width)
+}
+
+fn enter(
+    folder: AbsPath,
+    shell: &WeakEntity<Shell>,
+) -> impl Fn(&ClickEvent, &mut Window, &mut App) + 'static {
+    let shell = shell.clone();
+    move |_, window, cx| {
+        // Fails only while the window closes.
+        let _ = shell.update(cx, |shell, cx| shell.enter_geode(&folder, window, cx));
+    }
+}
+
+/// A folder that was closed, and can be opened again.
+fn closed_row(name: SharedString, width: Pixels) -> PopupMenuItem {
+    let label = name.clone();
+    let row = PopupMenuItem::element(move |_, cx| {
+        let palette = cx.strata().palette();
+        let icon = Icon::new(IconName::RotateCcw).with_size(menu::ICON);
+        div()
+            .h(menu::ROW)
+            .w(width)
+            .flex()
+            .items_center()
+            .gap(menu::AFTER_ICON)
+            .text_color(palette.text.hsla())
+            .child(icon.flex_none().text_color(palette.muted.hsla()))
+            .child(div().min_w_0().truncate().child(name.clone()))
+    });
+    row.accessibility_label(label)
+}
+
+/// An open folder, with a cross that closes it.
+fn open_row(
+    at: usize,
+    open: Named,
+    is_current: bool,
+    width: Pixels,
+    shell: &WeakEntity<Shell>,
+    menu: &WeakEntity<PopupMenu>,
+) -> PopupMenuItem {
+    let Named {
+        folder,
+        name,
+        around,
+    } = open;
+    let label = if is_current {
+        format!("{name}, on screen").into()
+    } else {
+        name.clone()
+    };
+    let (gone, owner, menu) = (folder.clone(), shell.clone(), menu.clone());
+    let row = PopupMenuItem::element(move |_, cx| {
+        let palette = cx.strata().palette();
+        let muted = palette.muted.hsla();
+        let (gone, owner, menu) = (gone.clone(), owner.clone(), menu.clone());
+        let close = icon_button(("close-geode", at), IconName::X, Room::Row)
+            .accessibility_label(format!("Close {name}"))
+            .tooltip("Close")
+            .on_click(move |_, window, cx| {
+                cx.stop_propagation();
+                // Both fail only when the window closes.
+                let _ = menu.update(cx, |_, cx| cx.emit(DismissEvent));
+                let _ = owner.update(cx, |shell, cx| shell.close_geode(&gone, window, cx));
+            });
+        let around = around.clone();
+        let around = around.map(|around| div().flex_1().truncate().text_color(muted).child(around));
+        // Its place is kept in the other rows, so that all crosses are in line.
+        let check = Icon::new(IconName::Check)
+            .with_size(menu::ICON)
+            .text_color(palette.accent.hsla());
+        let check = div()
+            .flex_none()
+            .size(menu::ICON)
+            .children(is_current.then_some(check));
+        div()
+            .h(menu::ROW)
+            .w(width)
+            .flex()
+            .items_center()
+            .gap(menu::AFTER_ICON)
+            .text_color(palette.text.hsla())
+            .child(logo(Logo::Geode, menu::ICON, cx))
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .flex()
+                    .gap(space::TIGHT)
+                    .child(div().min_w_0().truncate().child(name.clone()))
+                    .children(around),
+            )
+            .child(check)
+            .child(
+                div()
+                    .flex_none()
+                    // A press on the cross must not choose the row.
+                    .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+                    .child(close),
+            )
+    });
+    row.accessibility_label(label)
+        .on_click(enter(folder, shell))
 }

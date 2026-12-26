@@ -20,16 +20,18 @@ use super::geode_folder::Geode;
 use crate::files::Files;
 
 impl Shell {
-    /// The part in front, or the last one while the explorer is there.
-    fn side(&self, cx: &Context<Self>) -> SidePart {
+    /// The part in front, also of a folder that was just closed.
+    fn side_of(&self, geode: &Geode, cx: &Context<Self>) -> SidePart {
         let geodes = &self.memory.read(cx).session().geodes;
-        geodes.last().map_or_default(|geode| geode.side)
+        let mut known = geodes.open().iter().chain(geodes.left());
+        let known = known.find(|known| known.folder == geode.folder);
+        known.map_or_default(|known| known.side)
     }
 
     /// The tree, while it can be seen.
     pub(super) fn tree_in_front<'a>(&self, cx: &'a Context<Self>) -> Option<&'a TreeView> {
         let geode = self.geode.as_ref()?;
-        match self.side(cx) {
+        match self.side_of(geode, cx) {
             SidePart::Files => Some(geode.tree.read(cx)),
             SidePart::Changes | SidePart::History => None,
         }
@@ -37,7 +39,7 @@ impl Shell {
 
     /// What gets the keys of the sidebar.
     pub(super) fn focus_of(&self, geode: &Geode, cx: &Context<Self>) -> FocusHandle {
-        match self.side(cx) {
+        match self.side_of(geode, cx) {
             SidePart::Files => geode.tree.focus_handle(cx),
             SidePart::Changes | SidePart::History => geode.repository.focus_handle(cx),
         }
@@ -67,8 +69,8 @@ impl Shell {
 
     /// Shows the repository: in the sidebar of Geode, or in a tab of the explorer.
     pub(super) fn open_repository(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.geode.is_some() {
-            let side = match self.side(cx) {
+        if let Some(geode) = &self.geode {
+            let side = match self.side_of(geode, cx) {
                 SidePart::Files | SidePart::Changes => SidePart::Changes,
                 SidePart::History => SidePart::History,
             };
@@ -98,10 +100,15 @@ impl Shell {
         }
     }
 
-    /// The part in front, below the choice between them.
-    pub(super) fn geode_sidebar(&self, geode: &Geode, cx: &Context<Self>) -> AnyElement {
+    /// The name of the folder, the choice between the parts, and the one in front.
+    pub(super) fn geode_sidebar(
+        &self,
+        geode: &Geode,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         let filled = StyleRefinement::default().size_full();
-        let side = self.side(cx);
+        let side = self.side_of(geode, cx);
         let body = match side {
             SidePart::Files => geode.tree.clone().cached(filled).into_any_element(),
             SidePart::Changes | SidePart::History => {
@@ -125,6 +132,7 @@ impl Shell {
             .size_full()
             .flex()
             .flex_col()
+            .child(self.geode_picker(&geode.folder, window, cx))
             .child(
                 div()
                     .flex_none()
