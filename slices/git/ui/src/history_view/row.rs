@@ -10,7 +10,7 @@ use gpui_kit::component::ActiveTheme as _;
 use gpui_kit::prelude::*;
 use gpui_kit::{
     App, Bounds, Pixels, Point, ShapedLine, SharedString, TextAlign, TruncateFrom, Window, canvas,
-    fill, point, px,
+    point, px,
 };
 use onyx_git::{Commit, GraphRow, Reference};
 use onyx_ui::tokens::{Palette, space, text};
@@ -42,8 +42,6 @@ const ID: Column = Column {
 /// The graph gets at most this part of a row, and so do the names.
 const SHARE: f32 = 0.4;
 
-const SEPARATOR: Pixels = px(1.0);
-
 /// What is drawn.
 pub(super) struct Row {
     pub(super) subject: SharedString,
@@ -62,8 +60,6 @@ struct Placed {
     /// Each with its upper left corner.
     lines: Vec<(Point<Pixels>, ShapedLine)>,
     line_height: Pixels,
-    /// Sets the commit apart from the next one.
-    separator: Bounds<Pixels>,
     /// How many columns of the graph there is room for.
     most: usize,
 }
@@ -130,12 +126,6 @@ impl Row {
         let graph = self.graph.as_ref().map(|row| graph::width(row, most));
         let mut start = bounds.left() + graph.unwrap_or(space::SMALL - space::TIGHT) + space::TIGHT;
 
-        // The lines of the graph go on, so it begins beside them.
-        let separator = Bounds::from_corners(
-            point(start, bounds.bottom() - SEPARATOR),
-            point(bounds.right() - space::SMALL, bounds.bottom()),
-        );
-
         // The columns take their room from the right, and the subject gets the rest.
         let mut end = bounds.right() - space::SMALL;
         style.color = palette.muted.hsla();
@@ -183,7 +173,6 @@ impl Row {
             badges: (badges_start, badges),
             lines,
             line_height,
-            separator,
             most,
         }
     }
@@ -191,7 +180,6 @@ impl Row {
 
 impl Placed {
     fn paint(self, window: &mut Window, cx: &mut App) {
-        window.paint_quad(fill(self.separator, self.palette.hairline.hsla()));
         let (start, badges) = self.badges;
         badges.paint(start, window, cx);
         for (origin, line) in self.lines {
