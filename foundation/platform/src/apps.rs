@@ -11,8 +11,11 @@ use onyx_core::{AbsPath, NonEmpty};
 
 use crate::TerminalError;
 
+mod choices;
 #[cfg(all(unix, not(target_os = "macos")))]
 mod freedesktop;
+
+pub use choices::with_usual;
 
 /// An installed app that opens files.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -79,6 +82,13 @@ pub trait AppService: Send + Sync {
     ///
     /// Fails when the app is gone or does not start.
     fn open(&self, app: &App, files: &NonEmpty<AbsPath>) -> Result<(), AppError>;
+
+    /// The file with the choices of this user, for [`with_usual`]. It may not exist yet.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the system keeps such choices in another way.
+    fn choices(&self) -> Result<AbsPath, AppError>;
 }
 
 /// The apps of the system Onyx runs on.
@@ -103,6 +113,10 @@ impl AppService for NoApps {
     }
 
     fn open(&self, _: &App, _: &NonEmpty<AbsPath>) -> Result<(), AppError> {
+        Err(AppError::NotOffered)
+    }
+
+    fn choices(&self) -> Result<AbsPath, AppError> {
         Err(AppError::NotOffered)
     }
 }

@@ -10,6 +10,7 @@ use std::process::Command;
 use onyx_core::{AbsPath, NonEmpty};
 
 use super::{App, AppError, AppService, Offer};
+use crate::folders::{below, config_folder};
 use crate::launch::launch;
 use crate::terminal::run_in_terminal;
 use crate::themes::freedesktop::{Folders, Themes};
@@ -40,6 +41,11 @@ impl AppService for Apps {
         let installed = Installed::read(&Folders::from_env(), &Surroundings::from_env());
         let entry = installed.entries.get(&app.id).ok_or(AppError::Gone)?;
         start(entry, files)
+    }
+
+    fn choices(&self) -> Result<AbsPath, AppError> {
+        let folder = config_folder().ok_or(AppError::NotOffered)?;
+        below(&folder, &["mimeapps.list"]).ok_or(AppError::NotOffered)
     }
 }
 

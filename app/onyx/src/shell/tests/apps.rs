@@ -37,6 +37,10 @@ impl AppService for Pretended {
         onyx_fs::create_folder(&folder.join(&EntryName::parse(name).unwrap())).unwrap();
         Ok(())
     }
+
+    fn choices(&self) -> Result<AbsPath, AppError> {
+        Err(AppError::NotOffered)
+    }
 }
 
 /// Waits until the apps are listed.

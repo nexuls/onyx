@@ -22,6 +22,10 @@ impl AppService for Pretended {
     fn open(&self, _: &Installed, _: &NonEmpty<AbsPath>) -> Result<(), AppError> {
         unreachable!("the dialog opens nothing by itself")
     }
+
+    fn choices(&self) -> Result<AbsPath, AppError> {
+        Err(AppError::NotOffered)
+    }
 }
 
 fn app(title: &str) -> Installed {
