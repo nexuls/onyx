@@ -104,6 +104,8 @@ Things that surprised us and would cost time again. One short entry each: the fa
 ## Speed
 
 - **Measure before drawing by hand.** Placing the parts of a row by hand halved its cost. The same for tiles gained nothing, and scrolling by pages took twice as long, because every new name was shaped up to three times. GPUI's own text shapes it once.
+- **GPUI drops the end of a swipe on Wayland.** `axis_stop` is ignored, and every step says `TouchPhase::Moved`. Only silence tells that the fingers are gone, see `foundation/ui/src/wheel/coast.rs`.
+- **A touchpad can be pretended** without touching the real session: `niri` inside `Xvfb`, with Mesa in software for both (`LIBGL_ALWAYS_SOFTWARE=1`, `__EGL_VENDOR_LIBRARY_FILENAMES` with the file of Mesa, and `VK_DRIVER_FILES=none` for the app, else niri crashes with NVIDIA), and a client of `zwlr_virtual_pointer_v1` that sends `axis` before `axis_source`.
 - **Anything that passes by every row runs on each key press** if the selection or the line below the list needs it. `cargo run --release -p onyx-browse-ui --example draw` shows it as slow frames while a band is drawn.
 - **`index.theme` of hicolor lists a thousand folders.** Read it in one pass (`Sections`), not once for each.
 

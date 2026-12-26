@@ -108,7 +108,7 @@ Use the tokens in `onyx_ui::tokens::motion` (fast 120 ms, normal 200 ms, slow 30
 
 In use: tabs making room, panes opening and closing, the preview of a drop, the sidebar, dialogs, and the way between Onyx and Geode: the sidebars slide, with the explorer on the left, and the one that leaves shrinks and fades (`shell/shrunk.rs`), while the panes fade out and in. Planned: the preview opening from the selected item.
 
-- **The wheel scrolls smoothly everywhere.** `onyx_ui::smooth_wheel`, the first child of the root of the window, catches each notch and hands it on in small parts, one in each frame. Whatever scrolls needs to do nothing for it. Touchpads, the scrollbar and keys act at once, and a click or a key stops the movement.
+- **The wheel scrolls smoothly everywhere.** `onyx_ui::smooth_wheel`, the first child of the root of the window, catches each notch and hands it on in small parts, one in each frame. Whatever scrolls needs to do nothing for it. Touchpads, the scrollbar and keys act at once. A touchpad that is swiped fast scrolls up to three times as far as the fingers go (`wheel/touchpad.rs`), and the content runs out afterwards (`wheel/coast.rs`), only on Linux, since the other systems do both themselves. A click or a key stops what still moves.
 - What follows the pointer, such as an edge being dragged, does not glide. It would lag behind the hand.
 - Movements gather speed. A curve that starts at full speed looks like a jump.
 - What appears has its final size and slides or fades in. Growing it squeezes text and unfolds columns on the way.

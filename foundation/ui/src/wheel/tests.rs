@@ -106,6 +106,64 @@ fn a_touchpad_and_less_motion_scroll_at_once(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
+fn a_fast_swipe_goes_further_than_the_fingers(cx: &mut TestAppContext) {
+    let (handle, cx) = page(cx);
+    let step = ScrollDelta::Pixels(point(px(0.0), px(-60.0)));
+    for _ in 0..10 {
+        turn(step, Modifiers::default(), cx);
+        cx.executor().advance_clock(FRAME);
+    }
+    cx.run_until_parked();
+    let way = -handle.offset().y;
+    let fingers = px(600.0);
+    if cfg!(target_os = "linux") {
+        assert!(way > fingers * 1.5 && way < fingers * 3.0, "{way:?}");
+    } else {
+        assert_eq!(way, fingers);
+    }
+}
+
+/// Ten steps of fast fingers, and how far the page is then.
+fn swipe(handle: &ScrollHandle, cx: &mut VisualTestContext) -> gpui_kit::Pixels {
+    let step = ScrollDelta::Pixels(point(px(0.0), px(-15.0)));
+    for _ in 0..10 {
+        turn(step, Modifiers::default(), cx);
+        frame(cx);
+    }
+    handle.offset().y
+}
+
+#[cfg(target_os = "linux")]
+#[gpui_kit::test]
+fn the_page_runs_out_after_a_swipe(cx: &mut TestAppContext) {
+    let (handle, cx) = page(cx);
+    let mut places = vec![swipe(&handle, cx)];
+    for _ in 0..200 {
+        frame(cx);
+        places.push(handle.offset().y);
+    }
+    let steps: Vec<_> = places.windows(2).map(|two| two[0] - two[1]).collect();
+    // The first frame may still wait for the fingers, and the next makes up for it.
+    assert!(steps[2] > px(10.0), "{steps:?}");
+    assert!(
+        steps[2..].is_sorted_by(|now, later| now >= later),
+        "{steps:?}"
+    );
+    assert_eq!(steps[199], px(0.0), "it stops");
+}
+
+#[gpui_kit::test]
+fn without_motion_nothing_runs_out(cx: &mut TestAppContext) {
+    let (handle, cx) = page(cx);
+    cx.update(|_, cx| cx.set_reduce_motion(true));
+    let end = swipe(&handle, cx);
+    for _ in 0..20 {
+        frame(cx);
+    }
+    assert_eq!(handle.offset().y, end);
+}
+
+#[gpui_kit::test]
 fn a_click_and_a_key_stop_it(cx: &mut TestAppContext) {
     let (handle, cx) = page(cx);
     for stop in [

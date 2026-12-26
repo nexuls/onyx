@@ -1,22 +1,28 @@
-//! [`smooth_wheel`]: makes a mouse wheel scroll smoothly, everywhere in a window.
+//! [`smooth_wheel`]: makes a mouse wheel scroll smoothly, everywhere in a window, and a
+//! touchpad further when it is swiped fast.
 //!
 //! A wheel turns in notches, and GPUI moves the content by three lines at once for each.
 //! Every list, page, editor and terminal handles that on its own, and some belong to the
 //! Kit. So the notch is caught before any of them sees it, and handed on in small parts,
 //! one in each frame. Whoever scrolls needs to know nothing about it.
 //!
-//! Touchpads send small steps themselves, which pass as they are.
+//! Touchpads send small steps themselves. These go on at once, but fast ones are made
+//! longer, see [`Swipe`], and after the last one the content runs out, see [`Coast`].
 
 use std::time::Instant;
 
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    App, Context, Entity, MouseDownEvent, PlatformInput, Point, ScrollDelta, ScrollEvent,
-    Subscription, Window, canvas, point,
+    App, Context, Entity, MouseDownEvent, Pixels, PlatformInput, Point, ScrollDelta, ScrollEvent,
+    ScrollSource, Subscription, Window, canvas, point,
 };
 
+mod coast;
+mod touchpad;
 mod track;
 
+use coast::Coast;
+use touchpad::Swipe;
 use track::Track;
 
 /// Lets the wheel scroll smoothly. Must be the first child of the root of a window, since
@@ -33,10 +39,7 @@ pub fn smooth_wheel(window: &mut Window, cx: &mut App) -> impl IntoElement + use
                 }
                 let taken = match event.delta {
                     ScrollDelta::Lines(lines) => Wheel::turn(&turned, event, lines, window, cx),
-                    ScrollDelta::Pixels(_) => {
-                        turned.update(cx, |wheel, _| wheel.way = None);
-                        false
-                    }
+                    ScrollDelta::Pixels(step) => Wheel::swipe(&turned, event, step, window, cx),
                 };
                 if taken {
                     cx.stop_propagation();
@@ -59,6 +62,8 @@ struct Wheel {
     way: Option<Way>,
     /// Whether the next frame was asked for already.
     goes_on: bool,
+    /// What a touchpad did last.
+    swipe: Swipe,
     /// Whether a part is being handed on, which must not be caught again.
     hands_on: bool,
     _keys: Subscription,
@@ -67,11 +72,14 @@ struct Wheel {
 struct Way {
     /// The last one from the hand. All parts go to the place where it happened.
     event: ScrollEvent,
-    /// In lines. How high one is depends on who scrolls.
-    x: Track,
-    y: Track,
-    /// When it was moved last.
-    at: Instant,
+    drive: Drive,
+}
+
+enum Drive {
+    /// Notches of a wheel, in lines. How high one is depends on who scrolls.
+    Turned { x: Track, y: Track, at: Instant },
+    /// A touchpad.
+    Swiped(Coast),
 }
 
 impl Wheel {
@@ -79,6 +87,7 @@ impl Wheel {
         Self {
             way: None,
             goes_on: false,
+            swipe: Swipe::default(),
             hands_on: false,
             // A key can show another place, and the rest would lead away from there.
             _keys: cx.observe_keystrokes(|wheel, _, _, _| wheel.way = None),
@@ -100,17 +109,67 @@ impl Wheel {
             return false;
         }
         this.update(cx, |wheel, _| {
-            let way = wheel.way.get_or_insert_with(|| Way {
+            let (mut x, mut y, at) = match wheel.way.take().map(|way| way.drive) {
+                Some(Drive::Turned { x, y, at }) => (x, y, at),
+                Some(Drive::Swiped(_)) | None => (Track::default(), Track::default(), now),
+            };
+            x.add(lines.x);
+            y.add(lines.y);
+            wheel.way = Some(Way {
                 event: event.clone(),
-                x: Track::default(),
-                y: Track::default(),
-                at: now,
+                drive: Drive::Turned { x, y, at },
             });
-            way.event = event.clone();
-            way.x.add(lines.x);
-            way.y.add(lines.y);
         });
         Self::go_on(this, window, cx);
+        true
+    }
+
+    /// Whether another step of a touchpad goes on instead of this one.
+    fn swipe(
+        this: &Entity<Self>,
+        event: &ScrollEvent,
+        step: Point<Pixels>,
+        window: &Window,
+        cx: &mut App,
+    ) -> bool {
+        let now = cx.background_executor().now();
+        let still = cx.reduce_motion();
+        // A finger on the screen holds the content itself, which must not run away. Other
+        // systems send longer steps already, and more of them after the last.
+        let is_touchpad = event.source == ScrollSource::Pointer && cfg!(target_os = "linux");
+        let wanted = this.update(cx, |wheel, _| {
+            let before = wheel.way.take();
+            let gain = wheel.swipe.gain(step, now);
+            if !is_touchpad || does_more(event) {
+                return step;
+            }
+            let ahead = match before.map(|way| way.drive) {
+                Some(Drive::Swiped(coast)) => coast.ahead(now),
+                Some(Drive::Turned { .. }) | None => Point::default(),
+            };
+            let (wanted, ahead) = coast::repay(step * gain, ahead);
+            if !still {
+                let coast = Coast::new(wheel.swipe.speed(), gain, ahead, now);
+                wheel.way = Some(Way {
+                    event: event.clone(),
+                    drive: Drive::Swiped(coast),
+                });
+            }
+            wanted
+        });
+        Self::go_on(this, window, cx);
+        if wanted == step {
+            return false;
+        }
+        let other = ScrollEvent {
+            delta: ScrollDelta::Pixels(wanted),
+            ..event.clone()
+        };
+        let this = this.clone();
+        // Nobody can be asked while this event is still on its way.
+        window.defer(cx, move |window, cx| {
+            Self::hand_on(&this, other, window, cx);
+        });
         true
     }
 
@@ -136,10 +195,10 @@ impl Wheel {
                 wheel.goes_on = false;
                 let way = wheel.way.as_mut()?;
                 let part = way.part(now);
-                if way.is_over() {
+                if way.is_over(now) {
                     wheel.way = None;
                 }
-                Some(part)
+                part
             });
             if let Some(part) = part {
                 Self::hand_on_there(&this, part, window, cx);
@@ -171,19 +230,27 @@ const fn does_more(event: &ScrollEvent) -> bool {
 }
 
 impl Way {
-    /// What to scroll until now.
-    fn part(&mut self, now: Instant) -> ScrollEvent {
-        let seconds = now.saturating_duration_since(self.at).as_secs_f32();
-        self.at = now;
-        let lines = point(self.x.advance(seconds), self.y.advance(seconds));
-        ScrollEvent {
-            delta: ScrollDelta::Lines(lines),
+    /// What to scroll until now, if anything.
+    fn part(&mut self, now: Instant) -> Option<ScrollEvent> {
+        let delta = match &mut self.drive {
+            Drive::Turned { x, y, at } => {
+                let seconds = now.saturating_duration_since(*at).as_secs_f32();
+                *at = now;
+                ScrollDelta::Lines(point(x.advance(seconds), y.advance(seconds)))
+            }
+            Drive::Swiped(coast) => ScrollDelta::Pixels(coast.advance(now)?),
+        };
+        Some(ScrollEvent {
+            delta,
             ..self.event.clone()
-        }
+        })
     }
 
-    fn is_over(&self) -> bool {
-        self.x.left == 0.0 && self.y.left == 0.0
+    fn is_over(&self, now: Instant) -> bool {
+        match &self.drive {
+            Drive::Turned { x, y, .. } => x.left == 0.0 && y.left == 0.0,
+            Drive::Swiped(coast) => coast.is_over(now),
+        }
     }
 }
 

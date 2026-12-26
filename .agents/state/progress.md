@@ -8,6 +8,15 @@ Newest entry first. Each entry says what changed, how it was checked, and what w
 
 ## Log
 
+### 2026-12-26: A fast swipe on a touchpad scrolls further, and runs out
+
+- **Acceleration:** slow fingers move the content exactly as far as they go, and faster ones up to three times as far. The numbers are in `wheel/touchpad.rs`.
+- **Running out:** after a fast swipe the content goes on and slows down for about a second. Slow fingers stop it right where they are. Another swipe, a click or a key ends it.
+- **Only on Linux,** since macOS and Windows do both themselves, and not for fingers on a touchscreen.
+- **Left open:** fingers that only rest on the touchpad do not stop it, because GPUI does not tell about them. On X11 a touchpad looks like a wheel to GPUI, and is then smoothed instead.
+- **Checked:** `cargo xtask check`, tests with pretended swipes, and a film of the running app in a niri of its own with a pretended touchpad, once fast and once slow.
+- **Not checked:** how it feels on a real touchpad.
+
 ### 2026-12-26: The wheel scrolls smoothly
 
 - **Each notch of a mouse wheel** is spread over about a fifth of a second, in everything that scrolls: lists, pages, diffs, the editor, menus and dialogs. More notches add up without a jerk, and turning back acts at once. It happens in one place, `smooth_wheel` in `onyx-ui`. Touchpads were smooth already and are left alone, and so is everything for people who asked for less motion.
