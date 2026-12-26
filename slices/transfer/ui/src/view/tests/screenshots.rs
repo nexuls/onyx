@@ -32,6 +32,14 @@ fn below(folder: &AbsPath, name: &str) -> AbsPath {
     folder.join(&EntryName::parse(name).unwrap())
 }
 
+/// What git says about a stash whose new files are there already.
+fn much() -> String {
+    let files = (1..40).map(|number| {
+        format!("app/goodies/darkroom/part-{number}.tsx already exists, no checkout\n")
+    });
+    files.collect::<String>() + "error: could not restore untracked files from stash"
+}
+
 /// Two notices, and a job that is far from done.
 fn fill(model: &mut TransferModel, folder: &AbsPath, cx: &mut Context<TransferModel>) {
     let trouble = Notice::trouble(
@@ -39,6 +47,7 @@ fn fill(model: &mut TransferModel, folder: &AbsPath, cx: &mut Context<TransferMo
         "“budget.ods”: permission was denied",
     );
     model.notify(trouble, cx);
+    model.report("Could not put all changes back", much(), cx);
     let trash = Notice {
         title: "Moved “old notes.txt” to the trash".into(),
         lines: Vec::new(),
@@ -78,7 +87,7 @@ fn save_screenshots_of_the_cards() {
         let files = tree.path();
         let saved = save_screenshot_when(
             &PathBuf::from(folder).join(format!("{name}.png")),
-            size(px(420.0), px(380.0)),
+            size(px(420.0), px(560.0)),
             Look::strata(appearance),
             |window, cx| {
                 let trash = Trash::new(Some(below(&files, ".trash")));

@@ -14,6 +14,7 @@ use onyx_ui::tokens::motion;
 use crate::TransferModel;
 
 mod bell;
+mod body;
 mod cards;
 mod question;
 #[cfg(test)]

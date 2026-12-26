@@ -204,3 +204,22 @@ async fn what_has_gone_can_be_read_again(cx: &mut TestAppContext) {
     click(&mut desk, window, "Clear");
     assert!(!is_shown(&mut desk, window, said));
 }
+
+#[gpui_kit::test]
+async fn a_long_story_scrolls_in_its_card(cx: &mut TestAppContext) {
+    let mut desk = Desk::new(&["a = 1"], cx);
+    let (window, _) = open(&mut desk).await;
+    let story = "one more line\n".repeat(200);
+    desk.act(|model, cx| model.report("Could not do it", story, cx));
+    desk.cx.run_until_parked();
+    let mut cx = VisualTestContext::from_window(window, desk.cx);
+    let (whole, card, words) = cx.update(|window, _| {
+        let of = |label| window.find_by_label(label).bounds();
+        (window.viewport_size(), of("Could not do it"), of("Details"))
+    });
+    assert!(card.origin.y > whole.height * 0.4, "{card:?}");
+    assert!(words.size.height < whole.height * 0.5, "{words:?}");
+    // The way out is in reach.
+    click(&mut desk, window, "Close the notice");
+    assert!(!is_shown(&mut desk, window, "Could not do it"));
+}

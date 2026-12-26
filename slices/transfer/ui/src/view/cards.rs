@@ -5,12 +5,13 @@ use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::progress::Progress as Bar;
 use gpui_kit::component::{Icon, Sizable as _};
 use gpui_kit::prelude::*;
-use gpui_kit::{AnyElement, Context, Div, Pixels, Role, SharedString, Window, div, px};
+use gpui_kit::{AnyElement, Context, Div, FontWeight, Pixels, Role, SharedString, Window, div, px};
 use onyx_transfer::State;
 use onyx_ui::components::{Room, icon_button, word_button};
 use onyx_ui::tokens::{Palette, bar, radius, space, text};
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
 
+use super::body::Body;
 use super::{QUESTION, TransferView};
 use crate::model::Shown;
 use crate::model::jobs::Running;
@@ -31,10 +32,15 @@ impl TransferView {
         let palette = cx.strata().palette();
         let model = self.model.clone();
         let model = model.read(cx);
+        let jobs = model.jobs.iter().filter(|job| job.visible).count();
+        // Together they leave half of the window free, also when each has much to say.
+        let count = (model.notices.len() + jobs).clamp(1, MOST);
+        let count = f32::from(u8::try_from(count).unwrap_or(u8::MAX));
+        let room = window.viewport_size().height * (0.5 / count);
         let notices = model.notices.iter();
         let mut cards: Vec<(u64, AnyElement)> = notices
             .map(|shown| {
-                let card = Self::notice_card(shown, &palette, cx);
+                let card = Self::notice_card(shown, room, &palette, cx);
                 (shown.id, card.into_any_element())
             })
             .collect();
@@ -138,6 +144,7 @@ impl TransferView {
 
     fn notice_card(
         shown: &Shown,
+        room: Pixels,
         palette: &Palette,
         cx: &Context<Self>,
     ) -> impl IntoElement + use<> {
@@ -181,13 +188,7 @@ impl TransferView {
             .aria_label(title.clone())
             .test_support()
             .child(heading_with(Some(mark), title).child(close))
-            .children(
-                notice
-                    .lines
-                    .iter()
-                    .cloned()
-                    .map(|line| detail(line.into(), palette)),
-            )
+            .children(Body::of(notice, ("words", id)).map(|body| body.within(room)))
             .children(offer)
     }
 }
@@ -220,7 +221,14 @@ fn heading_with(icon: Option<Icon>, title: SharedString) -> Div {
         .items_center()
         .gap(space::SMALL)
         .children(icon)
-        .child(div().flex_1().min_w_0().line_clamp(2).child(title))
+        .child(
+            div()
+                .flex_1()
+                .min_w_0()
+                .line_clamp(2)
+                .font_weight(FontWeight::MEDIUM)
+                .child(title),
+        )
 }
 
 pub(super) fn detail(text: SharedString, palette: &Palette) -> Div {

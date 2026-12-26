@@ -8,6 +8,12 @@ Newest entry first. Each entry says what changed, how it was checked, and what w
 
 ## Log
 
+### 2026-12-26: Long notices
+
+- **What a notice says** below its title lies in a darker or lighter box of its own, which scrolls after about ten lines. Several notices share half of the height of the window, so their buttons stay in reach. The list of the bell does the same.
+- **Checked:** `cargo xtask check`, pictures, and the running app on dark and light with forty lines from git.
+- **Not checked:** running on Windows and macOS.
+
 ### 2026-12-26: Branches and stash
 
 - **The branch** stands above the changes and the history. It opens a list of branches, those on servers, and tags, with a search that also names a new branch. Branches can be renamed and deleted there.

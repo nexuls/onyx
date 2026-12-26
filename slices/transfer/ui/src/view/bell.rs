@@ -13,7 +13,8 @@ use onyx_ui::tokens::{Palette, bar, radius, space};
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
 
 use super::TransferView;
-use super::cards::{WIDTH, detail};
+use super::body::Body;
+use super::cards::WIDTH;
 use crate::TransferModel;
 use crate::actions::{Dismiss, NOTICES};
 use crate::notice::Notice;
@@ -153,7 +154,6 @@ fn line(place: usize, notice: &Notice, palette: &Palette) -> impl IntoElement + 
         (IconName::Check, palette.accent)
     };
     let title = SharedString::from(notice.title.clone());
-    let lines = notice.lines.iter().cloned();
     div()
         .id(("told", place))
         .role(Role::ListItem)
@@ -174,7 +174,8 @@ fn line(place: usize, notice: &Notice, palette: &Palette) -> impl IntoElement + 
                 .min_w_0()
                 .flex()
                 .flex_col()
-                .child(title)
-                .children(lines.map(|line| detail(line.into(), palette))),
+                .gap(space::TIGHT)
+                .child(div().font_weight(FontWeight::MEDIUM).child(title))
+                .children(Body::of(notice, ("told-words", place))),
         )
 }
