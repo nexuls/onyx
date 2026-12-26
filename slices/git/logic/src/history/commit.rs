@@ -62,7 +62,7 @@ impl Commit {
 }
 
 /// Seconds since 1970, which a broken clock can set to anything.
-fn parse_time(seconds: &[u8]) -> Option<SystemTime> {
+pub(crate) fn parse_time(seconds: &[u8]) -> Option<SystemTime> {
     // Git writes nothing if it cannot read the time of a damaged commit.
     if seconds.is_empty() {
         return Some(SystemTime::UNIX_EPOCH);

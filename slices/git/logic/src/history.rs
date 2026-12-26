@@ -19,6 +19,7 @@ mod lanes;
 mod records;
 mod search;
 
+pub(crate) use commit::parse_time;
 pub use commit::{Commit, Reference};
 pub use details::Details;
 use lanes::Lanes;

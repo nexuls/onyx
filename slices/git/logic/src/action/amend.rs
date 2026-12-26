@@ -4,11 +4,10 @@
 //! different once others have it: they would then have both. So a commit that a server
 //! knows is only replaced after the user was told.
 
-use std::thread;
-
 use onyx_jobs::Control;
 
 use super::{ActionError, Message};
+use crate::aside::aside;
 use crate::{CommitId, Draft, GitError, Read, Repository};
 
 /// What takes the place of the last commit: this message, and whatever is staged on top of
@@ -99,14 +98,10 @@ impl Draft {
         commit: CommitId,
         done: impl FnOnce(Result<Self, GitError>) + Send + 'static,
     ) {
-        let thread = thread::Builder::new().name("git message".into());
-        let started = thread.spawn(move || {
+        aside("git message", move || {
             let message = repository.message(&commit, &Control::default());
             done(message.map(|message| Self { commit, message }));
         });
-        if let Err(error) = started {
-            log::error!("could not start a thread for git: {error}");
-        }
     }
 }
 

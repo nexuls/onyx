@@ -1,10 +1,9 @@
 //! [`Job`]: does something in a repository without holding anybody up.
 
-use std::thread;
-
 use onyx_jobs::Control;
 
 use super::{Action, ActionError, command};
+use crate::aside::aside;
 use crate::process::act;
 use crate::{Programs, Repository};
 
@@ -30,13 +29,9 @@ impl Job {
     ) -> Self {
         let control = Control::default();
         let job = control.clone();
-        let thread = thread::Builder::new().name("git action".into());
-        let started = thread.spawn(move || {
+        aside("git action", move || {
             done(repository.act(&action, &accepted, says, &job));
         });
-        if let Err(error) = started {
-            log::error!("could not start a thread for git: {error}");
-        }
         Self(control)
     }
 
@@ -53,13 +48,9 @@ pub fn may_act(
     accepted: Programs,
     done: impl FnOnce(Result<(), ActionError>) + Send + 'static,
 ) {
-    let thread = thread::Builder::new().name("git programs".into());
-    let started = thread.spawn(move || {
+    aside("git programs", move || {
         done(repository.check_programs(&accepted, &Control::default()));
     });
-    if let Err(error) = started {
-        log::error!("could not start a thread for git: {error}");
-    }
 }
 
 impl Repository {

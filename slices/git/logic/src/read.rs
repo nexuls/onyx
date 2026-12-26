@@ -27,6 +27,10 @@ pub enum Read {
     /// Every branch and tag, also those of servers, with the commit it points at. Each
     /// on a line of its own.
     References,
+    /// Every branch and tag with what is needed to choose one: its name, the reference that
+    /// it leads to, its commit, the time, the branch it follows, a star if it is checked out
+    /// here, and the folder where it is checked out, each ended by NUL. The newest first.
+    Branches,
     /// The server that a branch follows, the branch there, and the server that it is
     /// pushed to, each ended by NUL or the end of the line. Empty where there is none.
     PushTarget(BranchName),
@@ -92,6 +96,8 @@ const LOG: [&str; 11] = [
 ];
 const PUSH_TARGET: &str =
     "--format=%(upstream:remotename)%00%(upstream:remoteref)%00%(push:remotename)";
+const BRANCHES: &str = "--format=%(refname)%00%(symref)%00%(objectname)%00%(creatordate:unix)%00\
+     %(upstream)%00%(HEAD)%00%(worktreepath)%00";
 const COMMIT: &str = "--format=%H%x00%P%x00%an%x00%at%x00%s%x00%D";
 const COMMIT_WITH_MESSAGE: &str = "--format=%H%x00%P%x00%an%x00%at%x00%s%x00%D%x00%ae%x00%b";
 
@@ -120,6 +126,15 @@ impl Read {
             Self::References => vec![
                 "for-each-ref",
                 "--format=%(objectname) %(refname)",
+                "refs/heads/",
+                "refs/remotes/",
+                "refs/tags/",
+            ],
+            Self::Branches => vec![
+                "for-each-ref",
+                "--sort=refname",
+                "--sort=-creatordate",
+                BRANCHES,
                 "refs/heads/",
                 "refs/remotes/",
                 "refs/tags/",

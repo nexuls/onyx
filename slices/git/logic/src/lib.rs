@@ -7,7 +7,9 @@
 //! started.
 
 mod action;
+mod aside;
 mod branch_name;
+mod branches;
 mod changed;
 mod commit_id;
 mod comparison;
@@ -32,6 +34,7 @@ mod vantage;
 
 pub use action::{Action, ActionError, Amendment, ChosenLines, Job, Message, may_act};
 pub use branch_name::{BranchName, BranchNameError};
+pub use branches::{Branch, Branches, Place, RemoteBranch, Tag};
 pub use changed::{Area, Changed, Extent};
 pub use commit_id::{CommitId, CommitIdError};
 pub use comparison::{Compared, Comparison};
