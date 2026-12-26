@@ -169,6 +169,8 @@ pub(crate) const fn not_done(action: &Action) -> &'static str {
 pub(crate) fn reason(error: &ActionError) -> String {
     match error {
         ActionError::Git(GitError::Failed { words }) if !words.is_empty() => words.clone(),
+        // It begins with a name, whose letters stay as they are.
+        ActionError::NotPlaced { .. } => format!("{error}."),
         ActionError::Unknown(_)
         | ActionError::Changed
         | ActionError::NotLast

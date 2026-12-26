@@ -100,6 +100,9 @@ impl Repository {
         let mut words = Vec::new();
         for mut step in command::steps(self, action, control)? {
             words.push(act(&mut step.command, step.input, &mut says, control)?);
+            if let Some(placing) = step.placing {
+                placing.finish()?;
+            }
         }
         words.retain(|words| !words.is_empty());
         Ok(words.join("\n"))

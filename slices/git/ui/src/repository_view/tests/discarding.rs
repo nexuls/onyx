@@ -55,7 +55,7 @@ async fn the_mouse_and_the_keys_throw_changes_away(cx: &mut TestAppContext) {
     restorer.restore(&[place("b")]).unwrap();
     shown.wait_for("a, changed", cx);
     let refused = restorer.restore(&[place("a")]).unwrap_err();
-    assert!(refused.contains("already exists"), "{refused}");
+    assert!(refused.contains("already something"), "{refused}");
     assert_eq!(std::fs::read(shown.repo.at("a")).unwrap(), b"two\n");
 
     // What is staged has to be taken back first.

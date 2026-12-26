@@ -1,5 +1,7 @@
 //! [`ActionError`]: why something was not done.
 
+use onyx_fs::ChangeError;
+
 use crate::{GitError, Programs};
 
 /// Why an action was not done, or not to its end.
@@ -33,6 +35,14 @@ pub enum ActionError {
         branch: String,
         /// The one that it follows.
         upstream: String,
+    },
+    /// A file that git wrote could not get its place. Whatever is there is untouched.
+    #[error("{path}: {error}")]
+    NotPlaced {
+        /// Which one, for the screen.
+        path: String,
+        /// Why.
+        error: ChangeError,
     },
     /// Git failed.
     #[error(transparent)]

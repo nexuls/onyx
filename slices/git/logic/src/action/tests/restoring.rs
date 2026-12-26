@@ -1,5 +1,8 @@
 //! Tests of writing files as they are staged.
 
+use onyx_core::AbsPath;
+use onyx_fs::ChangeError;
+
 use super::*;
 
 fn content(repo: &Repo, name: &str) -> String {
@@ -50,7 +53,12 @@ fn nothing_that_is_there_is_replaced() {
     repo.remove("out/d");
 
     let result = act(&repo, &Action::Restore(paths(&["a", "b", "c"])));
-    assert_fails(result, "a already exists");
+    // It tells of the first one.
+    let Err(ActionError::NotPlaced { path, error }) = result else {
+        panic!("{result:?}");
+    };
+    assert_eq!(path, "a");
+    assert!(matches!(error, ChangeError::Exists), "{error:?}");
     assert_eq!(content(&repo, "a"), "mine\n");
     assert_eq!(content(&repo, "c/mine"), "mine\n");
     // The others are there nevertheless.
@@ -60,4 +68,49 @@ fn nothing_that_is_there_is_replaced() {
     assert!(!repo.at("out/d").exists());
     let result = act(&repo, &Action::Restore(paths(&["nowhere"])));
     assert_fails(result, "nowhere");
+    assert_eq!(leftovers(&repo), 0);
+}
+
+/// How many of our own folders are still in `.git`.
+fn leftovers(repo: &Repo) -> usize {
+    let entries = std::fs::read_dir(repo.at(".git")).unwrap().flatten();
+    let names = entries.map(|entry| entry.file_name());
+    names
+        .filter(|name| name.to_string_lossy().starts_with("onyx-"))
+        .count()
+}
+
+#[test]
+fn a_full_drive_leaves_no_half_files() {
+    let repo = Repo::new();
+    repo.write("big", &"0123456789".repeat(20_000));
+    repo.write("in/small", "one\n");
+    // The system refuses to let a file grow, as it does when no room is left.
+    repo.script(".git/full", "trap '' XFSZ\nulimit -f 64\nexec git \"$@\"");
+    repo.commit("First");
+    repo.remove("big");
+    repo.remove("in");
+    let full = found(&repo).with_git(Git::at(repo.at(".git/full")));
+    let files = Action::Restore(paths(&["big", "in/small"]));
+    let result = full.act_alone(&files, &Programs::default());
+    assert_fails(result.map(drop), "big");
+    assert!(!repo.at("big").exists());
+    assert!(!repo.at("in").exists());
+    assert_eq!(leftovers(&repo), 0);
+}
+
+#[test]
+fn a_further_worktree_gets_its_files_back() {
+    let repo = Repo::new();
+    repo.write("a", "one\n");
+    repo.commit("First");
+    repo.git(&["worktree", "add", "--quiet", "further"]);
+    repo.remove("further/a");
+    let git = Git::find().unwrap().with_users_settings(repo.settings());
+    let folder = AbsPath::parse(repo.at("further")).unwrap();
+    let further = Repository::around(&folder, &git, &Control::default());
+    let further = further.unwrap().unwrap();
+    let files = Action::Restore(paths(&["a"]));
+    further.act_alone(&files, &Programs::default()).unwrap();
+    assert_eq!(content(&repo, "further/a"), "one\n");
 }

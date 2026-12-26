@@ -24,7 +24,7 @@ impl Restorer {
     ///
     /// # Errors
     ///
-    /// Says in the words of git what could not be written. The others are there then.
+    /// Says what could not be written. If git itself failed, then none was.
     pub fn restore(&self, paths: &[AbsPath]) -> Result<(), String> {
         let root = self.repository.root();
         let paths = paths.iter().filter_map(|path| RepoPath::below(root, path));

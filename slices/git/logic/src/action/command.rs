@@ -5,6 +5,7 @@ use std::process::Command;
 use onyx_jobs::Control;
 
 use super::push::Target;
+use super::restore::Placing;
 use super::{Action, ActionError, Message, lines, restore, stage};
 use crate::Repository;
 
@@ -17,6 +18,8 @@ const NO_SUBMODULES: &str = "--no-recurse-submodules";
 pub(super) struct Step {
     pub(super) command: Command,
     pub(super) input: Vec<u8>,
+    /// What is left to do once it has succeeded.
+    pub(super) placing: Option<Placing>,
 }
 
 impl Step {
@@ -27,7 +30,11 @@ impl Step {
     ) -> Self {
         let mut command = repository.changes();
         command.args(NOT_INSIDE_SUBMODULES).args(arguments);
-        Self { command, input }
+        Self {
+            command,
+            input,
+            placing: None,
+        }
     }
 }
 
@@ -46,7 +53,7 @@ pub(super) fn steps(
         Action::Stage(paths) => return stage::stage(repository, paths, control),
         Action::Unstage(paths) => stage::unstage(repository, paths),
         Action::Lines(chosen) => lines::step(repository, chosen, control)?,
-        Action::Restore(paths) => restore::step(repository, paths),
+        Action::Restore(paths) => restore::step(repository, paths, control)?,
         Action::Commit(message) => commit(repository, None, message),
         Action::Amend(amendment) => {
             amendment.check(repository, control)?;
