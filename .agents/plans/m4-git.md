@@ -10,7 +10,7 @@
 - [ ] In a real repository with merges, the graph shows the same parents and branches as `git log --graph`
 - [x] A commit is opened in Onyx and in Geode, each in its own layout
 - [ ] Part of a file is staged and committed, with the hooks and signing of the user
-- [ ] That commit is pushed, and a change of someone else is pulled
+- [x] That commit is pushed, and a change of someone else is pulled
 - [x] A branch is made, switched to, and switched back from
 - [ ] Walking through a hostile repository runs none of its programs
 - [ ] A listing appears as fast inside a large repository as outside of one
@@ -123,7 +123,7 @@ In order. Each one ends with the project building and tests passing. After task 
 - A button with the branch and one for the stash stand above the changes and the history, in Onyx and Geode. Each shows its list in place of them.
 - **Done when:** switching with changes in the way loses nothing and says which files are in the way.
 
-### 10. Fetch, pull and push (done between local repositories, not yet tried over SSH and HTTPS)
+### 10. Fetch, pull and push (done)
 
 - Jobs with progress and cancel, on `onyx-jobs`.
 - Pull only moves forward. If both sides have commits, it says so and offers a merge. If that leads to conflicts, the state is shown, with "abort" and "open a terminal".

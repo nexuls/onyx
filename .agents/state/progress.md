@@ -1,12 +1,24 @@
 # Progress
 
-**Now:** Onyx browses files: panes with draggable tabs, list and grid, sidebar with drives, live updates. Files open with the usual app or another one. It copies, moves, links, renames, trashes and deletes them, and takes that back. In a git repository it marks changed files, shows the changes, commits and the history with its graph, stages files, hunks and single lines, commits and amends, discards changes, switches and edits branches, puts changes aside, fetches, pulls and pushes. A status bar in each pane tells about what is in it. Text files are edited in tabs, and shells run in others. Geode turns the window into a workspace for one folder. Open tabs and pinned folders return at the next start.
+**Now:** Onyx browses files: panes with draggable tabs, list and grid, sidebar with drives, live updates. Files open with the usual app or another one. It copies, moves, links, renames, trashes and deletes them, and takes that back. In a git repository it marks changed files, shows the changes, commits and the history with its graph, stages files, hunks and single lines, commits and amends, discards changes, switches and edits branches, puts changes aside, fetches, pulls, merges and pushes. A status bar in each pane tells about what is in it. Text files are edited in tabs, and shells run in others. Geode turns the window into a workspace for one folder. Open tabs and pinned folders return at the next start.
 **Milestone:** [M3](../plans/m3-workspace-tools.md), built. [M1](../plans/m1-browse.md) and [M2](../plans/m2-transfer.md) are built as well; M2 was not yet tried with other file managers. CI from M0 is paused, and not all of it passes, see [bugs](upcoming.md#bugs).
-**Next step:** trying M2 with other file managers, or going on with [M4](../plans/m4-git.md): a merge when both sides have commits, and servers over SSH and HTTPS, see [upcoming](upcoming.md).
+**Next step:** trying M2 with other file managers, or the last task of [M4](../plans/m4-git.md), looking at everything together, see [upcoming](upcoming.md).
 
 Newest entry first. Each entry says what changed, how it was checked, and what was left open.
 
 ## Log
+
+### 2026-12-26: Pull, push and merge with servers
+
+- **Pulling only moves forward.** If both sides have commits, it says how many and offers a merge.
+- **A merge that stopped** has a line above the changes. It counts the conflicts, opens a terminal, commits the merge once they are solved, or aborts it after a question. Solving conflicts is left to an editor or a terminal.
+- **Aborting keeps what is not of the merge,** also what was staged meanwhile. Git alone would throw that away.
+- **A new branch** is pushed after a look at the server and its address. A push that is refused offers to fetch. Nothing is ever forced.
+- **A login that git cannot ask for,** or a server that SSH does not know, is said in plain words and leads to a terminal in the repository. If a server has another key than before, the warning of SSH is shown as it is.
+- **Stopping** also ends the programs that git has started for the server. One that waited for a silent server went on before.
+- **Checked:** `cargo xtask check`, and an SSH and an HTTPS server on this computer with keys and settings of their own: publish, fetch, pull, a refused push, a merge with and without conflicts, abort, push, stop, a locked key with and without a window that asks, no key, a wrong password, an unknown and a changed server, no server, no repository. In the running app on dark and light: the questions, the terminal in which SSH asks, and stopping.
+- **Not checked:** a real hosting service, and running on Windows and macOS. Work with a server cannot be stopped on Windows; it goes on to its end.
+- **Left open:** if git speaks another language, a wrong password over HTTPS is shown in its own words, without the offer of a terminal.
 
 ### 2026-12-26: New files that are there when a stash comes back
 

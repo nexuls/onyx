@@ -138,7 +138,7 @@ Milestones are described in the [roadmap](../plans/roadmap.md).
 | GIT-04 | Diff of a file: not staged, staged, or in a commit; one column or side by side | M4 | done |
 | GIT-05 | Stage and unstage files, hunks and lines | M4 | done |
 | GIT-06 | Commit and amend, with hooks and signing as set up by the user | M4 | done |
-| GIT-07 | Fetch, pull and push, with progress and cancel | M4 | building |
+| GIT-07 | Fetch, pull and push, with progress and cancel | M4 | done |
 | GIT-08 | History as a graph of branches and merges | M4 | done |
 | GIT-09 | In Onyx, all files of a diff below each other in one tab | M4 | done |
 | GIT-10 | In Geode, Changes with the commit box and History in the sidebar | M4 | done |

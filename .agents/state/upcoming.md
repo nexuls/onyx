@@ -42,7 +42,8 @@ Every feature is built. What is left is trying two things by hand:
 - [x] 7. Stage and unstage
 - [x] 8. Commit and discard
 - [x] 9. Branches and stash
-- [ ] 10. Fetch, pull and push: built. Left are a merge when both sides have commits, and trying it over SSH and HTTPS
+- [x] 10. Fetch, pull and push
+- [ ] 11. Together
 
 ## Waiting for the user
 

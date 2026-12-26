@@ -71,6 +71,8 @@ A changed file goes to the trash, and git writes the original in its place. Both
 - Git refuses to switch if a changed file would be overwritten. We never force it.
 - Commits that no branch, tag or server has are listed before a branch is deleted. Leaving such commits by switching is refused.
 - Changes that were put aside stay there when they are brought back. Dropping them needs a `ConfirmedDrop`.
+- Nothing is forced on a server. Every push names its branch and its place, so settings cannot force it. Before a branch goes to a server for the first time, the user sees where.
+- Pulling merges only after a yes. Aborting a merge needs `ConfirmedAbort`, and first takes out of the index what the merge has no part in, because git would delete that.
 - Before git changes files, the app asks about unsaved text in editors below that folder. `RepositoryModel::act` does not start such an action, so no button can forget it. If a text cannot be saved, git does not run.
 
 ## Undo
