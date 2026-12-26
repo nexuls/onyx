@@ -23,12 +23,16 @@ pub(super) fn to_merge(
     }
 }
 
-/// Those that the other side of the merge under way has changed.
+/// Those that the merge under way has changed, or would have without conflicts.
 pub(super) fn of_merge(
     repository: &Repository,
     control: &Control,
 ) -> Result<Vec<RepoPath>, ActionError> {
-    list(repository, Files::OfMerge, control)
+    let mut files = list(repository, Files::OfMerge, control)?;
+    if let Some(outcome) = outcome(repository, Merging::UnderWay, control)? {
+        files.extend(list(repository, Files::SinceTip(outcome), control)?);
+    }
+    Ok(files)
 }
 
 /// Those that a stash would write.

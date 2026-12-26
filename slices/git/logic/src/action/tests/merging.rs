@@ -236,3 +236,17 @@ fn nothing_is_replaced_where_git_puts_a_file_elsewhere() {
     assert_eq!(read(&repo, "new/x.ig"), "server\n");
     assert_eq!(read(&repo, "old/x.ig"), "secret\n");
 }
+
+#[test]
+fn aborting_takes_back_what_was_merged_into_a_moved_file() {
+    let (repo, _server) = moved();
+    let before = read(&repo, "elsewhere");
+    act(&repo, &Action::Merge).unwrap_err();
+    assert_ne!(read(&repo, "elsewhere"), before);
+    let abort = Action::AbortMerge(ConfirmedAbort::by_the_user());
+    act(&repo, &abort).unwrap();
+    assert_eq!(read(&repo, "elsewhere"), before);
+    assert_eq!(read(&repo, "both"), "mine\n");
+    assert!(!repo.at("new/x.ig").exists());
+    assert_eq!(status(&repo), "");
+}
