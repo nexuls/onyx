@@ -3,12 +3,11 @@
 
 use gpui_kit::assets::IconName;
 use gpui_kit::component::FocusTrapElement as _;
-use gpui_kit::component::Sizable as _;
-use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::scroll::ScrollableElement as _;
 use gpui_kit::prelude::*;
 use gpui_kit::{Axis, Context, ElementId, FontWeight, Pixels, Role, ScrollHandle, Window, div, px};
 use onyx_appearance_ui::{icon_page, theme_page};
+use onyx_ui::components::{Room, icon_button};
 use onyx_ui::tokens::{Palette, space};
 use onyx_ui::{ActiveStrata as _, ToHsla as _, scroll_fade};
 
@@ -52,10 +51,7 @@ impl Render for SettingsView {
 
 impl SettingsView {
     fn title_bar(palette: &Palette, cx: &mut Context<Self>) -> impl IntoElement + use<> {
-        let close = Button::new("close-settings")
-            .ghost()
-            .small()
-            .icon(IconName::X)
+        let close = icon_button("close-settings", IconName::X, Room::Bar)
             .tooltip("Close (Esc)")
             .on_click(cx.listener(|_, _, _, cx| cx.emit(SettingsEvent::Closed)));
         div()

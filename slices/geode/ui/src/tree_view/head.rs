@@ -2,10 +2,9 @@
 
 use gpui_kit::assets::IconName;
 use gpui_kit::base::TestSupportExt as _;
-use gpui_kit::component::Sizable as _;
-use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::prelude::*;
 use gpui_kit::{Context, FontWeight, SharedString, div, px, transparent_black};
+use onyx_ui::components::{Room, icon_button};
 use onyx_ui::tokens::{radius, space};
 use onyx_ui::{ActiveStrata as _, FileTarget as _, ToHsla as _};
 
@@ -19,7 +18,7 @@ impl TreeView {
         let name = root.name();
         let name = name.map_or_else(|| path.clone(), |name| name.display().to_string().into());
         let button = |id: &'static str, icon, tooltip: &'static str| {
-            Button::new(id).ghost().xsmall().icon(icon).tooltip(tooltip)
+            icon_button(id, icon, Room::Row).tooltip(tooltip)
         };
         let (target, into, this) = (root.clone(), root.clone(), cx.weak_entity());
         div()

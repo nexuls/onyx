@@ -5,18 +5,17 @@
 use std::rc::Rc;
 
 use gpui_kit::assets::IconName;
-use gpui_kit::component::Sizable as _;
-use gpui_kit::component::button::{Button, ButtonVariants as _};
+use gpui_kit::component::button::Button;
 use gpui_kit::prelude::*;
 use gpui_kit::{App, Context, MouseButton, Pixels, WeakEntity, Window, div, px};
-use onyx_ui::components::{WindowControls, WindowEdge};
+use onyx_ui::components::{Room, WindowControls, WindowEdge};
 use onyx_ui::tokens::space;
 use onyx_workbench_ui::Chrome;
 
 use super::Shell;
 
 /// A button and the space around it.
-const BUTTON: Pixels = px(34.0);
+const BUTTON: Pixels = px(36.0);
 /// Where macOS draws its own window buttons.
 pub(super) const TRAFFIC_LIGHTS: Pixels = px(if cfg!(target_os = "macos") { 72.0 } else { 0.0 });
 
@@ -119,7 +118,7 @@ fn part(hidden: f32, width: Pixels) -> gpui_kit::Div {
 }
 
 pub(super) fn icon_button(id: &'static str, icon: IconName, tooltip: &'static str) -> Button {
-    Button::new(id).ghost().small().icon(icon).tooltip(tooltip)
+    onyx_ui::components::icon_button(id, icon, Room::Bar).tooltip(tooltip)
 }
 
 impl Shell {

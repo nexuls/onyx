@@ -3,11 +3,12 @@
 
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::Sizable as _;
-use gpui_kit::component::button::{Button, ButtonVariants as _};
+use gpui_kit::component::button::ButtonVariants as _;
 use gpui_kit::component::input::Input;
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, App, Context, Entity, Role, SharedString, Subscription, div, px};
 use onyx_editor::Indent;
+use onyx_ui::components::{Room, word_button};
 
 use super::{EditorView, State};
 use crate::actions::{CloseLine, LINE_CONTEXT};
@@ -95,10 +96,8 @@ fn place(editor: &Entity<EditorView>, cx: &App) -> AnyElement {
     }
     let place = view.editor.read(cx).cursor_position();
     let place = format!("Ln {}, Col {}", place.line + 1, place.character + 1);
-    Button::new("place")
+    word_button("place", place, Room::Row)
         .ghost()
-        .xsmall()
-        .label(place)
         .tooltip("Go to a line")
         .on_click(move |_, window, cx| {
             editor.update(cx, |view, cx| view.ask_for_line(window, cx));

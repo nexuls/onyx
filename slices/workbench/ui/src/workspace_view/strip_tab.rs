@@ -4,13 +4,12 @@ use std::rc::Rc;
 
 use gpui_kit::assets::IconName;
 use gpui_kit::base::TestSupportExt as _;
-use gpui_kit::component::Sizable as _;
-use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::menu::ContextMenuExt as _;
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, ClickEvent, Context, MouseButton, MouseDownEvent, Pixels, Role, Window, div, px,
 };
+use onyx_ui::components::{Room, icon_button};
 use onyx_ui::tokens::{radius, space};
 use onyx_ui::{ActiveStrata as _, Hover, MenuCommands as _, ToHsla as _, hover_on_base};
 use onyx_workbench::Spot;
@@ -172,7 +171,8 @@ impl<V: Content> WorkspaceView<V> {
         let dot = unsaved.then(|| {
             div()
                 .absolute()
-                .right(px(11.0))
+                // In the middle of the button.
+                .right(px(12.5))
                 .size(px(7.0))
                 .rounded_full()
                 .bg(cx.strata().palette().accent.hsla())
@@ -180,10 +180,7 @@ impl<V: Content> WorkspaceView<V> {
                 .into_any_element()
         });
         let button = has_close.then(|| {
-            let button = Button::new("close")
-                .ghost()
-                .xsmall()
-                .icon(IconName::X)
+            let button = icon_button("close", IconName::X, Room::Row)
                 .tooltip("Close tab")
                 .on_click(cx.listener(move |view, _, window, cx| {
                     cx.stop_propagation();

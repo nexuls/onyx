@@ -2,11 +2,11 @@
 
 use gpui_kit::assets::IconName;
 use gpui_kit::base::TestSupportExt as _;
-use gpui_kit::component::button::Button;
 use gpui_kit::component::{Icon, Sizable as _};
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, Context, Role, SharedString, div, px};
 use onyx_editor::Unwritable;
+use onyx_ui::components::{Room, word_button};
 use onyx_ui::tokens::space;
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
 
@@ -53,7 +53,7 @@ impl EditorView {
         let notice = self.notice.as_ref()?;
         let palette = cx.strata().palette();
         let words = notice.words();
-        let button = |id: &'static str, label: &'static str| Button::new(id).small().label(label);
+        let button = |id: &'static str, label: &'static str| word_button(id, label, Room::Bar);
         let buttons = match notice {
             Notice::Changed => vec![
                 button("read-again", "Load the new text")

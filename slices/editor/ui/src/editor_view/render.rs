@@ -1,12 +1,12 @@
 //! Draws the editor, or why there is none.
 
 use gpui_kit::assets::IconName;
-use gpui_kit::component::button::Button;
 use gpui_kit::component::input::Editor;
 use gpui_kit::component::{Icon, Sizable as _};
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, Context, Window, div, px};
 use onyx_editor::OpenError;
+use onyx_ui::components::{Room, word_button};
 use onyx_ui::tokens::space;
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
 
@@ -82,14 +82,15 @@ impl EditorView {
             }
         };
         let button = match error {
-            OpenError::Failed(_) => Button::new("try-again")
-                .label("Try again")
+            OpenError::Failed(_) => word_button("try-again", "Try again", Room::Open)
                 .on_click(cx.listener(|view, _, window, cx| view.open(window, cx))),
-            OpenError::TooLarge | OpenError::NotText(_) => Button::new("other-app")
-                .label("Open with its usual app")
-                .on_click(cx.listener(|view, _, _, cx| {
-                    cx.emit(EditorEvent::OtherAppWanted(view.path.clone()));
-                })),
+            OpenError::TooLarge | OpenError::NotText(_) => {
+                word_button("other-app", "Open with its usual app", Room::Open).on_click(
+                    cx.listener(|view, _, _, cx| {
+                        cx.emit(EditorEvent::OtherAppWanted(view.path.clone()));
+                    }),
+                )
+            }
         };
         div()
             .flex_1()

@@ -6,7 +6,7 @@ use gpui_kit::assets::IconName;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::input::Input;
 use gpui_kit::component::scroll::ScrollableElement as _;
-use gpui_kit::component::{Icon, Sizable};
+use gpui_kit::component::{Icon, Sizable as _};
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, Axis, ClickEvent, Context, Role, SharedString, Window, div, px, uniform_list,
@@ -14,7 +14,7 @@ use gpui_kit::{
 use jiff::ZonedDateTime;
 use onyx_git::HistoryOf;
 use onyx_ui::components::Segments;
-use onyx_ui::tokens::{radius, space, text};
+use onyx_ui::tokens::{button, radius, space, text};
 use onyx_ui::{ActiveStrata as _, ToHsla as _, date_in_words, scroll_fade};
 
 use super::row::Row;
@@ -54,7 +54,8 @@ impl HistoryView {
         let icon = Icon::new(IconName::Search).with_size(px(14.0));
         let compact = self.ground == Ground::Base;
         let search = Input::new(&self.search)
-            .when(compact, Sizable::small)
+            // As high as the choice beside it. `h` is only for fields of many lines.
+            .when(compact, |field| field.small().min_h(button::BAR + px(2.0)))
             .map(|field| self.ground.text(field))
             .prefix(icon.text_color(cx.strata().palette().muted.hsla()))
             .cleanable(true)

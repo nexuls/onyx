@@ -2,7 +2,6 @@
 
 use gpui_kit::assets::IconName;
 use gpui_kit::base::TestSupportExt as _;
-use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::{Icon, Sizable as _};
 use gpui_kit::prelude::*;
 use gpui_kit::{
@@ -11,6 +10,7 @@ use gpui_kit::{
 };
 use onyx_core::AbsPath;
 use onyx_places::Spot;
+use onyx_ui::components::{Room, icon_button};
 use onyx_ui::tokens::{radius, space};
 use onyx_ui::{ActiveStrata as _, FileTarget as _, Held, ToHsla as _, hover_on_base};
 
@@ -174,10 +174,7 @@ fn pinned(
         folder: folder.clone(),
         name,
     };
-    let remove = Button::new("unpin")
-        .ghost()
-        .xsmall()
-        .icon(IconName::X)
+    let remove = icon_button("unpin", IconName::X, Room::Row)
         .tooltip("Unpin")
         .on_click(cx.listener(move |view, _, _, cx| {
             // Not a click on the place.

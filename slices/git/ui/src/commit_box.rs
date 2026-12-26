@@ -4,13 +4,14 @@
 //! still there at the next start.
 
 use gpui_kit::base::TestSupportExt as _;
-use gpui_kit::component::button::{Button, ButtonVariants as _};
+use gpui_kit::component::ActiveTheme as _;
+use gpui_kit::component::button::ButtonVariants as _;
 use gpui_kit::component::input::{InputEvent, Textarea, TextareaState};
 use gpui_kit::component::scroll::ScrollableElement as _;
-use gpui_kit::component::{ActiveTheme as _, Disableable as _, Sizable as _};
 use gpui_kit::prelude::*;
 use gpui_kit::{Context, Entity, Role, SharedString, Subscription, Window, div, px};
 use onyx_git::{Action, Message};
+use onyx_ui::components::{Available as _, Room, word_button};
 use onyx_ui::tokens::{space, text};
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
 
@@ -142,17 +143,10 @@ impl Render for CommitBox {
         );
         let ready = self.ready(cx).is_some();
         let compact = self.ground == Ground::Base;
-        let button = Button::new("commit")
+        let room = if compact { Room::Row } else { Room::Bar };
+        let button = word_button("commit", label, room)
             .primary()
-            .label(label)
-            .disabled(!ready)
-            .map(|button| {
-                if compact {
-                    button.xsmall()
-                } else {
-                    button.small()
-                }
-            })
+            .available(ready)
             .w_full()
             .on_click(cx.listener(|view, _, _, cx| view.commit(cx)));
         let message = Textarea::new(&self.message)

@@ -1,12 +1,11 @@
 //! The button that opens one more folder in Geode, and its menu.
 
 use gpui_kit::assets::IconName;
-use gpui_kit::component::Sizable as _;
-use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::menu::{DropdownMenu as _, PopupMenu};
 use gpui_kit::prelude::*;
 use gpui_kit::{Context, PathPromptOptions, WeakEntity, Window};
 use onyx_core::AbsPath;
+use onyx_ui::components::{Room, icon_button};
 use onyx_ui::{Logo, MenuCommands as _, menu_row};
 
 use super::Shell;
@@ -19,11 +18,7 @@ impl Shell {
     /// Opens one more folder.
     pub(super) fn add_geode(cx: &Context<Self>) -> impl IntoElement + use<> {
         let shell = cx.weak_entity();
-        Button::new("add-geode")
-            .ghost()
-            .xsmall()
-            .flex_none()
-            .icon(IconName::Plus)
+        icon_button("add-geode", IconName::Plus, Room::Row)
             .accessibility_label("Open another folder in Geode")
             .tooltip("Open another folder in Geode")
             .dropdown_menu(move |menu, _, cx| fill(menu, &shell, cx))

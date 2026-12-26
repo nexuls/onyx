@@ -15,7 +15,7 @@ use gpui_kit::{
     WindowControlArea, div, px,
 };
 
-use crate::tokens::{radius, space};
+use crate::tokens::{button, radius, space};
 use crate::{ActiveStrata as _, ToHsla as _};
 
 /// Which end of the window the buttons are for.
@@ -86,12 +86,12 @@ impl RenderOnce for WindowControls {
         div().flex().flex_none().gap(space::TIGHT).children(
             buttons
                 .into_iter()
-                .map(|kind| button(kind, Rc::clone(&self.on_close), window, cx)),
+                .map(|kind| control(kind, Rc::clone(&self.on_close), window, cx)),
         )
     }
 }
 
-fn button(
+fn control(
     kind: WindowButton,
     on_close: OnClose,
     window: &Window,
@@ -114,7 +114,7 @@ fn button(
         .id(label)
         .role(Role::Button)
         .aria_label(label)
-        .size(px(24.0))
+        .size(button::BAR)
         .flex()
         .items_center()
         .justify_center()

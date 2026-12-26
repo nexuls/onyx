@@ -5,12 +5,12 @@
 
 use gpui_kit::assets::IconName;
 use gpui_kit::base::TestSupportExt as _;
-use gpui_kit::component::button::{Button, ButtonVariants as _};
+use gpui_kit::component::button::Button;
 use gpui_kit::component::input::{Indent, Outdent, Redo, Replace, Search, Undo};
 use gpui_kit::component::menu::{DropdownMenu as _, PopupMenu};
-use gpui_kit::component::{Disableable as _, Sizable as _};
 use gpui_kit::prelude::*;
 use gpui_kit::{Action, Anchor, Context, Focusable as _, Role, WeakEntity, div, px};
+use onyx_ui::components::{Available as _, Room, icon_button};
 use onyx_ui::tokens::space;
 use onyx_ui::{MenuCommands as _, menu_row};
 
@@ -26,10 +26,7 @@ impl EditorView {
         let save = Self::tool("save", IconName::Save, "Save", Save, CONTEXT, cx);
         let find = Self::tool("find", IconName::Search, "Find", Search, TEXT, cx);
         let view = cx.weak_entity();
-        let more = Button::new("more")
-            .ghost()
-            .xsmall()
-            .icon(IconName::Ellipsis)
+        let more = icon_button("more", IconName::Ellipsis, Room::Row)
             .accessibility_label("More")
             .tooltip("More")
             .dropdown_menu_with_anchor(Anchor::TopRight, move |menu, _, cx| fill(menu, &view, cx));
@@ -45,7 +42,7 @@ impl EditorView {
             .items_center()
             .gap(space::TIGHT)
             .child(self.crumbs(cx))
-            .child(save.disabled(!unsaved))
+            .child(save.available(unsaved))
             .child(find)
             .child(more)
     }
@@ -59,11 +56,7 @@ impl EditorView {
         context: &str,
         cx: &Context<Self>,
     ) -> Button {
-        Button::new(id)
-            .ghost()
-            .xsmall()
-            .flex_none()
-            .icon(icon)
+        icon_button(id, icon, Room::Row)
             .accessibility_label(words)
             .tooltip_with_action(words, &command, Some(context))
             .on_click(cx.listener(move |view, _, window, cx| {

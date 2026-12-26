@@ -7,7 +7,7 @@ use gpui_kit::component::{Icon, Sizable as _};
 use gpui_kit::prelude::*;
 use gpui_kit::{Context, EventEmitter, Role, SharedString, Window, div, px};
 use onyx_core::AbsPath;
-use onyx_ui::tokens::{radius, space};
+use onyx_ui::tokens::{button, radius, space};
 use onyx_ui::{ActiveStrata as _, FileDrop, FileTarget as _, ToHsla as _};
 
 use self::field::Field;
@@ -112,7 +112,7 @@ impl Render for PathBar {
                     .aria_label(crumb.label.clone())
                     .test_support()
                     .px(px(6.0))
-                    .py(px(2.0))
+                    .py(px(3.0))
                     .rounded(radius::CONTROL)
                     .min_w_0()
                     .truncate()
@@ -145,7 +145,7 @@ impl Render for PathBar {
             .collect();
         div()
             .id("path")
-            .h(px(26.0))
+            .h(button::BAR)
             .px(space::TIGHT)
             .flex()
             .items_center()

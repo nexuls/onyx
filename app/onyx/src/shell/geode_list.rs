@@ -9,8 +9,6 @@ use std::collections::HashMap;
 use gpui_kit::assets::IconName;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::base::motion::transition;
-use gpui_kit::component::Sizable as _;
-use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::tooltip::Tooltip;
 use gpui_kit::prelude::*;
 use gpui_kit::{
@@ -18,6 +16,7 @@ use gpui_kit::{
     px, transparent_black,
 };
 use onyx_core::AbsPath;
+use onyx_ui::components::{Room, icon_button};
 use onyx_ui::tokens::{Color, Palette, motion, radius, space};
 use onyx_ui::{ActiveStrata as _, Hover, ToHsla as _, hover_on_base, scroll_fade};
 
@@ -137,10 +136,7 @@ impl Shell {
         let shown = hover.amount();
         let path = SharedString::from(folder.as_path().display().to_string());
         let (gone, middle) = (folder.clone(), folder.clone());
-        let close = Button::new("close")
-            .ghost()
-            .xsmall()
-            .icon(IconName::X)
+        let close = icon_button("close", IconName::X, Room::Row)
             .accessibility_label(format!("Close {name}"))
             .tooltip("Close")
             .on_click(cx.listener(move |shell, _, window, cx| {

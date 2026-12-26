@@ -4,15 +4,16 @@ use std::ops::Range;
 
 use gpui_kit::assets::IconName;
 use gpui_kit::base::TestSupportExt as _;
-use gpui_kit::component::button::{Button, ButtonVariants as _};
+use gpui_kit::component::button::ButtonVariants as _;
 use gpui_kit::component::scroll::ScrollableElement as _;
-use gpui_kit::component::{Disableable as _, FocusTrapElement as _, Icon, Sizable as _};
+use gpui_kit::component::{FocusTrapElement as _, Icon, Sizable as _};
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, Axis, Context, Div, FontWeight, Pixels, Role, Window, div, px, uniform_list,
 };
 use jiff::ZonedDateTime;
 use onyx_trash::Choice;
+use onyx_ui::components::{Available as _, Room, icon_button, word_button};
 use onyx_ui::tokens::{Palette, space, text};
 use onyx_ui::{ActiveStrata as _, ToHsla as _, scroll_fade};
 
@@ -57,10 +58,7 @@ impl Render for TrashView {
 
 impl TrashView {
     fn title_bar(palette: &Palette, cx: &mut Context<Self>) -> impl IntoElement + use<> {
-        let close = Button::new("close-trash")
-            .ghost()
-            .small()
-            .icon(IconName::X)
+        let close = icon_button("close-trash", IconName::X, Room::Bar)
             .tooltip("Close (Esc)")
             .on_click(cx.listener(|_, _, _, cx| cx.emit(TrashEvent::Closed)));
         div()
@@ -204,23 +202,20 @@ impl TrashView {
                     .child(self.status()),
             )
             .child(
-                Button::new("empty-trash")
+                word_button("empty-trash", "Empty the trash…", Room::Open)
                     .ghost()
-                    .label("Empty the trash…")
-                    .disabled(nothing)
+                    .available(!nothing)
                     .on_click(cx.listener(|view, _, _, cx| view.empty(cx))),
             )
             .child(
-                Button::new("erase")
-                    .label("Delete for good…")
-                    .disabled(unchosen)
+                word_button("erase", "Delete for good…", Room::Open)
+                    .available(!unchosen)
                     .on_click(cx.listener(|view, _, _, cx| view.erase(cx))),
             )
             .child(
-                Button::new("restore")
+                word_button("restore", "Put back", Room::Open)
                     .primary()
-                    .label("Put back")
-                    .disabled(unchosen)
+                    .available(!unchosen)
                     .on_click(cx.listener(|view, _, _, cx| view.restore(cx))),
             )
     }

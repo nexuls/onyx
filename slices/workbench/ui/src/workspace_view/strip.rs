@@ -6,10 +6,9 @@
 use std::collections::HashMap;
 
 use gpui_kit::assets::IconName;
-use gpui_kit::component::Sizable as _;
-use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, Bounds, Context, Entity, EntityId, Pixels, Role, Window, div, px};
+use onyx_ui::components::{Room, icon_button};
 use onyx_ui::tokens::motion;
 use onyx_workbench::{Landing, PaneId, Spot};
 
@@ -201,10 +200,7 @@ impl<V: Content> WorkspaceView<V> {
                     .flex()
                     .items_center()
                     .child(
-                        Button::new("new-tab")
-                            .ghost()
-                            .small()
-                            .icon(IconName::Plus)
+                        icon_button("new-tab", IconName::Plus, Room::Bar)
                             .tooltip("New tab")
                             .on_click(cx.listener(move |view, _, window, cx| {
                                 view.change(window, cx, |workspace| workspace.focus(pane));

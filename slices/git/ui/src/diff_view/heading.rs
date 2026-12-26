@@ -2,11 +2,11 @@
 
 use gpui_kit::assets::IconName;
 use gpui_kit::base::TestSupportExt as _;
-use gpui_kit::component::button::Button;
 use gpui_kit::component::{Icon, Sizable as _};
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, Context, Role, SharedString, div, px, transparent_black};
 use onyx_git::{Content, Way};
+use onyx_ui::components::{Room, word_button};
 use onyx_ui::tokens::{Edited, space, text};
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
 
@@ -119,11 +119,11 @@ pub(super) fn note(place: usize, part: &FilePart, cx: &Context<DiffView>) -> Opt
         Body::Large(Some(_)) => "Preparing the lines…".into(),
     };
     let button = matches!(part.body, Body::Large(None)).then(|| {
-        let button = Button::new("show-large").small().label("Show it");
+        let button = word_button("show-large", "Show it", Room::Bar);
         button.on_click(cx.listener(move |view, _, _, cx| view.unfold_large(place, cx)))
     });
     let stage = Way::from(part.area).map(|way| {
-        let button = Button::new("stage-file").small().label(words::stage(way));
+        let button = word_button("stage-file", words::stage(way), Room::Bar);
         let button = button.accessibility_label(words::stage_file(way, &part.file.path));
         let wanted = whole(part);
         button.on_click(cx.listener(move |_, _, _, cx| cx.emit(wanted.clone())))

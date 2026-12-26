@@ -9,6 +9,7 @@ use gpui_kit::component::{FocusTrapElement as _, Icon, Sizable as _};
 use gpui_kit::prelude::*;
 use gpui_kit::{App, Context, EventEmitter, FocusHandle, FontWeight, KeyBinding, Role};
 use gpui_kit::{SharedString, Window, actions, div};
+use onyx_ui::components::{Room, word_button};
 use onyx_ui::tokens::{space, text};
 use onyx_ui::{ActiveStrata as _, Shortcut, ShortcutGroup, ToHsla as _};
 
@@ -125,9 +126,7 @@ impl ClosingView {
         answer: ClosingAnswer,
         cx: &Context<Self>,
     ) -> Button {
-        Button::new(id)
-            .label(label)
-            .on_click(cx.listener(move |_, _, _, cx| cx.emit(answer)))
+        word_button(id, label, Room::Open).on_click(cx.listener(move |_, _, _, cx| cx.emit(answer)))
     }
 }
 

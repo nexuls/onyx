@@ -12,6 +12,7 @@ use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, Context, Div, FontWeight, Role, SharedString, Window, div, px};
 use onyx_core::AbsPath;
 use onyx_transfer::{Answer, Choice, Conflict, Side, TrashedItem};
+use onyx_ui::components::{Room, word_button};
 use onyx_ui::tokens::{Palette, radius, space, text};
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
 
@@ -113,7 +114,7 @@ impl TransferView {
             Choice::KeepBoth
         };
         let answer = |id: &'static str, label: &'static str, choice: Choice| {
-            let button = Button::new(id).label(label);
+            let button = word_button(id, label, Room::Open);
             let button = if choice == harmless {
                 button.primary().track_focus(&self.answer)
             } else {
@@ -206,15 +207,13 @@ impl TransferView {
 
     /// Leaves the question, which for a job means to stop.
     fn stop_button(label: &'static str, cx: &Context<Self>) -> Button {
-        Button::new("dismiss")
-            .label(label)
+        word_button("dismiss", label, Room::Open)
             .on_click(cx.listener(|view, _, _, cx| view.dismiss(cx)))
     }
 
     fn confirm_button(label: &'static str, cx: &Context<Self>) -> Button {
-        Button::new("confirm")
+        word_button("confirm", label, Room::Open)
             .danger()
-            .label(label)
             .on_click(cx.listener(|view, _, _, cx| {
                 view.model.update(cx, TransferModel::confirm);
             }))

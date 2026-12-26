@@ -6,7 +6,6 @@ use std::sync::Arc;
 
 use gpui_kit::assets::IconName;
 use gpui_kit::base::TestSupportExt as _;
-use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::input::Input;
 use gpui_kit::component::scroll::ScrollableElement as _;
 use gpui_kit::component::{FocusTrapElement as _, Icon, Sizable as _};
@@ -16,6 +15,7 @@ use gpui_kit::{
     uniform_list,
 };
 use onyx_apps::Fit;
+use onyx_ui::components::{Room, icon_button};
 use onyx_ui::tokens::{Palette, radius, space, text};
 use onyx_ui::{ActiveStrata as _, ToHsla as _, scroll_fade};
 
@@ -63,10 +63,7 @@ impl Render for AppsView {
 
 impl AppsView {
     fn title_bar(&self, palette: &Palette, cx: &mut Context<Self>) -> impl IntoElement + use<> {
-        let close = Button::new("close-apps")
-            .ghost()
-            .small()
-            .icon(IconName::X)
+        let close = icon_button("close-apps", IconName::X, Room::Bar)
             .tooltip("Close (Esc)")
             .on_click(cx.listener(|_, _, _, cx| cx.emit(AppsEvent::Closed)));
         let title = div().flex_1().min_w_0().truncate().child(self.title());

@@ -67,8 +67,8 @@ impl<T: Copy + PartialEq + 'static> RenderOnce for Segments<T> {
             size,
         } = self;
         let (height, beside) = match size {
-            Size::Usual => (px(24.0), px(10.0)),
-            Size::Small => (px(20.0), px(7.0)),
+            Size::Usual => (px(26.0), px(12.0)),
+            Size::Small => (px(24.0), px(8.0)),
         };
         let segment = |(option, title): (T, &'static str)| {
             let (is_chosen, choose) = (option == chosen, Rc::clone(&choose));

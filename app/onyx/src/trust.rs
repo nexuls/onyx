@@ -7,7 +7,7 @@
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::ActiveTheme as _;
 use gpui_kit::component::FocusTrapElement as _;
-use gpui_kit::component::button::{Button, ButtonVariants as _};
+use gpui_kit::component::button::ButtonVariants as _;
 use gpui_kit::component::scroll::ScrollableElement as _;
 use gpui_kit::prelude::*;
 use gpui_kit::{
@@ -15,6 +15,7 @@ use gpui_kit::{
     actions, div, px,
 };
 use onyx_git::Programs;
+use onyx_ui::components::{Room, word_button};
 use onyx_ui::tokens::{radius, space, text};
 use onyx_ui::{ActiveStrata as _, Shortcut, ShortcutGroup, ToHsla as _};
 
@@ -80,8 +81,7 @@ impl Render for TrustView {
         let palette = cx.strata().palette();
         let title = SharedString::from(format!("Let “{}” run its programs?", self.name));
         let answer = |id, label, answer| {
-            Button::new(id)
-                .label(label)
+            word_button(id, label, Room::Open)
                 .on_click(cx.listener(move |_, _, _, cx| cx.emit(answer)))
         };
         let refuse = answer("refuse", "Cancel", TrustAnswer::Refuse).track_focus(&self.harmless);

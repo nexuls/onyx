@@ -2,12 +2,12 @@
 
 use gpui_kit::assets::IconName;
 use gpui_kit::base::TestSupportExt as _;
-use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::progress::Progress as Bar;
 use gpui_kit::component::{Icon, Sizable as _};
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, Context, Div, Pixels, Role, SharedString, Window, div, px};
 use onyx_transfer::State;
+use onyx_ui::components::{Room, icon_button, word_button};
 use onyx_ui::tokens::{Palette, bar, radius, space, text};
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
 
@@ -99,20 +99,14 @@ impl TransferView {
             State::Paused => (IconName::Play, "Go on"),
             State::Running | State::Cancelled => (IconName::Pause, "Pause"),
         };
-        let pause = Button::new(("pause", id))
-            .ghost()
-            .xsmall()
-            .icon(icon)
+        let pause = icon_button(("pause", id), icon, Room::Row)
             .tooltip(tip)
             .accessibility_label(tip)
             .on_click(cx.listener(move |view, _, _, cx| {
                 view.model
                     .update(cx, |model, cx| model.pause_or_resume(id, cx));
             }));
-        let stop = Button::new(("stop", id))
-            .ghost()
-            .xsmall()
-            .icon(IconName::X)
+        let stop = icon_button(("stop", id), IconName::X, Room::Row)
             .tooltip("Stop")
             .accessibility_label("Stop")
             .on_click(cx.listener(move |view, _, _, cx| {
@@ -153,10 +147,7 @@ impl TransferView {
         } else {
             (IconName::Check, palette.accent)
         };
-        let close = Button::new(("close", id))
-            .ghost()
-            .xsmall()
-            .icon(IconName::X)
+        let close = icon_button(("close", id), IconName::X, Room::Row)
             .tooltip("Close")
             .accessibility_label("Close the notice")
             .on_click(cx.listener(move |view, _, _, cx| {
@@ -168,7 +159,7 @@ impl TransferView {
                 Offer::Undo => "Undo",
                 Offer::Delete(_) => "Delete for good…",
             };
-            let button = Button::new(("offer", id)).small().label(label);
+            let button = word_button(("offer", id), label, Room::Bar);
             div()
                 .flex()
                 .justify_end()

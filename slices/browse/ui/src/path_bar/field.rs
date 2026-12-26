@@ -5,6 +5,7 @@ use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, Context, Entity, Subscription, Window, div};
 use onyx_browse::parse_path_input;
+use onyx_ui::tokens::button;
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
 
 use super::suggestions::Suggestions;
@@ -78,6 +79,7 @@ impl PathBar {
         let palette = cx.strata().palette();
         let input = Input::new(&field.input)
             .small()
+            .min_h(button::BAR)
             .aria_label("Path")
             .when(field.refused, |input| {
                 input.border_color(palette.danger.hsla())

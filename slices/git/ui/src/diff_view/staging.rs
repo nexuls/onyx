@@ -3,12 +3,12 @@
 //! Each hunk has a button that appears with the pointer or when the keys get there. Chosen
 //! lines have one that stays, since it says what would happen.
 
-use gpui_kit::component::Sizable as _;
 use gpui_kit::component::button::Button;
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, Context, Div, MouseButton, SharedString, div};
 use onyx_git::{ChosenLines, Way};
-use onyx_ui::tokens::{radius, space};
+use onyx_ui::components::{Room, word_button};
+use onyx_ui::tokens::{button, radius, space};
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
 
 use super::file::{Body, FilePart, Lines};
@@ -132,13 +132,15 @@ impl DiffView {
             // Below the heading, which stays in view, for as long as there is a row.
             let highest = sight.heading + heights.heading;
             let top = row_top(first.map_or(start, |(row, _)| row), heights);
-            let top = top.max(highest).min(row_top(end - 1, heights));
-            let button = floating(button, heights, cx).top(top - row_top(start, heights));
+            let top = top.max(highest).min(row_top(end, heights) - button::ROW);
+            let button = floating(button, cx).top(top - row_top(start, heights));
             let button = if first.is_some() || stop == Some(start) {
                 button
             } else {
                 let button = button.opacity(0.0);
-                button.group_hover(group.clone(), |button| button.opacity(1.0))
+                let button = button.group_hover(group.clone(), |button| button.opacity(1.0));
+                // It is higher than a row, so it can stand out of a hunk of one.
+                button.hover(|button| button.opacity(1.0))
             };
             let area = div().id(("hunk", hunk)).group(group);
             let area = area.absolute().left_0().w_full();
@@ -173,7 +175,7 @@ impl DiffView {
 }
 
 fn lines_button(way: Way, count: usize, cx: &Context<DiffView>) -> Button {
-    let button = Button::new("stage-lines").label(words::stage_lines(way, count));
+    let button = word_button("stage-lines", words::stage_lines(way, count), Room::Row);
     button.on_click(cx.listener(move |view, _, _, cx| view.stage(way, cx)))
 }
 
@@ -187,25 +189,22 @@ fn hunk_button(
         .lines()
         .and_then(|lines| first_number(&lines.sheet, hunk));
     let words = words::stage_hunk(way, number, &part.file.path);
-    let button = Button::new("stage-hunk").label(words::stage(way));
+    let button = word_button("stage-hunk", words::stage(way), Room::Row);
     let button = button.accessibility_label(words);
     button.on_click(cx.listener(move |view, _, _, cx| view.stage_hunk(file, hunk, cx)))
 }
 
 /// A button above the code, at its right end.
-fn floating(button: Button, heights: &Heights, cx: &Context<DiffView>) -> Div {
+fn floating(button: Button, cx: &Context<DiffView>) -> Div {
     let palette = cx.strata().palette();
     div()
         .absolute()
         .right(space::MEDIUM)
-        .h(heights.row)
-        .flex()
-        .items_center()
         .rounded(radius::CONTROL)
         .bg(palette.raised.hsla())
         // A press here chooses no line.
         .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-        .child(button.xsmall())
+        .child(button)
 }
 
 /// For a file whose lines are not there to choose from.

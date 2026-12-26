@@ -64,7 +64,7 @@ impl ChangesView {
                     .items_start()
                     .gap(space::MEDIUM)
                     // In line with the choice beside it.
-                    .child(title.pt(px(4.0)))
+                    .child(title.pt(px(5.0)))
                     .child(self.layout(cx)),
             )
             .child(

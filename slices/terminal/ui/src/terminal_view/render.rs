@@ -13,6 +13,7 @@ use gpui_kit::{
     MouseUpEvent, Role, SharedString, Window, canvas, div, px,
 };
 use onyx_theme::Palette;
+use onyx_ui::components::{Room, word_button};
 use onyx_ui::tokens::space;
 use onyx_ui::{ActiveStrata as _, FileTarget as _, MenuCommands as _, ToHsla as _, edge_fade};
 
@@ -193,9 +194,7 @@ impl TerminalView {
     }
 
     fn again(cx: &Context<Self>) -> Button {
-        Button::new("again")
-            .small()
-            .label("Start again")
+        word_button("again", "Start again", Room::Bar)
             .on_click(cx.listener(|view, _, window, cx| view.restart(window, cx)))
     }
 
@@ -227,11 +226,9 @@ impl TerminalView {
             .bottom(space::MEDIUM)
             .right(space::MEDIUM)
             .child(
-                Button::new("to-the-end")
-                    .small()
+                word_button("to-the-end", "To the end", Room::Bar)
                     .primary()
                     .icon(IconName::ArrowDown)
-                    .label("To the end")
                     .on_click(cx.listener(|view, _, _, cx| {
                         view.look_around(cx, onyx_terminal::Terminal::scroll_to_end);
                     })),

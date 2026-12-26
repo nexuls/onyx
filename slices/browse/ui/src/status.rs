@@ -2,11 +2,11 @@
 //! about it (BRW-10).
 
 use gpui_kit::assets::IconName;
-use gpui_kit::component::button::Button;
 use gpui_kit::component::{Icon, Sizable as _};
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, Context, Div, SharedString, div, px};
 use onyx_browse::FolderError;
+use onyx_ui::components::{Room, word_button};
 use onyx_ui::tokens::space;
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
 
@@ -29,8 +29,7 @@ pub(crate) fn empty(filtered: bool, hidden: usize, cx: &mut Context<BrowseView>)
     let title = "Nothing to show here";
     message(IconName::EyeOff, title, Some(details.into()), cx)
         .child(
-            Button::new("show-hidden")
-                .label("Show hidden files")
+            word_button("show-hidden", "Show hidden files", Room::Open)
                 .on_click(cx.listener(|view, _, _, cx| view.show_hidden(cx))),
         )
         .into_any_element()
@@ -49,13 +48,11 @@ pub(crate) fn failed(error: &FolderError, cx: &mut Context<BrowseView>) -> AnyEl
                 .flex()
                 .gap(space::SMALL)
                 .child(
-                    Button::new("go-up")
-                        .label("Go up")
+                    word_button("go-up", "Go up", Room::Open)
                         .on_click(cx.listener(|view, _, _, cx| view.go_up(cx))),
                 )
                 .child(
-                    Button::new("try-again")
-                        .label("Try again")
+                    word_button("try-again", "Try again", Room::Open)
                         .on_click(cx.listener(|view, _, _, _| view.refresh())),
                 ),
         )

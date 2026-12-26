@@ -1,11 +1,11 @@
 //! The row above the list: back, forward, up, the path, and view options.
 
 use gpui_kit::assets::IconName;
-use gpui_kit::component::button::{Button, ButtonVariants as _};
-use gpui_kit::component::{Disableable as _, Selectable as _, Sizable as _};
+use gpui_kit::component::Selectable as _;
 use gpui_kit::prelude::*;
 use gpui_kit::{Action, Context, Entity, SharedString, div};
 use onyx_ui::Symbol;
+use onyx_ui::components::{Available as _, Room, icon_button};
 use onyx_ui::tokens::space;
 
 use crate::BrowseView;
@@ -51,14 +51,11 @@ pub(crate) fn toolbar(
     cx: &mut Context<BrowseView>,
 ) -> impl IntoElement + use<> {
     let button = |id: &'static str, icon, tooltip: &'static str| {
-        Button::new(id).ghost().small().icon(icon).tooltip(tooltip)
+        icon_button(id, icon, Room::Bar).tooltip(tooltip)
     };
     let tools = tools.iter().enumerate().map(|(position, tool)| {
         let action = tool.action.boxed_clone();
-        Button::new(("app-tool", position))
-            .ghost()
-            .small()
-            .icon(tool.icon)
+        icon_button(("app-tool", position), tool.icon, Room::Bar)
             .accessibility_label(tool.words.clone())
             .tooltip_with_action(tool.words.clone(), &*tool.action, None)
             .on_click(cx.listener(move |view, _, window, cx| {
@@ -75,17 +72,17 @@ pub(crate) fn toolbar(
         .gap(space::TIGHT)
         .child(
             button("back", IconName::ArrowLeft, "Back")
-                .disabled(!toolbar.can_go_back)
+                .available(toolbar.can_go_back)
                 .on_click(cx.listener(|view, _, _, cx| view.go_back(cx))),
         )
         .child(
             button("forward", IconName::ArrowRight, "Forward")
-                .disabled(!toolbar.can_go_forward)
+                .available(toolbar.can_go_forward)
                 .on_click(cx.listener(|view, _, _, cx| view.go_forward(cx))),
         )
         .child(
             button("up", IconName::ArrowUp, "Up")
-                .disabled(!toolbar.can_go_up)
+                .available(toolbar.can_go_up)
                 .on_click(cx.listener(|view, _, _, cx| view.go_up(cx))),
         )
         .child(div().flex_1().min_w_0().child(path_bar))

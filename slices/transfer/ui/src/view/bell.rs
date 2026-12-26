@@ -3,11 +3,12 @@
 
 use gpui_kit::assets::IconName;
 use gpui_kit::base::TestSupportExt as _;
-use gpui_kit::component::button::{Button, ButtonVariants as _};
+use gpui_kit::component::button::ButtonVariants as _;
 use gpui_kit::component::scroll::ScrollableElement as _;
 use gpui_kit::component::{Icon, Sizable as _};
 use gpui_kit::prelude::*;
 use gpui_kit::{Context, FontWeight, MouseButton, Role, SharedString, Window, div, px};
+use onyx_ui::components::{Room, icon_button, word_button};
 use onyx_ui::tokens::{Palette, bar, radius, space};
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
 
@@ -37,20 +38,20 @@ impl TransferView {
             label.push_str(", something new");
         }
         let accent = cx.strata().palette().accent.hsla();
-        let button = Button::new("bell")
-            .ghost()
-            .xsmall()
-            .icon(IconName::Bell)
+        let button = match jobs {
+            Some(jobs) => word_button("bell", jobs, Room::Row)
+                .ghost()
+                .icon(IconName::Bell),
+            None => icon_button("bell", IconName::Bell, Room::Row),
+        };
+        let button = button
             .tooltip("Notifications")
             .accessibility_label(label)
             .on_click(cx.listener(|view, _, window, cx| view.toggle_list(window, cx)));
         div()
             .relative()
             .flex_none()
-            .child(match jobs {
-                Some(jobs) => button.label(jobs),
-                None => button,
-            })
+            .child(button)
             .children(model.missed.then(|| {
                 let dot = div().absolute().top(px(1.0)).right(px(1.0));
                 dot.size(px(6.0)).rounded_full().bg(accent)
@@ -64,7 +65,7 @@ impl TransferView {
         let model = model.read(cx);
         let nothing = model.told.is_empty() && model.jobs.is_empty();
         let clear = (!model.told.is_empty()).then(|| {
-            let clear = Button::new("clear").ghost().xsmall().label("Clear");
+            let clear = word_button("clear", "Clear", Room::Row).ghost();
             clear.on_click(cx.listener(|view, _, _, cx| {
                 view.model.update(cx, TransferModel::forget_told);
             }))

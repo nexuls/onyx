@@ -3,12 +3,13 @@
 
 use gpui_kit::assets::IconName;
 use gpui_kit::base::TestSupportExt as _;
-use gpui_kit::component::button::{Button, ButtonVariants as _};
-use gpui_kit::component::{Disableable as _, Icon, Sizable as _};
+use gpui_kit::component::button::ButtonVariants as _;
+use gpui_kit::component::{Icon, Sizable as _};
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, App, Context, Entity, Role, SharedString, div, px};
 use onyx_core::AbsPath;
 use onyx_git::{Action, Distance, Head, State};
+use onyx_ui::components::{Available as _, Room, icon_button, word_button};
 use onyx_ui::tokens::space;
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
 
@@ -91,11 +92,9 @@ fn branch(state: &State) -> impl IntoElement + use<> {
     let words = SharedString::from(words::branch(state));
     let label = format!("Branch: {words}");
     let short = SharedString::from(shortened(&words));
-    Button::new("branch")
+    word_button("branch", short, Room::Row)
         .ghost()
-        .xsmall()
         .icon(IconName::GitBranch)
-        .label(short)
         .tooltip(format!("{words}\nShow the changes and the history"))
         .accessibility_label(label)
         .on_click(|_, window, cx| window.dispatch_action(Box::new(OpenRepository), cx))
@@ -160,11 +159,8 @@ fn actions(model: &Entity<RepositoryModel>, state: &State) -> AnyElement {
     };
     let button = |id, icon, (words, enabled): (&'static str, bool), action: Action| {
         let model = model.clone();
-        Button::new(id)
-            .ghost()
-            .xsmall()
-            .icon(icon)
-            .disabled(!enabled)
+        icon_button(id, icon, Room::Row)
+            .available(enabled)
             .tooltip(words)
             .accessibility_label(words)
             .on_click(move |_, _, cx| {
@@ -200,10 +196,7 @@ fn progress(model: &Entity<RepositoryModel>, action: &Action, says: &SharedStrin
         says.clone()
     };
     let model = model.clone();
-    let stop = Button::new("stop")
-        .ghost()
-        .xsmall()
-        .icon(IconName::Close)
+    let stop = icon_button("stop", IconName::Close, Room::Row)
         .tooltip("Stop")
         .accessibility_label("Stop")
         .on_click(move |_, _, cx| model.read(cx).stop_remote_work());

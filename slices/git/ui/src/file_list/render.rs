@@ -4,8 +4,6 @@ use std::ops::Range;
 
 use gpui_kit::assets::IconName;
 use gpui_kit::base::TestSupportExt as _;
-use gpui_kit::component::Sizable as _;
-use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::scroll::ScrollableElement as _;
 use gpui_kit::prelude::*;
 use gpui_kit::{
@@ -13,6 +11,7 @@ use gpui_kit::{
     uniform_list,
 };
 use onyx_git::{Area, Changed, Extent, RepoPath};
+use onyx_ui::components::{Room, icon_button};
 use onyx_ui::tokens::{radius, space, text};
 use onyx_ui::{ActiveStrata as _, ToHsla as _, scroll_fade};
 
@@ -201,7 +200,9 @@ impl FileList {
             .test_support()
             .h(self.ground.row(cx))
             .w_full()
-            .px(space::SMALL)
+            .pl(space::SMALL)
+            // The sign stands above the letters of the files.
+            .pr(space::TIGHT)
             .flex()
             .items_center()
             .gap(space::SMALL)
@@ -226,7 +227,7 @@ fn staging_button(
         Area::Staged => IconName::Minus,
         Area::Files | Area::Commit => IconName::Plus,
     };
-    let button = Button::new(id).ghost().xsmall().icon(icon);
+    let button = icon_button(id, icon, Room::Row);
     let button = button.tooltip(words.clone()).accessibility_label(words);
     // A click here says nothing about the file otherwise.
     button.on_click(cx.listener(move |_, _, _, cx| {
