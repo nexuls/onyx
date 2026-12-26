@@ -15,11 +15,22 @@ mod render;
 #[cfg(test)]
 mod tests;
 
+/// What an app is chosen for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Purpose {
+    /// To open the files with it now.
+    Open,
+    /// To open all files of this type with it from now on.
+    MakeUsual,
+}
+
 /// What the user decided. The app does it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum AppsEvent {
-    /// Open the files with this app.
+    /// Take this app.
     Chosen {
+        /// What for.
+        purpose: Purpose,
         /// The app.
         app: Installed,
         /// The files the dialog was opened for.
@@ -41,6 +52,7 @@ enum Apps {
 /// The dialog, as long as it is open.
 pub struct AppsView {
     files: NonEmpty<AbsPath>,
+    purpose: Purpose,
     apps: Apps,
     search: Entity<InputState>,
     scroll: UniformListScrollHandle,
@@ -64,6 +76,7 @@ impl AppsView {
     pub fn new(
         service: Arc<dyn AppService>,
         files: NonEmpty<AbsPath>,
+        purpose: Purpose,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
@@ -76,6 +89,7 @@ impl AppsView {
         Self {
             _asking: Self::ask(service, files.clone(), cx),
             files,
+            purpose,
             apps: Apps::Asked,
             search,
             scroll: UniformListScrollHandle::new(),
@@ -162,13 +176,22 @@ impl AppsView {
     fn choose(&self, position: usize, cx: &mut Context<Self>) {
         if let Some((_, app)) = self.list().and_then(|list| list.get(position)) {
             let (app, files) = (app.clone(), self.files.clone());
-            cx.emit(AppsEvent::Chosen { app, files });
+            let purpose = self.purpose;
+            cx.emit(AppsEvent::Chosen {
+                purpose,
+                app,
+                files,
+            });
         }
     }
 
     /// What the dialog is about.
     fn title(&self) -> SharedString {
         match (self.files.count(), self.files.first().name()) {
+            (1, Some(name)) if self.purpose == Purpose::MakeUsual => {
+                format!("Always open files like “{}” with", name.display()).into()
+            }
+            _ if self.purpose == Purpose::MakeUsual => "Always open such files with".into(),
             (1, Some(name)) => format!("Open “{}” with", name.display()).into(),
             (1, None) => "Open with".into(),
             (count, _) => format!("Open {count} items with").into(),

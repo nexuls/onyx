@@ -1,12 +1,12 @@
-//! Opens the chosen files with an app that the user picks.
+//! Opens the chosen files with an app that the user picks, once or from now on.
 //!
 //! The `browse` slice knows the files, the `apps` slice finds the app, and the
 //! `transfer` slice shows what went wrong.
 
 use gpui_kit::prelude::*;
 use gpui_kit::{Context, Window};
-use onyx_apps::App;
-use onyx_apps_ui::{AppsEvent, AppsView, OpenWith};
+use onyx_apps::{App, make_usual};
+use onyx_apps_ui::{AppsEvent, AppsView, OpenWith, Purpose};
 use onyx_core::{AbsPath, NonEmpty};
 
 use super::Shell;
@@ -18,25 +18,55 @@ impl Shell {
         let Some(files) = self.chosen(cx).filter(|_| !self.questions.read(cx).asks()) else {
             return;
         };
-        self.show_apps(files, window, cx);
+        self.show_apps(files, Purpose::Open, window, cx);
     }
 
     pub(super) fn show_apps(
         &mut self,
         files: NonEmpty<AbsPath>,
+        purpose: Purpose,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
         let service = self.apps.clone();
-        let view = cx.new(|cx| AppsView::new(service, files, window, cx));
+        let view = cx.new(|cx| AppsView::new(service, files, purpose, window, cx));
         view.update(cx, |view, cx| view.focus(window, cx));
         let events = cx.subscribe_in(&view, window, |shell, _, event, window, cx| {
             shell.close_dialog(window, cx);
-            if let AppsEvent::Chosen { app, files } = event {
-                shell.open_with(app.clone(), files.clone(), cx);
+            match event {
+                AppsEvent::Chosen {
+                    purpose: Purpose::Open,
+                    app,
+                    files,
+                } => shell.open_with(app.clone(), files.clone(), cx),
+                AppsEvent::Chosen {
+                    purpose: Purpose::MakeUsual,
+                    app,
+                    files,
+                } => shell.make_usual(app.clone(), files.clone(), cx),
+                AppsEvent::Closed => {}
             }
         });
         self.show_dialog(Content::Apps(view), events, window, cx);
+    }
+
+    /// Makes an app the usual one, and tells it if that fails.
+    fn make_usual(&self, app: App, files: NonEmpty<AbsPath>, cx: &mut Context<Self>) {
+        let title = format!("{} did not become the usual app", app.title);
+        let service = self.apps.clone();
+        let made = cx.background_spawn(async move { make_usual(&*service, &app, &files) });
+        cx.spawn(async move |shell, cx| {
+            let made = made.await;
+            // Fails when the window has closed.
+            let _ = shell.update(cx, |shell, cx| {
+                if let Err(error) = made {
+                    shell.transfers.update(cx, |model, cx| {
+                        model.report(title, format!("{error}."), cx);
+                    });
+                }
+            });
+        })
+        .detach();
     }
 
     /// Finding and starting a program takes a moment, so it happens elsewhere.

@@ -49,7 +49,7 @@ async fn open(
         onyx_ui::init(cx);
         crate::init("FileList", cx);
         gpui_kit::open_window(WindowOptions::default(), cx, move |window, cx| {
-            let view = cx.new(|cx| AppsView::new(service, files(), window, cx));
+            let view = cx.new(|cx| AppsView::new(service, files(), Purpose::Open, window, cx));
             view.update(cx, |view, cx| view.focus(window, cx));
             view
         })
@@ -77,8 +77,11 @@ fn files() -> NonEmpty<AbsPath> {
 }
 
 fn chosen(title: &str) -> AppsEvent {
-    let (app, files) = (app(title), files());
-    AppsEvent::Chosen { app, files }
+    AppsEvent::Chosen {
+        purpose: Purpose::Open,
+        app: app(title),
+        files: files(),
+    }
 }
 
 #[gpui_kit::test]
