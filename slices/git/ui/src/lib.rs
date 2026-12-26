@@ -36,4 +36,4 @@ pub use history_view::{HistoryEvent, HistoryView};
 pub use repositories::{Repositories, RepositoriesEvent};
 pub use repository_page::RepositoryPage;
 pub use repository_view::{Part, RepositoryEvent, RepositoryView};
-pub use status_line::StatusLine;
+pub use status_line::{Remote, StatusLine, StatusParts};

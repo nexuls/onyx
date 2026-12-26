@@ -8,4 +8,4 @@ mod actions;
 mod editor_view;
 
 pub use actions::{EditText, GoToLine, Save, ToggleWrap, init, shortcuts};
-pub use editor_view::{EditorEvent, EditorView, StatusLine};
+pub use editor_view::{EditorEvent, EditorView, StatusLine, StatusParts};

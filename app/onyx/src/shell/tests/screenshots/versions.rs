@@ -58,6 +58,12 @@ fn save_screenshots_of_marks_in_lists() {
         let view = shell.files.read(cx).view(cx).unwrap().clone();
         view.update(cx, BrowseView::show_grid);
     });
+    save("git-panes-dark", Appearance::Dark, |shell, window, cx| {
+        shell.with_files(window, cx, |files, window, cx| {
+            files.split(Side::Right, window, cx);
+            files.split(Side::Right, window, cx);
+        });
+    });
 }
 
 #[test]

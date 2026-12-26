@@ -34,21 +34,28 @@ mod tests;
 pub trait Content: Render + Focusable {}
 impl<V: Render + Focusable> Content for V {}
 
-/// What the app draws in the headers of the panes at the top of the window.
+/// What the app draws around the tabs and the views of the panes.
 ///
 /// There is no title bar, so the window buttons and the button for a hidden
-/// sidebar need a place there.
+/// sidebar need a place in the headers at the top of the window.
 #[derive(Clone)]
 pub struct Chrome {
     /// Before the tabs of the pane at the top left.
     pub leading: Slot,
     /// After the tabs of the pane at the top right.
     pub trailing: Slot,
+    /// Below the view of every pane: something about it.
+    pub footer: PaneSlot,
+    /// After that, only in the pane at the bottom right: something about the window.
+    pub corner: Slot,
 }
 
 /// Draws a piece of the frame. It must not read the workspace view, which is
 /// busy while it draws.
 type Slot = Rc<dyn Fn(&mut Window, &mut App) -> AnyElement>;
+
+/// The same for one pane.
+type PaneSlot = Rc<dyn Fn(PaneId, &mut Window, &mut App) -> AnyElement>;
 
 type Describe<V> = Rc<dyn Fn(&V, &App) -> TabLabel>;
 

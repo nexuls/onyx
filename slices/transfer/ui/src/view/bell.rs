@@ -18,7 +18,7 @@ use crate::actions::{Dismiss, NOTICES};
 use crate::notice::Notice;
 
 impl TransferView {
-    /// A button for the bar at the bottom of the window. It says how many jobs run, and
+    /// A button for the corner at the bottom of the window. It says how many jobs run, and
     /// whether something was missed.
     #[must_use]
     pub fn bell(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
@@ -104,8 +104,8 @@ impl TransferView {
             .on_action(cx.listener(|view, _: &Dismiss, window, cx| view.toggle_list(window, cx)))
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
             .absolute()
-            .right(space::GAP)
-            .bottom(bar::FOOTER + space::TIGHT)
+            .right(space::GAP + space::TIGHT)
+            .bottom(space::GAP + bar::FOOTER + space::TIGHT)
             .w(WIDTH)
             .max_w_full()
             .max_h(window.viewport_size().height * 0.6)

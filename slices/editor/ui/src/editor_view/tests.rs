@@ -15,9 +15,15 @@ use super::*;
 struct Frame(Entity<EditorView>, Entity<StatusLine>);
 
 impl Render for Frame {
-    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let editor = gpui_kit::div().flex_1().child(self.0.clone());
-        let line = gpui_kit::div().h(gpui_kit::px(28.0)).child(self.1.clone());
+        let line = gpui_kit::div().h(gpui_kit::px(28.0)).flex();
+        let parts = self.1.read(cx).parts(cx);
+        let line = line.children(parts.map(|parts| {
+            let line = gpui_kit::div().flex().child(parts.place);
+            let line = line.child(parts.indentation).child(parts.encoding);
+            line.child(parts.endings).child(parts.saved)
+        }));
         let frame = gpui_kit::div().size_full().flex().flex_col();
         frame.child(editor).child(line)
     }

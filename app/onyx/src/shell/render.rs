@@ -26,7 +26,7 @@ impl Render for Shell {
             .flex()
             .flex_col()
             .gap(space::GAP)
-            .pt(space::GAP)
+            .py(space::GAP)
             .pr(space::GAP)
             .child(
                 div()
@@ -56,7 +56,6 @@ impl Render for Shell {
                     .child(Self::sidebar_edge(cx))
                     .child(content),
             )
-            .child(self.bar.clone())
             .children(self.dialog(window, cx))
             .child(self.questions.clone())
     }

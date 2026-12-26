@@ -1,10 +1,10 @@
-//! One pane as a card: a header with tabs, and the view below it.
+//! One pane as a card: a header with tabs, the view below it, and a line about it.
 
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::TitleBar;
 use gpui_kit::prelude::*;
-use gpui_kit::{Context, Pixels, Role, Window, canvas, div, px, transparent_black};
-use onyx_ui::tokens::{Palette, bar, motion, radius};
+use gpui_kit::{Context, Role, Window, canvas, div, px, transparent_black};
+use onyx_ui::tokens::{bar, motion, radius, space};
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
 use onyx_workbench::{Area, Placement};
 
@@ -77,9 +77,9 @@ impl<V: Content> WorkspaceView<V> {
                     .min_h_0()
                     .overflow_hidden()
                     .opacity(visible)
-                    .child(view)
-                    .child(round_corners(&palette)),
+                    .child(view),
             )
+            .child(self.footer(placement, window, cx))
             .test_support()
     }
 
@@ -93,9 +93,11 @@ impl<V: Content> WorkspaceView<V> {
     ) -> impl IntoElement + use<V> {
         let id = placement.pane;
         let palette = cx.strata().palette();
-        let (left, right) = corners(placement.area);
-        let leading = left.then(|| (self.chrome.leading)(window, cx));
-        let trailing = right.then(|| (self.chrome.trailing)(window, cx));
+        let corners = corners(placement.area);
+        let leading = corners.top_left.then(|| (self.chrome.leading)(window, cx));
+        let trailing = corners
+            .top_right
+            .then(|| (self.chrome.trailing)(window, cx));
         let this = cx.entity();
         let strip = canvas(
             move |bounds, window, cx| {
@@ -143,30 +145,51 @@ impl<V: Content> WorkspaceView<V> {
                     ),
             )
     }
+
+    /// A line below the view. It also keeps the view away from the round corners,
+    /// where children are not cut.
+    fn footer(
+        &self,
+        placement: Placement,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement + use<V> {
+        let last = corners(placement.area).bottom_right;
+        let corner = last.then(|| (self.chrome.corner)(window, cx));
+        let about = (self.chrome.footer)(placement.pane, window, cx);
+        div()
+            .flex_none()
+            .h(bar::FOOTER)
+            .px(space::SMALL)
+            .flex()
+            .items_center()
+            .gap(space::SMALL)
+            .border_t_1()
+            .border_color(cx.strata().palette().hairline.hsla())
+            .child(div().flex_1().min_w_0().h_full().child(about))
+            .children(corner)
+    }
 }
 
-/// Covers what a view draws outside the round corners at the bottom, since children are not
-/// cut there. A frame around the view, of which only the corners can be seen.
-fn round_corners(palette: &Palette) -> impl IntoElement + use<> {
-    const FRAME: Pixels = px(8.0);
-    let radius = radius::CARD - px(1.0) + FRAME;
-    div()
-        .absolute()
-        .inset(-FRAME)
-        // Those at the top are out of sight, below the tabs.
-        .top(-radius - FRAME)
-        .border(FRAME)
-        .border_color(palette.base.hsla())
-        .rounded(radius)
+/// Which corners of the window a pane is at.
+#[derive(Debug, PartialEq, Eq)]
+struct Corners {
+    top_left: bool,
+    top_right: bool,
+    bottom_right: bool,
 }
 
-/// Whether a pane is at the top left and at the top right of the window.
-fn corners(area: Area) -> (bool, bool) {
+fn corners(area: Area) -> Corners {
     // Shares add up to one only within the precision of the numbers.
     const NEAR: f32 = 0.001;
     let top = area.top < NEAR;
     let right = area.left + area.width > 1.0 - NEAR;
-    (top && area.left < NEAR, top && right)
+    let bottom = area.top + area.height > 1.0 - NEAR;
+    Corners {
+        top_left: top && area.left < NEAR,
+        top_right: top && right,
+        bottom_right: bottom && right,
+    }
 }
 
 #[cfg(test)]
@@ -177,12 +200,16 @@ mod tests {
 
     #[test]
     fn exactly_one_pane_holds_each_corner() {
-        assert_eq!(corners(Area::WHOLE), (true, true));
+        let at = |area| {
+            let corners = corners(area);
+            (corners.top_left, corners.top_right, corners.bottom_right)
+        };
+        assert_eq!(at(Area::WHOLE), (true, true, true));
         let (left, right) = Area::WHOLE.cut(Axis::Horizontal, Share::new(0.3));
         let (upper, lower) = right.cut(Axis::Vertical, Share::new(0.7));
-        assert_eq!(corners(left), (true, false));
-        assert_eq!(corners(upper), (false, true));
-        assert_eq!(corners(lower), (false, false));
-        assert_eq!(corners(Area::WHOLE.half(Side::Bottom)), (false, false));
+        assert_eq!(at(left), (true, false, false));
+        assert_eq!(at(upper), (false, true, false));
+        assert_eq!(at(lower), (false, false, true));
+        assert_eq!(at(Area::WHOLE.half(Side::Bottom)), (false, false, true));
     }
 }

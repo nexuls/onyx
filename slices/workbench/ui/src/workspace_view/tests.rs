@@ -60,7 +60,9 @@ impl Screen {
                 let empty: Slot = Rc::new(|_, _| div().into_any_element());
                 let chrome = Chrome {
                     leading: Rc::clone(&empty),
-                    trailing: empty,
+                    trailing: Rc::clone(&empty),
+                    footer: Rc::new(|_, _, _| div().into_any_element()),
+                    corner: empty,
                 };
                 let label = |page: &Page, _: &App| TabLabel {
                     title: page.name.into(),

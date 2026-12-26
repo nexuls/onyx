@@ -8,7 +8,7 @@ use onyx_core::AbsPath;
 use onyx_editor::{Document, Form, Indent, OpenError, Seen, language};
 
 use self::notice::Notice;
-pub use self::status_line::StatusLine;
+pub use self::status_line::{StatusLine, StatusParts};
 
 mod crumbs;
 mod disk;

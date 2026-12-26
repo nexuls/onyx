@@ -1,12 +1,12 @@
 //! [`StatusLine`]: the branch, how it stands to its server, and what can be done about
-//! that. For the bar at the bottom of the window.
+//! that. For the bar at the bottom of a pane, which decides what there is room for.
 
 use gpui_kit::assets::IconName;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::{Disableable as _, Icon, Sizable as _};
 use gpui_kit::prelude::*;
-use gpui_kit::{AnyElement, Context, Entity, Role, SharedString, Window, div, px};
+use gpui_kit::{AnyElement, App, Context, Entity, Role, SharedString, div, px};
 use onyx_core::AbsPath;
 use onyx_git::{Action, Distance, Head, State};
 use onyx_ui::tokens::space;
@@ -16,10 +16,28 @@ use crate::folder::Whereabouts;
 use crate::repository_model::RepositoryModel;
 use crate::{FolderModel, OpenRepository, Repositories, words};
 
-/// What git says about the folder on screen. Empty where there is no repository.
+/// Follows the repository of the folder on screen, and draws what git says about it.
 pub struct StatusLine {
     folder: Option<Entity<FolderModel>>,
     repositories: Entity<Repositories>,
+}
+
+/// The parts of the line, from left to right.
+pub struct StatusParts {
+    /// The branch, which leads to the changes and the history.
+    pub branch: AnyElement,
+    /// How many files are changed, and how far the branch is from its server.
+    pub counts: AnyElement,
+    /// About the server.
+    pub remote: Remote,
+}
+
+/// What happens with the server, or could.
+pub enum Remote {
+    /// Buttons to fetch, pull and push.
+    Offered(AnyElement),
+    /// What is done right now, and a button to stop it.
+    Working(AnyElement),
 }
 
 impl StatusLine {
@@ -44,7 +62,23 @@ impl StatusLine {
         cx.notify();
     }
 
-    fn model(&self, cx: &Context<Self>) -> Option<Entity<RepositoryModel>> {
+    /// What there is to say now. `None` where there is no repository.
+    #[must_use]
+    pub fn parts(&self, cx: &App) -> Option<StatusParts> {
+        let model = self.model(cx)?;
+        let known = model.read(cx);
+        let state = known.state()?;
+        Some(StatusParts {
+            branch: branch(state).into_any_element(),
+            counts: status(state, cx),
+            remote: match known.remote_work() {
+                Some((action, says)) => Remote::Working(progress(&model, action, says)),
+                None => Remote::Offered(actions(&model, state)),
+            },
+        })
+    }
+
+    fn model(&self, cx: &App) -> Option<Entity<RepositoryModel>> {
         match self.folder.as_ref()?.read(cx).whereabouts() {
             Whereabouts::In(model) => Some(model),
             Whereabouts::Unknown | Whereabouts::Nowhere => None,
@@ -52,48 +86,36 @@ impl StatusLine {
     }
 }
 
-impl Render for StatusLine {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let line = div()
-            .id("git-status")
-            .h_full()
-            .min_w_0()
-            .flex()
-            .items_center()
-            .gap(space::TIGHT);
-        let Some(model) = self.model(cx) else {
-            return line;
-        };
-        let known = model.read(cx);
-        let Some(state) = known.state().cloned() else {
-            return line;
-        };
-        let actions = match known.remote_work() {
-            Some((action, says)) => progress(&model, action, says),
-            None => actions(&model, &state),
-        };
-        line.child(branch(&state))
-            .child(status(&state, cx))
-            .child(actions)
-    }
-}
-
 /// The branch. A click shows the repository.
 fn branch(state: &State) -> impl IntoElement + use<> {
     let words = SharedString::from(words::branch(state));
     let label = format!("Branch: {words}");
+    let short = SharedString::from(shortened(&words));
     Button::new("branch")
         .ghost()
         .xsmall()
         .icon(IconName::GitBranch)
-        .label(words)
-        .tooltip("Show the changes and the history")
+        .label(short)
+        .tooltip(format!("{words}\nShow the changes and the history"))
         .accessibility_label(label)
         .on_click(|_, window, cx| window.dispatch_action(Box::new(OpenRepository), cx))
 }
 
+/// Keeps both ends of a long name: the kind of branch is in one, and what tells it from
+/// others often in the other.
+fn shortened(name: &str) -> String {
+    const END: usize = 15;
+    let count = name.chars().count();
+    if count <= 2 * END + 2 {
+        return name.to_owned();
+    }
+    let start: String = name.chars().take(END).collect();
+    let end: String = name.chars().skip(count - END).collect();
+    format!("{start}…{end}")
+}
+
 /// What is not committed, and which commits only one of the two sides has.
-fn status(state: &State, cx: &Context<StatusLine>) -> AnyElement {
+fn status(state: &State, cx: &App) -> AnyElement {
     let changed = state.status.changes.len();
     let distance = distance(state).unwrap_or_default();
     let local = match changed {

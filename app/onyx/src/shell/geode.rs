@@ -30,8 +30,8 @@ impl Shell {
         ]
     }
 
-    /// The sidebar marks what the current tab shows, and the bar tells about it.
-    pub(super) fn note_current(&self, cx: &mut Context<Self>) {
+    /// The sidebar marks what the current tab shows, and the bars tell about all of them.
+    pub(super) fn note_current(&mut self, cx: &mut Context<Self>) {
         let files = self.files.read(cx);
         if let Some(geode) = &self.geode {
             let file = match files.current(cx).read(cx).content(cx) {
@@ -50,9 +50,10 @@ impl Shell {
             let places = &self.places;
             places.update(cx, |places, cx| places.set_folder(&folder, cx));
         }
-        let tab = self.files.read(cx).current(cx).clone();
-        let tree = self.geode.as_ref().map(|geode| geode.tree.clone());
-        self.bar.update(cx, |bar, cx| bar.follow(&tab, tree, cx));
+        let tree = self.geode.as_ref().map(|geode| &geode.tree);
+        self.files
+            .clone()
+            .update(cx, |files, cx| self.bars.follow(files, tree, cx));
         cx.notify();
     }
 

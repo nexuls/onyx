@@ -1,6 +1,6 @@
-//! What the frame puts into the headers of the panes at the top: the window
+//! What the frame puts around the panes: in the headers at the top the window
 //! buttons, and while the sidebar is closed, the buttons that are otherwise in
-//! it.
+//! it. At the bottom the status bars, and in the corner the bell.
 
 use std::rc::Rc;
 
@@ -30,9 +30,20 @@ const SETTINGS_TIP: &str = if cfg!(target_os = "macos") {
 pub(super) fn chrome(shell: &WeakEntity<Shell>) -> Chrome {
     let leading = shell.clone();
     let trailing = shell.clone();
+    let (footer, corner) = (shell.clone(), shell.clone());
     Chrome {
         leading: Rc::new(move |_, cx| leading_part(&leading, cx).into_any_element()),
         trailing: Rc::new(move |_, cx| trailing_part(&trailing, cx).into_any_element()),
+        footer: Rc::new(move |pane, _, cx| {
+            let bar = footer.upgrade();
+            let bar = bar.and_then(|shell| shell.read(cx).bars.of(pane).cloned());
+            div().size_full().children(bar).into_any_element()
+        }),
+        corner: Rc::new(move |_, cx| {
+            let bell = corner.upgrade();
+            let bell = bell.map(|shell| shell.read(cx).bars.bell.clone());
+            div().flex_none().children(bell).into_any_element()
+        }),
     }
 }
 

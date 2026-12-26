@@ -1,31 +1,121 @@
-//! [`StatusBar`]: one line at the bottom of the window about what is in front.
+//! [`StatusBar`]: one line at the bottom of each pane about what is in it.
 //!
 //! From left to right: the branch, how it stands to its server and what can be done
-//! about that; then the folder, the text, and the bell. The slices draw their own parts.
-//! The bar is a view of its own, so that a moving cursor draws only this line again.
+//! about that; then the folder and the text. The slices draw their own parts, and here
+//! is decided which of them matter most, for panes that are too narrow for all. A bar is
+//! a view of its own, so that a moving cursor draws only this line again.
+
+use std::collections::HashMap;
 
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::prelude::*;
-use gpui_kit::{Context, Entity, EntityId, Role, SharedString, Subscription, Window, div};
+use gpui_kit::{App, Context, Entity, EntityId, Role, SharedString, Subscription, Window, div};
 use onyx_browse_ui::BrowseView;
 use onyx_core::{Entry, Permissions};
 use onyx_editor_ui::StatusLine as TextLine;
 use onyx_geode_ui::TreeView;
-use onyx_git_ui::{Repositories, StatusLine as GitLine};
+use onyx_git_ui::{Remote, Repositories, StatusLine as GitLine};
 use onyx_transfer_ui::TransferView;
-use onyx_ui::tokens::{bar, space, text};
+use onyx_ui::components::FittedRow;
+use onyx_ui::tokens::text;
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
+use onyx_workbench::PaneId;
 
+use crate::files::Files;
 use crate::tab::TabView;
 
-/// The line. The shell tells it what is in front.
+/// What matters most in a bar. The last ones are left out first.
+///
+/// The first few are what people look for all the time. Then comes what can also be
+/// found elsewhere, and at the end what hardly ever changes.
+#[derive(Clone, Copy)]
+#[repr(u8)]
+enum Rank {
+    /// How much is there or chosen, or where the cursor is.
+    Here,
+    /// Whether the text is on the disk.
+    Saved,
+    Branch,
+    /// Something is running, and can be stopped.
+    Working,
+    Counts,
+    Permissions,
+    /// Fetch, pull and push.
+    Remote,
+    Encoding,
+    Indentation,
+    Endings,
+}
+
+/// The bars of the panes on screen, and the bell beside the last of them.
+pub(super) struct Bars {
+    repositories: Entity<Repositories>,
+    panes: HashMap<PaneId, Entity<StatusBar>>,
+    pub(super) bell: Entity<Bell>,
+}
+
+impl Bars {
+    pub(super) fn new(
+        repositories: Entity<Repositories>,
+        notices: Entity<TransferView>,
+        cx: &mut App,
+    ) -> Self {
+        let bell = cx.new(|cx| Bell {
+            _changes: cx.observe(&notices, |_, _, cx| cx.notify()),
+            notices,
+        });
+        Self {
+            repositories,
+            panes: HashMap::new(),
+            bell,
+        }
+    }
+
+    /// Other panes or tabs may be on screen, or the same show something else. `tree` is
+    /// the one beside the tabs, and belongs to the pane that has the focus.
+    pub(super) fn follow(&mut self, files: &Files, tree: Option<&Entity<TreeView>>, cx: &mut App) {
+        let workspace = files.workspace().read(cx).workspace();
+        let focused = workspace.focused().id();
+        let shown = workspace.panes().map(|pane| {
+            let tab = pane.tabs.current().clone();
+            (pane.id(), tab)
+        });
+        let shown: Vec<_> = shown.collect();
+        self.panes
+            .retain(|id, _| shown.iter().any(|(pane, _)| pane == id));
+        for (pane, tab) in shown {
+            let tree = tree.filter(|_| pane == focused).cloned();
+            let repositories = &self.repositories;
+            let bar = self.panes.entry(pane);
+            let bar = bar.or_insert_with(|| cx.new(|cx| StatusBar::new(repositories.clone(), cx)));
+            bar.update(cx, |bar, cx| bar.follow(&tab, tree, cx));
+        }
+    }
+
+    pub(super) fn of(&self, pane: PaneId) -> Option<&Entity<StatusBar>> {
+        self.panes.get(&pane)
+    }
+}
+
+/// The bell of the window. The slice draws it together with the list that it opens, and
+/// this is only its place.
+pub(super) struct Bell {
+    notices: Entity<TransferView>,
+    _changes: Subscription,
+}
+
+impl Render for Bell {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        self.notices.update(cx, |view, cx| view.bell(cx))
+    }
+}
+
+/// The line of one pane.
 pub(super) struct StatusBar {
     git: Entity<GitLine>,
     text: Entity<TextLine>,
-    /// Has the bell, and the list that it opens.
-    notices: Entity<TransferView>,
     files: Option<Watched>,
-    _notices: Subscription,
+    _lines: [Subscription; 2],
 }
 
 /// The files that the bar tells about.
@@ -52,23 +142,23 @@ impl Source {
 }
 
 impl StatusBar {
-    pub(super) fn new(
-        repositories: Entity<Repositories>,
-        notices: Entity<TransferView>,
-        cx: &mut Context<Self>,
-    ) -> Self {
+    fn new(repositories: Entity<Repositories>, cx: &mut Context<Self>) -> Self {
+        let git = cx.new(|_| GitLine::new(repositories));
+        let text = cx.new(|_| TextLine::default());
         Self {
-            _notices: cx.observe(&notices, |_, _, cx| cx.notify()),
-            git: cx.new(|_| GitLine::new(repositories)),
-            text: cx.new(|_| TextLine::default()),
-            notices,
+            _lines: [
+                cx.observe(&git, |_, _, cx| cx.notify()),
+                cx.observe(&text, |_, _, cx| cx.notify()),
+            ],
+            git,
+            text,
             files: None,
         }
     }
 
     /// Another tab may be in front, or the same shows something else. `tree` is the one
     /// beside the tabs.
-    pub(super) fn follow(
+    fn follow(
         &mut self,
         tab: &Entity<TabView>,
         tree: Option<Entity<TreeView>>,
@@ -116,40 +206,48 @@ impl StatusBar {
 
 impl Render for StatusBar {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let palette = cx.strata().palette();
+        let mut row = FittedRow::default();
+        if let Some(git) = self.git.read(cx).parts(cx) {
+            let (rank, remote) = match git.remote {
+                Remote::Working(remote) => (Rank::Working, remote),
+                Remote::Offered(remote) => (Rank::Remote, remote),
+            };
+            row = row
+                .left(Rank::Branch as u8, git.branch)
+                .left(Rank::Counts as u8, git.counts)
+                .left(rank as u8, remote);
+        }
         let (files, permissions) = self.about_files(cx);
-        let permissions = permissions.map(|permissions| {
-            let permissions = SharedString::from(permissions.to_string());
-            part("permissions", "Permissions", permissions)
-        });
-        let text = (!self.text.read(cx).is_empty()).then(|| self.text.clone());
-        let bell = self.notices.update(cx, |view, cx| view.bell(cx));
+        if !files.is_empty() {
+            row = row.right(Rank::Here as u8, part("status", "Status", files));
+        }
+        if let Some(permissions) = permissions {
+            let permissions = permissions.to_string().into();
+            let permissions = part("permissions", "Permissions", permissions);
+            row = row.right(Rank::Permissions as u8, permissions);
+        }
+        if let Some(text) = self.text.read(cx).parts(cx) {
+            row = row
+                .right(Rank::Here as u8, text.place)
+                .right(Rank::Indentation as u8, text.indentation)
+                .right(Rank::Encoding as u8, text.encoding)
+                .right(Rank::Endings as u8, text.endings)
+                .right(Rank::Saved as u8, text.saved);
+        }
         div()
             .id("status-bar")
             .role(Role::Group)
             .aria_label("Status bar")
             .test_support()
-            .flex_none()
-            .h(bar::FOOTER)
-            .w_full()
-            .px(space::SMALL)
-            .flex()
-            .items_center()
-            .gap(space::MEDIUM)
-            .overflow_hidden()
+            .size_full()
             .whitespace_nowrap()
             .text_size(text::SMALL)
-            .text_color(palette.muted.hsla())
-            .child(self.git.clone())
-            .child(div().flex_1())
-            .child(part("status", "Status", files))
-            .children(permissions)
-            .children(text)
-            .child(bell)
+            .text_color(cx.strata().palette().muted.hsla())
+            .child(row)
     }
 }
 
-/// Words that say something about what is in front.
+/// Words that say something about what is in the pane.
 fn part(id: &'static str, label: &'static str, words: SharedString) -> impl IntoElement {
     div()
         .id(id)
@@ -157,7 +255,6 @@ fn part(id: &'static str, label: &'static str, words: SharedString) -> impl Into
         .aria_label(label)
         .aria_value(words.clone())
         .test_support()
-        .min_w_0()
         .truncate()
         .child(words)
 }

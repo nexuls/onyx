@@ -60,9 +60,9 @@ impl TransferView {
             .collect();
         div()
             .absolute()
-            // Above the bar at the bottom, inside the pane.
+            // Inside the pane, above its bar.
             .right(space::GAP + space::SMALL)
-            .bottom(bar::FOOTER + space::SMALL)
+            .bottom(space::GAP + bar::FOOTER + space::SMALL)
             .w(WIDTH)
             .max_w_full()
             .flex()

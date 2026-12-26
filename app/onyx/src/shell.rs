@@ -1,8 +1,8 @@
 //! The frame of the main window: the sidebar, and the panes beside it.
 //!
-//! There is no title bar, but a status bar at the bottom. Everything lies on one base
-//! layer: the sidebar and the bar directly, and the panes as cards. The shell decides
-//! only where things go. What fills the areas comes from the slices.
+//! There is no title bar, and each pane has a status bar of its own. Everything lies on
+//! one base layer: the sidebar directly, and the panes as cards. The shell decides only
+//! where things go. What fills the areas comes from the slices.
 
 use std::rc::Rc;
 use std::sync::Arc;
@@ -22,7 +22,7 @@ use onyx_workbench::{Sidebar, TabContent, Workspace};
 
 use self::dialog::Dialog;
 use self::geode_folder::Geode;
-use self::status_bar::StatusBar;
+use self::status_bar::Bars;
 use crate::files::{Files, Place};
 use crate::memory::Memory;
 use crate::settings::Page;
@@ -90,8 +90,8 @@ pub(crate) struct Shell {
     home: Option<AbsPath>,
     /// Shows the jobs above everything else, and asks about them.
     questions: Entity<TransferView>,
-    /// The line at the bottom.
-    bar: Entity<StatusBar>,
+    /// The lines at the bottom of the panes.
+    bars: Bars,
     sidebar: Sidebar,
     memory: Entity<Memory>,
     /// How far the sidebar is open at the moment, from 0 to 1.
@@ -202,7 +202,7 @@ impl Shell {
             trash,
             terminal,
             apps,
-            bar: cx.new(|cx| StatusBar::new(repositories.clone(), questions.clone(), cx)),
+            bars: Bars::new(repositories.clone(), questions.clone(), cx),
             repositories,
             home,
             questions,

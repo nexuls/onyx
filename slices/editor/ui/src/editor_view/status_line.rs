@@ -1,31 +1,24 @@
 //! [`StatusLine`]: where the cursor is, and how the text is stored. For the bar at the
-//! bottom of the window, which shows it for the file in front.
+//! bottom of a pane, which decides what there is room for.
 
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::Sizable as _;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::input::Input;
 use gpui_kit::prelude::*;
-use gpui_kit::{AnyElement, Context, Entity, Role, SharedString, Subscription, Window, div, px};
+use gpui_kit::{AnyElement, App, Context, Entity, Role, SharedString, Subscription, div, px};
 use onyx_editor::Indent;
-use onyx_ui::tokens::space;
 
 use super::{EditorView, State};
 use crate::actions::{CloseLine, LINE_CONTEXT};
 
-/// Tells about the text in one editor, or is empty.
+/// Follows the text in one editor, or none.
 #[derive(Default)]
 pub struct StatusLine {
     editor: Option<(Entity<EditorView>, [Subscription; 2])>,
 }
 
 impl StatusLine {
-    /// Whether there is nothing to tell.
-    #[must_use]
-    pub const fn is_empty(&self) -> bool {
-        self.editor.is_none()
-    }
-
     /// Another editor is in front, or none.
     pub fn show(&mut self, editor: Option<Entity<EditorView>>, cx: &mut Context<Self>) {
         if self.editor.as_ref().map(|(shown, _)| shown) == editor.as_ref() {
@@ -42,17 +35,14 @@ impl StatusLine {
         });
         cx.notify();
     }
-}
 
-impl Render for StatusLine {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let line = div().h_full().flex().items_center().gap(space::MEDIUM);
-        let Some((editor, _)) = &self.editor else {
-            return line;
-        };
+    /// What there is to say now. `None` if there is no text.
+    #[must_use]
+    pub fn parts(&self, cx: &App) -> Option<StatusParts> {
+        let (editor, _) = self.editor.as_ref()?;
         let view = editor.read(cx);
         let State::Open(open) = &view.state else {
-            return line;
+            return None;
         };
         let indent = match open.indent {
             Indent::Tab => "Tabs".into(),
@@ -65,16 +55,32 @@ impl Render for StatusLine {
         } else {
             "Saved"
         };
-        line.child(place(editor, cx))
-            .child(part("indent", "Indentation", indent))
-            .child(part("encoding", "Encoding", open.form.encoding().name()))
-            .child(part("endings", "Line endings", open.form.endings().name()))
-            .child(part("saved", "Changes", state))
+        Some(StatusParts {
+            place: place(editor, cx),
+            indentation: part("indent", "Indentation", indent),
+            encoding: part("encoding", "Encoding", open.form.encoding().name()),
+            endings: part("endings", "Line endings", open.form.endings().name()),
+            saved: part("saved", "Changes", state),
+        })
     }
 }
 
+/// The parts of the line, from left to right.
+pub struct StatusParts {
+    /// The line and column of the cursor, or a field to go somewhere else.
+    pub place: AnyElement,
+    /// How the lines are indented.
+    pub indentation: AnyElement,
+    /// How letters are stored.
+    pub encoding: AnyElement,
+    /// How lines end.
+    pub endings: AnyElement,
+    /// Whether everything is on the disk.
+    pub saved: AnyElement,
+}
+
 /// Where the cursor is. A click asks for another place.
-fn place(editor: &Entity<EditorView>, cx: &Context<StatusLine>) -> AnyElement {
+fn place(editor: &Entity<EditorView>, cx: &App) -> AnyElement {
     let view = editor.read(cx);
     let editor = editor.clone();
     if let Some((input, _)) = &view.line {
@@ -100,7 +106,7 @@ fn place(editor: &Entity<EditorView>, cx: &Context<StatusLine>) -> AnyElement {
         .into_any_element()
 }
 
-fn part(id: &'static str, label: &'static str, words: impl Into<SharedString>) -> impl IntoElement {
+fn part(id: &'static str, label: &'static str, words: impl Into<SharedString>) -> AnyElement {
     let words = words.into();
     div()
         .id(id)
@@ -110,4 +116,5 @@ fn part(id: &'static str, label: &'static str, words: impl Into<SharedString>) -
         .test_support()
         .flex_none()
         .child(words)
+        .into_any_element()
 }
