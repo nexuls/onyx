@@ -1,12 +1,22 @@
 # Progress
 
-**Now:** Onyx browses files: panes with draggable tabs, list and grid, sidebar with drives, live updates. Files open with the usual app or another one. It copies, moves, links, renames, trashes and deletes them, and takes that back. In a git repository it marks changed files, shows the changes, commits and the history with its graph, stages files, commits, fetches, pulls and pushes. A status bar in each pane tells about what is in it. Text files are edited in tabs, and shells run in others. Geode turns the window into a workspace for one folder. Open tabs and pinned folders return at the next start.
+**Now:** Onyx browses files: panes with draggable tabs, list and grid, sidebar with drives, live updates. Files open with the usual app or another one. It copies, moves, links, renames, trashes and deletes them, and takes that back. In a git repository it marks changed files, shows the changes, commits and the history with its graph, stages files, hunks and single lines, commits, fetches, pulls and pushes. A status bar in each pane tells about what is in it. Text files are edited in tabs, and shells run in others. Geode turns the window into a workspace for one folder. Open tabs and pinned folders return at the next start.
 **Milestone:** [M3](../plans/m3-workspace-tools.md), built. [M1](../plans/m1-browse.md) and [M2](../plans/m2-transfer.md) are built as well; M2 was not yet tried with other file managers. CI from M0 is paused, and not all of it passes, see [bugs](upcoming.md#bugs).
-**Next step:** trying M2 with other file managers, or going on with [M4](../plans/m4-git.md): staging parts of a file, amending and discarding, see [upcoming](upcoming.md).
+**Next step:** trying M2 with other file managers, or going on with [M4](../plans/m4-git.md): amending and discarding, see [upcoming](upcoming.md).
 
 Newest entry first. Each entry says what changed, how it was checked, and what was left open.
 
 ## Log
+
+### 2026-12-26: Staging hunks and lines
+
+- **Each hunk** of the current changes has a button that stages it or takes it back. It appears with the pointer or when the keys get there. Files without lines have one for all of the file.
+- **Chosen lines** can be staged as well. Ctrl and a click adds lines or takes them away, also on the other side of two columns. Shift with the arrows chooses without a mouse.
+- **S stages, U takes back,** then the keys are at the next hunk. The view keeps its place, and the staged part of a file is known apart from the other one.
+- **Exact:** a line that was changed is replaced in its place, even if the one above it stays. What nobody has seen is refused, and no file is ever touched.
+- **Checked:** `cargo xtask check`, random files with random choices of lines against real git (staged, taken back, and staged to the end, also with Windows line breaks and no last one), a repository full of traps, pictures on dark and light, and the running app with keys and mouse in one column and two.
+- **Not checked:** running on Windows and macOS.
+- **Left open:** a file whose lines a filter of the repository changes can only be staged as a whole.
 
 ### 2026-12-26: Bars in the panes, single new files, and a smaller look
 

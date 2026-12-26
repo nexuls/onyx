@@ -66,6 +66,8 @@ Things that surprised us and would cost time again. One short entry each: the fa
 - **`git add` starts git inside submodules, whatever the settings say.** It overrides `diff.ignoreSubmodules`, and the git in there runs the filters that the submodule names. `action/stage.rs` therefore leaves submodules out and notes their commits with `git update-index`, which does not look inside. (Seen 2026-12-26, git 2.56.1)
 - **`git log --all` also lists stashes and notes.** Use `--branches --remotes --tags HEAD`, with `--ignore-missing` for a repository without commits.
 - **A stream that never pauses still has to be shown.** The history of a file brings a commit every few milliseconds, so waiting for a quiet moment waits until the end. Hand things over by the clock as well. (Seen 2026-12-26)
+- **`git apply` searches for the place of a hunk** if it does not fit where it should be, and a hunk that ends with a change must be at the end of the file unless `--unidiff-zero` is given. People can set `diff.context` to 0, so we give it then, and check the place ourselves.
+- **A last line without a line break** joins the next one if only that is staged. `part.rs` gives it the break.
 
 ## Tooling
 

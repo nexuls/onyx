@@ -100,9 +100,11 @@ In order. Each one ends with the project building and tests passing. After task 
 - Keys for everything: next and previous file, next and previous hunk, fold, open the file in the editor.
 - **Done when:** both layouts were used in the running app, with pictures on dark and light.
 
-### 7. Stage and unstage (whole files are done)
+### 7. Stage and unstage (done)
 
 - Whole files, hunks and chosen lines. Part of a file goes through `git apply --cached`, with the bytes git gave us, and is refused if the file changed since.
+- The change is read again right before, with the filters of the repository, and each hunk has to be there as it was seen. Another hunk of the same file may have been staged meanwhile.
+- Links, binary files, and files that were renamed but not staged go only as a whole.
 - **Done when:** staging parts, then unstaging them, gives back the same index, also with Windows line endings and no last line break.
 
 ### 8. Commit and discard (committing and the question about programs are done)
