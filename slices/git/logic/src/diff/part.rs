@@ -95,7 +95,10 @@ impl FileDiff {
                 .last()
                 .is_some_and(|line| line.side.has_changed());
             empties &= after == 0;
-            let [old, new] = [(first, before), (first + shift, after)].map(span);
+            let old = span((first, before));
+            // Git begins to look for the lines at the new place. If none are left there, the
+            // line before would be named, which can be the same but for its line break.
+            let new = format!("{},{after}", first + shift);
             hunks.extend_from_slice(format!("@@ -{old} +{new} @@\n").as_bytes());
             shift += i64::try_from(after).ok()? - i64::try_from(before).ok()?;
             for entry in &entries {

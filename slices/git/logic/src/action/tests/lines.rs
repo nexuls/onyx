@@ -229,6 +229,15 @@ fn only_changed_lines_of_text_can_be_chosen() {
     }
 }
 
+#[test]
+fn a_last_line_without_its_end_is_not_mixed_up_with_one_above() {
+    let repo = changed("b\n", "b\nb");
+    repo.git(&["config", "diff.context", "0"]);
+    take(&repo, Way::Stage, EVERYTHING);
+    take(&repo, Way::Unstage, EVERYTHING);
+    assert_eq!(index(&repo).unwrap(), "b\n");
+}
+
 fn text() -> impl Strategy<Value = String> {
     let line = prop::sample::select(vec!["a", "b", "ab", "ab c", "", "b\r"]);
     let lines = prop::collection::vec(line, 0..12);
