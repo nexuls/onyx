@@ -8,9 +8,16 @@ use crate::{Action, RepoPath};
 impl Status {
     /// Stages the changes of one file or folder, or of all. `None` if there is nothing to
     /// stage. A conflict has to be solved first, and staging would say that it is.
+    ///
+    /// Another repository is only staged by itself. Git takes a link to its last commit
+    /// instead of its files, which is rarely what somebody wants who means everything.
     #[must_use]
     pub fn staging(&self, only: Option<&RepoPath>) -> Option<Action> {
-        self.paths(only, Change::unstaged).map(Action::Stage)
+        let edit = match only {
+            Some(_) => Change::unstaged,
+            None => Change::unstaged_file,
+        };
+        self.paths(only, edit).map(Action::Stage)
     }
 
     /// Takes the staged changes of one file back, or of all.
@@ -65,6 +72,12 @@ impl Change {
         }
     }
 
+    /// What can be staged with everything else.
+    fn unstaged_file(&self) -> Option<&Edit> {
+        self.unstaged()
+            .filter(|_| self.kind != ChangeKind::NewFolder)
+    }
+
     /// What can be staged. A file that git does not know will be a new one.
     fn unstaged(&self) -> Option<&Edit> {
         match &self.kind {
@@ -109,7 +122,9 @@ mod tests {
             ],
         };
         assert_eq!(status.staged(), 2);
-        assert_eq!(status.staging(None), paths(&["b", "d"]).map(Action::Stage));
+        assert_eq!(status.staging(None), paths(&["b"]).map(Action::Stage));
+        let folder = status.staging(Some(&path("d")));
+        assert_eq!(folder, paths(&["d"]).map(Action::Stage));
         assert_eq!(
             status.unstaging(None),
             paths(&["a", "old", "b"]).map(Action::Unstage)
