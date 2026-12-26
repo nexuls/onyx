@@ -94,6 +94,6 @@ async fn another_last_commit_is_not_replaced(cx: &mut TestAppContext) {
     shown.repo.commit("Second");
     shown.click(&button, 1, cx);
     let refused = "The last commit is another one by now, so look at it first.";
-    shown.wait_for(&format!("Could not amend: {refused}"), cx);
+    shown.wait_for(&format!("Could not amend the last commit: {refused}"), cx);
     assert_eq!(subject(&shown), "Second");
 }

@@ -23,14 +23,14 @@ const MOST: usize = 16 * 1024;
 /// Runs a program with this input. `says` gets the latest line of what it writes, also of
 /// one that is written over again and again, as progress is. Blocks.
 ///
-/// A failure comes with the words of both streams, because hooks and `git commit` use
-/// either of them.
+/// The answer and a failure have the words of both streams, because hooks and `git commit`
+/// use either of them.
 pub(crate) fn act(
     command: &mut Command,
     input: Vec<u8>,
     mut says: impl FnMut(&str),
     control: &Control,
-) -> Result<(), GitError> {
+) -> Result<String, GitError> {
     if control.state() == State::Cancelled {
         return Err(GitError::Cancelled);
     }
@@ -69,7 +69,7 @@ pub(crate) fn act(
     let end = Instant::now();
     while end.elapsed() < LAST_WORDS && listen(&news, &mut words, &mut says) {}
     if status.success() {
-        return Ok(());
+        return Ok(legible(&words));
     }
     if asked {
         return Err(GitError::Cancelled);
@@ -175,8 +175,10 @@ mod tests {
         let script = "cat >/dev/null; printf 'a 1%%\\ra 2%%\\r'; sleep 0.1; echo end >&2";
         let input = vec![b'x'; 1_000_000];
         let note = |line: &str| said.push(line.to_owned());
-        act(&mut shell(script), input, note, &Control::default()).unwrap();
+        let answer = act(&mut shell(script), input, note, &Control::default());
         assert_eq!(said, ["a 2%", "end"]);
+        // A line that was written over is gone from a terminal as well.
+        assert!(answer.unwrap().ends_with("end"));
     }
 
     #[test]

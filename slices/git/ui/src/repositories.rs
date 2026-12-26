@@ -175,7 +175,7 @@ impl Repositories {
     ) {
         let root = model.read(cx).repository().root().clone();
         match result {
-            Ok(()) => match action {
+            Ok(_) => match action {
                 Action::Commit(_) => self.set_message(&root, "", cx),
                 Action::Amend(_) => self.set_draft(&root, None, cx),
                 Action::Stage(_)

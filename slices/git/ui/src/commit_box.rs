@@ -3,24 +3,23 @@
 //! The message belongs to the repository. It is the same in every view of it, and is
 //! still there at the next start. It can also be written in place of the last commit.
 
-use gpui_kit::base::TestSupportExt as _;
-use gpui_kit::component::ActiveTheme as _;
 use gpui_kit::component::button::ButtonVariants as _;
 use gpui_kit::component::checkbox::Checkbox;
 use gpui_kit::component::input::{InputEvent, Textarea, TextareaState};
-use gpui_kit::component::scroll::ScrollableElement as _;
 use gpui_kit::component::{Disableable as _, Sizable as _, Size};
 use gpui_kit::prelude::*;
-use gpui_kit::{Context, Entity, Role, SharedString, Subscription, Window, div, px};
+use gpui_kit::{Context, Entity, SharedString, Subscription, Window, div, px};
 use onyx_git::{Action, Amendment, Draft, Message};
 use onyx_ui::components::{Available as _, Room, word_button};
-use onyx_ui::tokens::{space, text};
+use onyx_ui::tokens::space;
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
 
 use crate::actions::MESSAGE;
 use crate::repositories::{RepositoriesEvent, last};
 use crate::repository_model::RepositoryModel;
 use crate::{Ground, Repositories, actions, words};
+
+mod verdict;
 
 pub(crate) struct CommitBox {
     repositories: Entity<Repositories>,
@@ -143,30 +142,6 @@ impl CommitBox {
             model.update(cx, |model, cx| model.act(action, cx));
         }
     }
-
-    /// What git or a hook has said against the last commit.
-    fn refusal(&self, cx: &Context<Self>) -> Option<impl IntoElement + use<>> {
-        let words = self.model.as_ref()?.0.read(cx).refused()?.clone();
-        let palette = cx.strata().palette();
-        let ground = self.ground.color(&palette);
-        let what = if self.draft(cx).is_some() {
-            "amend"
-        } else {
-            "commit"
-        };
-        let text = div()
-            .id("refusal")
-            .role(Role::Alert)
-            .aria_label(format!("Could not {what}: {words}"))
-            .test_support()
-            .max_h(px(140.0))
-            .overflow_y_scrollbar()
-            .font_family(cx.theme().mono_font_family.clone())
-            .text_size(text::SMALL)
-            .text_color(palette.readable_on(palette.danger, ground).hsla())
-            .child(words);
-        Some(text)
-    }
 }
 
 impl Render for CommitBox {
@@ -214,7 +189,7 @@ impl Render for CommitBox {
             .gap(space::SMALL)
             .border_t_1()
             .border_color(palette.hairline.hsla())
-            .children(self.refusal(cx))
+            .children(self.verdict(cx))
             .child(message)
             .child(amend)
             .child(button)

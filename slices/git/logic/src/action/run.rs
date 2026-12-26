@@ -20,13 +20,13 @@ impl Job {
     /// has allowed.
     ///
     /// Both functions are called on another thread: `says` with the latest words about
-    /// the progress, and `done` once at the end.
+    /// the progress, and `done` once at the end, with everything that was said.
     pub fn start(
         repository: Repository,
         action: Action,
         accepted: Programs,
         says: impl FnMut(&str) + Send + 'static,
-        done: impl FnOnce(Result<(), ActionError>) + Send + 'static,
+        done: impl FnOnce(Result<String, ActionError>) + Send + 'static,
     ) -> Self {
         let control = Control::default();
         let job = control.clone();
@@ -48,7 +48,8 @@ impl Job {
 
 impl Repository {
     /// Does something, with the hooks, signing and logins that the user has set up.
-    /// Blocks, for a server or a hook as long as they like.
+    /// Blocks, for a server or a hook as long as they like. Returns what git and the hooks
+    /// had to say.
     ///
     /// # Errors
     ///
@@ -60,14 +61,16 @@ impl Repository {
         accepted: &Programs,
         mut says: impl FnMut(&str),
         control: &Control,
-    ) -> Result<(), ActionError> {
+    ) -> Result<String, ActionError> {
         let programs = self.programs(control)?;
         if !accepted.cover(&programs) {
             return Err(ActionError::Unknown(programs));
         }
+        let mut words = Vec::new();
         for mut step in command::steps(self, action, control)? {
-            act(&mut step.command, step.input, &mut says, control)?;
+            words.push(act(&mut step.command, step.input, &mut says, control)?);
         }
-        Ok(())
+        words.retain(|words| !words.is_empty());
+        Ok(words.join("\n"))
     }
 }

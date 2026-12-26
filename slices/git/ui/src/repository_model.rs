@@ -9,7 +9,7 @@ use self::acting::Acting;
 
 mod acting;
 
-pub(crate) use self::acting::Answered;
+pub(crate) use self::acting::{Answered, Verdict};
 
 /// A repository that is followed. It notifies when its state is another one.
 pub(crate) struct RepositoryModel {

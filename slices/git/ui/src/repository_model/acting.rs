@@ -20,8 +20,19 @@ pub(super) struct Acting {
     local: Option<Running>,
     /// Something with a server.
     remote: Option<Running>,
-    /// Why the last commit was not made.
-    refused: Option<SharedString>,
+    verdict: Option<Verdict>,
+}
+
+/// What came of the last attempt to commit, if there is something to say about it.
+pub(crate) enum Verdict {
+    /// It was not made.
+    Refused {
+        title: &'static str,
+        /// Why.
+        words: SharedString,
+    },
+    /// It was, and a hook or git still had something to say.
+    Passed(SharedString),
 }
 
 struct Running {
@@ -34,14 +45,14 @@ struct Running {
 
 enum News {
     Says(String),
-    Done(Result<(), ActionError>),
+    Done(Result<String, ActionError>),
 }
 
 /// An action is over.
 #[derive(Debug)]
 pub(crate) struct Answered {
     pub(crate) action: Action,
-    pub(crate) result: Result<(), ActionError>,
+    pub(crate) result: Result<String, ActionError>,
 }
 
 impl EventEmitter<Answered> for RepositoryModel {}
@@ -76,7 +87,7 @@ impl RepositoryModel {
     /// Does something as soon as nothing is in the way.
     pub(crate) fn act(&mut self, action: Action, cx: &mut Context<Self>) {
         if action.is_commit() {
-            self.acting.refused = None;
+            self.acting.verdict = None;
         }
         self.acting.waiting.push_back(action);
         self.start_next(cx);
@@ -120,9 +131,14 @@ impl RepositoryModel {
         all.any(Action::is_commit)
     }
 
-    /// Why the last commit was not made.
-    pub(crate) const fn refused(&self) -> Option<&SharedString> {
-        self.acting.refused.as_ref()
+    pub(crate) const fn verdict(&self) -> Option<&Verdict> {
+        self.acting.verdict.as_ref()
+    }
+
+    /// The user has read it.
+    pub(crate) fn forget_verdict(&mut self, cx: &mut Context<Self>) {
+        self.acting.verdict = None;
+        cx.notify();
     }
 
     fn start_next(&mut self, cx: &mut Context<Self>) {
@@ -178,21 +194,29 @@ impl RepositoryModel {
         }
     }
 
-    fn end(&mut self, action: Action, result: Result<(), ActionError>, cx: &mut Context<Self>) {
+    fn end(&mut self, action: Action, result: Result<String, ActionError>, cx: &mut Context<Self>) {
         let ended = self.acting.lane(&action).take();
         // This runs in its task, which must not end in the middle.
         if let Some(running) = ended {
             running.news.detach();
         }
         match &result {
-            // The user is asked about one that is on a server.
-            Ok(()) | Err(ActionError::Published) => {}
+            Ok(words) => {
+                if action.is_commit() && !words.is_empty() {
+                    self.acting.verdict = Some(Verdict::Passed(words.clone().into()));
+                }
+            }
+            // The user is asked about it.
+            Err(ActionError::Published) => {}
             // The others would only ask the same. The user can press again.
             Err(ActionError::Unknown(_)) => self.acting.waiting.clear(),
             Err(error) => {
                 log::info!("{}: {error}", words::not_done(&action));
                 if action.is_commit() {
-                    self.acting.refused = Some(words::reason(error).into());
+                    self.acting.verdict = Some(Verdict::Refused {
+                        title: words::not_done(&action),
+                        words: words::reason(error).into(),
+                    });
                 }
             }
         }

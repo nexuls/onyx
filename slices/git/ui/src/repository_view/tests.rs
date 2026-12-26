@@ -4,6 +4,8 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use gpui_kit::TestAppContext;
+use gpui_kit::test::TestQueryExt as _;
+use onyx_git::{Action, Message, Programs};
 use onyx_testkit::Repo;
 
 use super::*;
@@ -189,6 +191,26 @@ async fn hooks_wait_for_an_answer_and_can_refuse(cx: &mut TestAppContext) {
     shown.repositories.read_with(cx, |repositories, _| {
         assert_eq!(repositories.known().message(&root), "Why");
         assert!(!repositories.known().accepted(&root).is_empty());
+    });
+}
+
+#[gpui_kit::test]
+async fn a_hook_can_let_a_commit_pass_with_a_warning(cx: &mut TestAppContext) {
+    let repo = repo();
+    repo.write("a", "two\n");
+    repo.git(&["add", "a"]);
+    repo.script(".git/hooks/post-commit", "echo 'a bit long'");
+    let shown = open(repo, Part::Changes, cx).await;
+    let root = shown.repo.path();
+    let programs = Programs::from_words(["hook post-commit".into()]);
+    let action = Action::Commit(Message::parse("Why").unwrap());
+    shown.repositories.update(cx, |repositories, cx| {
+        repositories.trust(&root, programs, action, cx);
+    });
+    shown.wait_for("The commit was made: a bit long", cx);
+    shown.click("Hide what was said", 1, cx);
+    shown.wait("silence", cx, |window, _| {
+        window.try_find_by_label("Hide what was said").is_none()
     });
 }
 

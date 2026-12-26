@@ -16,7 +16,8 @@ fn found(repo: &Repo) -> Repository {
 }
 
 fn act(repo: &Repo, action: &Action) -> Result<(), ActionError> {
-    found(repo).act(action, &Programs::default(), |_| {}, &Control::default())
+    let act = found(repo).act(action, &Programs::default(), |_| {}, &Control::default());
+    act.map(drop)
 }
 
 fn git(repo: &Repo, arguments: &[&str]) -> String {
@@ -157,7 +158,7 @@ fn hooks_run_only_after_they_were_accepted() {
     assert!(!repo.at("ran").exists());
     let accepted =
         |action: &Action| found(&repo).act(action, &programs, |_| {}, &Control::default());
-    assert_fails(accepted(&commit("First")), "too long");
+    assert_fails(accepted(&commit("First")).map(drop), "too long");
     assert!(repo.at("ran").exists());
     assert!(!repo.try_git(&["rev-parse", "HEAD"]).status.success());
     // One more program is a new question.
@@ -276,7 +277,7 @@ fn a_job_tells_when_it_is_over() {
     repo.write("a", "one\n");
     let (sender, answer) = std::sync::mpsc::channel();
     let action = Action::Stage(paths(&["a"]));
-    let done = move |result: Result<(), ActionError>| sender.send(result.is_ok()).unwrap();
+    let done = move |result: Result<String, ActionError>| sender.send(result.is_ok()).unwrap();
     // Dropping it changes nothing.
     drop(Job::start(
         found(&repo),
