@@ -1,12 +1,23 @@
 # Progress
 
-**Now:** Onyx browses files: panes with draggable tabs, list and grid, sidebar with drives, live updates. Files open with the usual app or another one. It copies, moves, links, renames, trashes and deletes them, and takes that back. In a git repository it marks changed files, shows the changes, commits and the history with its graph, stages files, hunks and single lines, commits and amends, discards changes, switches and edits branches, puts changes aside, fetches, pulls, merges and pushes. A status bar in each pane tells about what is in it. Text files are edited in tabs, and shells run in others. Geode turns the window into a workspace for one folder. Open tabs and pinned folders return at the next start.
-**Milestone:** [M4](../plans/m4-git.md), built. [M1](../plans/m1-browse.md), [M2](../plans/m2-transfer.md) and [M3](../plans/m3-workspace-tools.md) are built as well; M2 was not yet tried with other file managers. CI from M0 is paused, and not all of it passes, see [bugs](upcoming.md#bugs).
-**Next step:** using git in Onyx for a day of real work, or trying M2 with other file managers, see [upcoming](upcoming.md).
+**Now:** Onyx browses files: panes with draggable tabs, list and grid, sidebar with drives, live updates. Files open with the usual app or another one. It copies, moves, links, renames, trashes and deletes them, and takes that back. In a git repository it marks changed files, shows the changes, commits and the history with its graph, stages files, hunks and single lines, commits and amends, discards changes, switches and edits branches, puts changes aside, fetches, pulls, merges and pushes. A status bar in each pane tells about what is in it. Text files are edited in tabs, and shells run in others. Geode turns the window into a workspace for one folder. The properties of files show everything about them, change permissions, compare checksums and choose the usual app. Drives are mounted, unlocked and ejected from the sidebar. Open tabs and pinned folders return at the next start.
+**Milestone:** [M6](../plans/m6-properties.md), built, before M5 as the user wished. [M1](../plans/m1-browse.md), [M2](../plans/m2-transfer.md) [M3](../plans/m3-workspace-tools.md) and [M4](../plans/m4-git.md) are built as well; M2 was not yet tried with other file managers. CI from M0 is paused, and not all of it passes, see [bugs](upcoming.md#bugs).
+**Next step:** a real USB stick and an encrypted drive, using git in Onyx for a day of real work, or trying M2 with other file managers, see [upcoming](upcoming.md).
 
 Newest entry first. Each entry says what changed, how it was checked, and what was left open.
 
 ## Log
+
+### 2026-12-26: Properties, permissions and drives (M6)
+
+- **Properties** open with Alt+Enter or from any menu, for one item or many. What differs is called different. Folders are added up while the dialog is open.
+- **Permissions** are changed with switches or a number, also of everything in a folder, with separate rules for files and folders. A line in a switch means: leave as it is. It is a job like copying, so it can be stopped and undone, and what failed is listed by name.
+- **Checksums** (SHA-256, BLAKE3, MD5) are compared with one that is pasted.
+- **The usual app** for a type is chosen from the properties. Only the lines about that type change in `mimeapps.list`.
+- **Drives** that are not mounted are in the sidebar. A click mounts and opens them, or asks for the passphrase. A button and Ctrl+E eject the whole device. Nothing is forced. Tabs go home when their drive goes, also when it was unplugged.
+- **Decided:** UDisks2 over D-Bus ([0012](../decisions/0012-udisks2.md)).
+- **Checked:** `cargo xtask check`, pictures on dark and light, and the running app: every page of the dialog, a change in a folder and its undo, the usual app in a `mimeapps.list` of its own, and drives with a pretended UDisks2: mounting, a wrong and the right passphrase, a drive in use, ejecting.
+- **Not checked:** real USB sticks and encrypted drives, and running on Windows and macOS.
 
 ### 2026-12-26: The history of a file or folder, and the last gap in merging
 

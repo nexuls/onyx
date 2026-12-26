@@ -47,6 +47,12 @@ Every feature is built. What is left is trying two things by hand:
 
 What is left is [using it for a day of real work](../plans/m4-git.md#still-open), also with a real hosting service.
 
+## Then: [M6 properties and volumes](../plans/m6-properties.md)
+
+The user put it before M5. Everything is built. What is left is trying it with real things:
+
+- [ ] 1. A USB stick and an encrypted drive, see [still open](../plans/m6-properties.md#still-open)
+
 ## Waiting for the user
 
 - Whether the limits proposed for the new features are right: an editor without autocomplete, and FTP last. See the [roadmap](../plans/roadmap.md).
@@ -67,7 +73,6 @@ What is left is [using it for a day of real work](../plans/m4-git.md#still-open)
 | Search and links in a terminal | when someone misses them |
 | Steps of the path bar shrink to "…" in very narrow panes | when someone is bothered |
 | Do the system colours look right in real Plasma and GNOME sessions? | before the daily use checkpoint |
-| Should Onyx also change which app opens a type for good? It would write `mimeapps.list`, which belongs to the whole desktop | when someone misses it |
 | How to play video smoothly on Linux? | M7, before other viewers |
 
 ## Bugs

@@ -22,7 +22,7 @@ Milestones are described in the [roadmap](../plans/roadmap.md).
 | BRW-10 | Clear loading, empty, denied and missing-folder states | M1 | done |
 | BRW-11 | Miller column view | M9 | planned |
 | BRW-12 | Group by kind, date or size; remember view per folder | M9 | planned |
-| BRW-13 | Folder size calculation on request | M6 | planned |
+| BRW-13 | Folder size calculation on request | M6 | done |
 | BRW-14 | Number of entries in each folder, in the size column | M1 | done |
 
 ## Workbench: tabs, panes, windows (`workbench`)
@@ -55,8 +55,8 @@ Milestones are described in the [roadmap](../plans/roadmap.md).
 | PLC-01 | Standard folders (Home, Documents, and so on) from the OS | M1 | done |
 | PLC-02 | Pinned folders, reordered by drag | M2 | done |
 | PLC-03 | List volumes with capacity, updating on plug and unplug | M1 | done |
-| PLC-04 | Mount, unmount, eject | M6 | planned |
-| PLC-05 | Unlock encrypted volumes | M6 | planned |
+| PLC-04 | Mount, unmount, eject | M6 | done |
+| PLC-05 | Unlock encrypted volumes | M6 | done |
 | PLC-06 | Trash: browse, restore, empty | M2 | done |
 | PLC-07 | Recent files | M9 | planned |
 
@@ -80,13 +80,13 @@ Milestones are described in the [roadmap](../plans/roadmap.md).
 
 | ID | Feature | Milestone | Status |
 | --- | --- | --- | --- |
-| PRP-01 | Name, kind, size, dates, location, link target | M6 | planned |
-| PRP-02 | View and edit Unix permissions (switches and octal) | M6 | planned |
-| PRP-03 | Change owner and group where allowed | M6 | planned |
-| PRP-04 | Apply permissions to folder contents, with separate file and folder rules | M6 | planned |
-| PRP-05 | Properties for many selected items, showing mixed values | M6 | planned |
-| PRP-06 | Checksums (BLAKE3, SHA-256, MD5) and compare | M6 | planned |
-| PRP-07 | Choose the default app for a type | M6 | planned |
+| PRP-01 | Name, kind, size, dates, location, link target | M6 | done |
+| PRP-02 | View and edit Unix permissions (switches and octal) | M6 | done |
+| PRP-03 | Change owner and group where allowed | M6 | done |
+| PRP-04 | Apply permissions to folder contents, with separate file and folder rules | M6 | done |
+| PRP-05 | Properties for many selected items, showing mixed values | M6 | done |
+| PRP-06 | Checksums (BLAKE3, SHA-256, MD5) and compare | M6 | done |
+| PRP-07 | Choose the default app for a type | M6 | done |
 | PRP-08 | View Windows ACLs; edit read-only and hidden | M10 | planned |
 | PRP-09 | Extended attributes and POSIX ACLs | later | later |
 

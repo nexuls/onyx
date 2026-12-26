@@ -10,8 +10,8 @@ Milestones are ordered so the app is usable as early as possible and data safety
 | M3 Workspace tools | Edit text and run a terminal in tabs | [plan](m3-workspace-tools.md) |
 | M4 Git | See, commit and push changes without leaving the folder | [plan](m4-git.md) |
 | **Checkpoint** | **Two weeks of daily use on Linux** | |
+| M6 Properties | Permissions, details and volume control | [plan](m6-properties.md) |
 | M5 Remote | Browse and copy over SFTP, S3 and FTP | below |
-| M6 Properties | Permissions, details and volume control | below |
 | M7 Preview | See any common file without opening it | below |
 | M8 Archives | Create, extract and browse archives | below |
 | M9 Find and customise | Search, palette, settings | below |
@@ -54,7 +54,7 @@ Onyx shows a diff in one tab with all files below each other. Geode has git in i
 
 ## Checkpoint: daily use
 
-Pause features for two weeks of real use. Fix what annoys, measure against the [targets](../product/vision.md#performance-targets), and let the findings reorder M5 to M9. It comes before remote servers because those change the foundation, which has to be solid by then.
+Pause features for two weeks of real use. Fix what annoys, measure against the [targets](../product/vision.md#performance-targets), and let the findings reorder the milestones after it. It comes before remote servers because those change the foundation, which has to be solid by then.
 
 ## M5: Remote
 
@@ -72,6 +72,8 @@ Pause features for two weeks of real use. Fix what annoys, measure against the [
 **Main risk:** the first step touches every slice. It lands alone, with nothing changing for local files.
 
 ## M6: Properties
+
+The user put this milestone before M5 on 2026-12-26. The numbers stay as they are.
 
 **Exit:** a user can inspect and change permissions on files and folders, singly and in bulk, and can mount and eject a USB drive.
 
