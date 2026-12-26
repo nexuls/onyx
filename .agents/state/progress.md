@@ -8,6 +8,11 @@ Newest entry first. Each entry says what changed, how it was checked, and what w
 
 ## Log
 
+### 2026-12-26: A merge test that failed now and then
+
+- **`a_merge_is_offered_finished_and_aborted`** read a file while git replaced it, when there is none for a moment. It takes that for an empty file now, and waits for the right one.
+- **Checked:** the tests of the app.
+
 ### 2026-12-26: A card about each commit
 
 - **Resting on a commit** in the history opens a card on the right of the list, in Geode and in the tab. It has the format of VS Code, as the user asked: author with address, the time below, the message, all names, how much it changes, its number to copy, and its page on GitHub or GitLab if a server has it. Lines that were wrapped by hand are joined. It stays while the pointer is on it, and goes with a click, a key or scrolling.

@@ -75,7 +75,8 @@ async fn a_merge_is_offered_finished_and_aborted(cx: &mut TestAppContext) {
     repo.commit("Ours");
     repo.git(&["fetch", "--quiet"]);
     let ours = tip(&repo, "main");
-    let read = |repo: &Repo| std::fs::read_to_string(repo.at("x")).unwrap();
+    // Git takes the file away for a moment when it writes another version.
+    let read = |repo: &Repo| std::fs::read_to_string(repo.at("x")).unwrap_or_default();
     let (window, _shell) = open(repo.path(), cx).await;
     press(window, main_key!("alt-g"), cx);
     let question = "Merge 1 commit of origin/main?";
