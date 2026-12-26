@@ -4,6 +4,7 @@
 //! What a repository says is not to be trusted: a path that leads out of it must
 //! never reach the code that opens or changes files.
 
+use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 
 use onyx_core::{AbsPath, EntryName};
@@ -56,6 +57,19 @@ impl RepoPath {
     #[must_use]
     pub fn as_path(&self) -> &Path {
         &self.0
+    }
+
+    /// The folders that this is in, the uppermost first, and at last the path itself.
+    pub(crate) fn way_down(&self) -> impl Iterator<Item = Self> {
+        self.0.iter().scan(PathBuf::new(), |path, name| {
+            path.push(name);
+            Some(Self(path.clone()))
+        })
+    }
+
+    /// Something in this folder. The name is one that the system has listed there.
+    pub(crate) fn with(&self, name: &OsStr) -> Self {
+        Self(self.0.join(name))
     }
 
     /// The path in the bytes of git, which has `/` on every system.

@@ -66,7 +66,7 @@ pub(super) fn steps(
         Action::DropStash(confirmed) => confirmed.step(repository, control)?,
         // Pulling has a second half, which depends on what comes.
         Action::Fetch | Action::Pull => alone(&["fetch", "--progress", NO_SUBMODULES]),
-        Action::Merge => merge::theirs(repository),
+        Action::Merge => merge::theirs(repository, control)?,
         Action::ConcludeMerge => merge::conclude(repository, control)?,
         Action::AbortMerge(_) => return merge::abort(repository, control),
         Action::Push => push::step(repository, control)?,

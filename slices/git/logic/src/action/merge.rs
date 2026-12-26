@@ -5,8 +5,9 @@ use onyx_core::NonEmpty;
 use onyx_jobs::Control;
 
 use super::command::Step;
+use super::in_the_way::{self, Before};
 use super::{ActionError, stage};
-use crate::{ChangeKind, GitError, Head, Read, RepoPath, Repository, Unfinished};
+use crate::{ChangeKind, Files, GitError, Head, Read, RepoPath, Repository, Unfinished};
 
 /// The branch that ours follows, as it was fetched last.
 const THEIRS: &str = "@{upstream}";
@@ -57,7 +58,7 @@ pub(super) fn forward(
     let distance = upstream.distance.ok_or(ActionError::NoUpstream)?;
     match (distance.ahead, distance.behind) {
         (_, 0) => Ok(Vec::new()),
-        (0, _) => Ok(vec![merge(repository, "--ff-only")]),
+        (0, _) => Ok(vec![merge(repository, "--ff-only", control)?]),
         _ => Err(ActionError::Diverged {
             theirs: upstream.name,
             distance,
@@ -65,13 +66,22 @@ pub(super) fn forward(
     }
 }
 
-pub(super) fn theirs(repository: &Repository) -> Step {
-    merge(repository, "--ff")
+pub(super) fn theirs(repository: &Repository, control: &Control) -> Result<Step, ActionError> {
+    merge(repository, "--ff", control)
 }
 
-fn merge(repository: &Repository, how: &'static str) -> Step {
+fn merge(
+    repository: &Repository,
+    how: &'static str,
+    control: &Control,
+) -> Result<Step, ActionError> {
+    in_the_way::check(repository, Files::ToMerge, Before::Nothing, control)?;
     let words = NOT_IN_SUBMODULES.into_iter().chain(MERGE);
-    Step::new(repository, words.chain([how, THEIRS]), Vec::new())
+    Ok(Step::new(
+        repository,
+        words.chain([how, THEIRS]),
+        Vec::new(),
+    ))
 }
 
 /// Commits a merge whose conflicts were solved, with the message that git has prepared.
@@ -90,7 +100,8 @@ pub(super) fn conclude(repository: &Repository, control: &Control) -> Result<Ste
 /// if they are in a file of the merge.
 pub(super) fn abort(repository: &Repository, control: &Control) -> Result<Vec<Step>, ActionError> {
     under_way(repository, control)?;
-    let answer = repository.read(&Read::FilesOfMerge, control)?;
+    in_the_way::check(repository, Files::OfMerge, Before::Nothing, control)?;
+    let answer = repository.read(&Read::Files(Files::OfMerge), control)?;
     let of_merge = answer.split(|byte| *byte == 0);
     let of_merge: Vec<_> = of_merge
         .filter_map(|name| RepoPath::parse(name).ok())

@@ -47,6 +47,14 @@ fn assert_fails(result: Result<(), ActionError>, words: &str) {
     }
 }
 
+#[track_caller]
+fn assert_in_the_way(result: Result<(), ActionError>, path: &str) {
+    match result {
+        Err(ActionError::InTheWay(there)) if there == [RepoPath::parse(path).unwrap()] => {}
+        other => panic!("{other:?}"),
+    }
+}
+
 #[test]
 fn files_are_staged_and_unstaged() {
     let repo = Repo::new();

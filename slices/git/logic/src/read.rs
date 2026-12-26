@@ -9,6 +9,10 @@ use std::ffi::{OsStr, OsString};
 use crate::os_bytes::os_string;
 use crate::{BranchName, CommitId, HistoryOf};
 
+mod files;
+
+pub use files::Files;
+
 /// A question to a repository. The answer is in the format that git has for programs.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Read {
@@ -60,9 +64,8 @@ pub enum Read {
     Unstaged,
     /// What is staged for the next commit.
     Staged,
-    /// The path of every file that the other side of a merge has changed, each ended by NUL.
-    /// Fails if no merge is under way.
-    FilesOfMerge,
+    /// The path of every file that git has written or would write, each ended by NUL.
+    Files(Files),
     /// The path of every file in a commit, each ended by NUL.
     FilesIn(CommitId),
     /// Commits, the newest first: id, parents, author, time in seconds, subject and
@@ -105,17 +108,6 @@ const STATUS: [&str; 9] = [
     "--find-renames",
     "--untracked-files=all",
     NOT_INSIDE_SUBMODULES,
-];
-const FILES_OF_MERGE: [&str; 9] = [
-    "diff",
-    "--name-only",
-    "-z",
-    "--no-renames",
-    "--no-ext-diff",
-    "--no-textconv",
-    NOT_INSIDE_SUBMODULES,
-    "HEAD...MERGE_HEAD",
-    "--",
 ];
 
 /// An empty repository has a branch without commits, which is no failure. Only names
@@ -212,7 +204,7 @@ impl Read {
                 "--",
             ],
             Self::NewFiles => vec!["ls-files", "-z", "--others", "--exclude-standard"],
-            Self::FilesOfMerge => FILES_OF_MERGE.to_vec(),
+            Self::Files(files) => files.arguments(),
             Self::FilesIn(id) => {
                 vec![
                     "ls-tree",

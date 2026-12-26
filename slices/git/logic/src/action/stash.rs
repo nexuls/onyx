@@ -6,9 +6,10 @@
 use onyx_jobs::Control;
 
 use super::command::Step;
+use super::in_the_way::{self, Before};
 use super::merge::conflicts;
 use super::{ActionError, Message};
-use crate::{CommitId, GitError, Read, RepoPath, Repository, Stash};
+use crate::{CommitId, Files, GitError, Read, RepoPath, Repository, Stash};
 
 /// A stash that the user wants to lose. Nothing brings it back.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -46,6 +47,8 @@ pub(super) fn push(
     if let Some(path) = repository.submodule_with_programs(control)? {
         return Err(ActionError::InnerPrograms(path));
     }
+    // Git looks at files that are ignored, and at other repositories, only once they are gone.
+    in_the_way::check(repository, Files::Missing, Before::Copies, control)?;
     let mut step = step(repository, &["push", "--quiet", "--include-untracked"]);
     if let Some(message) = message {
         step.command.arg("--message").arg(message.as_str());
@@ -61,6 +64,11 @@ pub(super) fn apply(
     let stashes = repository.stashes(control)?;
     let stash = stashes.iter().find(|stash| stash.id == *id);
     let stash = stash.ok_or(ActionError::NoStash)?;
+    let files = Files::OfStash {
+        base: stash.base.clone(),
+        stash: id.clone(),
+    };
+    in_the_way::check(repository, files, Before::Nothing, control)?;
     // What was staged can be staged again only where nothing else is. Git would refuse
     // everything otherwise, and the changes are what matters.
     let tip = repository.read(&Read::Tip, control)?;

@@ -174,3 +174,59 @@ fn a_submodule_stays_as_it_is() {
     assert_eq!(read(&repo, "module/b"), "mine\n");
     assert!(repo.at("module/.git").exists());
 }
+
+#[test]
+fn what_git_does_not_know_is_never_replaced() {
+    let repo = changed();
+    stash(&repo, "").unwrap();
+    let one = stashes(&repo).remove(0);
+    // A folder is where the file was, and its content is ignored.
+    repo.remove("a");
+    repo.write("a/x.log", "secret\n");
+    assert_in_the_way(stash(&repo, ""), "a/x.log");
+    // Git would be able to put this aside, but not to bring it back.
+    repo.rename("a/x.log", "a/new");
+    assert_in_the_way(stash(&repo, ""), "a/new");
+    // It would delete this for good.
+    repo.git(&["init", "--quiet", "a"]);
+    repo.git(&["-C", "a", "add", "new"]);
+    for _ in 0..2 {
+        let result = stash(&repo, "");
+        assert!(
+            matches!(result, Err(ActionError::InTheWay(_))),
+            "{result:?}"
+        );
+        repo.git(&[
+            "-C",
+            "a",
+            "commit",
+            "--quiet",
+            "--allow-empty",
+            "-m",
+            "Inner",
+        ]);
+    }
+    assert_eq!(read(&repo, "a/new"), "secret\n");
+    assert!(repo.at("a/.git").exists());
+    repo.rename("a", "elsewhere");
+
+    // The file is ignored by now, and has other content than the one that would come.
+    repo.write(".git/info/exclude", "a\nelsewhere\n");
+    repo.git(&["rm", "--quiet", "--cached", "a"]);
+    repo.commit("Not any more");
+    repo.write("a", "secret\n");
+    assert_in_the_way(apply(&repo, &one), "a");
+    assert_eq!(read(&repo, "a"), "secret\n");
+}
+
+#[test]
+fn a_file_that_git_no_longer_knows_comes_back() {
+    let repo = changed();
+    repo.git(&["rm", "--quiet", "--cached", "--force", "a"]);
+    repo.write(".git/info/exclude", "a\n");
+    stash(&repo, "").unwrap();
+    assert_eq!(read(&repo, "a"), "one\n");
+    apply(&repo, &stashes(&repo)[0]).unwrap();
+    assert_eq!(read(&repo, "a"), "three\n");
+    assert_eq!(status(&repo), "D  a\n?? in/\n");
+}

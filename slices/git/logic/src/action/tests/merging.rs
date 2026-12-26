@@ -86,6 +86,38 @@ fn a_changed_file_in_the_way_stops_a_merge_before_it_begins() {
     assert_eq!(unfinished(&repo), None);
 }
 
+#[test]
+fn what_git_does_not_know_is_never_replaced() {
+    let (repo, _server) = apart("a");
+    repo.write(".git/info/exclude", "brought\n");
+    act(&repo, &Action::Fetch).unwrap();
+    repo.write("brought", "secret\n");
+    assert_in_the_way(act(&repo, &Action::Merge), "brought");
+    // The same if git only has to move forward.
+    let ours = git(&repo, &["rev-parse", "HEAD"]);
+    repo.git(&["reset", "--quiet", "--hard", "HEAD~"]);
+    assert_in_the_way(act(&repo, &Action::Pull), "brought");
+    assert_eq!(read(&repo, "brought"), "secret\n");
+    assert_eq!(unfinished(&repo), None);
+
+    repo.git(&["reset", "--quiet", "--hard", &ours]);
+    repo.remove("brought");
+    let result = act(&repo, &Action::Merge);
+    assert!(
+        matches!(result, Err(ActionError::Conflicts(_))),
+        "{result:?}"
+    );
+    // Nor on the way back, where a file of ours returns.
+    repo.git(&["rm", "--quiet", "--force", "a"]);
+    repo.write("a/brought", "secret\n");
+    let abort = Action::AbortMerge(ConfirmedAbort::by_the_user());
+    assert_in_the_way(act(&repo, &abort), "a/brought");
+    assert_eq!(read(&repo, "a/brought"), "secret\n");
+    repo.rename("a/brought", "kept");
+    act(&repo, &abort).unwrap();
+    assert_eq!(read(&repo, "a"), "mine\n");
+}
+
 /// A merge that has stopped at `a`.
 fn stopped() -> (Repo, Repo) {
     let (repo, server) = apart("a");

@@ -18,6 +18,7 @@ mod amend;
 mod branch;
 mod command;
 mod error;
+mod in_the_way;
 mod lines;
 mod login;
 mod merge;

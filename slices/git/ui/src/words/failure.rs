@@ -49,6 +49,7 @@ pub(crate) fn reason(error: &ActionError) -> String {
         | ActionError::Adrift(_)
         | ActionError::NoStash
         | ActionError::Conflicts(_)
+        | ActionError::InTheWay(_)
         | ActionError::NoUpstream
         | ActionError::NoMerge
         | ActionError::NoBranch

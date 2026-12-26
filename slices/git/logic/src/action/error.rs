@@ -51,6 +51,9 @@ pub enum ActionError {
         /// What else to look at, as in [`Conflicts`](Self::Conflicts). Often nothing.
         conflicts: Vec<RepoPath>,
     },
+    /// Git would replace these files or folders, and has no copy of them. Nothing was done.
+    #[error("git would write over {}, so move that away first", names(.0))]
+    InTheWay(Vec<RepoPath>),
     /// Both sides have commits that the other one does not have. They were fetched, and nothing
     /// else has changed.
     #[error("{theirs} has commits that are missing here, and the other way round")]

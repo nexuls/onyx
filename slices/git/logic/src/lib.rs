@@ -58,7 +58,7 @@ pub use known::{Draft, Known};
 pub use look::{FindGit, Look};
 pub use looks::Looks;
 pub use programs::Programs;
-pub use read::Read;
+pub use read::{Files, Read};
 pub use repo_path::{RepoPath, RepoPathError};
 pub use repository::{FindError, Repository};
 pub use stashes::Stash;

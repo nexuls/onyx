@@ -14,7 +14,7 @@ use std::collections::BTreeSet;
 
 use onyx_core::NonEmpty;
 use onyx_git::{
-    Action, ActionError, Amendment, BranchName, ChosenLines, CommitId, DiffOf, Git, Head,
+    Action, ActionError, Amendment, BranchName, ChosenLines, CommitId, DiffOf, Files, Git, Head,
     HistoryOf, Message, Programs, Read, RepoPath, Repository, SwitchTo, Way,
 };
 use onyx_jobs::Control;
@@ -64,6 +64,8 @@ fn reading_a_hostile_repository_runs_nothing_of_it() {
         "a trap is broken"
     );
 
+    let base = hostile.repo.git(&["rev-parse", &format!("{merge}^")]);
+    let base = CommitId::parse(base.trim_ascii()).unwrap();
     let control = Control::default();
     let path = |path: &str| RepoPath::parse(path).unwrap();
     let Head::Branch { name: main, .. } = around(&hostile).status(&control).unwrap().head else {
@@ -95,6 +97,11 @@ fn reading_a_hostile_repository_runs_nothing_of_it() {
         Read::Adrift,
         Read::Message(hostile.merge.clone()),
         Read::ServersWith(hostile.merge.clone()),
+        Read::Files(Files::OfStash {
+            base,
+            stash: hostile.merge.clone(),
+        }),
+        Read::Files(Files::Missing),
     ];
     for question in questions {
         hostile.touch();
@@ -102,7 +109,10 @@ fn reading_a_hostile_repository_runs_nothing_of_it() {
         let answer = repository.read(&question, &control).unwrap();
         assert!(repository.status(&control).unwrap().changes.len() > 1);
         // Nothing is only in one place here.
-        let is_empty = matches!(question, Read::OnlyIn(_) | Read::Adrift | Read::Stashes);
+        let is_empty = matches!(
+            question,
+            Read::OnlyIn(_) | Read::Adrift | Read::Stashes | Read::Files(Files::Missing)
+        );
         assert_eq!(answer.is_empty(), is_empty, "{question:?}");
         assert_eq!(hostile.sprung(), BTreeSet::new(), "{question:?}");
     }
