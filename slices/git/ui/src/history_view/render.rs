@@ -113,7 +113,8 @@ impl HistoryView {
         let words = words.map(|words| {
             // Words of git can be longer than a line.
             let message = div().min_w_0().text_center().id("message");
-            let message = message.role(Role::Status).child(words);
+            let message = message.role(Role::Status);
+            let message = message.aria_label(words.clone()).child(words);
             message.test_support()
         });
         let muted = cx.strata().palette().muted.hsla();
