@@ -4,7 +4,7 @@ use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::Sizable as _;
 use gpui_kit::component::input::Input;
 use gpui_kit::prelude::*;
-use gpui_kit::{Context, MouseButton, NavigationDirection, Role, Window, div};
+use gpui_kit::{Context, MouseButton, NavigationDirection, Pixels, Role, Window, div, px};
 use onyx_browse::{Click, Listing, Step};
 use onyx_ui::tokens::space;
 
@@ -12,6 +12,9 @@ use super::{Arrangement, BrowseView, Screen};
 use crate::actions::{self, GRID, LIST, VIEW};
 use crate::toolbar::{self, ToolPlace, Toolbar};
 use crate::{BrowseEvent, list, status};
+
+/// With less, there is hardly room for the buttons of the view itself.
+const ROOM_FOR_TOOLS: Pixels = px(240.0);
 
 impl Render for BrowseView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
@@ -25,7 +28,13 @@ impl Render for BrowseView {
             arrangement: self.arrangement,
         };
         let versioned = self.is_versioned();
-        let tools = self.tools.iter().filter(|tool| match tool.place {
+        // In narrow panes they would push the others out. The menu has them as well.
+        let tools: &[_] = if self.width < ROOM_FOR_TOOLS {
+            &[]
+        } else {
+            &self.tools
+        };
+        let tools = tools.iter().filter(|tool| match tool.place {
             ToolPlace::Everywhere => true,
             ToolPlace::Versioned => versioned,
         });
