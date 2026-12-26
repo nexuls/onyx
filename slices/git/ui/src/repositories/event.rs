@@ -55,6 +55,14 @@ pub enum RepositoriesEvent {
         /// The changes.
         stash: Stash,
     },
+    /// Files are about to change, and nothing was done yet. Once no text that belongs to them
+    /// can be lost in an editor, call [`super::Repositories::change_files`].
+    FilesWillChange {
+        /// The top folder of the repository.
+        root: AbsPath,
+        /// What changes them.
+        action: Action,
+    },
     /// Something was not done, and no view of the repository says so.
     Failed {
         /// What.

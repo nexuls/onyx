@@ -101,6 +101,31 @@ impl Action {
         }
     }
 
+    /// Whether it writes other content into files that the user may be editing.
+    #[must_use]
+    pub const fn rewrites_files(&self) -> bool {
+        match self {
+            Self::Switch(to) => match to {
+                SwitchTo::Branch(_) | SwitchTo::Remote(_) | SwitchTo::Tag(_) => true,
+                // It begins where we are.
+                SwitchTo::New(_) => false,
+            },
+            Self::Stash(_) | Self::ApplyStash(_) | Self::Pull => true,
+            // Only files that are gone.
+            Self::Restore(_)
+            | Self::Stage(_)
+            | Self::Unstage(_)
+            | Self::Lines(_)
+            | Self::Commit(_)
+            | Self::Amend(_)
+            | Self::RenameBranch { .. }
+            | Self::DeleteBranch(_)
+            | Self::DropStash(_)
+            | Self::Fetch
+            | Self::Push => false,
+        }
+    }
+
     /// Whether it makes a commit out of what is staged.
     #[must_use]
     pub const fn is_commit(&self) -> bool {

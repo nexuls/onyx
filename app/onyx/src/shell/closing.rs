@@ -1,24 +1,28 @@
-//! Closes tabs and the window, but never loses anything without asking.
+//! Closes tabs and the window, and lets git change files that are open, but never loses
+//! anything without asking.
 
 use gpui_kit::prelude::*;
-use gpui_kit::{Context, Entity, Task, Window};
+use gpui_kit::{App, Context, Entity, Task, Window};
 use onyx_transfer_ui::TransferModel;
 
 use onyx_core::AbsPath;
+use onyx_git::Action;
 
 use super::Shell;
 use super::dialog::Content;
-use crate::closing::{ClosingAnswer, ClosingView};
+use crate::closing::{ClosingAnswer, ClosingView, Occasion};
 use crate::files::losses;
 use crate::tab::TabView;
 
-/// What the user wants to close.
+/// What the user wants, and what text may not survive.
 #[derive(Clone)]
 pub(super) enum Leaving {
     Tab(Entity<TabView>),
     /// One folder in Geode.
     Geode(AbsPath),
     Window,
+    /// Nothing closes, but git changes files in this folder.
+    Files(AbsPath, Action),
 }
 
 impl Shell {
@@ -50,7 +54,11 @@ impl Shell {
         if losses.is_empty() {
             return false;
         }
-        let view = cx.new(|cx| ClosingView::new(losses, cx));
+        let occasion = match leaving {
+            Leaving::Tab(_) | Leaving::Geode(_) | Leaving::Window => Occasion::Closing,
+            Leaving::Files(..) => Occasion::Rewriting,
+        };
+        let view = cx.new(|cx| ClosingView::new(losses, occasion, cx));
         view.update(cx, |view, cx| view.focus(window, cx));
         let events = cx.subscribe_in(&view, window, move |shell, _, answer, window, cx| {
             shell.close_dialog(window, cx);
@@ -71,15 +79,24 @@ impl Shell {
                 let files = self.files_of(folder);
                 files.map_or_else(Vec::new, |files| files.read(cx).tabs(cx))
             }
-            Leaving::Window => {
-                let all = self.all_files().into_iter();
-                all.flat_map(|files| files.read(cx).tabs(cx)).collect()
+            Leaving::Window => self.all_tabs(cx).collect(),
+            Leaving::Files(root, _) => {
+                let edited = |tab: &Entity<TabView>| {
+                    let editor = tab.read(cx).editor();
+                    editor.is_some_and(|editor| editor.read(cx).path().is_below(root))
+                };
+                self.all_tabs(cx).filter(edited).collect()
             }
         }
     }
 
+    fn all_tabs(&self, cx: &App) -> impl Iterator<Item = Entity<TabView>> {
+        let all = self.all_files().into_iter();
+        all.flat_map(|files| files.read(cx).tabs(cx))
+    }
+
     /// The user has decided.
-    fn leave(&mut self, leaving: &Leaving, window: &mut Window, cx: &mut Context<Self>) {
+    pub(super) fn leave(&mut self, leaving: &Leaving, window: &mut Window, cx: &mut Context<Self>) {
         match leaving {
             Leaving::Tab(tab) => {
                 self.files
@@ -87,10 +104,13 @@ impl Shell {
             }
             Leaving::Geode(folder) => self.drop_geode(folder, window, cx),
             Leaving::Window => window.remove_window(),
+            Leaving::Files(root, action) => self.repositories.update(cx, |all, cx| {
+                all.change_files(root, action.clone(), cx);
+            }),
         }
     }
 
-    /// Closes only if every text is safe. Otherwise the first that is not comes to
+    /// Goes on only if every text is safe. Otherwise the first that is not comes to
     /// the front, and says why.
     fn save_and_leave(&self, leaving: Leaving, window: &mut Window, cx: &mut Context<Self>) {
         let tabs = self.leaving_tabs(&leaving, cx);

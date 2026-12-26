@@ -1,4 +1,5 @@
-//! The question before something is lost with a tab, or with the window.
+//! The question before something is lost with a tab, with the window, or because git
+//! changes the file.
 //!
 //! Enter takes the answer that loses nothing: it saves, or stays.
 
@@ -40,6 +41,15 @@ pub(crate) fn shortcuts() -> ShortcutGroup {
     }
 }
 
+/// What the question is about.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Occasion {
+    /// Something closes, and takes its text along.
+    Closing,
+    /// Git changes files. The editors stay open.
+    Rewriting,
+}
+
 /// What would be lost.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub(crate) struct Losses {
@@ -63,7 +73,11 @@ impl Losses {
         }
     }
 
-    fn hint(&self) -> &'static str {
+    fn hint(&self, occasion: Occasion) -> &'static str {
+        if occasion == Occasion::Rewriting {
+            return "Git is about to change files here. What you do not save stays open, but \
+                    the file behind it may change.";
+        }
         match (self.unsaved.is_empty(), self.running.is_empty()) {
             (false, true) => "Without saving, they are lost.",
             (false, false) => {
@@ -102,6 +116,7 @@ pub(crate) enum ClosingAnswer {
 /// Asks, and tells the answer.
 pub(crate) struct ClosingView {
     losses: Losses,
+    occasion: Occasion,
     focus: FocusHandle,
     /// The button that loses nothing.
     harmless: FocusHandle,
@@ -110,9 +125,10 @@ pub(crate) struct ClosingView {
 impl EventEmitter<ClosingAnswer> for ClosingView {}
 
 impl ClosingView {
-    pub(crate) fn new(losses: Losses, cx: &Context<Self>) -> Self {
+    pub(crate) fn new(losses: Losses, occasion: Occasion, cx: &Context<Self>) -> Self {
         Self {
             losses,
+            occasion,
             focus: cx.focus_handle(),
             harmless: cx.focus_handle(),
         }
@@ -181,7 +197,7 @@ impl Render for ClosingView {
                 div()
                     .text_size(text::SMALL)
                     .text_color(palette.muted.hsla())
-                    .child(self.losses.hint()),
+                    .child(self.losses.hint(self.occasion)),
             )
             .child(buttons)
             .focus_trap("closing-trap", &self.focus)

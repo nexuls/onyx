@@ -29,6 +29,7 @@ mod geode;
 mod geodes;
 mod git;
 mod pins;
+mod rewriting;
 mod screenshots;
 mod session;
 mod settings;

@@ -11,7 +11,7 @@ use gpui_kit::{
 use onyx_git::{Git, Known, Looks};
 use onyx_testkit::Repo;
 
-use crate::Repositories;
+use crate::{Repositories, RepositoriesEvent};
 
 /// A window that shows a view of a repository.
 pub(crate) struct Shown<V> {
@@ -37,6 +37,13 @@ impl<V: Render> Shown<V> {
             crate::init(cx);
             let repositories = cx
                 .new(|_| Repositories::new(Arc::new(find_git), Looks::default(), Known::default()));
+            // As the app does when nothing is being edited.
+            let go_on = |all: Entity<Repositories>, event: &_, cx: &mut App| {
+                if let RepositoriesEvent::FilesWillChange { root, action } = event {
+                    all.update(cx, |all, cx| all.change_files(root, action.clone(), cx));
+                }
+            };
+            cx.subscribe(&repositories, go_on).detach();
             let used = repositories.clone();
             let opening = gpui_kit::open_window(WindowOptions::default(), cx, move |window, cx| {
                 cx.new(|cx| make(&used, window, cx))

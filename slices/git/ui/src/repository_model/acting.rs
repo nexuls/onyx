@@ -57,6 +57,13 @@ pub(crate) struct Answered {
 
 impl EventEmitter<Answered> for RepositoryModel {}
 
+/// An action would change files that may be open with text that is not saved. It has not
+/// begun. [`RepositoryModel::act_now`] does it.
+#[derive(Debug)]
+pub(crate) struct WillRewrite(pub(crate) Action);
+
+impl EventEmitter<WillRewrite> for RepositoryModel {}
+
 impl Acting {
     fn may_start(&self, action: &Action) -> bool {
         let pulls = |lane: &Option<Running>| {
@@ -91,8 +98,18 @@ impl Acting {
 }
 
 impl RepositoryModel {
-    /// Does something as soon as nothing is in the way.
+    /// Does something, unless it changes files. Then somebody has to look first whether
+    /// they are being edited.
     pub(crate) fn act(&mut self, action: Action, cx: &mut Context<Self>) {
+        if action.rewrites_files() {
+            cx.emit(WillRewrite(action));
+        } else {
+            self.act_now(action, cx);
+        }
+    }
+
+    /// Does something as soon as nothing is in the way.
+    pub(crate) fn act_now(&mut self, action: Action, cx: &mut Context<Self>) {
         if action.is_commit() {
             self.acting.verdict = None;
         }

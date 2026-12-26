@@ -22,7 +22,7 @@ fn repo() -> Repo {
 }
 
 #[track_caller]
-fn wait_until(what: &str, cx: &mut TestAppContext, done: impl Fn(&mut App) -> bool) {
+pub(super) fn wait_until(what: &str, cx: &mut TestAppContext, done: impl Fn(&mut App) -> bool) {
     let start = Instant::now();
     loop {
         cx.run_until_parked();

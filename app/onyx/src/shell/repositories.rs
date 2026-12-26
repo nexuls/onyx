@@ -8,6 +8,7 @@ use onyx_git_ui::{Repositories, RepositoriesEvent, Restorer, Wanted};
 use onyx_transfer::{Discard, Originals, Request, Unwanted};
 
 use super::Shell;
+use super::closing::Leaving;
 use super::dialog::Content;
 use crate::doubt::{Doubt, DoubtAnswer, DoubtView};
 use crate::tab::name_of;
@@ -69,6 +70,12 @@ impl Shell {
                     all.drop_stash(&root, &stash, cx);
                 };
                 self.ask_first(doubt, go_on, window, cx);
+            }
+            RepositoriesEvent::FilesWillChange { root, action } => {
+                let change = Leaving::Files(root.clone(), action.clone());
+                if !self.ask_before(change.clone(), window, cx) {
+                    self.leave(&change, window, cx);
+                }
             }
             RepositoriesEvent::TrustWanted {
                 root,

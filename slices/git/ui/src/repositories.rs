@@ -7,7 +7,7 @@ use gpui_kit::{AppContext as _, Context, Entity, EventEmitter, WeakEntity};
 use onyx_core::AbsPath;
 use onyx_git::{Action, ActionError, Draft, FindGit, GitError, Known, Looks, Programs, Repository};
 
-use crate::repository_model::{Answered, RepositoryModel};
+use crate::repository_model::{Answered, RepositoryModel, WillRewrite};
 use crate::words;
 
 mod amending;
@@ -80,6 +80,13 @@ impl Repositories {
             all.on_answer(&model, answer, cx);
         })
         .detach();
+        cx.subscribe(&model, |_, model, WillRewrite(action), cx| {
+            cx.emit(RepositoriesEvent::FilesWillChange {
+                root: model.read(cx).repository().root().clone(),
+                action: action.clone(),
+            });
+        })
+        .detach();
         self.open.insert(root, model.downgrade());
         model
     }
@@ -135,12 +142,19 @@ impl Repositories {
             model.update(cx, |model, cx| {
                 model.accept(accepted);
                 if let Wanted::Act(action) = &wanted {
-                    model.act(action.clone(), cx);
+                    model.act_now(action.clone(), cx);
                 }
             });
             if let Wanted::Discard(files) = wanted {
                 self.discard(&model, files, cx);
             }
+        }
+    }
+
+    /// The text in the files is safe, or the user has decided, so it can go on.
+    pub fn change_files(&self, root: &AbsPath, action: Action, cx: &mut Context<Self>) {
+        if let Some(model) = self.model(root) {
+            model.update(cx, |model, cx| model.act_now(action, cx));
         }
     }
 
