@@ -24,7 +24,7 @@ pub(crate) use commit::parse_time;
 pub use commit::{Commit, Reference};
 pub use details::Details;
 use lanes::Lanes;
-pub use lanes::{GraphRow, Hue, Line as GraphLine};
+pub use lanes::{GraphRow, Hue, Line as GraphLine, Passing};
 use records::Records;
 pub use search::Search;
 

@@ -8,6 +8,14 @@ Newest entry first. Each entry says what changed, how it was checked, and what w
 
 ## Log
 
+### 2026-12-26: The graph as in VS Code
+
+- **Narrow:** lines are closer together and thinner, with round curves where branches leave and come back. The user asked for it.
+- **No empty columns.** When a line ends, those to its right move over. Before, each stayed in its column. A line to something that was merged is always a new one, in the colour of any that leads there already.
+- **No lines between commits** any more.
+- **Checked:** `cargo xtask check`, cases drawn by hand, random histories, and the running app on dark and light, in the page and in Geode.
+- **Not checked:** running on Windows and macOS.
+
 ### 2026-12-26: Pull, push and merge with servers
 
 - **Pulling only moves forward.** If both sides have commits, it says how many and offers a merge.

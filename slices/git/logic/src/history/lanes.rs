@@ -4,9 +4,10 @@
 //! which a line runs down to a commit that is still to come. The commit then takes
 //! the place of the line, and its own lines go on from there to its parents.
 //!
-//! A lane never moves to another column, and goes on from a commit to its first parent.
-//! So a branch is one straight line, however many others leave it or come back. Several
-//! lanes can lead to the same commit, and end there.
+//! The lanes work as in the graph of VS Code (`scmHistory.ts`, MIT License). No column is
+//! ever empty: when a line ends, those to its right move over, so the graph stays narrow. A
+//! commit goes straight on to its first parent, and lines to other parents begin at the
+//! right. Several lanes can lead to the same commit, and end there.
 
 use super::Commit;
 use crate::CommitId;
@@ -37,18 +38,29 @@ pub struct Line {
     pub hue: Hue,
 }
 
+/// A line that runs past a commit, from the top of the row to its bottom.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Passing {
+    /// The column at the top.
+    pub from: usize,
+    /// The one at the bottom. It is further left if a line before it has ended.
+    pub to: usize,
+    /// Its colour.
+    pub hue: Hue,
+}
+
 /// What the graph shows beside one commit.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct GraphRow {
     /// The commit.
     pub dot: Line,
-    /// Lines that come down to it, each from its own column. If there are none,
-    /// nothing was made from it yet.
+    /// Lines that come down to it, each from its own column. The first is right above it. If
+    /// there are none, nothing was made from it yet.
     pub from_above: Vec<Line>,
-    /// Lines that run through, from top to bottom.
-    pub passing: Vec<Line>,
-    /// Lines from the commit down to its parents. The column is that at the bottom. If
-    /// a line passes there, both are one from then on.
+    /// Lines that lead to other commits.
+    pub passing: Vec<Passing>,
+    /// Lines from the commit down to its parents. The column is that at the bottom. The
+    /// first is right below it, and the others are to its right.
     pub parents: Vec<Line>,
 }
 
@@ -56,20 +68,18 @@ impl GraphRow {
     /// How many columns it needs.
     #[must_use]
     pub fn width(&self) -> usize {
-        let lines = self
-            .from_above
-            .iter()
-            .chain(&self.passing)
-            .chain(&self.parents);
-        let last = lines.map(|line| line.column).max();
-        last.unwrap_or(0).max(self.dot.column) + 1
+        let lines = self.from_above.iter().chain(&self.parents);
+        let columns = lines.map(|line| line.column);
+        // They never move to the right.
+        let columns = columns.chain(self.passing.iter().map(|line| line.from));
+        columns.max().unwrap_or(0).max(self.dot.column) + 1
     }
 }
 
 /// The lines between two commits.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub(super) struct Lanes {
-    columns: Vec<Option<Lane>>,
+    columns: Vec<Lane>,
     /// The colour to try first for a new line.
     next: Hue,
 }
@@ -84,79 +94,71 @@ struct Lane {
 impl Lanes {
     /// Goes on to the next commit.
     pub(super) fn step(&mut self, commit: &Commit) -> GraphRow {
-        let (from_above, passing) = self.lines_around(&commit.id);
+        let lanes = self.columns.iter().enumerate();
+        let to_it = lanes.filter(|(_, lane)| lane.to == commit.id);
+        let from_above: Vec<_> = to_it
+            .map(|(column, lane)| Line {
+                column,
+                hue: lane.hue,
+            })
+            .collect();
         // The first one is most likely the main branch.
         let dot = from_above.first().copied().unwrap_or_else(|| Line {
-            column: self.free(),
+            column: self.columns.len(),
             hue: self.next_hue(),
         });
-        // The columns of the others stay taken for the moment. A line to a parent in one
-        // of them would look as if it had nothing to do with the commit.
+
         let mut parents = commit.parents.iter();
-        let first = parents.next().map(|parent| self.put(dot, parent));
-        let merged = parents.map(|parent| self.line_to(parent));
-        let parents = first.into_iter().chain(merged).collect();
-        for lane in &mut self.columns {
-            if lane.as_ref().is_some_and(|lane| lane.to == commit.id) {
-                *lane = None;
+        let mut first = parents.next().map(|parent| Lane {
+            to: parent.clone(),
+            hue: dot.hue,
+        });
+        let first_line = first.as_ref().map(|_| dot);
+        let mut passing = Vec::new();
+        let before = std::mem::take(&mut self.columns);
+        for (from, lane) in before.into_iter().enumerate() {
+            if lane.to == commit.id {
+                // All of them end here, and one goes on.
+                self.columns.extend(first.take());
+            } else {
+                passing.push(Passing {
+                    from,
+                    to: self.columns.len(),
+                    hue: lane.hue,
+                });
+                self.columns.push(lane);
             }
         }
-        while self.columns.last().is_some_and(Option::is_none) {
-            self.columns.pop();
-        }
+        self.columns.extend(first);
+        let merged = parents.map(|parent| self.line_to(parent));
         GraphRow {
             dot,
             from_above,
             passing,
-            parents,
+            parents: first_line.into_iter().chain(merged).collect(),
         }
     }
 
-    /// The lines that lead to a commit, and all others.
-    fn lines_around(&self, id: &CommitId) -> (Vec<Line>, Vec<Line>) {
-        let (mut to_it, mut others) = (Vec::new(), Vec::new());
-        for (column, lane) in self.columns.iter().enumerate() {
-            if let Some(Lane { to, hue }) = lane {
-                let lines = if to == id { &mut to_it } else { &mut others };
-                lines.push(Line { column, hue: *hue });
-            }
-        }
-        (to_it, others)
-    }
-
-    /// A line to something that was merged. It joins one that leads there already.
+    /// A new line to something that was merged. It has the colour of one that leads there
+    /// already.
     fn line_to(&mut self, parent: &CommitId) -> Line {
-        let known = self.lines_around(parent).0.first().copied();
-        known.unwrap_or_else(|| {
-            let line = Line {
-                column: self.free(),
-                hue: self.next_hue(),
-            };
-            self.put(line, parent)
-        })
-    }
-
-    fn put(&mut self, line: Line, to: &CommitId) -> Line {
-        if self.columns.len() <= line.column {
-            self.columns.resize(line.column + 1, None);
-        }
-        self.columns[line.column] = Some(Lane {
-            to: to.clone(),
+        let known = self.columns.iter().find(|lane| lane.to == *parent);
+        let hue = known.map(|lane| lane.hue);
+        let line = Line {
+            column: self.columns.len(),
+            hue: hue.unwrap_or_else(|| self.next_hue()),
+        };
+        self.columns.push(Lane {
+            to: parent.clone(),
             hue: line.hue,
         });
         line
     }
 
-    /// The first column without a line.
-    fn free(&self) -> usize {
-        let free = self.columns.iter().position(Option::is_none);
-        free.unwrap_or(self.columns.len())
-    }
-
     /// A colour that no line has at the moment, as long as there is one.
     fn next_hue(&mut self) -> Hue {
         let after = |hue: Hue, steps: u8| Hue((hue.0 + steps) % HUES);
-        let in_use = |hue: &Hue| self.columns.iter().flatten().any(|lane| lane.hue == *hue);
+        let in_use = |hue: &Hue| self.columns.iter().any(|lane| lane.hue == *hue);
         let mut hues = (0..HUES).map(|steps| after(self.next, steps));
         let hue = hues.find(|hue| !in_use(hue)).unwrap_or(self.next);
         self.next = after(hue, 1);
