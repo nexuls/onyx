@@ -207,6 +207,9 @@ fn save_screenshots_of_the_frame() {
     save("sidebar-closed", dark, &tree.path(), |shell, _, cx| {
         shell.toggle_sidebar(cx);
     });
+    save("sidebar-narrow", dark, &tree.path(), |shell, _, cx| {
+        shell.change_sidebar(cx, |sidebar| sidebar.drag_to(180.0));
+    });
 }
 
 #[test]

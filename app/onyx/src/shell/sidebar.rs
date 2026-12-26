@@ -1,21 +1,27 @@
-//! The sidebar: the name of the app, the places or the tree of Geode, and the way
-//! to the settings.
+//! The sidebar: the switch between Onyx and Geode, the places or the tree of Geode,
+//! and the way to the settings.
 
 use gpui_kit::assets::IconName;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{Icon, Sizable as _, TitleBar};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    Axis, ClickEvent, Context, DragMoveEvent, FontWeight, IntoElement, MouseButton, Pixels, Render,
-    Role, StyleRefinement, Window, div, px, transparent_black,
+    Axis, ClickEvent, Context, DragMoveEvent, IntoElement, MouseButton, Pixels, Render, Role,
+    StyleRefinement, Window, div, px, transparent_black,
 };
 use onyx_ui::components::{ResizeHandle, WindowEdge};
 use onyx_ui::tokens::{bar, motion, radius, space};
-use onyx_ui::{ActiveStrata as _, Hover, Logo, ToHsla as _, hover_on_base, logo};
+use onyx_ui::{
+    ActiveStrata as _, Hover, ToHsla as _, hover_on_base, logo, wordmark, wordmark_width,
+};
 use onyx_workbench::Sidebar;
 
-use super::Shell;
-use super::chrome::{TRAFFIC_LIGHTS, icon_button, window_controls};
+use super::chrome::{TRAFFIC_LIGHTS, window_controls};
+use super::switcher::switch_and_sidebar;
+use super::{Shell, switcher};
+
+/// The height of the letters in its head.
+const LETTERS: Pixels = px(10.0);
 
 /// The edge of the sidebar on its way. Nothing follows the pointer but the
 /// sidebar itself.
@@ -55,7 +61,7 @@ impl Shell {
             .py(space::GAP)
             .flex()
             .flex_col()
-            .child(self.head(cx))
+            .child(self.head(window, cx))
             .child(div().flex_1().min_h_0().opacity(arrived).child(body))
             .child(Self::foot(window, cx));
         div()
@@ -72,29 +78,22 @@ impl Shell {
     }
 
     /// In line with the tabs beside it. It moves the window, as they do.
-    fn head(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
-        let (mark, title) = if self.geode.is_some() {
-            (Logo::Geode, "Geode")
-        } else {
-            (Logo::Onyx, "Onyx")
-        };
+    fn head(&self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+        let current = self.on_screen();
+        let mark = px(18.0);
+        let named = mark + space::SMALL + wordmark_width(current, LETTERS);
+        let around = space::SMALL * 3.0 + TRAFFIC_LIGHTS + switcher::WIDTH;
+        // In a narrow sidebar the logo stands alone, since half a name says nothing.
+        let has_room = px(self.sidebar.width()) >= named + around;
         let name = div()
-            .flex()
             .flex_1()
             .min_w_0()
+            .flex()
             .items_center()
             .gap(space::SMALL)
-            .child(logo(mark, px(18.0), cx))
-            .child(div().font_weight(FontWeight::MEDIUM).child(title));
-        let leave = self.geode.is_some().then(|| {
-            icon_button("close-geode", IconName::X, "Back to the explorer")
-                .on_click(cx.listener(|shell, _, window, cx| shell.show_explorer(window, cx)))
-        });
-        let hide = icon_button(
-            "close-sidebar",
-            IconName::PanelLeftClose,
-            "Hide sidebar (F9)",
-        );
+            .child(logo(current, mark, cx))
+            .when(has_room, |name| name.child(wordmark(current, LETTERS, cx)));
+        let shell = cx.weak_entity();
         TitleBar::new()
             .window_controls(false)
             .h(bar::HEADER)
@@ -109,19 +108,13 @@ impl Shell {
                     .flex()
                     .items_center()
                     .gap(space::SMALL)
-                    .child(window_controls(WindowEdge::Left, &cx.weak_entity()))
+                    .child(window_controls(WindowEdge::Left, &shell))
                     .child(name)
                     .child(
                         div()
+                            // A press here must not move the window.
                             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-                            .flex()
-                            .items_center()
-                            .child(
-                                hide.on_click(
-                                    cx.listener(|shell, _, _, cx| shell.toggle_sidebar(cx)),
-                                ),
-                            )
-                            .children(leave),
+                            .child(switch_and_sidebar(current, true, &shell, window, cx)),
                     ),
             )
     }

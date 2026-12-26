@@ -44,6 +44,7 @@ mod render;
 mod repositories;
 mod sidebar;
 mod status_bar;
+mod switcher;
 mod transfers;
 mod tree;
 

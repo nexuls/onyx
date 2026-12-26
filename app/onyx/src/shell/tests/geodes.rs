@@ -83,10 +83,10 @@ async fn several_folders_are_open_together(cx: &mut TestAppContext) {
     assert_eq!(folder(&shell, cx), Some(one.clone()));
 
     // The explorer says nothing about them, but leads back to the last one.
-    press(window, main_key!("shift-g"), cx);
+    click("Onyx", window, cx);
     assert!(!in_geode(&shell, cx));
     assert!(!has("Folder in Geode: one", window, cx));
-    press(window, main_key!("shift-g"), cx);
+    click("Geode", window, cx);
     assert_eq!(folder(&shell, cx), Some(one.clone()));
 
     // One that is not on screen is asked about as well.

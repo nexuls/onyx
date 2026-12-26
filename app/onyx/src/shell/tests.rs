@@ -28,6 +28,7 @@ mod editing;
 mod geode;
 mod geodes;
 mod git;
+mod passage;
 mod pins;
 mod rewriting;
 mod screenshots;

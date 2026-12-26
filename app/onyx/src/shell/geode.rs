@@ -9,7 +9,7 @@ use gpui_kit::prelude::*;
 use gpui_kit::{Context, Entity, Subscription, Window};
 use onyx_core::AbsPath;
 use onyx_geode_ui::{NextGeode, OpenHereInGeode, OpenInGeode, PreviousGeode, ToggleGeode};
-use onyx_ui::Glide;
+use onyx_ui::{Glide, Logo};
 use onyx_workbench::TabContent;
 
 use super::Shell;
@@ -122,6 +122,34 @@ impl Shell {
         self.files = files;
     }
 
+    /// Which of the two is on screen.
+    pub(super) const fn on_screen(&self) -> Logo {
+        if self.geode.is_some() {
+            Logo::Geode
+        } else {
+            Logo::Onyx
+        }
+    }
+
+    /// Goes to the explorer, or to Geode: to the last folder there, or else to the one
+    /// that the explorer shows.
+    pub(super) fn switch_to(&mut self, which: Logo, window: &mut Window, cx: &mut Context<Self>) {
+        if self.questions.read(cx).asks() {
+            return;
+        }
+        self.close_dialog(window, cx);
+        match which {
+            Logo::Onyx => self.show_explorer(window, cx),
+            Logo::Geode if self.geode.is_some() => {}
+            Logo::Geode => {
+                let last = self.memory.read(cx).session().geodes.last();
+                let last = last.map(|geode| geode.folder.clone());
+                let folder = last.unwrap_or_else(|| self.files.read(cx).folder(cx));
+                self.enter_geode(&folder, window, cx);
+            }
+        }
+    }
+
     /// Shows the next folder in Geode, or the one before. From the explorer, it
     /// goes back to the last one.
     fn step_geode(&mut self, forward: bool, window: &mut Window, cx: &mut Context<Self>) {
@@ -204,18 +232,11 @@ impl Shell {
     pub(super) fn with_geode<E: InteractiveElement>(frame: E, cx: &mut Context<Self>) -> E {
         frame
             .on_action(cx.listener(|shell, _: &ToggleGeode, window, cx| {
-                if shell.questions.read(cx).asks() {
-                    return;
-                }
-                shell.close_dialog(window, cx);
-                if shell.geode.is_some() {
-                    shell.show_explorer(window, cx);
-                } else {
-                    let last = shell.memory.read(cx).session().geodes.last();
-                    let last = last.map(|geode| geode.folder.clone());
-                    let folder = last.unwrap_or_else(|| shell.files.read(cx).folder(cx));
-                    shell.enter_geode(&folder, window, cx);
-                }
+                let other = match shell.on_screen() {
+                    Logo::Geode => Logo::Onyx,
+                    Logo::Onyx => Logo::Geode,
+                };
+                shell.switch_to(other, window, cx);
             }))
             .on_action(cx.listener(|shell, _: &OpenInGeode, window, cx| {
                 let folder = shell.folder_in_question(window, cx);

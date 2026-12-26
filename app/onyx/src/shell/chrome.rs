@@ -8,11 +8,13 @@ use gpui_kit::assets::IconName;
 use gpui_kit::component::button::Button;
 use gpui_kit::prelude::*;
 use gpui_kit::{App, Context, MouseButton, Pixels, WeakEntity, Window, div, px};
+use onyx_ui::Logo;
 use onyx_ui::components::{Room, WindowControls, WindowEdge};
 use onyx_ui::tokens::space;
 use onyx_workbench_ui::Chrome;
 
-use super::Shell;
+use super::switcher::switch_and_sidebar;
+use super::{Shell, switcher};
 
 /// A button and the space around it.
 const BUTTON: Pixels = px(36.0);
@@ -31,7 +33,7 @@ pub(super) fn chrome(shell: &WeakEntity<Shell>) -> Chrome {
     let trailing = shell.clone();
     let (footer, corner) = (shell.clone(), shell.clone());
     Chrome {
-        leading: Rc::new(move |_, cx| leading_part(&leading, cx).into_any_element()),
+        leading: Rc::new(move |window, cx| leading_part(&leading, window, cx).into_any_element()),
         trailing: Rc::new(move |_, cx| trailing_part(&trailing, cx).into_any_element()),
         footer: Rc::new(move |pane, _, cx| {
             let bar = footer.upgrade();
@@ -46,26 +48,25 @@ pub(super) fn chrome(shell: &WeakEntity<Shell>) -> Chrome {
     }
 }
 
-fn leading_part(shell: &WeakEntity<Shell>, cx: &App) -> impl IntoElement + use<> {
+fn leading_part(
+    shell: &WeakEntity<Shell>,
+    window: &mut Window,
+    cx: &mut App,
+) -> impl IntoElement + use<> {
     let hidden = hidden(shell, cx);
-    let (toggled, shell) = (shell.clone(), shell.clone());
-    let button = icon_button("open-sidebar", IconName::PanelLeft, "Show sidebar (F9)").on_click(
-        move |_, _, cx| {
-            // Fails only while the window closes.
-            let _ = toggled.update(cx, Shell::toggle_sidebar);
-        },
-    );
+    let known = shell.upgrade();
+    let current = known.map_or(Logo::Onyx, |shell| shell.read(cx).on_screen());
     div()
         .flex_none()
         .flex()
         .items_center()
         .when(hidden > 0.0, |leading| {
             leading
-                .child(window_controls(WindowEdge::Left, &shell))
+                .child(window_controls(WindowEdge::Left, shell))
                 .child(
-                    part(hidden, BUTTON + TRAFFIC_LIGHTS)
+                    part(hidden, switcher::WIDTH + space::SMALL + TRAFFIC_LIGHTS)
                         .justify_end()
-                        .child(button),
+                        .child(switch_and_sidebar(current, false, shell, window, cx)),
                 )
         })
 }
