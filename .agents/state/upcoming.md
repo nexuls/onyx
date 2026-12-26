@@ -40,7 +40,7 @@ Every feature is built. What is left is trying two things by hand:
 - [x] 5. Graph and history
 - [x] 6. The tabs
 - [x] 7. Stage and unstage
-- [ ] 8. Commit and discard: amending, discarding and the output of a hook that lets a commit pass are left
+- [x] 8. Commit and discard
 - [ ] 9. Branches and stash
 - [ ] 10. Fetch, pull and push: built. Left are a merge when both sides have commits, and trying it over SSH and HTTPS
 

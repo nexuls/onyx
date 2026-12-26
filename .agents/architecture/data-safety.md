@@ -57,6 +57,15 @@ When the user chooses "replace", the old item goes to the trash first and the ne
 - Where an exchange would lose something, the content is written into the file: with several hard links, with another owner, in a folder that cannot be changed, and on Windows and macOS because of access rules and tags. If that stops half way, the hidden file stays and the message names it.
 - A file that is write-protected is refused, although replacing it would work.
 
+## Discarding changes
+
+A changed file goes to the trash, and git writes the original in its place. Both are one job, so one undo takes both back.
+
+- The transfer slice owns the trash and the journal, the git slice writes the originals, and the app connects them.
+- Programs of the repository are asked about before anything moves.
+- Git writes into a `Staging` folder of `onyx-fs`, inside of `.git`. On a full drive it leaves half a file and only then fails, so files get their names once it is done with all of them. If it fails, no original appears and the changes come back from the trash.
+- Without a trash nothing is discarded until the user agrees to lose it. A folder where a file was is left alone.
+
 ## Undo
 
 - Each finished job records its inverse in a journal: what moved from where to where.
@@ -68,7 +77,7 @@ When the user chooses "replace", the old item goes to the trash first and the ne
 
 ## Tests required for any new write path
 
-M2 has a test for each line. They are in `foundation/fs/src/change/`, `foundation/fs/tests/volume.rs` and `slices/transfer/logic/src/engine/tests/`. Repeat the list for every new write path.
+M2 has a test for each line. They are in `foundation/fs/src/change/`, `foundation/fs/tests/volume.rs` and `slices/transfer/logic/src/engine/tests/`. Those for discarding are in `discard.rs` there and in `slices/git/logic/src/action/tests/restoring.rs`. Repeat the list for every new write path.
 
 - [ ] Target already exists, as a file and as a folder
 - [ ] Source disappears midway

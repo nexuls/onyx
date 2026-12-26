@@ -107,10 +107,10 @@ In order. Each one ends with the project building and tests passing. After task 
 - Links, binary files, and files that were renamed but not staged go only as a whole.
 - **Done when:** staging parts, then unstaging them, gives back the same index, also with Windows line endings and no last line break.
 
-### 8. Commit and discard (committing and the question about programs are done)
+### 8. Commit and discard (done)
 
 - Commit with a message, and amend the last commit. Amending one that was pushed asks first. Output of hooks is shown, and a failed commit keeps the message. An unsent message survives a restart.
-- Discard whole files. What is lost goes to the trash first, so it can be put back. Without a trash it needs a confirmation like deleting for good. New files simply go to the trash.
+- Discard whole files. What is lost goes to the trash first, so it can be put back. Without a trash it needs a confirmation like deleting for good. New files simply go to the trash. What is staged stays, and is what the file has afterwards.
 - The question about programs of a repository, from 0011.
 - **Done when:** the [data safety list](../architecture/data-safety.md#tests-required-for-any-new-write-path) passes for discarding.
 

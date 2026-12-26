@@ -1,12 +1,23 @@
 # Progress
 
-**Now:** Onyx browses files: panes with draggable tabs, list and grid, sidebar with drives, live updates. Files open with the usual app or another one. It copies, moves, links, renames, trashes and deletes them, and takes that back. In a git repository it marks changed files, shows the changes, commits and the history with its graph, stages files, hunks and single lines, commits, fetches, pulls and pushes. A status bar in each pane tells about what is in it. Text files are edited in tabs, and shells run in others. Geode turns the window into a workspace for one folder. Open tabs and pinned folders return at the next start.
+**Now:** Onyx browses files: panes with draggable tabs, list and grid, sidebar with drives, live updates. Files open with the usual app or another one. It copies, moves, links, renames, trashes and deletes them, and takes that back. In a git repository it marks changed files, shows the changes, commits and the history with its graph, stages files, hunks and single lines, commits and amends, discards changes, fetches, pulls and pushes. A status bar in each pane tells about what is in it. Text files are edited in tabs, and shells run in others. Geode turns the window into a workspace for one folder. Open tabs and pinned folders return at the next start.
 **Milestone:** [M3](../plans/m3-workspace-tools.md), built. [M1](../plans/m1-browse.md) and [M2](../plans/m2-transfer.md) are built as well; M2 was not yet tried with other file managers. CI from M0 is paused, and not all of it passes, see [bugs](upcoming.md#bugs).
-**Next step:** trying M2 with other file managers, or going on with [M4](../plans/m4-git.md): amending and discarding, see [upcoming](upcoming.md).
+**Next step:** trying M2 with other file managers, or going on with [M4](../plans/m4-git.md): branches and stash, see [upcoming](upcoming.md).
 
 Newest entry first. Each entry says what changed, how it was checked, and what was left open.
 
 ## Log
+
+### 2026-12-26: Amending and discarding
+
+- **Amending** is a checkbox below the message. It shows the message of the last commit, and keeps the one for the next commit apart. It is refused if another commit is the last one by now, and asks first if the commit is on a server.
+- **Discarding** has a button on each changed file and one for all, and the delete key. Changes go to the trash, git writes what is staged in their place, and one undo takes back both, also with Ctrl+Z in the list. Without a trash it asks before anything is lost.
+- **Hooks:** what they say is shown also when the commit passes.
+- **Fixed:** unstaging the last line of a file without a last line break could take the break off the line above, with `diff.context` at 0. It touched only what is staged.
+- **Found by the data safety list:** git leaves half a file on a full drive. Originals are now finished out of sight, see [data safety](../architecture/data-safety.md#discarding-changes).
+- **Checked:** `cargo xtask check`, pictures on dark and light, and the running app: amending, the question about a commit on a server, a hook that lets a commit pass, discarding by mouse and key, and undo.
+- **Not checked:** running on Windows and macOS. The full drive was tried by hand with git alone; the test limits the size of files instead.
+- **Left open:** discarding single hunks is not planned for M4.
 
 ### 2026-12-26: Buttons with room around them
 
