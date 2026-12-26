@@ -1,12 +1,14 @@
 //! The gallery page itself: layers, veins, categories and components.
 
-use gpui_kit::component::button::{Button, ButtonVariants as _};
+use gpui_kit::assets::IconName;
+use gpui_kit::component::Selectable as _;
+use gpui_kit::component::button::ButtonVariants as _;
 use gpui_kit::prelude::*;
 use gpui_kit::{App, Axis, Context, KeyBinding, NoAction, SharedString, Window, div, px};
 use onyx_core::{ByteSize, Capacity, Category, Mark};
 use onyx_ui::components::{
-    CapacityBar, EntryRow, FileIcon, FittedRow, KeyCaps, ResizeHandle, Segments, SettingsGroup,
-    SettingsRow, VeinBand,
+    Available as _, CapacityBar, EntryRow, FileIcon, FittedRow, KeyCaps, ResizeHandle, Room,
+    Segments, SettingsGroup, SettingsRow, VeinBand, icon_button, word_button,
 };
 use onyx_ui::tokens::{Color, Density, Palette, RowSizes as _, Vein, radius, space};
 use onyx_ui::{ActiveStrata as _, Logo, ToHsla as _, logo};
@@ -202,14 +204,7 @@ fn controls(palette: &Palette) -> impl IntoElement {
                 2_100_000_000,
                 Vein::Amber,
             ))
-            .child(
-                div()
-                    .flex()
-                    .gap(space::SMALL)
-                    .child(Button::new("open").primary().label("Open"))
-                    .child(Button::new("rename").label("Rename"))
-                    .child(Button::new("trash").danger().label("Move to trash")),
-            )
+            .children([Room::Row, Room::Bar, Room::Open].map(buttons))
             .children([px(420.0), px(180.0)].map(|width| {
                 // Leaves out what matters least.
                 let row = FittedRow::default()
@@ -242,6 +237,23 @@ fn controls(palette: &Palette) -> impl IntoElement {
                     })),
             ),
     )
+}
+
+/// The same buttons with the room they have in one kind of place.
+fn buttons(room: Room) -> impl IntoElement {
+    let icon = |id: &'static str, icon| icon_button(id, icon, room).tooltip(id);
+    div()
+        .id(SharedString::from(format!("{room:?}")))
+        .flex()
+        .items_center()
+        .gap(space::SMALL)
+        .child(icon("Hidden files", IconName::Eye).selected(true))
+        .child(icon("Up", IconName::ArrowUp))
+        .child(icon("Forward", IconName::ArrowRight).available(false))
+        .child(word_button("open", "Open", room).primary())
+        .child(word_button("rename", "Rename", room))
+        .child(word_button("trash", "Delete", room).danger())
+        .child(word_button("restore", "Put back", room).available(false))
 }
 
 fn settings(palette: &Palette) -> impl IntoElement {

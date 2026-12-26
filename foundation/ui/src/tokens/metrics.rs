@@ -67,6 +67,18 @@ pub mod bar {
     pub const FOOTER: Pixels = px(24.0);
 }
 
+/// Heights of buttons. Each leaves space around its icon or words.
+pub mod button {
+    use gpui_kit::{Pixels, px};
+
+    /// In a row of a list, a tab or a status bar.
+    pub const ROW: Pixels = px(24.0);
+    /// In a toolbar, a header or a card.
+    pub const BAR: Pixels = px(28.0);
+    /// On its own, or at the end of a dialog.
+    pub const OPEN: Pixels = px(32.0);
+}
+
 /// The rows of menus.
 pub mod menu {
     use gpui_kit::{Pixels, px};

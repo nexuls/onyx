@@ -4,6 +4,7 @@
 //! Onyx. For everything else use the GPUI Kit component directly. Add each new
 //! one to the gallery in the same change.
 
+mod button;
 mod capacity_bar;
 mod entry_row;
 mod entry_tile;
@@ -17,6 +18,7 @@ mod settings_group;
 mod vein_band;
 mod window_controls;
 
+pub use button::{Available, Room, icon_button, word_button};
 pub use capacity_bar::CapacityBar;
 pub use entry_row::EntryRow;
 pub use entry_tile::EntryTile;
