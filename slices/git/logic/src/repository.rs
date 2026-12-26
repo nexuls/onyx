@@ -103,7 +103,14 @@ impl Repository {
     ///
     /// As for [`status`](Self::status).
     pub fn diff(&self, of: &DiffOf, control: &Control) -> Result<Diff, GitError> {
-        let ask = |read| Diff::parse(&self.read(&read, control)?);
+        let ask = |read| {
+            let answer = self.read(&read, control).map_err(|error| {
+                // Without a repository git compares any two files, and explains how. If it
+                // is gone, that is what has to be said.
+                self.folder("--git-dir", control).err().unwrap_or(error)
+            });
+            Diff::parse(&answer?)
+        };
         match of {
             DiffOf::Commit(id) => {
                 let mut diff = ask(Read::Commit(id.clone()))?;

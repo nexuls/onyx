@@ -190,3 +190,18 @@ fn a_repository_that_is_gone_is_not_mistaken_for_the_one_around_it() {
     ));
     assert!(inner.unfinished(&control).is_err());
 }
+
+#[test]
+fn a_repository_that_is_gone_is_called_so() {
+    let repo = Repo::new();
+    let git = Git::find().unwrap().with_users_settings(repo.settings());
+    let control = Control::default();
+    let found = Repository::around(&repo.path(), &git, &control).unwrap();
+    repo.rename(".git", "elsewhere");
+    let result = found.unwrap().diff(&DiffOf::Current, &control);
+    let Err(GitError::Failed { words }) = result else {
+        panic!("{result:?}");
+    };
+    // Not everything that comparing two files without one could do.
+    assert!(words.starts_with("fatal: not a git repository"), "{words}");
+}
