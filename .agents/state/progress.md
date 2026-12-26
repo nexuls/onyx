@@ -8,6 +8,15 @@ Newest entry first. Each entry says what changed, how it was checked, and what w
 
 ## Log
 
+### 2026-12-26: Buttons with room around them
+
+- **Every button** has a larger box around the same icon or words: 24 px in rows and bars instead of 19, 28 in toolbars and cards instead of 22, 32 in dialogs. That includes the hunk buttons, the window buttons and the choices between a few options.
+- **The status bar** is 28 px high instead of 24, to have room for them.
+- **The hand** shows over whatever acts at one click, and the arrow over what is switched off.
+- **One place** makes them, `icon_button` and `word_button`, and `cargo xtask rules` refuses others.
+- **Checked:** `cargo xtask check`, pictures on dark and light, and the running app: the pointer over buttons that are on and off, and a hunk staged by a click near the lower edge of its button.
+- **Not checked:** running on Windows and macOS.
+
 ### 2026-12-26: Staging hunks and lines
 
 - **Each hunk** of the current changes has a button that stages it or takes it back. It appears with the pointer or when the keys get there. Files without lines have one for all of the file.

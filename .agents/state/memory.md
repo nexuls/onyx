@@ -101,6 +101,7 @@ Things that surprised us and would cost time again. One short entry each: the fa
 - Limit parallel jobs (`-j6`) for full builds if the desktop is in use.
 - The shell is zsh with aliases such as `get` and `cat`. Run longer scripts with `bash script.sh`.
 
+- `Input::h` of the Kit is only for fields of many lines and does nothing otherwise. Use `min_h`.
 - Pictures from tests have no root of the Kit, which sets the size of letters in a real window. `testing.rs` does it for them.
 
 ## User preferences
