@@ -1,7 +1,7 @@
 //! Volumes on Linux, from the kernel's own list of mounts.
 //!
 //! The kernel also reports changes to that list, so this works without `UDisks2`,
-//! which later adds what needs rights: mounting and ejecting.
+//! which adds the drives that are not mounted, and mounting. See [`drives`](crate::drives).
 
 use std::collections::HashSet;
 use std::fs::{self, File};
@@ -14,6 +14,7 @@ use rustix::event::{PollFd, PollFlags, Timespec, poll};
 
 use self::mounts::{Mount, Storage, parse_mounts};
 use super::Mounts;
+use crate::drives::Signals;
 
 mod mounts;
 
@@ -90,9 +91,12 @@ fn capacity(folder: &Path) -> Option<Capacity> {
     Capacity::parse(bytes(state.f_blocks), bytes(state.f_bavail)).ok()
 }
 
-/// Notices mounts and unmounts.
+/// Notices mounts and unmounts, and drives that are plugged in.
 #[derive(Debug)]
-pub struct VolumeChanges(File);
+pub struct VolumeChanges {
+    mounts: File,
+    drives: Signals,
+}
 
 impl VolumeChanges {
     /// Starts to notice changes.
@@ -101,7 +105,10 @@ impl VolumeChanges {
     ///
     /// Fails when the system does not report mounts.
     pub fn new() -> io::Result<Self> {
-        File::open(MOUNTS).map(Self)
+        Ok(Self {
+            mounts: File::open(MOUNTS)?,
+            drives: Signals::listen()?,
+        })
     }
 
     /// Waits for a change, or until the time is over.
@@ -111,12 +118,19 @@ impl VolumeChanges {
     /// Fails when waiting is not possible.
     pub fn wait(&mut self, longest: Duration) -> io::Result<()> {
         // The kernel reports a new list of mounts as an "error" of the file.
-        let mut file = [PollFd::new(&self.0, PollFlags::PRI)];
+        let mut files = [
+            PollFd::new(&self.mounts, PollFlags::PRI),
+            PollFd::new(&self.drives, PollFlags::IN),
+        ];
         let longest = Timespec::try_from(longest).map_err(io::Error::other)?;
-        match poll(&mut file, Some(&longest)) {
-            Ok(_) | Err(rustix::io::Errno::INTR) => Ok(()),
-            Err(error) => Err(error.into()),
+        match poll(&mut files, Some(&longest)) {
+            Ok(_) | Err(rustix::io::Errno::INTR) => {}
+            Err(error) => return Err(error.into()),
         }
+        if !files[1].revents().is_empty() {
+            self.drives.settle();
+        }
+        Ok(())
     }
 }
 

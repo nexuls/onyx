@@ -1,7 +1,7 @@
 //! Volumes on Windows and macOS.
 //!
 //! Both report changes only to programs with an event loop of the system. Until
-//! mounting arrives in M6, asking every few seconds does the same.
+//! they have a service for drives (M10), asking every few seconds does the same.
 
 use std::io;
 use std::thread;

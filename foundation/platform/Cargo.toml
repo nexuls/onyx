@@ -21,7 +21,9 @@ thiserror.workspace = true
 rustix.workspace = true
 
 [target.'cfg(target_os = "linux")'.dependencies]
+futures-lite.workspace = true
 wl-clipboard-rs.workspace = true
+zbus.workspace = true
 
 [target.'cfg(not(target_os = "linux"))'.dependencies]
 sysinfo.workspace = true

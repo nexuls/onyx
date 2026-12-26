@@ -57,6 +57,7 @@ async-channel = "2.5.0"
 blake3 = { version = "1.8.9", features = ["pure"] }
 cargo_metadata = "0.23.1"
 env_logger = "0.11.13"
+futures-lite = "2.6"
 jiff = "1.1.1"
 log = "0.4.35"
 md-5 = "0.11.0"
@@ -72,6 +73,7 @@ thiserror = "2.0.24"
 trash = { version = "5.4.2", default-features = false, features = ["coinit_apartmentthreaded"] }
 two-face = { version = "0.4.5", default-features = false, features = ["syntect-fancy"] }
 wl-clipboard-rs = "0.9.5"
+zbus = "6.8.0"
 
 [workspace.lints.rust]
 unsafe_code = "deny" # only onyx-fs and onyx-platform may opt in, per module
