@@ -60,6 +60,7 @@ impl Purpose {
                 | Request::Link { .. }
                 | Request::Delete(_)
                 | Request::Erase(_)
+                | Request::ChangeAccess { .. }
                 | Request::Rename { .. }
                 | Request::CreateFolder { .. }
                 | Request::CreateFile { .. }

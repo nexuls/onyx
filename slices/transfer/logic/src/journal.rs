@@ -1,7 +1,7 @@
 //! [`Journal`]: what a job has changed, so that it can be taken back.
 
 use onyx_core::AbsPath;
-use onyx_fs::{Stamp, TrashedItem};
+use onyx_fs::{AccessChange, Stamp, TrashedItem};
 
 /// One step that can be taken back.
 #[derive(Clone, Debug)]
@@ -19,6 +19,8 @@ pub(crate) enum Change {
     Trashed(TrashedItem),
     /// An empty folder is gone.
     FolderRemoved(AbsPath),
+    /// Something has other permissions or another owner.
+    Access(AccessChange),
 }
 
 /// What a job has changed, in order.
@@ -36,7 +38,10 @@ impl Journal {
     pub fn moves(&self) -> impl Iterator<Item = (&AbsPath, &AbsPath)> {
         self.0.iter().filter_map(|change| match change {
             Change::Moved { from, to, .. } => Some((from, to)),
-            Change::Created { .. } | Change::Trashed(_) | Change::FolderRemoved(_) => None,
+            Change::Created { .. }
+            | Change::Trashed(_)
+            | Change::FolderRemoved(_)
+            | Change::Access(_) => None,
         })
     }
 

@@ -47,6 +47,10 @@ impl Title {
                 let what = format!("{} from the trash", trashed(confirmed.items()));
                 Self::new("deleting", "Deleted", &what)
             }
+            Request::ChangeAccess { items, .. } => {
+                let what = format!("the permissions of {}", things(items));
+                Self::new("changing", "Changed", &what)
+            }
             Request::Rename { item, name } => {
                 let new = name.as_entry_name().display().to_string();
                 let what = format!("{} to “{new}”", quoted(item));

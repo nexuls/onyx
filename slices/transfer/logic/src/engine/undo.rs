@@ -16,6 +16,7 @@ impl Engine<'_> {
     /// The steps that take something back are written down like any others, and
     /// that is how it can be done again.
     pub(super) fn undo(&mut self, mut journal: Journal) -> Step {
+        self.expect_access(&journal);
         while let Some(change) = journal.0.last().cloned() {
             let undone = self.go_on().and_then(|()| self.take_back(change));
             if undone.is_err() {
@@ -39,6 +40,7 @@ impl Engine<'_> {
                     self.trash_one(&path);
                 }
             }
+            Change::Access(change) => self.restore_access(&change),
             Change::Trashed(item) => self.restore_one(&item),
             Change::FolderRemoved(path) => match onyx_fs::create_folder(&path) {
                 Ok(()) => self.report.journal.created(&path),

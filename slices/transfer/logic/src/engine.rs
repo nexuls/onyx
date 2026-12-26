@@ -14,6 +14,7 @@ use crate::conflict::Policy;
 use crate::names::numbered;
 use crate::{Answer, Conflict, Progress, Report, Request};
 
+mod access;
 mod copy;
 mod discard;
 mod link;
@@ -77,6 +78,7 @@ impl<'a> Engine<'a> {
             Request::Discard(discard) => self.discard(&discard),
             Request::Restore(items) => self.restore(&items),
             Request::Erase(confirmed) => self.erase(&confirmed),
+            Request::ChangeAccess { items, edit } => self.change_access(&items, &edit),
             Request::Rename { item, name } => {
                 self.rename(&item, name.as_entry_name());
                 Ok(())

@@ -1,6 +1,6 @@
 //! [`Request`]: one thing the user wants done to files.
 
-use onyx_core::{AbsPath, NewName, NonEmpty};
+use onyx_core::{AbsPath, AccessEdit, NewName, NonEmpty};
 use onyx_fs::{ConfirmedDelete, ConfirmedErase, TrashedItem};
 
 use crate::{Discard, Journal};
@@ -40,6 +40,13 @@ pub enum Request {
     Restore(NonEmpty<TrashedItem>),
     /// Deletes items of the trash for good.
     Erase(ConfirmedErase),
+    /// Changes who may do what with files, and whose they are.
+    ChangeAccess {
+        /// Whose permissions to change.
+        items: NonEmpty<AbsPath>,
+        /// What to change, and whether to go into folders.
+        edit: AccessEdit,
+    },
     /// Gives one item another name.
     Rename {
         /// What to rename.

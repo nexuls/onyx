@@ -10,6 +10,8 @@ use onyx_testkit::Tree;
 use super::*;
 use crate::{Choice, Problem, Reason};
 
+#[cfg(unix)]
+mod access;
 mod conflicts;
 #[cfg(unix)]
 mod denied;
