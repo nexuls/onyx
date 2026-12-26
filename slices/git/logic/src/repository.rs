@@ -10,7 +10,7 @@ use crate::diff::read_new_files;
 use crate::os_bytes::os_string;
 use crate::process::{run, stream};
 use crate::settings::Settings;
-use crate::{Diff, DiffOf, Git, GitError, Read, Status, Unfinished};
+use crate::{Diff, DiffOf, Git, GitError, Read, RepoPath, Status, Unfinished};
 
 /// A repository with files in a folder. It may be gone by now.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -105,7 +105,16 @@ impl Repository {
     pub fn diff(&self, of: &DiffOf, control: &Control) -> Result<Diff, GitError> {
         let ask = |read| Diff::parse(&self.read(&read, control)?);
         match of {
-            DiffOf::Commit(id) => ask(Read::Commit(id.clone())),
+            DiffOf::Commit(id) => {
+                let mut diff = ask(Read::Commit(id.clone()))?;
+                // If it is a stash, another commit has the files that git did not know.
+                let stashes = self.stashes(control)?;
+                let stash = stashes.into_iter().find(|stash| stash.id == *id);
+                if let Some(new_files) = stash.and_then(|stash| stash.new_files) {
+                    diff.files.extend(ask(Read::Commit(new_files))?.files);
+                }
+                Ok(diff)
+            }
             DiffOf::Current => {
                 let mut diff = ask(Read::Staged)?;
                 diff.staged = Some(diff.files.len());
@@ -127,6 +136,14 @@ impl Repository {
     pub fn unfinished(&self, control: &Control) -> Result<Option<Unfinished>, GitError> {
         let data = self.folder("--git-dir", control)?;
         Ok(Unfinished::find(&data))
+    }
+
+    /// A repository inside this one.
+    pub(crate) fn inside(&self, path: &RepoPath) -> Self {
+        Self {
+            git: self.git.clone(),
+            root: path.in_folder(&self.root),
+        }
     }
 
     /// The same repository, read by another program.

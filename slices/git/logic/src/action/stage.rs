@@ -12,6 +12,7 @@ use onyx_jobs::Control;
 use super::ActionError;
 use super::command::Step;
 use crate::os_bytes::records;
+use crate::submodules::submodule;
 use crate::{Read, RepoPath, Repository};
 
 /// Paths go through the input, since there can be more than fit into a command.
@@ -70,13 +71,6 @@ pub(super) fn unstage(repository: &Repository, paths: &NonEmpty<RepoPath>) -> St
     // That is right as well.
     let arguments = ["reset", "--quiet"].into_iter().chain(FROM_INPUT);
     Step::new(repository, arguments, input)
-}
-
-/// The path, if this entry is a submodule: `160000 <id> <stage> TAB <path>`.
-fn submodule(entry: &[u8]) -> Option<&[u8]> {
-    let entry = entry.strip_prefix(b"160000 ")?;
-    let tab = entry.iter().position(|byte| *byte == b'\t')?;
-    Some(&entry[tab + 1..])
 }
 
 fn lines<'a>(parts: impl Iterator<Item = [&'a [u8]; 2]>) -> Vec<u8> {

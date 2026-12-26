@@ -2,7 +2,7 @@
 
 use onyx_fs::ChangeError;
 
-use crate::{Commit, GitError, Programs};
+use crate::{Commit, GitError, Programs, RepoPath};
 
 /// Why an action was not done, or not to its end.
 #[derive(Debug, thiserror::Error)]
@@ -30,6 +30,17 @@ pub enum ActionError {
     /// So many commits were made without a branch. Nobody would find them again.
     #[error("the latest commits are in no branch, so make one for them first")]
     Adrift(usize),
+    /// The stash was dropped by somebody else.
+    #[error("these changes are not put aside any more")]
+    NoStash,
+    /// Git would work inside of this submodule, which brings programs that nobody has asked
+    /// the user about.
+    #[error("{} would run programs of its own, so do it in a terminal", .0.as_path().display())]
+    InnerPrograms(RepoPath),
+    /// The changes are back, but others were made to the same lines of these files. Both are
+    /// in there now.
+    #[error("the same lines were changed in {}, which has both versions now", names(.0))]
+    Conflicts(Vec<RepoPath>),
     /// Only a commit is checked out.
     #[error("no branch is checked out")]
     NoBranch,
@@ -56,4 +67,18 @@ pub enum ActionError {
     /// Git failed.
     #[error(transparent)]
     Git(#[from] GitError),
+}
+
+/// Some of the files, for people.
+fn names(files: &[RepoPath]) -> String {
+    const MOST: usize = 5;
+    let shown = files.iter().take(MOST);
+    let shown: Vec<_> = shown
+        .map(|file| file.as_path().display().to_string())
+        .collect();
+    let shown = shown.join(", ");
+    match files.len().saturating_sub(MOST) {
+        0 => shown,
+        more => format!("{shown} and {more} more"),
+    }
 }

@@ -219,6 +219,9 @@ impl Repositories {
                 | Action::Switch(_)
                 | Action::RenameBranch { .. }
                 | Action::DeleteBranch(_)
+                | Action::Stash(_)
+                | Action::ApplyStash(_)
+                | Action::DropStash(_)
                 | Action::Fetch
                 | Action::Pull
                 | Action::Push => {}

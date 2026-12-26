@@ -28,12 +28,15 @@ mod read;
 mod repo_path;
 mod repository;
 mod settings;
+mod stashes;
 mod status;
+mod submodules;
 mod unfinished;
 mod vantage;
 
 pub use action::{
-    Action, ActionError, Amendment, BranchDeletion, ChosenLines, Job, Message, SwitchTo, may_act,
+    Action, ActionError, Amendment, BranchDeletion, ChosenLines, ConfirmedDrop, Job, Message,
+    SwitchTo, may_act,
 };
 pub use branch_name::{BranchName, BranchNameError};
 pub use branches::{Branch, Branches, Place, RemoteBranch, Tag};
@@ -58,6 +61,7 @@ pub use programs::Programs;
 pub use read::Read;
 pub use repo_path::{RepoPath, RepoPathError};
 pub use repository::{FindError, Repository};
+pub use stashes::Stash;
 pub use status::{
     Change, ChangeKind, Conflict, Discarded, Discarding, Distance, Edit, Head, Status, Upstream,
 };

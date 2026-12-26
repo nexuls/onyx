@@ -1,0 +1,144 @@
+//! Tests of putting changes aside and getting them back.
+
+use super::*;
+use crate::{ConfirmedDrop, DiffOf, Stash};
+
+fn stash(repo: &Repo, message: &str) -> Result<(), ActionError> {
+    act(repo, &Action::Stash(Message::parse(message)))
+}
+
+fn stashes(repo: &Repo) -> Vec<Stash> {
+    found(repo).stashes(&Control::default()).unwrap()
+}
+
+fn apply(repo: &Repo, stash: &Stash) -> Result<(), ActionError> {
+    act(repo, &Action::ApplyStash(stash.id.clone()))
+}
+
+fn status(repo: &Repo) -> String {
+    String::from_utf8(repo.git(&["status", "--porcelain"])).unwrap()
+}
+
+fn read(repo: &Repo, name: &str) -> String {
+    std::fs::read_to_string(repo.at(name)).unwrap()
+}
+
+/// A file with something staged and something more, and one that git does not know.
+fn changed() -> Repo {
+    let repo = Repo::new();
+    repo.write(".gitignore", "*.log\n");
+    repo.write("a", "one\n");
+    repo.commit("First");
+    repo.write("a", "two\n");
+    repo.git(&["add", "a"]);
+    repo.write("a", "three\n");
+    repo.write("in/new", "new\n");
+    repo.write("in/x.log", "ignored\n");
+    repo
+}
+
+#[test]
+fn everything_comes_back_as_it_was() {
+    let repo = changed();
+    assert_eq!(stashes(&repo), []);
+    stash(&repo, "Try it").unwrap();
+    assert_eq!(status(&repo), "");
+    assert_eq!(read(&repo, "in/x.log"), "ignored\n");
+    let [one] = <[Stash; 1]>::try_from(stashes(&repo)).unwrap();
+    assert_eq!(one.message.as_deref(), Some("Try it"));
+    assert_eq!(one.branch.as_deref(), Some("main"));
+    apply(&repo, &one).unwrap();
+    assert_eq!(status(&repo), "MM a\n?? in/\n");
+    assert_eq!(read(&repo, "a"), "three\n");
+    // It is still there, in case that was a mistake.
+    assert_eq!(stashes(&repo), [one]);
+}
+
+#[test]
+fn new_files_are_part_of_what_is_shown() {
+    let repo = changed();
+    stash(&repo, "").unwrap();
+    let [one] = <[Stash; 1]>::try_from(stashes(&repo)).unwrap();
+    assert_eq!(one.message, None);
+    let diff = found(&repo).diff(&DiffOf::Commit(one.id), &Control::default());
+    let files = diff.unwrap().files;
+    let names: Vec<_> = files.iter().map(|file| file.path.as_path()).collect();
+    assert_eq!(names, [std::path::Path::new("a"), "in/new".as_ref()]);
+}
+
+#[test]
+fn nothing_that_is_there_is_replaced() {
+    let repo = changed();
+    stash(&repo, "").unwrap();
+    let one = stashes(&repo).remove(0);
+    repo.write("a", "mine\n");
+    assert_fails(apply(&repo, &one), "\ta\n");
+    assert_eq!(read(&repo, "a"), "mine\n");
+    repo.git(&["checkout", "--quiet", "a"]);
+    repo.write("in/new", "mine\n");
+    assert_fails(apply(&repo, &one), "in/new already exists");
+    assert_eq!(read(&repo, "in/new"), "mine\n");
+}
+
+#[test]
+fn it_comes_back_on_top_of_other_commits() {
+    let repo = changed();
+    stash(&repo, "").unwrap();
+    let one = stashes(&repo).remove(0);
+    // Something else is staged by now, which has nothing to do with it.
+    repo.write("b", "one\n");
+    repo.commit("Second");
+    repo.write("b", "two\n");
+    repo.git(&["add", "b"]);
+    apply(&repo, &one).unwrap();
+    assert_eq!(read(&repo, "a"), "three\n");
+    assert_eq!(read(&repo, "b"), "two\n");
+    // Both sides changed the same line: git writes both into the file, and says so.
+    repo.git(&["reset", "--quiet", "--hard"]);
+    repo.remove("in/new");
+    repo.write("a", "other\n");
+    repo.commit("Third");
+    let result = apply(&repo, &one);
+    let Err(ActionError::Conflicts(files)) = result else {
+        panic!("{result:?}");
+    };
+    assert_eq!(files, [RepoPath::parse("a").unwrap()]);
+    assert!(read(&repo, "a").contains("three\n"));
+    assert_eq!(stashes(&repo), [one]);
+}
+
+#[test]
+fn the_one_that_was_meant_is_dropped() {
+    let repo = changed();
+    stash(&repo, "First").unwrap();
+    let first = stashes(&repo).remove(0);
+    // By now it has another number.
+    repo.write("a", "later\n");
+    stash(&repo, "Second").unwrap();
+    let drop = Action::DropStash(ConfirmedDrop::by_the_user(&first));
+    act(&repo, &drop).unwrap();
+    let left = stashes(&repo);
+    assert_eq!(left.len(), 1);
+    assert_eq!(left[0].message.as_deref(), Some("Second"));
+    let again = act(&repo, &drop);
+    assert!(matches!(again, Err(ActionError::NoStash)), "{again:?}");
+    let gone = apply(&repo, &first);
+    assert!(matches!(gone, Err(ActionError::NoStash)), "{gone:?}");
+}
+
+#[test]
+fn a_submodule_stays_as_it_is() {
+    let repo = changed();
+    repo.git(&["init", "--quiet", "module"]);
+    repo.write("module/b", "one\n");
+    repo.git(&["-C", "module", "add", "b"]);
+    repo.git(&["-C", "module", "commit", "--quiet", "-m", "Inner"]);
+    repo.git(&["-c", "advice.addEmbeddedRepo=false", "add", "module"]);
+    repo.git(&["commit", "--quiet", "-m", "Module"]);
+    repo.write("module/b", "mine\n");
+    repo.write("a", "four\n");
+    stash(&repo, "").unwrap();
+    assert_eq!(read(&repo, "a"), "two\n");
+    assert_eq!(read(&repo, "module/b"), "mine\n");
+    assert!(repo.at("module/.git").exists());
+}

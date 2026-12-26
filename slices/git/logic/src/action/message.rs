@@ -15,8 +15,8 @@ impl Message {
     }
 
     /// The text for git.
-    pub(super) fn as_bytes(&self) -> &[u8] {
-        self.0.as_bytes()
+    pub(super) fn as_str(&self) -> &str {
+        &self.0
     }
 }
 
@@ -30,6 +30,6 @@ mod tests {
             assert_eq!(Message::parse(nothing), None);
         }
         let message = Message::parse("\n Why\n\n# not a comment\n").unwrap();
-        assert_eq!(message.as_bytes(), b"Why\n\n# not a comment");
+        assert_eq!(message.as_str(), "Why\n\n# not a comment");
     }
 }

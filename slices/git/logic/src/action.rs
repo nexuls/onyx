@@ -3,7 +3,7 @@
 //! A closed list, as for [`Read`](crate::Read). None of these loses anything: files
 //! stay as they are, and commits stay reachable. What throws something away needs a type
 //! of its own, such as [`Discarding`](crate::Discarding), and goes through the trash, or
-//! needs a yes to what it names, such as [`BranchDeletion`].
+//! needs a yes to what it names: [`BranchDeletion`] and [`ConfirmedDrop`].
 //!
 //! Unlike reading, an action runs hooks, signs and logs in as git does in a terminal.
 //! That is only allowed once the user knows which programs the repository brings along,
@@ -11,7 +11,7 @@
 
 use onyx_core::NonEmpty;
 
-use crate::{BranchName, RepoPath};
+use crate::{BranchName, CommitId, RepoPath};
 
 mod amend;
 mod branch;
@@ -23,6 +23,7 @@ mod push;
 mod restore;
 mod run;
 mod stage;
+mod stash;
 #[cfg(test)]
 #[cfg(unix)]
 mod tests;
@@ -33,6 +34,7 @@ pub use error::ActionError;
 pub use lines::ChosenLines;
 pub use message::Message;
 pub use run::{Job, may_act};
+pub use stash::ConfirmedDrop;
 
 /// Something to do in a repository.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -62,6 +64,13 @@ pub enum Action {
     },
     /// Takes a branch away, and commits that only it has after a yes to that.
     DeleteBranch(BranchDeletion),
+    /// Puts all changes aside, also files that git does not know.
+    Stash(Option<Message>),
+    /// Gets changes back that were put aside. They stay there as well. Refused where a
+    /// changed file would be overwritten.
+    ApplyStash(CommitId),
+    /// Loses changes that were put aside.
+    DropStash(ConfirmedDrop),
     /// Gets the commits of the server, without changing any file.
     Fetch,
     /// Gets them and moves the branch forward. Refused if both sides have new commits.
@@ -85,7 +94,10 @@ impl Action {
             | Self::Amend(_)
             | Self::Switch(_)
             | Self::RenameBranch { .. }
-            | Self::DeleteBranch(_) => false,
+            | Self::DeleteBranch(_)
+            | Self::Stash(_)
+            | Self::ApplyStash(_)
+            | Self::DropStash(_) => false,
         }
     }
 
@@ -101,6 +113,9 @@ impl Action {
             | Self::Switch(_)
             | Self::RenameBranch { .. }
             | Self::DeleteBranch(_)
+            | Self::Stash(_)
+            | Self::ApplyStash(_)
+            | Self::DropStash(_)
             | Self::Fetch
             | Self::Pull
             | Self::Push => false,

@@ -27,6 +27,9 @@ pub enum Read {
     /// Every branch and tag, also those of servers, with the commit it points at. Each
     /// on a line of its own.
     References,
+    /// What was put aside, the newest first: id, parents, time and title of each, each ended
+    /// by NUL. Nothing if nothing was.
+    Stashes,
     /// Every branch and tag with what is needed to choose one: its name, the reference that
     /// it leads to, its commit, the time, the branch it follows, a star if it is checked out
     /// here, and the folder where it is checked out, each ended by NUL. The newest first.
@@ -105,6 +108,7 @@ const BRANCHES: &str = "--format=%(refname)%00%(symref)%00%(objectname)%00%(crea
      %(upstream)%00%(HEAD)%00%(worktreepath)%00";
 /// Everything that commits are found by.
 const NAMED: [&str; 4] = ["--branches", "--remotes", "--tags", "--"];
+const STASH: &str = "--format=%H%x00%P%x00%ct%x00%gs";
 const COMMIT: &str = "--format=%H%x00%P%x00%an%x00%at%x00%s%x00%D";
 const COMMIT_WITH_MESSAGE: &str = "--format=%H%x00%P%x00%an%x00%at%x00%s%x00%D%x00%ae%x00%b";
 
@@ -137,6 +141,10 @@ impl Read {
                 "refs/remotes/",
                 "refs/tags/",
             ],
+            Self::Stashes => {
+                let stashes = ["--walk-reflogs", STASH, "refs/stash", "--"];
+                [&LOG[..], &stashes].concat()
+            }
             Self::Branches => vec![
                 "for-each-ref",
                 "--sort=refname",

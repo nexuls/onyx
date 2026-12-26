@@ -10,6 +10,7 @@ mod amending;
 mod branches;
 mod lines;
 mod restoring;
+mod stashing;
 
 fn found(repo: &Repo) -> Repository {
     let git = Git::find().unwrap().with_users_settings(repo.settings());

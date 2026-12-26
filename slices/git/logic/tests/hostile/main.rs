@@ -75,6 +75,7 @@ fn reading_a_hostile_repository_runs_nothing_of_it() {
         Read::NewFiles,
         Read::References,
         Read::Branches,
+        Read::Stashes,
         Read::Unstaged,
         Read::Staged,
         Read::History(HistoryOf::AllBranches),
@@ -98,7 +99,7 @@ fn reading_a_hostile_repository_runs_nothing_of_it() {
         let answer = repository.read(&question, &control).unwrap();
         assert!(repository.status(&control).unwrap().changes.len() > 1);
         // Nothing is only in one place here.
-        let is_empty = matches!(question, Read::OnlyIn(_) | Read::Adrift);
+        let is_empty = matches!(question, Read::OnlyIn(_) | Read::Adrift | Read::Stashes);
         assert_eq!(answer.is_empty(), is_empty, "{question:?}");
         assert_eq!(hostile.sprung(), BTreeSet::new(), "{question:?}");
     }
@@ -164,6 +165,27 @@ fn nothing_runs_before_the_user_has_agreed() {
         // Nobody was asked about the programs of a repository inside this one.
         assert!(!sprung.contains("module"), "{action:?}");
     }
+}
+
+#[test]
+fn putting_changes_aside_stops_before_a_submodule_with_programs() {
+    let hostile = Hostile::new();
+    hostile.touch();
+    // The trap is there: git alone runs it.
+    let _ = hostile.repo.try_git(&["stash", "--include-untracked"]);
+    assert!(hostile.sprung().contains("module"));
+
+    let hostile = Hostile::new();
+    hostile.touch();
+    let control = Control::default();
+    let repository = around(&hostile);
+    let accepted = repository.programs(&control).unwrap();
+    let result = repository.act(&Action::Stash(None), &accepted, |_| {}, &control);
+    let Err(ActionError::InnerPrograms(path)) = result else {
+        panic!("{result:?}");
+    };
+    assert_eq!(path.as_path(), "module");
+    assert_eq!(hostile.sprung(), BTreeSet::new());
 }
 
 #[test]

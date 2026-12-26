@@ -6,7 +6,7 @@ use onyx_jobs::Control;
 
 use super::push::Target;
 use super::restore::Placing;
-use super::{Action, ActionError, Message, branch, lines, restore, stage};
+use super::{Action, ActionError, Message, branch, lines, restore, stage, stash};
 use crate::Repository;
 
 /// Submodules are repositories of their own, whose programs nobody has looked at. Git
@@ -62,6 +62,9 @@ pub(super) fn steps(
         Action::Switch(to) => branch::switch(repository, to, control)?,
         Action::RenameBranch { from, to } => branch::rename(repository, from, to),
         Action::DeleteBranch(deletion) => deletion.step(repository, control)?,
+        Action::Stash(message) => stash::push(repository, message.as_ref(), control)?,
+        Action::ApplyStash(id) => stash::apply(repository, id, control)?,
+        Action::DropStash(confirmed) => confirmed.step(repository, control)?,
         Action::Fetch => alone(&["fetch", "--progress", NO_SUBMODULES]),
         // The user may have another default, which could rewrite commits.
         Action::Pull => alone(&[
@@ -88,5 +91,5 @@ fn commit(repository: &Repository, how: Option<&'static str>, message: &Message)
     let utf8 = ["-c", "i18n.commitEncoding=UTF-8"];
     let commit = ["commit", "--quiet", "--cleanup=whitespace", "--file=-"];
     let arguments = utf8.into_iter().chain(commit).chain(how);
-    Step::new(repository, arguments, message.as_bytes().to_vec())
+    Step::new(repository, arguments, message.as_str().into())
 }

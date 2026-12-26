@@ -71,7 +71,10 @@ pub(crate) const fn doing(action: &Action) -> &'static str {
         | Action::Amend(_)
         | Action::Switch(_)
         | Action::RenameBranch { .. }
-        | Action::DeleteBranch(_) => "Working…",
+        | Action::DeleteBranch(_)
+        | Action::Stash(_)
+        | Action::ApplyStash(_)
+        | Action::DropStash(_) => "Working…",
     }
 }
 
@@ -166,6 +169,9 @@ pub(crate) const fn not_done(action: &Action) -> &'static str {
         Action::Switch(_) => "Could not switch",
         Action::RenameBranch { .. } => "Could not rename the branch",
         Action::DeleteBranch(_) => "Could not delete the branch",
+        Action::Stash(_) => "Could not put the changes aside",
+        Action::ApplyStash(_) => "Could not put all changes back",
+        Action::DropStash(_) => "Could not drop the stash",
         Action::Fetch => "Could not fetch",
         Action::Pull => "Could not pull",
         Action::Push => "Could not push",
@@ -177,7 +183,7 @@ pub(crate) fn reason(error: &ActionError) -> String {
     match error {
         ActionError::Git(GitError::Failed { words }) if !words.is_empty() => words.clone(),
         // It begins with a name, whose letters stay as they are.
-        ActionError::NotPlaced { .. } => format!("{error}."),
+        ActionError::NotPlaced { .. } | ActionError::InnerPrograms(_) => format!("{error}."),
         ActionError::Unknown(_)
         | ActionError::Changed
         | ActionError::NotLast
@@ -185,6 +191,8 @@ pub(crate) fn reason(error: &ActionError) -> String {
         | ActionError::BranchMoved
         | ActionError::OnlyThere(_)
         | ActionError::Adrift(_)
+        | ActionError::NoStash
+        | ActionError::Conflicts(_)
         | ActionError::NoBranch
         | ActionError::NoServer
         | ActionError::OtherName { .. }

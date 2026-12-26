@@ -74,7 +74,10 @@ impl Acting {
             | Action::Amend(_)
             | Action::Switch(_)
             | Action::RenameBranch { .. }
-            | Action::DeleteBranch(_) => self.local.is_none() && !pulls(&self.remote),
+            | Action::DeleteBranch(_)
+            | Action::Stash(_)
+            | Action::ApplyStash(_)
+            | Action::DropStash(_) => self.local.is_none() && !pulls(&self.remote),
         }
     }
 

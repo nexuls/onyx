@@ -2,7 +2,7 @@
 
 use onyx_jobs::Control;
 
-use super::{Action, ActionError, command};
+use super::{Action, ActionError, command, stash};
 use crate::aside::aside;
 use crate::process::act;
 use crate::{Programs, Repository};
@@ -89,8 +89,16 @@ impl Repository {
     ) -> Result<String, ActionError> {
         self.check_programs(accepted, control)?;
         let mut words = Vec::new();
+        let explain = |error: ActionError| {
+            if matches!(action, Action::ApplyStash(_)) {
+                stash::explain(error, self, control)
+            } else {
+                error
+            }
+        };
         for mut step in command::steps(self, action, control)? {
-            words.push(act(&mut step.command, step.input, &mut says, control)?);
+            let said = act(&mut step.command, step.input, &mut says, control);
+            words.push(said.map_err(|error| explain(error.into()))?);
             if let Some(placing) = step.placing {
                 placing.finish()?;
             }
