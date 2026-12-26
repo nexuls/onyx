@@ -1,43 +1,17 @@
-//! Choosing lines with the mouse, to copy them.
+//! Choosing lines, to copy or to stage them.
 //!
-//! Whole lines, since that is also what can be staged. Side by side, only one of the
-//! two sides is chosen, so that the copy is a piece of one file.
-
-use std::sync::Arc;
+//! Whole lines, since that is also what can be staged. Side by side, the mouse chooses on
+//! one of the two sides, so that a copy is a piece of one file. More lines come along
+//! with the key for that, also on the other side.
 
 use gpui_kit::{ClipboardItem, Context, MouseDownEvent, MouseMoveEvent, Pixels, Point};
-use onyx_git::{Columns, Content, FileDiff, Pair, Row};
+use onyx_git::{Columns, Content, Pair, Row};
 
+use super::chosen::{Chosen, Half};
+use super::file::{FilePart, Lines};
 use super::metrics::Heights;
+use super::page::row_top;
 use super::{DiffView, State, page};
-
-/// Lines of one file.
-#[derive(Clone, Debug)]
-pub(super) struct Chosen {
-    /// The very same one, since another version has other lines.
-    file: Arc<FileDiff>,
-    half: Half,
-    /// The row where the mouse went down, and where it is now.
-    from: usize,
-    to: usize,
-}
-
-/// Which part of a row is chosen.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum Half {
-    /// All of it, in one column.
-    Whole,
-    Old,
-    New,
-}
-
-impl Chosen {
-    /// What is chosen in a row of a file.
-    pub(super) fn part_of(&self, file: &Arc<FileDiff>, row: usize) -> Option<Half> {
-        let rows = self.from.min(self.to)..=self.from.max(self.to);
-        (Arc::ptr_eq(file, &self.file) && rows.contains(&row)).then_some(self.half)
-    }
-}
 
 impl DiffView {
     /// The file and the row at a place in the window, if it is no heading.
@@ -75,15 +49,18 @@ impl DiffView {
         let (State::Ready(page), Some((file, row, half))) = (&self.state, place) else {
             return;
         };
-        let file = Arc::clone(&page.files[file].file);
-        let before = before.filter(|before| {
-            event.modifiers.shift && Arc::ptr_eq(&before.file, &file) && before.half == half
-        });
-        self.chosen = Some(Chosen {
-            file,
-            half,
-            from: before.map_or(row, |before| before.from),
-            to: row,
+        let file = &page.files[file].file;
+        let before = before.filter(|before| before.is_in(file));
+        self.chosen = Some(match before {
+            Some(mut before) if event.modifiers.secondary(cx) => {
+                before.go_on(half, row);
+                before
+            }
+            Some(mut before) if event.modifiers.shift && before.end().1 == half => {
+                before.go_to(row);
+                before
+            }
+            _ => Chosen::new(file, half, row),
         });
     }
 
@@ -95,12 +72,62 @@ impl DiffView {
         let place = self.row_at(event.position, cx);
         if let (State::Ready(page), Some(chosen), Some((file, row, _))) =
             (&self.state, &mut self.chosen, place)
-            && Arc::ptr_eq(&page.files[file].file, &chosen.file)
-            && chosen.to != row
+            && chosen.is_in(&page.files[file].file)
+            && chosen.end().0 != row
         {
-            chosen.to = row;
+            chosen.go_to(row);
             cx.notify();
         }
+    }
+
+    /// Chooses one more line with the keys, or one less. Begins with the first change where
+    /// the keys are.
+    pub(super) fn choose_next(&mut self, forward: bool, cx: &mut Context<Self>) {
+        let heights = Heights::new(cx);
+        let State::Ready(page) = &self.state else {
+            return;
+        };
+        let chosen = self.chosen.as_ref().and_then(|chosen| {
+            let file = page
+                .files
+                .iter()
+                .position(|part| chosen.is_in(&part.file))?;
+            let lines = page.files[file].lines()?;
+            let is_line = |row: &usize| !matches!(lines.rows.get(*row), None | Some(Row::Hunk(_)));
+            let (to, _) = chosen.end();
+            let next = if forward {
+                (to + 1..lines.rows.len()).find(is_line)
+            } else {
+                (0..to).rfind(is_line)
+            };
+            let mut chosen = chosen.clone();
+            chosen.go_to(next.unwrap_or(to));
+            Some((file, chosen))
+        });
+        let chosen = chosen.or_else(|| {
+            let place = self.position(page, &heights)?;
+            let part = page.files.get(place.file)?;
+            let row = first_change(part.lines()?, place.row.unwrap_or(0))?;
+            Some((place.file, Chosen::new(&part.file, Half::Whole, row)))
+        });
+        let Some((file, chosen)) = chosen else {
+            return;
+        };
+        let top = page.top(file, &heights) + row_top(chosen.end().0, &heights);
+        self.reveal(top, &heights);
+        self.chosen = Some(chosen);
+        cx.notify();
+    }
+
+    /// Scrolls as little as possible to have a row in sight.
+    fn reveal(&self, row: Pixels, heights: &Heights) {
+        let Some(bounds) = self.bounds else {
+            return;
+        };
+        let from = -self.scroll.offset().y;
+        let highest = row - heights.heading;
+        let lowest = row + heights.row - bounds.size.height;
+        self.scroll_within(from.min(highest).max(lowest), heights);
     }
 
     pub(super) fn choose_nothing(&mut self, cx: &mut Context<Self>) {
@@ -114,34 +141,43 @@ impl DiffView {
         }
     }
 
-    /// The chosen lines as they are in the file, and not as they are drawn.
-    pub(super) fn chosen_text(&self) -> Option<String> {
+    /// The file in which lines are chosen.
+    pub(super) fn chosen_part(&self) -> Option<(&Chosen, &FilePart)> {
         let (State::Ready(page), Some(chosen)) = (&self.state, &self.chosen) else {
             return None;
         };
-        let Content::Text(patch) = &chosen.file.content else {
+        let part = page.files.iter().find(|part| chosen.is_in(&part.file))?;
+        Some((chosen, part))
+    }
+
+    /// The chosen lines as they are in the file, and not as they are drawn.
+    pub(super) fn chosen_text(&self) -> Option<String> {
+        let (chosen, part) = self.chosen_part()?;
+        let Content::Text(patch) = &part.file.content else {
             return None;
         };
-        let mut parts = page.files.iter();
-        let part = parts.find(|part| Arc::ptr_eq(&part.file, &chosen.file))?;
-        let rows = chosen.from.min(chosen.to)..=chosen.from.max(chosen.to);
-        let rows = part.lines()?.rows.get(rows)?.iter();
-        let lines = rows.filter_map(|row| line(*row, chosen.half));
         // The lines of a sheet are those of all hunks in their order.
         let all: Vec<_> = patch.hunks().iter().flat_map(|hunk| &hunk.lines).collect();
-        let texts = lines.filter_map(|line| Some(patch.text(all.get(line)?)));
+        let lines = chosen.lines(part.lines()?);
+        let texts = lines
+            .keys()
+            .filter_map(|line| Some(patch.text(all.get(*line)?)));
         let texts: Vec<_> = texts.map(String::from_utf8_lossy).collect();
         (!texts.is_empty()).then(|| texts.join("\n"))
     }
 }
 
-const fn line(row: Row, half: Half) -> Option<usize> {
-    match (row, half) {
-        (Row::Hunk(_), _)
-        | (Row::Pair(Pair::New(_)), Half::Old)
-        | (Row::Pair(Pair::Old(_)), Half::New) => None,
-        (Row::Line(line) | Row::Pair(Pair::Old(line) | Pair::New(line)), _)
-        | (Row::Pair(Pair::Both { old: line, .. }), Half::Old)
-        | (Row::Pair(Pair::Both { new: line, .. }), Half::New | Half::Whole) => Some(line),
-    }
+/// The first row from here on whose line has changed.
+fn first_change(lines: &Lines, from: usize) -> Option<usize> {
+    let mut rows = lines.rows.iter().enumerate().skip(from);
+    let has_changed = |line: usize| {
+        let line = lines.sheet.lines.get(line);
+        line.is_some_and(|line| !matches!(line.side, onyx_git::Side::Both { .. }))
+    };
+    let row = rows.find(|(_, row)| match **row {
+        Row::Hunk(_) => false,
+        Row::Line(line) | Row::Pair(Pair::Old(line) | Pair::New(line)) => has_changed(line),
+        Row::Pair(Pair::Both { old, .. }) => has_changed(old),
+    });
+    row.map(|(place, _)| place)
 }

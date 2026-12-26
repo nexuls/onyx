@@ -114,6 +114,16 @@ async fn chosen_lines_are_copied_as_they_are_in_the_file(cx: &mut TestAppContext
     };
     // Upwards, to the same end.
     assert_eq!(copied(row(2, 300.0), row(1, 200.0), cx), "\tone\ntwo");
+    // One line comes along, and another one goes.
+    let press = |at, cx: &mut TestAppContext| {
+        let more = cx.update(|cx| Modifiers::secondary_key(cx));
+        let mut mouse = VisualTestContext::from_window(setup.window, cx);
+        mouse.simulate_click(at, more);
+        let text = setup.view.read_with(cx, |view, _| view.chosen_text());
+        text.unwrap()
+    };
+    assert_eq!(press(row(0, 300.0), cx), "zero\n\tone\ntwo");
+    assert_eq!(press(row(1, 300.0), cx), "zero\ntwo");
     let two = |view: &mut DiffView, cx: &mut Context<DiffView>| {
         view.set_columns(Columns::Two, cx);
     };
@@ -128,4 +138,23 @@ async fn chosen_lines_are_copied_as_they_are_in_the_file(cx: &mut TestAppContext
         copied(row(0, right.into()), row(1, 100.0), cx),
         "\tone\ntwo"
     );
+    assert_eq!(press(row(0, 100.0), cx), "zero\n\tone\ntwo");
+}
+
+#[gpui_kit::test]
+async fn lines_are_chosen_with_the_keys(cx: &mut TestAppContext) {
+    let setup = Setup::new(cx).await;
+    setup.focus(cx);
+    let chosen = |keys, cx: &mut TestAppContext| {
+        setup.press(keys, cx);
+        setup.view.read_with(cx, |view, _| view.chosen_text())
+    };
+    setup.press("alt-down f7", cx);
+    // From the first change of the hunk on, which is not its first line.
+    let old = "let old_90 = 1;".to_owned();
+    assert_eq!(chosen("shift-down", cx), Some(old.clone()));
+    let both = format!("{old}\nlet new_90 = 1;");
+    assert_eq!(chosen("shift-down", cx), Some(both));
+    assert_eq!(chosen("shift-up", cx), Some(old));
+    assert_eq!(chosen("escape", cx), None);
 }

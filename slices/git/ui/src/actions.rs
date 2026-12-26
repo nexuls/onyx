@@ -49,6 +49,9 @@ actions!(
         FoldFile,
         /// Opens a changed file to work with it.
         OpenFile,
+        /// Chooses one more line, or one less.
+        ChooseUp,
+        ChooseDown,
         CopyLines,
         /// Forgets which lines were chosen.
         Unchoose,
@@ -99,6 +102,8 @@ pub fn init(cx: &mut App) {
         KeyBinding::new("f7", NextChange, diff),
         KeyBinding::new("space", FoldFile, diff),
         KeyBinding::new("enter", OpenFile, diff),
+        KeyBinding::new("shift-up", ChooseUp, diff),
+        KeyBinding::new("shift-down", ChooseDown, diff),
         KeyBinding::new(main_key!("c"), CopyLines, diff),
         KeyBinding::new("escape", Unchoose, diff),
     ]);
@@ -157,6 +162,7 @@ pub fn shortcuts() -> Vec<ShortcutGroup> {
                 Shortcut::new("Previous or next change", PreviousChange).and(NextChange),
                 Shortcut::new("Fold or unfold the file", FoldFile),
                 Shortcut::new("Open the file", OpenFile),
+                Shortcut::new("Choose lines upwards or downwards", ChooseUp).and(ChooseDown),
                 Shortcut::new("Copy the chosen lines", CopyLines),
                 Shortcut::new("Choose no lines", Unchoose),
             ],

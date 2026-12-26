@@ -22,8 +22,9 @@ use super::paint::Style;
 use super::row::row;
 use super::{DiffView, Loading, State};
 use crate::actions::{
-    CopyLines, DIFF, FoldFile, LineDown, LineUp, LookLeft, LookRight, NextChange, NextFile,
-    OpenFile, PageDown, PageUp, PreviousChange, PreviousFile, ToEnd, ToStart, Unchoose,
+    ChooseDown, ChooseUp, CopyLines, DIFF, FoldFile, LineDown, LineUp, LookLeft, LookRight,
+    NextChange, NextFile, OpenFile, PageDown, PageUp, PreviousChange, PreviousFile, ToEnd, ToStart,
+    Unchoose,
 };
 
 impl Render for DiffView {
@@ -239,5 +240,7 @@ fn with_commands<E: InteractiveElement>(view: E, cx: &Context<DiffView>) -> E {
         .on_action(cx.listener(|view, _: &FoldFile, _, cx| view.toggle_file(cx)))
         .on_action(cx.listener(|view, _: &OpenFile, _, cx| view.open_file(None, cx)))
         .on_action(cx.listener(|view, _: &CopyLines, _, cx| view.copy(cx)))
+        .on_action(cx.listener(|view, _: &ChooseUp, _, cx| view.choose_next(false, cx)))
+        .on_action(cx.listener(|view, _: &ChooseDown, _, cx| view.choose_next(true, cx)))
         .on_action(cx.listener(|view, _: &Unchoose, _, cx| view.choose_nothing(cx)))
 }

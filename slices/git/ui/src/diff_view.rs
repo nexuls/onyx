@@ -13,13 +13,14 @@ use gpui_kit::{
 };
 use onyx_git::{Area, Changed, Columns, Diff, RepoPath};
 
-use self::choosing::Chosen;
+use self::chosen::Chosen;
 use self::file::{Large, Prepared};
 use self::inks::Inks;
 use self::moving::Stop;
 use self::page::Page;
 
 mod choosing;
+mod chosen;
 mod coloring;
 mod file;
 mod folding;

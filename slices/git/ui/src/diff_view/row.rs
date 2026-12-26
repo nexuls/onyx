@@ -7,7 +7,7 @@ use gpui_kit::{AnyElement, Pixels, Role, SharedString, canvas, div, relative};
 use onyx_git::{Pair, Row, Sheet, Side};
 use onyx_ui::ToHsla as _;
 
-use super::choosing::Half;
+use super::chosen::Half;
 use super::file::Lines;
 use super::paint::{Code, Drawing, Painter, Style};
 
