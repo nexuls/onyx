@@ -114,10 +114,20 @@ fn nothing_runs_before_the_user_has_agreed() {
     let last = hostile.repo.git(&["rev-parse", "HEAD"]);
     let last = CommitId::parse(last.trim_ascii()).unwrap();
     let amendment = Amendment::new(last, Message::parse("x").unwrap());
+    // Only in the index, as if somebody had deleted the file.
+    let blob = hostile.repo.git(&["rev-parse", "HEAD:a.txt"]);
+    let entry = format!(
+        "100644,{},gone.txt",
+        String::from_utf8_lossy(blob.trim_ascii())
+    );
+    let add = ["update-index", "--add", "--cacheinfo", &entry];
+    hostile.repo.git(&add);
+    let gone = RepoPath::parse("gone.txt").unwrap();
     let actions = [
         (Action::Lines(lines.unwrap()), "process"),
         (Action::Stage(paths.clone()), "clean"),
         (Action::Unstage(paths), "hooks/post-index-change"),
+        (Action::Restore(NonEmpty::one(gone)), "smudge"),
         // Before there is another commit, and as if the user had agreed to that.
         (
             Action::Amend(amendment.although_published()),

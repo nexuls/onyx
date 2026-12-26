@@ -69,6 +69,7 @@ impl Acting {
             Action::Stage(_)
             | Action::Unstage(_)
             | Action::Lines(_)
+            | Action::Restore(_)
             | Action::Commit(_)
             | Action::Amend(_) => self.local.is_none() && !pulls(&self.remote),
         }

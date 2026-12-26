@@ -66,6 +66,7 @@ pub(crate) const fn doing(action: &Action) -> &'static str {
         Action::Stage(_)
         | Action::Unstage(_)
         | Action::Lines(_)
+        | Action::Restore(_)
         | Action::Commit(_)
         | Action::Amend(_) => "Working…",
     }
@@ -155,6 +156,7 @@ pub(crate) const fn not_done(action: &Action) -> &'static str {
         },
         Action::Stage(_) => "Could not stage",
         Action::Unstage(_) => "Could not take back",
+        Action::Restore(_) => "Could not put the files back",
         Action::Commit(_) => "Could not commit",
         Action::Amend(_) => "Could not amend the last commit",
         Action::Fetch => "Could not fetch",

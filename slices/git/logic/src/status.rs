@@ -7,8 +7,11 @@
 use crate::{BranchName, CommitId, RepoPath};
 
 mod choices;
+mod discarding;
 mod marks;
 mod parse;
+
+pub use discarding::{Discarded, Discarding};
 
 /// The branch and the changed files.
 #[derive(Clone, Debug, PartialEq, Eq)]

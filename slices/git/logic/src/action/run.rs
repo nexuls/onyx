@@ -46,7 +46,32 @@ impl Job {
     }
 }
 
+/// Finds out whether an action could begin now, for work of which it is only a part.
+/// `done` is called on another thread.
+pub fn may_act(
+    repository: Repository,
+    accepted: Programs,
+    done: impl FnOnce(Result<(), ActionError>) + Send + 'static,
+) {
+    let thread = thread::Builder::new().name("git programs".into());
+    let started = thread.spawn(move || {
+        done(repository.check_programs(&accepted, &Control::default()));
+    });
+    if let Err(error) = started {
+        log::error!("could not start a thread for git: {error}");
+    }
+}
+
 impl Repository {
+    fn check_programs(&self, accepted: &Programs, control: &Control) -> Result<(), ActionError> {
+        let programs = self.programs(control)?;
+        if accepted.cover(&programs) {
+            Ok(())
+        } else {
+            Err(ActionError::Unknown(programs))
+        }
+    }
+
     /// Does something, with the hooks, signing and logins that the user has set up.
     /// Blocks, for a server or a hook as long as they like. Returns what git and the hooks
     /// had to say.
@@ -62,10 +87,7 @@ impl Repository {
         mut says: impl FnMut(&str),
         control: &Control,
     ) -> Result<String, ActionError> {
-        let programs = self.programs(control)?;
-        if !accepted.cover(&programs) {
-            return Err(ActionError::Unknown(programs));
-        }
+        self.check_programs(accepted, control)?;
         let mut words = Vec::new();
         for mut step in command::steps(self, action, control)? {
             words.push(act(&mut step.command, step.input, &mut says, control)?);

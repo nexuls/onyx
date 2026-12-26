@@ -8,6 +8,7 @@ use crate::{Git, GitError, Programs, Repository};
 
 mod amending;
 mod lines;
+mod restoring;
 
 fn found(repo: &Repo) -> Repository {
     let git = Git::find().unwrap().with_users_settings(repo.settings());

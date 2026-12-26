@@ -65,6 +65,11 @@ impl Repo {
             .rename(&format!("{FOLDER}/{from}"), &format!("{FOLDER}/{to}"));
     }
 
+    /// Removes a file, or a folder with everything in it.
+    pub fn remove(&self, name: &str) {
+        self.0.remove(&format!("{FOLDER}/{name}"));
+    }
+
     /// Creates a program that a shell runs.
     #[cfg(unix)]
     pub fn script(&self, name: &str, lines: &str) {

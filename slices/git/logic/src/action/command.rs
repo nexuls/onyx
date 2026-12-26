@@ -5,7 +5,7 @@ use std::process::Command;
 use onyx_jobs::Control;
 
 use super::push::Target;
-use super::{Action, ActionError, Message, lines, stage};
+use super::{Action, ActionError, Message, lines, restore, stage};
 use crate::Repository;
 
 /// Submodules are repositories of their own, whose programs nobody has looked at. Git
@@ -46,6 +46,7 @@ pub(super) fn steps(
         Action::Stage(paths) => return stage::stage(repository, paths, control),
         Action::Unstage(paths) => stage::unstage(repository, paths),
         Action::Lines(chosen) => lines::step(repository, chosen, control)?,
+        Action::Restore(paths) => restore::step(repository, paths),
         Action::Commit(message) => commit(repository, None, message),
         Action::Amend(amendment) => {
             amendment.check(repository, control)?;

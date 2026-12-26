@@ -1,8 +1,8 @@
 //! [`Action`]: everything that Onyx changes in a repository.
 //!
 //! A closed list, as for [`Read`](crate::Read). None of these loses anything: files
-//! stay as they are, and commits stay reachable. What throws something away will need
-//! a type of its own that only the user's answer can make.
+//! stay as they are, and commits stay reachable. What throws something away needs a type
+//! of its own, such as [`Discarding`](crate::Discarding), and goes through the trash.
 //!
 //! Unlike reading, an action runs hooks, signs and logs in as git does in a terminal.
 //! That is only allowed once the user knows which programs the repository brings along,
@@ -18,6 +18,7 @@ mod error;
 mod lines;
 mod message;
 mod push;
+mod restore;
 mod run;
 mod stage;
 #[cfg(test)]
@@ -28,7 +29,7 @@ pub use amend::Amendment;
 pub use error::ActionError;
 pub use lines::ChosenLines;
 pub use message::Message;
-pub use run::Job;
+pub use run::{Job, may_act};
 
 /// Something to do in a repository.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -40,6 +41,8 @@ pub enum Action {
     Unstage(NonEmpty<RepoPath>),
     /// Does one of both with some lines of a file.
     Lines(ChosenLines),
+    /// Writes files that are gone as they are in the index. Refused where something is.
+    Restore(NonEmpty<RepoPath>),
     /// Commits what is staged.
     Commit(Message),
     /// Replaces the last commit, by one that has what is staged as well.
@@ -62,6 +65,7 @@ impl Action {
             Self::Stage(_)
             | Self::Unstage(_)
             | Self::Lines(_)
+            | Self::Restore(_)
             | Self::Commit(_)
             | Self::Amend(_) => false,
         }
@@ -75,6 +79,7 @@ impl Action {
             Self::Stage(_)
             | Self::Unstage(_)
             | Self::Lines(_)
+            | Self::Restore(_)
             | Self::Fetch
             | Self::Pull
             | Self::Push => false,

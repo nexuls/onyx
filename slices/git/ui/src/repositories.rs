@@ -181,6 +181,7 @@ impl Repositories {
                 Action::Stage(_)
                 | Action::Unstage(_)
                 | Action::Lines(_)
+                | Action::Restore(_)
                 | Action::Fetch
                 | Action::Pull
                 | Action::Push => {}

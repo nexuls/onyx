@@ -30,7 +30,7 @@ mod status;
 mod unfinished;
 mod vantage;
 
-pub use action::{Action, ActionError, Amendment, ChosenLines, Job, Message};
+pub use action::{Action, ActionError, Amendment, ChosenLines, Job, Message, may_act};
 pub use branch_name::{BranchName, BranchNameError};
 pub use changed::{Area, Changed, Extent};
 pub use commit_id::{CommitId, CommitIdError};
@@ -53,6 +53,8 @@ pub use programs::Programs;
 pub use read::Read;
 pub use repo_path::{RepoPath, RepoPathError};
 pub use repository::{FindError, Repository};
-pub use status::{Change, ChangeKind, Conflict, Distance, Edit, Head, Status, Upstream};
+pub use status::{
+    Change, ChangeKind, Conflict, Discarded, Discarding, Distance, Edit, Head, Status, Upstream,
+};
 pub use unfinished::Unfinished;
 pub use vantage::Vantage;
