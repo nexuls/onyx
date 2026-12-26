@@ -9,13 +9,13 @@ use gpui_kit::{
     AnyElement, ClipboardItem, Context, FontWeight, Role, SharedString, Window, div, px,
 };
 use jiff::ZonedDateTime;
-use onyx_git::{Columns, Counts, Details, DiffOf, Extent};
+use onyx_git::{Columns, Details, DiffOf};
 use onyx_ui::components::Segments;
-use onyx_ui::tokens::{Edited, space, text};
+use onyx_ui::tokens::{space, text};
 use onyx_ui::{ActiveStrata as _, ToHsla as _, date_in_words};
 
 use super::{ChangesView, Layout};
-use crate::words;
+use crate::numbers::Numbers;
 
 impl ChangesView {
     pub(super) fn heading(&self, _: &Window, cx: &Context<Self>) -> AnyElement {
@@ -159,38 +159,8 @@ impl ChangesView {
 
     /// How many files and lines have changed. Nothing until that is known.
     fn numbers(&self, cx: &Context<Self>) -> Option<impl IntoElement + use<>> {
-        let changed = self.diff.read(cx).changed();
-        if changed.is_empty() {
-            return None;
-        }
-        let palette = cx.strata().palette();
-        let counts = changed.iter().fold(Counts::default(), |sum, file| {
-            let counts = match file.extent {
-                Extent::Lines(counts) => counts,
-                Extent::Folder | Extent::File => Counts::default(),
-            };
-            Counts {
-                added: sum.added + counts.added,
-                removed: sum.removed + counts.removed,
-            }
-        });
-        let number = |count: usize, sign: &str, edited| {
-            let color = palette.readable_on(palette.edited(edited), palette.sheet);
-            let number = div().text_color(color.hsla());
-            (count > 0).then(|| number.child(format!("{sign}{count}")))
-        };
-        let files = words::files(changed.len());
-        let numbers = div()
-            .id("numbers")
-            .role(Role::Status)
-            .aria_label(format!("{files}, {}", words::lines(counts)))
-            .test_support()
-            .flex()
-            .gap(space::SMALL)
-            .child(files)
-            .children(number(counts.added, "+", Edited::Added))
-            .children(number(counts.removed, "−", Edited::Removed));
-        Some(numbers)
+        let numbers = Numbers::of(self.diff.read(cx).changed())?;
+        Some(numbers.draw(cx.strata().palette().sheet, cx))
     }
 }
 

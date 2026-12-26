@@ -27,7 +27,7 @@ pub mod tokens;
 pub use carry::{
     CarriedFile, CarriedFiles, CarryFiles, FileDrop, FileTarget, Held, Wish, let_go_of_files,
 };
-pub use dates::date_in_words;
+pub use dates::{date_in_words, moment_in_full, time_ago};
 pub use fade::{edge_fade, scroll_fade};
 pub use glide::Glide;
 pub use hover::{Hover, hover_on_base};

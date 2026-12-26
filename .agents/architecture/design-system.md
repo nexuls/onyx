@@ -74,7 +74,7 @@ Marks of version control are letters behind a name, drawn with `MarkLetter`, and
 
 Changed lines have a hint of green or red behind them, and the words that differ more of it: `palette.edited_line` and `palette.edited_word`. A `+` or `−` says the same without colour. Text on them goes through `palette.readable_on`, since the colours of code are made for the sheet.
 
-Lines in the graph of a history have the colours of the veins, only to tell neighbours apart. The same colour far away means nothing. Measures and curves are those of VS Code: 11 px from line to line, 1 px thick, and round corners. A merge has a small dot in a ring, and the commit that is checked out is a thick ring. No line separates the commits.
+Lines in the graph of a history have the colours of the veins, only to tell neighbours apart. The same colour far away means nothing. Measures and curves are those of VS Code: 11 px from line to line, 1 px thick, and round corners. A merge has a small dot in a ring, and the commit that is checked out is a thick ring. No line separates the commits. What a row has no room for is in a card on the right, once the pointer rests on it.
 
 ## Themes
 

@@ -16,17 +16,23 @@ use onyx_git::{Commit, CommitId, HistoryOf, Repository};
 
 use self::commits::Commits;
 use self::finding::Finding;
+use self::peeking::Peeking;
 use self::reading::Reading;
 use crate::{Choice, Ground};
 
 mod badges;
+mod card;
 mod choosing;
 mod commits;
 mod finding;
+mod flight;
 mod graph;
+mod message;
+mod peeking;
 mod reading;
 mod render;
 mod row;
+mod summary;
 #[cfg(test)]
 mod tests;
 mod words;
@@ -53,6 +59,7 @@ pub struct HistoryView {
     focus: FocusHandle,
     _typing: Subscription,
     ground: Ground,
+    peeking: Peeking,
 }
 
 /// How far the reading is.
@@ -100,6 +107,7 @@ impl HistoryView {
             focus: cx.focus_handle().tab_stop(true),
             _typing: typing,
             ground: Ground::default(),
+            peeking: Peeking::default(),
         }
     }
 

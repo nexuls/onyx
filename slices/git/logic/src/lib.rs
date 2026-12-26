@@ -31,8 +31,10 @@ mod settings;
 mod stashes;
 mod status;
 mod submodules;
+mod summary;
 mod unfinished;
 mod vantage;
+mod web_page;
 
 pub use action::{
     Action, ActionError, Amendment, BranchDeletion, ChosenLines, ConfirmedAbort, ConfirmedDrop,
@@ -65,5 +67,7 @@ pub use stashes::Stash;
 pub use status::{
     Change, ChangeKind, Conflict, Discarded, Discarding, Distance, Edit, Head, Status, Upstream,
 };
+pub use summary::{Summarizing, Summary};
 pub use unfinished::Unfinished;
 pub use vantage::Vantage;
+pub use web_page::{Site, WebPage};

@@ -46,6 +46,7 @@ impl Render for HistoryView {
             .child(self.header(cx))
             .children(self.failure(cx))
             .child(self.body(window, cx))
+            .children(self.card(window, cx))
     }
 }
 
@@ -144,7 +145,8 @@ impl HistoryView {
             .test_support()
             .relative()
             .size_full()
-            .px(space::SMALL);
+            .px(space::SMALL)
+            .on_scroll(cx.listener(|view, _, _, cx| view.stop_peeking(cx)));
         with_commands(list, cx)
             .child(rows.size_full())
             .child(scroll_fade(&scroll, Axis::Vertical, surface))
@@ -185,7 +187,7 @@ impl HistoryView {
         let strata = cx.strata();
         let palette = strata.palette();
         let chosen = self.chosen.as_ref() == Some(&commit.id);
-        let id = commit.id.clone();
+        let (id, below) = (commit.id.clone(), commit.id.clone());
         let hover = self.ground.hover(&palette);
         let outline = (chosen && focused).then(|| {
             let outline = div().absolute().inset_0().rounded(radius::CONTROL);
@@ -211,8 +213,13 @@ impl HistoryView {
                     row.hover(|row| row.bg(hover))
                 }
             })
+            .on_hover(cx.listener(move |view, over: &bool, _, cx| {
+                view.point_at(&below, *over, cx);
+            }))
             .on_click(cx.listener(move |view, click: &ClickEvent, window, cx| {
                 window.focus(&view.focus, cx);
+                // It would lie on what opens now.
+                view.stop_peeking(cx);
                 view.chosen = Some(id.clone());
                 let choice = Choice::of(click);
                 cx.emit(HistoryEvent(id.clone(), choice));

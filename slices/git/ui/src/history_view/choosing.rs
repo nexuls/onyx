@@ -56,6 +56,7 @@ impl HistoryView {
         let position = position.min(self.count().saturating_sub(1));
         if let Some(id) = self.commit(position).map(|commit| commit.id.clone()) {
             self.chosen = Some(id.clone());
+            self.stop_peeking(cx);
             cx.emit(HistoryEvent(id, Choice::Moved));
             self.scroll
                 .scroll_to_item(position, ScrollStrategy::Nearest);

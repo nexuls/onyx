@@ -96,7 +96,7 @@ impl Badges {
 }
 
 /// The icon and the name, and the colours of the text, the ground and the edge.
-fn look(reference: &Reference, palette: &Palette) -> (IconName, String, [Hsla; 3]) {
+pub(super) fn look(reference: &Reference, palette: &Palette) -> (IconName, String, [Hsla; 3]) {
     let quiet = |text| [text, palette.raised, palette.hairline].map(ToHsla::hsla);
     let strong = [palette.on_accent, palette.accent, palette.accent].map(ToHsla::hsla);
     match reference {

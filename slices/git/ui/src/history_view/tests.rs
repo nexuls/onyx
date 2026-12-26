@@ -13,6 +13,8 @@ use onyx_testkit::Repo;
 
 use super::*;
 
+mod peeking;
+
 struct Setup {
     repo: Repo,
     window: AnyWindowHandle,

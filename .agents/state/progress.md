@@ -8,6 +8,14 @@ Newest entry first. Each entry says what changed, how it was checked, and what w
 
 ## Log
 
+### 2026-12-26: A card about each commit
+
+- **Resting on a commit** in the history opens a card on the right of the list, in Geode and in the tab. It has the format of VS Code, as the user asked: author with address, the time below, the message, all names, how much it changes, its number to copy, and its page on GitHub or GitLab if a server has it. Lines that were wrapped by hand are joined. It stays while the pointer is on it, and goes with a click, a key or scrolling.
+- **From one commit to the next** the card slides, changes its height, and fades from the old words to the new ones.
+- **The number of commits** above the list is gone. Only a failure to read the history is still told there.
+- **Checked:** `cargo xtask check`, tests with the pointer, and the running app in both places on dark.
+- **Not checked:** running on Windows and macOS.
+
 ### 2026-12-26: Icons for the parts of the sidebar in Geode
 
 - **Files, Changes and History** are icons with tooltips over the whole width of the sidebar. A mark on the line below them slides to the one in front.
