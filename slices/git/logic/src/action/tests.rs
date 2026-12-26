@@ -87,6 +87,25 @@ fn files_are_staged_and_unstaged() {
 }
 
 #[test]
+fn a_known_file_in_an_ignored_folder_is_staged() {
+    let repo = Repo::new();
+    for name in ["in/a", "in/b", "in/c"] {
+        repo.write(name, "one\n");
+    }
+    repo.commit("First");
+    repo.write(".git/info/exclude", "in\n");
+    repo.write("in/a", "two\n");
+    repo.write("in/new", "one\n");
+    repo.write("new", "new\n");
+    repo.remove("in/b");
+    act(&repo, &Action::Stage(paths(&["in/a", "in/b", "new"]))).unwrap();
+    assert_eq!(
+        git(&repo, &["status", "--porcelain"]),
+        "M  in/a\nD  in/b\nA  new"
+    );
+}
+
+#[test]
 fn a_submodule_is_staged_with_its_new_commit() {
     let repo = Repo::new();
     for path in ["top", "folder/deep"] {

@@ -4,7 +4,7 @@
 //! up in there. So submodules are left out, and their commits are noted by a command that
 //! does not look inside.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashSet};
 
 use onyx_core::NonEmpty;
 use onyx_jobs::Control;
@@ -47,6 +47,17 @@ pub(super) fn stage(
     let within: Vec<_> = within.collect();
 
     let mut steps = Vec::new();
+    // Git refuses to add a file by its name if its folder is ignored, even one that it knows.
+    // To update it is fine.
+    let known: HashSet<_> = records(&entries).filter_map(path).collect();
+    let (known, others): (Vec<_>, Vec<_>) = others
+        .into_iter()
+        .partition(|path| known.contains(&path[..]));
+    if !known.is_empty() {
+        let input = lines(known.into_iter().map(|path| [EXACTLY, path]));
+        let arguments = ["add", "--update"].into_iter().chain(FROM_INPUT);
+        steps.push(Step::new(repository, arguments, input));
+    }
     // Git would take everything if only exceptions were left.
     if !others.is_empty() {
         let exactly = others.iter().map(|path| [EXACTLY, path]);
@@ -71,6 +82,12 @@ pub(super) fn unstage(repository: &Repository, paths: &NonEmpty<RepoPath>) -> St
     // That is right as well.
     let arguments = ["reset", "--quiet"].into_iter().chain(FROM_INPUT);
     Step::new(repository, arguments, input)
+}
+
+/// The path of an entry of the index.
+fn path(entry: &[u8]) -> Option<&[u8]> {
+    let tab = entry.iter().position(|byte| *byte == b'\t')?;
+    entry.get(tab + 1..)
 }
 
 fn lines<'a>(parts: impl Iterator<Item = [&'a [u8]; 2]>) -> Vec<u8> {
