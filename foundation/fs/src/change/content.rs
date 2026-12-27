@@ -65,6 +65,16 @@ pub fn read_file(path: &AbsPath, most: u64) -> Result<FileContent, ReadFileError
     Ok(FileContent { bytes, seen })
 }
 
+/// Opens an ordinary file for others to read, and never waits for a pipe or a device. A link
+/// is followed.
+///
+/// # Errors
+///
+/// Fails when it is no ordinary file, or when the system refuses.
+pub fn open_file(path: &AbsPath) -> Result<File, ChangeError> {
+    open(&real_path(path)?, OpenOptions::new().read(true))
+}
+
 impl Seen {
     pub(super) fn new(stamp: Stamp, bytes: &[u8]) -> Self {
         let mut hasher = DefaultHasher::new();

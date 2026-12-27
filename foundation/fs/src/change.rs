@@ -20,7 +20,7 @@ mod stamp;
 mod volume;
 
 pub use access::{AccessChange, AccessReport, change_access, restore_access};
-pub use content::{FileContent, ReadFileError, Seen, read_file};
+pub use content::{FileContent, ReadFileError, Seen, open_file, read_file};
 pub use copy::{Copied, Copying, copy_file, finish_folder};
 pub use create::{create_file, create_folder};
 pub use delete::{ConfirmedDelete, Deleted, delete, remove_empty_folder, remove_moved_file};

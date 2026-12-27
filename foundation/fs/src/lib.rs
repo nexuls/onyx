@@ -22,8 +22,8 @@ pub use change::{
     AccessChange, AccessReport, ChangeError, ConfirmedDelete, Copied, Copying, Deleted,
     FileContent, ReadFileError, RewriteError, Seen, Staging, Stamp, change_access, copy_file,
     copy_link, create_file, create_folder, create_link, delete, finish_folder, is_inside,
-    is_on_volume_of, read_file, remove_empty_folder, remove_moved_file, rename, restore_access,
-    rewrite, write_new,
+    is_on_volume_of, open_file, read_file, remove_empty_folder, remove_moved_file, rename,
+    restore_access, rewrite, write_new,
 };
 pub use count::count_children;
 pub use details::{Details, Inode, read_details};
