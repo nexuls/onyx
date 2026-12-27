@@ -9,6 +9,7 @@
 //! their own.
 
 mod beginning;
+mod bytes;
 mod cache;
 mod decode;
 mod glance;
@@ -26,6 +27,7 @@ mod web;
 mod wire;
 
 pub use beginning::Beginning;
+pub use bytes::{BytesPart, letter};
 pub use glance::{Glance, GlanceJob, glance};
 pub use helper::{is_helper, serve};
 pub use nearby::{Nearby, Way};
