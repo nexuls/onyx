@@ -1,12 +1,28 @@
 # Progress
 
-**Now:** Onyx browses files: panes with draggable tabs, list and grid, sidebar with drives, live updates. Files open with the usual app or another one. It copies, moves, links, renames, trashes and deletes them, and takes that back. In a git repository it marks changed files, shows the changes, commits and the history with its graph, stages files, hunks and single lines, commits and amends, discards changes, switches and edits branches, puts changes aside, fetches, pulls, merges and pushes. A status bar in each pane tells about what is in it. Text files are edited in tabs, and shells run in others. Geode turns the window into a workspace for one folder. The properties of files show everything about them, change permissions, compare checksums and choose the usual app. Drives are mounted, unlocked and ejected from the sidebar. A sidebar in each folder tab previews what is chosen and has its properties. Texts can be changed right there, and Markdown is shown as a page. Space shows it large on a card, and pictures, PDFs, tables and office documents open in tabs. PDFs and slides are presented. Open tabs and pinned folders return at the next start.
+**Now:** Onyx browses files: panes with draggable tabs, list and grid, sidebar with drives, live updates. Files open with the usual app or another one. It copies, moves, links, renames, trashes and deletes them, and takes that back. In a git repository it marks changed files, shows the changes, commits and the history with its graph, stages files, hunks and single lines, commits and amends, discards changes, switches and edits branches, puts changes aside, fetches, pulls, merges and pushes. A status bar in each pane tells about what is in it. Text files are edited in tabs, and shells run in others. Geode turns the window into a workspace for one folder. The properties of files show everything about them, change permissions, compare checksums and choose the usual app. Drives are mounted, unlocked and ejected from the sidebar. A sidebar in each folder tab previews what is chosen and has its properties. Texts can be changed right there, and Markdown is shown as a page. Space shows it large on a card, and pictures, PDFs, tables, office documents, films and music open in tabs. PDFs and slides are presented. Open tabs and pinned folders return at the next start.
 **Milestone:** [M6](../plans/m6-properties.md), built, before M5 as the user wished. [M1](../plans/m1-browse.md), [M2](../plans/m2-transfer.md) [M3](../plans/m3-workspace-tools.md) and [M4](../plans/m4-git.md) are built as well; M2 was not yet tried with other file managers. CI from M0 is paused, and not all of it passes, see [bugs](upcoming.md#bugs).
-**Next step:** the [player](../plans/m7-player.md) for films and music (task 10 of [M7](../plans/m7-preview.md)). Word files and slides without LibreOffice (9b) are on hold; remind the user of them after the player. Also a talk with a PDF on two real screens. Also open: a real USB stick and an encrypted drive, using git in Onyx for a day of real work, or trying M2 with other file managers, see [upcoming](upcoming.md).
+**Next step:** the next parts of the [player](../plans/m7-player.md#tasks) (task 10 of [M7](../plans/m7-preview.md)): music with its cover, then small pictures on the bar and subtitles. Word files and slides without LibreOffice (9b) are on hold; remind the user of them after the player. Also a talk with a PDF on two real screens. Also open: a real USB stick and an encrypted drive, using git in Onyx for a day of real work, or trying M2 with other file managers, see [upcoming](upcoming.md).
 
 Newest entry first. Each entry says what changed, how it was checked, and what was left open.
 
 ## Log
+
+### 2026-12-27: The player (M7, first two parts)
+
+- **Films and music play in Onyx** (PRV-08, PLY-01 to PLY-04, PLY-06): in tabs, on the card of the quick preview, and in the sidebar. Whatever the installed FFmpeg can read. Without it, the usual app opens them.
+- **When it begins:** at once in a tab and on the card. The sidebar, and tabs from the last time, show the first picture and wait. Only one film is heard at a time.
+- **Keys as on YouTube:** `K` and Space, `J` and `L`, arrows, `M`, `0` to `9`, `,` and `.` for single pictures, `<` and `>` for the speed, `T` and `F`. Space or the mouse, held, plays twice as fast. A click pauses, two clicks fill the screen, and the wheel on the loudspeaker turns the volume. All are in the list of shortcuts.
+- **The bar** is cut into chapters, and says the time and chapter under the pointer. The film follows while it is dragged. The menu has the speeds and the sound tracks.
+- **Theatre and full screen** show the same film without a break. Escape goes back. A command for something else brings the window back too.
+- The buttons and the pointer leave after 3 s, except for music. The screen stays on while a film plays.
+- **Safety:** `ffmpeg` gets only the open file, and on Linux with `bwrap` neither the network nor other files.
+- `cpal` is new, for the sound ([0015](../decisions/0015-ffmpeg.md)). It needs `libasound2-dev` to build on Linux.
+- **Found on the way:** GPUI drew a window without the focus only 30 times in a second. That is turned off, since films stuttered.
+- **Measured** (virtual screen, drawn by the processor): 1080x1920 at 60 in a small window, 824 pictures shown and 1 dropped. The loudspeaker of the system was used, with a very quiet film.
+- **Checked:** `cargo xtask check`, and the running app in dark and light: tab, card, sidebar, music, a high film, a broken one, the menu, chapters, theatre, and full screen under niri, also when niri ends it. The logic compiles for Windows and macOS.
+- **Not checked:** the real screen and graphics card, sound by ear, real films, an hour in one piece, 4K, and running on Windows and macOS.
+- **Left open:** covers, small pictures on the bar, subtitles, the small player, the next file by itself, going on where a film was left, even volume, HDR. A film whose name says nothing is not recognised. FFmpeg from Flatpak is not looked for.
 
 ### 2026-12-27: Tables, and LibreOffice from Flatpak (M7)
 

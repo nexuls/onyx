@@ -24,6 +24,8 @@ foundation/platform/src/
 ├── drives/udisks.rs    the same through UDisks2
 ├── accounts.rs         users and groups by their numbers
 ├── confined.rs         a process of its own for files that nobody has checked
+├── ffmpeg.rs           runs ffmpeg and ffprobe on a file that is open
+├── lock_in.rs          bwrap around programs that read foreign files
 ├── awake.rs            keeps the screen on
 ├── clipboard.rs …
 ```
@@ -47,6 +49,7 @@ foundation/platform/src/
 | Users and groups | `/etc/passwd`, `/etc/group`, and `getent` for others | the same files, which lack most accounts | not done |
 | Reading unknown files | a helper locked in by Landlock, seccomp and limits, [0013](../decisions/0013-decoding-process.md) | a helper with a time limit; its lock is planned for M10 | the same as macOS |
 | Office documents | LibreOffice from the `PATH`, locked in with `bwrap` if there is one, or from Flatpak with `--sandbox`; PDFs kept in `~/.cache/onyx/documents` | LibreOffice in Program Files, kept in `%LOCALAPPDATA%\onyx` | LibreOffice in Applications, kept in `~/Library/Caches/onyx` |
+| Films and music | `ffmpeg` and `ffprobe` from the `PATH`, locked in with `bwrap` if there is one, [0015](../decisions/0015-ffmpeg.md); sound through ALSA, which PipeWire and PulseAudio answer | the same programs, not locked in; sound through CoreAudio | the same programs, not locked in; sound through WASAPI |
 | Thumbnails | `~/.cache/thumbnails`, shared with all programs; nothing is kept about drives that can go or are encrypted | in memory only | in memory only |
 | Keeping the screen on | `org.freedesktop.ScreenSaver`, or the portal | planned for M10 | planned for M10 |
 | Permissions | mode bits, owner, group | mode bits, owner, group | attributes, ACLs |
@@ -66,6 +69,7 @@ Found by reading the 0.3.0 sources on 2026-12-24. Check again after each upgrade
 | Hiding the pointer | Only when a key is pressed, until it moves | A talk sends a key that no keyboard has, with the laser after every move |
 | Full screen, Wayland | The wished screen is not passed on | The windows of a talk can swap their parts |
 | Screens, X11 | All monitors count as one | The speaker view opens by hand |
+| Windows without the focus | Drawn at most 30 times in a second, and the same with an energy saver | The app turns both off, or films would stutter while the user works in another window |
 | Video surface | The `surface` element accepts frames only on Apple systems | Linux and Windows video must upload frames as images, or needs upstream work |
 
 ## Linux notes

@@ -9,7 +9,7 @@ The player (PLY-01 to PLY-10) shall play every common format. GPUI takes video s
 
 ## Decision
 
-- **We run the program `ffmpeg`,** as we do with git ([0011](0011-installed-git.md)). It writes raw pictures and sound into two pipes, from one process. Without it, films open with the usual app.
+- **We run the program `ffmpeg`,** as we do with git ([0011](0011-installed-git.md)). One process writes raw pictures into a pipe, and another one the sound. Without it, films open with the usual app.
 - **Sound goes out through `cpal`** (Apache). What was heard is the clock for the pictures.
 - **Pictures are asked for at the size they are shown,** never larger.
 - The file is handed over opened, as standard input (`-protocol_whitelist fd -fd 0 -i fd:`). Jumping works with that.
@@ -31,6 +31,9 @@ The player (PLY-01 to PLY-10) shall play every common format. GPUI takes video s
 - 4K in full size takes too much of the UI thread for a fast screen. On a 4K monitor in full screen the picture may have to be 1440p.
 - Decoding with the graphics card saves work but makes jumps slower. Start with the processor, and use the card for large films only.
 - Starting a stream of `cpal` reports errors now and then. Keep one open and feed it anew after a jump.
+
+- **Two processes** instead of one with two pipes, which was decided first (changed on 2026-12-27 while building): in one, the slower reader stops the other, and every change of size or sound track would interrupt both. The file is read twice, which cost nothing that could be measured.
+- **Times of pictures are rounded** in many files. A jump goes a third of a picture before the wanted one, or it could be missed.
 
 ## Alternatives
 

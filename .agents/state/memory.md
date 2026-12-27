@@ -164,6 +164,10 @@ Things that surprised us and would cost time again. One short entry each: the fa
 - **LibreOffice from Flatpak** ends at once with `--sandbox` and says nothing, unless `LIBO_FLATPAK` is unset: it wants a name on the desktop's bus. (Seen 2026-12-27)
 - **An input reports a change on Enter** as well, with the same words. Whoever searches has to compare them.
 - **Tests of views with office documents** call `testing::set_office` for their folder, or the installed LibreOffice and the real cache are used.
+- **GPUI draws a window without the focus only 30 times in a second.** `inactive_frame_interval: None` in the options of the window turns that off. In `Xvfb` no window has the focus, so everything measured there was throttled too.
+- **How smooth a film is** cannot be measured in `Xvfb`: a window of 640x480 shows 60 pictures in a second, one of 1200x800 only 20, since the processor draws. The numbers are in the log with `ONYX_LOG=debug` when a film is closed.
+- **`ObjectFit::Contain` does not hold an image** that is higher than its room, because the box gets the proportions of the image. The player calculates the place itself.
+- **Times of pictures are rounded** in Matroska. `-ss` to exactly the time of a picture gives the next one.
 
 ## User preferences
 

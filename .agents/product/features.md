@@ -101,8 +101,8 @@ Milestones are described in the [roadmap](../plans/roadmap.md).
 | PRV-04 | Text and code with syntax highlighting, changed right in the sidebar and the quick preview | M7 | done |
 | PRV-05 | Markdown (GFM) as a page, with a button to its source. Images from the web only after a click, for each file, until Onyx ends | M7 | done |
 | PRV-06 | PDF: pages, zoom, small pages, outline, find, choose and copy text, links, password | M7 | done |
-| PRV-07 | Audio playback with cover art and tags | M7 | planned |
-| PRV-08 | Video playback | M7 | planned |
+| PRV-07 | Audio playback with cover art and tags | M7 | building (no cover yet) |
+| PRV-08 | Video playback | M7 | done |
 | PRV-09 | Thumbnails for images, PDF and video, cached | M7 | building |
 | PRV-10 | Folder summaries, hex view for unknown files (M7); archive summaries (M8) | M7 | building |
 | PRV-11 | CSV and similar texts as a table: sort, find, copy, widths, also edited as text | M7 | done |
@@ -115,15 +115,15 @@ Milestones are described in the [roadmap](../plans/roadmap.md).
 
 | ID | Feature | Milestone | Status |
 | --- | --- | --- | --- |
-| PLY-01 | Play, pause and jump, with sound and picture together | M7 | planned |
-| PLY-02 | Keys, clicks and signs as on YouTube | M7 | planned |
-| PLY-03 | Bar with chapters and small pictures | M7 | planned |
-| PLY-04 | Speed from 0.25 to 2 with the right pitch | M7 | planned |
-| PLY-05 | Subtitles from the film or a file beside it; several sound tracks | M7 | planned |
-| PLY-06 | Theatre, full screen, small player in the corner of the window | M7 | planned |
+| PLY-01 | Play, pause and jump, with sound and picture together | M7 | done |
+| PLY-02 | Keys, clicks and signs as on YouTube | M7 | done |
+| PLY-03 | Bar with chapters and small pictures | M7 | building (no small pictures yet) |
+| PLY-04 | Speed from 0.25 to 2 with the right pitch | M7 | done |
+| PLY-05 | Subtitles from the film or a file beside it; several sound tracks | M7 | building (sound tracks) |
+| PLY-06 | Theatre, full screen, small player in the corner of the window | M7 | building (no small player yet) |
 | PLY-07 | Next film or song of the folder, repeat | M7 | planned |
 | PLY-08 | Go on where a film was left | M7 | planned |
-| PLY-09 | Even volume, HDR on ordinary screens, single pictures | M7 | planned |
+| PLY-09 | Even volume, HDR on ordinary screens, single pictures | M7 | building (single pictures) |
 | PLY-10 | Stats for nerds | M7 | planned |
 
 ## Editor (`editor`)

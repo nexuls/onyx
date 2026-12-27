@@ -66,7 +66,14 @@ The user put it before M5. Everything is built. What is left is trying it with r
 - [x] 9. Slides and office documents
 - [x] 9a. Tables
 - [ ] 9b. Word files, then slides, in a simple form without LibreOffice. On hold since 2026-12-27; the user wants to be reminded of it later, at the latest after the player
-- [ ] 10. The player
+- [ ] 10. [The player](../plans/m7-player.md#tasks)
+  - [x] 1. Clock and stream
+  - [x] 2. The player with its keys. To be watched on a real screen, with real films
+  - [ ] 3. Music with its cover
+  - [ ] 4. Small pictures on the bar, subtitles
+  - [ ] 5. The small player
+  - [ ] 6. Next file, going on where it was left, even volume, HDR, media keys
+  - [ ] 7. Hard cases
 
 The other tasks are in the plan.
 

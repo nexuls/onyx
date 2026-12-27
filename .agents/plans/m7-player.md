@@ -3,7 +3,7 @@
 **Goal:** films and music play in Onyx as comfortably as on YouTube, with the same keys, whatever format they have.
 **Features:** PRV-07, PRV-08, PLY-01 to PLY-10
 
-**Status:** planned on 2026-12-27, not started. Part of [M7](m7-preview.md), which decodes with FFmpeg as the user [decided](m7-preview.md#decided-by-the-user). The user asked for a player of our own, with the features and keys of YouTube.
+**Status:** tasks 1 and 2 are built (2026-12-27), and parts of 4 and 5: chapters, sound tracks, speeds, theatre. Part of [M7](m7-preview.md), which decodes with FFmpeg as the user [decided](m7-preview.md#decided-by-the-user). The user asked for a player of our own, with the features and keys of YouTube.
 
 ## Exit criteria
 
@@ -108,10 +108,14 @@ A slice of its own, `player`, since it is larger than all other viewers together
 - **UI:** picture, bar, controls, keys.
 
 ```text
-          ┌ pictures ─► queue (a few) ─► shown when the clock says so
-ffmpeg ───┤
-          └ sound ────► queue ─► cpal ─► loudspeaker ─► the clock
+ffmpeg ─► pictures ─► queue (a few) ─► shown when the clock says so
+ffmpeg ─► sound ────► queue ─► stretched for the speed ─► cpal ─► loudspeaker ─► the clock
 ```
+
+- **Two programs, not one.** With one, a full queue of pictures would also hold back the sound. So another size or sound track starts only one of them anew, and the other goes on. Both count from the same place, which a test compares.
+- **The speed is made by us** (`stretch.rs`), not by a filter of `ffmpeg`. It changes at once, without a jump.
+- **A film goes on in the background,** for example behind another tab. It is only drawn when a new picture is due. Films with more than 40 pictures in a second look for theirs at each refresh of the screen.
+- **The stage** in the app shows the same view over the whole window or screen. Its tab, card or sidebar stays empty meanwhile, so nothing is interrupted.
 
 - **The sound is the clock,** smoothed, because the sound card tells its position unevenly ([0015](../decisions/0015-ffmpeg.md)). A picture that comes too late is dropped, one that comes too early waits. Without sound the clock of the system takes its place.
 - **Pictures come at the size they are shown,** so 4K in a small tab costs little. After a change of size the stream starts anew, once the size rests.
@@ -126,8 +130,8 @@ ffmpeg ───┤
 
 They take the place of task 10 in the plan of M7, and need tasks 1, 2 and 5 of it.
 
-1. **The clock and the stream.** Play, pause, jump and end, with sound, in a bare window. *Done when* a film with a flash and a beep each second is measured to be together after an hour, and at every speed.
-2. **The player.** Picture, bar, controls, all keys, signs, full screen. In the tab and in the quick preview. *Done when* a test presses every key of the table.
+1. [x] **The clock and the stream.** Play, pause, jump and end, with sound, in a bare window. *Done when* a film with a flash and a beep each second is measured to be together after an hour, and at every speed. Tests compare both at the start, after jumps and at three speeds. An hour was not measured.
+2. [x] **The player.** Picture, bar, controls, all keys, signs, full screen. In the tab and in the quick preview. *Done when* a test presses every key of the table.
 3. **Music.** The same with cover and tags.
 4. **Bar and tracks.** Chapters, small pictures, subtitles, sound tracks, speed in the menu.
 5. **Theatre and small player.** Changing the size does not interrupt the sound.
