@@ -6158,6 +6158,7 @@ name = "onyx-platform"
 version = "0.1.0"
 dependencies = [
  "arboard",
+ "async-channel",
  "env_logger",
  "futures-lite",
  "landlock",

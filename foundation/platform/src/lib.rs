@@ -16,6 +16,7 @@ mod file_types;
 mod folders;
 mod launch;
 mod lock_in;
+pub mod now_playing;
 pub mod office;
 mod terminal;
 pub mod themes;
