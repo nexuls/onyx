@@ -8,6 +8,16 @@ use super::Drawn;
 
 /// Draws a page, however old its picture is. `scale` counts our pixels for each point.
 pub(crate) fn picture(drawn: Vec<Drawn>, scale: f32, density: f32) -> impl IntoElement + use<> {
+    rounded_picture(drawn, scale, density, px(0.0))
+}
+
+/// The same with round corners, for small ones.
+pub(crate) fn rounded_picture(
+    drawn: Vec<Drawn>,
+    scale: f32,
+    density: f32,
+    corner: Pixels,
+) -> impl IntoElement + use<> {
     canvas(
         |_, _, _| (),
         move |page, (), window, _| {
@@ -16,7 +26,8 @@ pub(crate) fn picture(drawn: Vec<Drawn>, scale: f32, density: f32) -> impl IntoE
             let origin = point(snap(page.origin.x), snap(page.origin.y));
             for Drawn { image, part, .. } in drawn {
                 let place = on_page(origin, of(part), scale);
-                let painted = window.paint_image(page, place, Corners::default(), image, 0, false);
+                let painted =
+                    window.paint_image(page, place, Corners::all(corner), image, 0, false);
                 if let Err(error) = painted {
                     log::warn!("a page could not be drawn: {error}");
                 }

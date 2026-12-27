@@ -3,6 +3,8 @@
 use gpui_kit::{App, KeyBinding, actions};
 use onyx_ui::{Shortcut, ShortcutGroup, main_key};
 
+use crate::presenting::commands;
+
 /// Set on every viewer.
 pub(crate) const VIEWER: &str = "Viewer";
 /// Set on one that is only a card over the files.
@@ -104,6 +106,7 @@ pub fn init(folders: &'static str, cx: &mut App) {
         KeyBinding::new(main_key!("f"), FindInDocument, viewer),
     ]);
     bind_document(cx);
+    commands::bind_keys(cx);
 }
 
 fn bind_document(cx: &mut App) {
@@ -147,7 +150,7 @@ fn bind_document(cx: &mut App) {
 /// The commands of this slice, in words.
 #[must_use]
 pub fn shortcuts() -> Vec<ShortcutGroup> {
-    vec![preview(), documents()]
+    vec![preview(), documents(), commands::shortcuts()]
 }
 
 fn documents() -> ShortcutGroup {

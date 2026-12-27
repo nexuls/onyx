@@ -12,7 +12,7 @@ use std::time::Duration;
 use gpui_kit::{App, Context, RenderImage, Task};
 use onyx_preview::{Area, Document, PagePart, PageSize};
 
-pub(crate) use self::paint::{on_page, picture};
+pub(crate) use self::paint::{on_page, picture, rounded_picture};
 use self::parts::{around, covers, whole};
 use crate::maker::to_image;
 

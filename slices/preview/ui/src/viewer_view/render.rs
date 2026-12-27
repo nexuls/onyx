@@ -17,6 +17,7 @@ use crate::actions::{
 };
 use crate::document_view::DocumentView;
 use crate::picture_view::PictureView;
+use crate::presenting::commands::Present;
 
 /// As high as the title of any other card.
 const HEADER: Pixels = px(40.0);
@@ -96,6 +97,11 @@ impl ViewerView {
         let view = view.on_action(cx.listener(|view, _: &FindInDocument, window, cx| {
             if let Some(document) = view.glance.read(cx).document().cloned() {
                 document.update(cx, |document, cx| document.open_find(window, cx));
+            }
+        }));
+        let view = view.on_action(cx.listener(|view, _: &Present, window, cx| {
+            if let Some(document) = view.glance.read(cx).document().cloned() {
+                document.update(cx, |document, cx| document.present(window, cx));
             }
         }));
         let view = steps!(view,

@@ -10,17 +10,18 @@ use std::sync::Arc;
 
 use gpui_kit::base::VirtualListScrollHandle;
 use gpui_kit::{
-    App, Context, FocusHandle, Focusable, Pixels, ScrollHandle, Size, Subscription, Window, px,
-    size,
+    App, Context, Entity, FocusHandle, Focusable, Pixels, ScrollHandle, Size, Subscription, Window,
+    px, size,
 };
 use onyx_core::AbsPath;
-use onyx_preview::{Contents, Document, Layout, Shelf, Zoom};
+use onyx_preview::{Contents, Document, Ink, Layout, Shelf, Zoom};
 
 use self::choice::{Choice, Held};
 use self::find::Find;
 use self::going::Going;
 use self::panel::Panel;
 use self::texts::Text;
+use crate::presenting::{Ended, Presentation};
 use crate::sheets::Sheets;
 use crate::turning::Turning;
 
@@ -33,7 +34,7 @@ mod page;
 mod panel;
 mod render;
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 mod texts;
 mod turning;
 
@@ -69,6 +70,10 @@ pub(crate) struct DocumentView {
     find: Option<Find>,
     /// The field for the number of a page.
     going: Option<Going>,
+    /// The talk that was started here, until it ends.
+    talk: Option<(Entity<Presentation>, Subscription)>,
+    /// What was drawn during talks. It is kept as long as the document is open.
+    ink: Ink,
     focus: FocusHandle,
     _release: Subscription,
 }
@@ -110,12 +115,19 @@ impl DocumentView {
             is_over_text: false,
             find: None,
             going: None,
+            talk: None,
+            ink: Ink::default(),
             focus: cx.focus_handle(),
             _release: cx.on_release(|view: &mut Self, cx| {
                 view.pages.clear(cx);
                 view.strip.clear(cx);
             }),
         }
+    }
+
+    #[cfg(test)]
+    pub(crate) fn talk(&self) -> Option<Entity<Presentation>> {
+        self.talk.as_ref().map(|(talk, _)| talk.clone())
     }
 
     pub(crate) const fn path(&self) -> &AbsPath {
@@ -145,7 +157,37 @@ impl DocumentView {
         (self.choice, self.held) = (None, None);
         self.shelf = self.lay(page, self.zoom);
         self.search(cx);
+        if let Some((talk, _)) = &self.talk {
+            let document = Rc::clone(&self.document);
+            talk.update(cx, |talk, cx| talk.renew(document, cx));
+        }
         cx.notify();
+    }
+
+    /// Shows the pages as slides, beginning with the one in sight.
+    pub(crate) fn present(&mut self, window: &Window, cx: &mut Context<Self>) {
+        if let Some((talk, _)) = &self.talk {
+            return talk.update(cx, |talk, cx| talk.activate(cx));
+        }
+        let name = self.path.name().map(|name| name.display().to_string());
+        let (name, document) = (name.unwrap_or_default(), Rc::clone(&self.document));
+        let talk = Presentation::start(
+            name.into(),
+            document,
+            self.ink.clone(),
+            self.current(),
+            window,
+            cx,
+        );
+        let ended = cx.subscribe(&talk, |view, talk, _: &Ended, cx| {
+            view.talk = None;
+            // Where the talk has ended, reading goes on.
+            let talk = talk.read(cx);
+            let slide = talk.slide();
+            view.ink = talk.ink();
+            view.go_to_page(slide, cx);
+        });
+        self.talk = Some((talk, ended));
     }
 
     /// Whether the pages in sight are drawn, or cannot be.

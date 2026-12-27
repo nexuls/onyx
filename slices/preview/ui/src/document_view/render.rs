@@ -17,6 +17,7 @@ use crate::actions::{
     ShowAllPages, ShowOnePage, ShowRealSize, ShowTwoPages, ShowWhole, TYPING_IN_DOCUMENT,
     TogglePages, ZoomIn, ZoomOut,
 };
+use crate::presenting::commands::Present;
 use crate::sheets::Wish;
 
 impl Render for DocumentView {
@@ -168,6 +169,7 @@ impl DocumentView {
             FindPrevious => |view, cx| view.find_next(Towards::Start, cx);
         )
         .on_action(cx.listener(|view, _: &FindInDocument, window, cx| view.open_find(window, cx)))
+        .on_action(cx.listener(|view, _: &Present, window, cx| view.present(window, cx)))
         .on_action(cx.listener(|view, _: &GoToPage, window, cx| view.ask_for_page(window, cx)))
         .on_action(cx.listener(|view, _: &CloseField, window, cx| view.close_field(window, cx)))
     }

@@ -20,6 +20,7 @@ use crate::actions::{
     ShowOnePage, ShowRealSize, ShowTwoPages, ShowWhole, TYPING_IN_DOCUMENT, TogglePages, ZoomIn,
     ZoomOut,
 };
+use crate::presenting::commands::Present;
 
 impl DocumentView {
     pub(super) fn bar(&self, cx: &Context<Self>) -> Div {
@@ -52,6 +53,7 @@ impl DocumentView {
             )
             .child(self.button(IconName::ZoomIn, "Zoom in", &ZoomIn))
             .child(self.button(fit, fits, &ShowWhole))
+            .child(self.button(IconName::Presentation, "Present", &Present))
     }
 
     /// Which page it is. A click asks for another one.

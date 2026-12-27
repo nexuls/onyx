@@ -15,13 +15,13 @@ use crate::ViewerView;
 
 mod turning;
 
-struct Look {
-    tree: Tree,
+pub(crate) struct Look {
+    pub(crate) tree: Tree,
     viewer: Entity<ViewerView>,
-    hand: VisualTestContext,
+    pub(crate) hand: VisualTestContext,
 }
 
-async fn open(content: &str, cx: &mut TestAppContext) -> Look {
+pub(crate) async fn open(content: &str, cx: &mut TestAppContext) -> Look {
     read_here();
     // The file is read by a thread.
     cx.executor().allow_parking();
@@ -46,21 +46,21 @@ async fn open(content: &str, cx: &mut TestAppContext) -> Look {
 }
 
 impl Look {
-    fn document(&self) -> Option<Entity<DocumentView>> {
+    pub(crate) fn document(&self) -> Option<Entity<DocumentView>> {
         self.viewer
             .read_with(&self.hand, |viewer, cx| viewer.document(cx).cloned())
     }
 
-    fn read<R>(&self, read: impl FnOnce(&DocumentView, &App) -> R) -> R {
+    pub(crate) fn read<R>(&self, read: impl FnOnce(&DocumentView, &App) -> R) -> R {
         self.document().unwrap().read_with(&self.hand, read)
     }
 
-    fn page(&self) -> usize {
+    pub(crate) fn page(&self) -> usize {
         self.read(|view, _| view.current())
     }
 
     #[track_caller]
-    fn wait(&mut self, wanted: impl Fn(&DocumentView) -> bool) {
+    pub(crate) fn wait(&mut self, wanted: impl Fn(&DocumentView) -> bool) {
         let start = Instant::now();
         loop {
             self.hand
@@ -75,13 +75,13 @@ impl Look {
         }
     }
 
-    fn draw(&mut self) {
+    pub(crate) fn draw(&mut self) {
         self.hand.run_until_parked();
         self.hand.update(|window, cx| window.draw(cx).clear(cx));
         self.hand.run_until_parked();
     }
 
-    fn keys(&mut self, keys: &str) {
+    pub(crate) fn keys(&mut self, keys: &str) {
         self.draw();
         self.hand.simulate_keystrokes(keys);
         self.draw();

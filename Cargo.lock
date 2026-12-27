@@ -5906,6 +5906,7 @@ dependencies = [
  "async-channel",
  "gpui-kit",
  "image",
+ "jiff 1.1.1",
  "log",
  "onyx-core",
  "onyx-preview",
