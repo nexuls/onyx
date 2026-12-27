@@ -16,6 +16,7 @@ use super::*;
 use crate::actions;
 
 mod keys;
+mod left;
 mod words;
 
 const FILM: &str = "seconds 100\npicture 64 36\nsound\nsound\nchapter 0 Sea\nchapter 40 Land";
@@ -27,10 +28,14 @@ struct Cinema {
 }
 
 async fn open(text: &str, start: Start, cx: &mut TestAppContext) -> Cinema {
-    onyx_player::testing::make_up();
-    cx.executor().allow_parking();
     let tree = Tree::new(&[]);
     tree.write("film.mp4", text);
+    open_in(tree, start, cx).await
+}
+
+async fn open_in(tree: Tree, start: Start, cx: &mut TestAppContext) -> Cinema {
+    onyx_player::testing::make_up();
+    cx.executor().allow_parking();
     let path = AbsPath::parse(tree.at("film.mp4")).unwrap();
     let opening = cx.update(|cx| {
         gpui_kit::init(cx);

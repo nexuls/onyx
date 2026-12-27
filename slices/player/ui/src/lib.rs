@@ -12,4 +12,4 @@ mod pointer;
 mod time;
 
 pub use actions::{CONTEXT, init, shortcuts};
-pub use player_view::{Extent, PlayerEvent, PlayerTool, PlayerView, Start};
+pub use player_view::{Extent, PlayerEvent, PlayerTool, PlayerView, SeenFilms, Start};

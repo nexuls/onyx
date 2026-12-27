@@ -22,6 +22,7 @@ impl PlayerView {
     /// Begins to sleep from picture to picture, now that something has changed.
     pub(super) fn drive(&mut self, cx: &mut Context<Self>) {
         self.keep_awake(cx);
+        self.note_place(cx);
         cx.notify();
         self.driver = Some(cx.spawn(async move |view, cx| {
             loop {
@@ -85,6 +86,7 @@ impl PlayerView {
             if player.state() != state {
                 self.keep_awake(cx);
             }
+            self.note_place(cx);
             cx.notify();
         }
         self.exchange(before, cx);

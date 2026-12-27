@@ -10,6 +10,7 @@ use onyx_browse::ViewSettings;
 use onyx_core::AbsPath;
 use onyx_git::{Known, Looks};
 use onyx_places::Pins;
+use onyx_player::Seen;
 use onyx_workbench::{Geode, Session, SidePart, Sidebar, TabContent, WindowSize, Workspace};
 
 use kept::Kept;
@@ -26,6 +27,7 @@ pub(crate) struct Memory {
     sidebar: Kept<Sidebar>,
     pins: Kept<Pins>,
     session: Kept<Session>,
+    films: Kept<Seen>,
 }
 
 impl Memory {
@@ -40,6 +42,7 @@ impl Memory {
             sidebar: Kept::read(folder),
             pins: Kept::read(folder),
             session: Kept::read(folder),
+            films: Kept::read(folder),
         }
     }
 
@@ -85,6 +88,15 @@ impl Memory {
 
     pub(crate) const fn pins(&self) -> &Pins {
         &self.pins.now
+    }
+
+    /// Where films were left.
+    pub(crate) const fn films(&self) -> &Seen {
+        &self.films.now
+    }
+
+    pub(crate) fn remember_films(&mut self, seen: Seen, cx: &App) {
+        self.films.change(seen, cx);
     }
 
     pub(crate) fn remember_view(&mut self, settings: ViewSettings, cx: &mut Context<Self>) {
@@ -191,6 +203,7 @@ impl Memory {
         let (preview, apps) = (self.preview.writer(), self.apps.writer());
         let (git, repositories) = (self.git.writer(), self.repositories.writer());
         let (pins, session) = (self.pins.writer(), self.session.writer());
+        let films = self.films.writer();
         cx.background_spawn(async move {
             view();
             preview();
@@ -200,6 +213,7 @@ impl Memory {
             sidebar();
             pins();
             session();
+            films();
         })
     }
 }

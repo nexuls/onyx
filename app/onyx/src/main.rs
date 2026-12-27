@@ -34,6 +34,7 @@ use onyx_appearance_ui::AppearanceModel;
 use onyx_git::Git;
 use onyx_git_ui::Repositories;
 use onyx_places_ui::PlacesView;
+use onyx_player_ui::SeenFilms;
 use onyx_terminal::Program;
 use onyx_transfer::FileClipboard;
 use onyx_transfer_ui::TransferModel;
@@ -96,8 +97,15 @@ fn main() {
                     let tabs = start.tabs(&mut memory);
                     let memory = cx.new(|_| memory);
                     let remembered = memory.clone();
-                    cx.on_app_quit(move |cx| remembered.read(cx).write_now(cx))
-                        .detach();
+                    cx.on_app_quit(move |cx| {
+                        // Nobody would hear of it any more.
+                        let seen = SeenFilms::now(cx);
+                        remembered.update(cx, |memory, cx| {
+                            memory.remember_films(seen, cx);
+                            memory.write_now(cx)
+                        })
+                    })
+                    .detach();
                     open_window(appearance, memory, tabs, cx)
                 });
                 // Without a window the app would keep running with nothing to show.
@@ -108,6 +116,17 @@ fn main() {
             })
             .detach();
         });
+}
+
+/// Films go on where they were left, also after the next start.
+fn follow_films(memory: &Entity<Memory>, cx: &mut App) {
+    cx.set_global(SeenFilms(memory.read(cx).films().clone()));
+    let memory = memory.clone();
+    cx.observe_global::<SeenFilms>(move |cx| {
+        let seen = cx.global::<SeenFilms>().0.clone();
+        memory.update(cx, |memory, cx| memory.remember_films(seen, cx));
+    })
+    .detach();
 }
 
 fn open_window(
@@ -129,6 +148,7 @@ fn open_window(
     gpui_kit::open_window(options, cx, move |window, cx| {
         appearance.update(cx, |model, cx| model.follow(window, cx));
         thumbnails::init(&memory, cx);
+        follow_films(&memory, cx);
         let home = onyx_platform::home_folder();
         let places = cx.new(|cx| {
             let pins = memory.read(cx).pins().clone();

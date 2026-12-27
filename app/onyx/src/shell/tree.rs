@@ -8,6 +8,7 @@ use gpui_kit::{Context, Entity, Focusable as _, Window};
 use onyx_core::{AbsPath, NonEmpty};
 use onyx_geode_ui::{TreeEvent, TreeView};
 use onyx_git_ui::Subject;
+use onyx_player_ui::SeenFilms;
 use onyx_transfer::Request;
 use onyx_workbench::SidePart;
 
@@ -145,6 +146,7 @@ impl Shell {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        SeenFilms::follow(moves, cx);
         // First the tree, which else would look for the new path of the text.
         for geode in &self.geodes {
             geode.tree.update(cx, |tree, cx| {

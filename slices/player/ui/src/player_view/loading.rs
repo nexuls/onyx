@@ -95,10 +95,12 @@ impl PlayerView {
             speed: onyx_player::Speed::NORMAL,
             volume: habits::volume(cx),
         };
+        let from = self.left_at(film.duration, cx);
         let source = (decoder, self.path.clone(), Arc::clone(film));
         let make: Make<Arc<RenderImage>> = Arc::new(to_image);
         self.cover = Cover::read(self, film, cx);
-        let player = Player::new(source, make, look, Output::usual(), Duration::ZERO);
+        let player = Player::new(source, make, look, Output::usual(), from);
+        self.noted = from;
         self.content = Content::Playing(Box::new(player));
         self.look_for_words(cx);
         match self.start {

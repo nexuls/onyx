@@ -13,6 +13,7 @@ mod mixer;
 mod player;
 mod probe;
 mod queue;
+mod seen;
 mod settings;
 mod speaker;
 mod still;
@@ -27,6 +28,7 @@ pub use film::{
     Chapter, Cover, Film, Rate, Script, Size, SoundTrack, SubtitleTrack, Turned, Vision,
 };
 pub use player::{Look, Make, Player, State, Stats};
+pub use seen::Seen;
 pub use settings::{Speed, Volume};
 pub use speaker::Output;
 pub use still::{Still, Stills, cover_of, still_at};

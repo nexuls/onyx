@@ -98,6 +98,12 @@ pub(crate) fn set_captions(cx: &mut App, change: impl FnOnce(&mut Captions)) {
     change(&mut cx.default_global::<Habits>().captions);
 }
 
+/// The one that plays, or did last.
+pub(crate) fn playing(cx: &App) -> Option<Entity<PlayerView>> {
+    let habits = cx.try_global::<Habits>()?;
+    habits.playing.as_ref()?.upgrade()
+}
+
 /// Says that this one plays now. Gives back the one that has to stop for it.
 pub(crate) fn take_over(view: &Entity<PlayerView>, cx: &mut App) -> Option<Entity<PlayerView>> {
     let playing = &mut cx.default_global::<Habits>().playing;

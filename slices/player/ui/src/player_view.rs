@@ -3,7 +3,7 @@
 //! It also goes on while nobody looks, for example behind another tab.
 
 use std::sync::Arc;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use gpui_kit::{
     App, Bounds, Context, EventEmitter, FocusHandle, Focusable, Pixels, RenderImage, SharedString,
@@ -13,6 +13,7 @@ use onyx_core::AbsPath;
 use onyx_player::awake::Awake;
 use onyx_player::{Film, Player, State};
 
+pub use self::left::SeenFilms;
 pub use self::types::{Extent, PlayerEvent, PlayerTool, Start};
 
 use self::controls::Controls;
@@ -26,6 +27,7 @@ mod commands;
 mod controls;
 mod cover;
 mod driving;
+mod left;
 mod loading;
 mod menu;
 mod pressing;
@@ -44,6 +46,8 @@ pub struct PlayerView {
     path: AbsPath,
     content: Content,
     start: Start,
+    /// The place that was noted last, for the next time.
+    noted: Duration,
     extent: Extent,
     /// Where the film is drawn, and how many pixels of the screen one of ours has.
     room: Bounds<Pixels>,
@@ -99,6 +103,7 @@ impl PlayerView {
             if let Some(player) = view.player() {
                 log::debug!("the film is over: {:?}", player.stats());
             }
+            view.note_after(Duration::ZERO, cx);
             view.forget_pictures(cx);
         })
         .detach();
@@ -106,6 +111,7 @@ impl PlayerView {
             content: Self::read(&path, cx),
             path,
             start,
+            noted: Duration::ZERO,
             extent: Extent::Inside,
             room: Bounds::default(),
             density: 1.0,
