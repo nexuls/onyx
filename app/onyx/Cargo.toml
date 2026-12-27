@@ -53,4 +53,5 @@ gpui-kit = { workspace = true, features = ["test-support"] }
 onyx-appearance.workspace = true
 onyx-testkit.workspace = true
 onyx-theme.workspace = true
+onyx-preview = { workspace = true, features = ["test-support"] }
 onyx-ui = { workspace = true, features = ["test-support"] }

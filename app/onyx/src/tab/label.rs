@@ -2,7 +2,7 @@
 
 use gpui_kit::SharedString;
 use gpui_kit::assets::IconName;
-use onyx_core::AbsPath;
+use onyx_core::{AbsPath, Category};
 use onyx_git::DiffOf;
 use onyx_ui::Logo;
 use onyx_workbench_ui::{TabLabel, TabState};
@@ -33,11 +33,15 @@ pub(super) fn of_file(file: &AbsPath, state: TabState) -> TabLabel {
     }
 }
 
-/// The name of a picture.
-pub(super) fn of_picture(file: &AbsPath, state: TabState) -> TabLabel {
+/// The name of a file that is looked at.
+pub(super) fn of_viewed(file: &AbsPath, category: Category, state: TabState) -> TabLabel {
+    let label = of_file(file, state);
+    if category != Category::Image {
+        return label;
+    }
     TabLabel {
         icon: IconName::Image.into(),
-        ..of_file(file, state)
+        ..label
     }
 }
 

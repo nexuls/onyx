@@ -27,7 +27,7 @@ impl Render for Reader {
                     div()
                         .flex_1()
                         .min_h_0()
-                        .p(space::MEDIUM)
+                        .when(!self.glance.read(cx).fills_all(), |it| it.p(space::MEDIUM))
                         .child(self.glance.clone()),
                 ),
         }

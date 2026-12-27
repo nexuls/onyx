@@ -9,7 +9,11 @@ pub(crate) const VIEWER: &str = "Viewer";
 pub(crate) const QUICK: &str = "Viewer QuickPreview";
 
 /// The same while somebody types in it.
-pub(crate) const TYPING: &str = "QuickPreviewText";
+pub(crate) const TYPING: &str = "ViewerText";
+/// Set on every document, wherever it is.
+pub(crate) const DOCUMENT: &str = "Document";
+/// The same while somebody types in one of its fields.
+pub(crate) const TYPING_IN_DOCUMENT: &str = "DocumentText";
 
 actions!(
     preview,
@@ -39,6 +43,38 @@ actions!(
     ]
 );
 
+actions!(
+    document,
+    [
+        ScrollDown,
+        ScrollUp,
+        /// Goes on by as much as is in sight.
+        ScreenDown,
+        ScreenUp,
+        /// The next page, or the right side of one that is wider than the view.
+        PageRight,
+        PageLeft,
+        FirstPage,
+        LastPage,
+        /// One below the other.
+        ShowAllPages,
+        ShowOnePage,
+        /// Side by side.
+        ShowTwoPages,
+        /// Asks for the number of a page.
+        GoToPage,
+        /// Shows or hides the small pages and the outline.
+        TogglePages,
+        FindInDocument,
+        FindNext,
+        FindPrevious,
+        /// Puts the field for finding or for the page away.
+        CloseField,
+        CopyChosen,
+        ChooseAll
+    ]
+);
+
 /// Binds the keys. Call once at the start. `folders` is where files are chosen.
 pub fn init(folders: &'static str, cx: &mut App) {
     let viewer = Some(VIEWER);
@@ -64,13 +100,80 @@ pub fn init(folders: &'static str, cx: &mut App) {
         KeyBinding::new("enter", OpenShown, quick),
         KeyBinding::new("space", CloseQuickPreview, quick),
         KeyBinding::new("escape", CloseQuickPreview, quick),
+        // Also before the document has the keys.
+        KeyBinding::new(main_key!("f"), FindInDocument, viewer),
+    ]);
+    bind_document(cx);
+}
+
+fn bind_document(cx: &mut App) {
+    let document = Some(DOCUMENT);
+    let typing = Some(TYPING_IN_DOCUMENT);
+    // On the card, Space puts it away.
+    let not_on_card = Some("Document && !QuickPreview");
+    cx.bind_keys([
+        KeyBinding::new("down", ScrollDown, document),
+        KeyBinding::new("up", ScrollUp, document),
+        KeyBinding::new("pagedown", ScreenDown, document),
+        KeyBinding::new("pageup", ScreenUp, document),
+        KeyBinding::new("space", ScreenDown, not_on_card),
+        KeyBinding::new("shift-space", ScreenUp, not_on_card),
+        KeyBinding::new("right", PageRight, document),
+        KeyBinding::new("left", PageLeft, document),
+        KeyBinding::new("home", FirstPage, document),
+        KeyBinding::new("end", LastPage, document),
+        KeyBinding::new(main_key!("g"), GoToPage, document),
+        KeyBinding::new("p", TogglePages, document),
+        KeyBinding::new("a", ShowAllPages, document),
+        KeyBinding::new("s", ShowOnePage, document),
+        KeyBinding::new("d", ShowTwoPages, document),
+        KeyBinding::new(main_key!("f"), FindInDocument, document),
+        KeyBinding::new("n", FindNext, document),
+        KeyBinding::new("shift-n", FindPrevious, document),
+        KeyBinding::new("escape", CloseField, typing),
+        KeyBinding::new(main_key!("c"), CopyChosen, document),
+        KeyBinding::new(main_key!("a"), ChooseAll, document),
+        KeyBinding::new("+", ZoomIn, document),
+        KeyBinding::new("=", ZoomIn, document),
+        KeyBinding::new(main_key!("+"), ZoomIn, document),
+        KeyBinding::new(main_key!("="), ZoomIn, document),
+        KeyBinding::new("-", ZoomOut, document),
+        KeyBinding::new(main_key!("-"), ZoomOut, document),
+        KeyBinding::new("0", ShowWhole, document),
+        KeyBinding::new("1", ShowRealSize, document),
     ]);
 }
 
 /// The commands of this slice, in words.
 #[must_use]
 pub fn shortcuts() -> Vec<ShortcutGroup> {
-    vec![ShortcutGroup {
+    vec![preview(), documents()]
+}
+
+fn documents() -> ShortcutGroup {
+    ShortcutGroup {
+        title: "Documents",
+        shortcuts: vec![
+            Shortcut::new("Scroll up or down", ScrollUp).and(ScrollDown),
+            Shortcut::new("A screen up or down", ScreenUp).and(ScreenDown),
+            Shortcut::new("Previous or next page, or sideways", PageLeft).and(PageRight),
+            Shortcut::new("First or last page", FirstPage).and(LastPage),
+            Shortcut::new("Go to a page", GoToPage),
+            Shortcut::new("Show all pages below each other", ShowAllPages),
+            Shortcut::new("Show one page at a time", ShowOnePage),
+            Shortcut::new("Show two pages side by side", ShowTwoPages),
+            Shortcut::new("Show or hide the small pages and the outline", TogglePages),
+            Shortcut::new("Find in the document", FindInDocument),
+            Shortcut::new("Previous or next place", FindPrevious).and(FindNext),
+            Shortcut::new("Close the field", CloseField),
+            Shortcut::new("Choose all text", ChooseAll),
+            Shortcut::new("Copy the chosen text", CopyChosen),
+        ],
+    }
+}
+
+fn preview() -> ShortcutGroup {
+    ShortcutGroup {
         title: "Preview",
         shortcuts: vec![
             Shortcut::new("Show or hide the preview beside the files", TogglePreview),
@@ -79,9 +182,12 @@ pub fn shortcuts() -> Vec<ShortcutGroup> {
             Shortcut::new("Open what the quick preview shows", OpenShown),
             Shortcut::new("Close the quick preview", CloseQuickPreview),
             Shortcut::new("Closer or further away", ZoomIn).and(ZoomOut),
-            Shortcut::new("Show the whole picture", ShowWhole),
-            Shortcut::new("Show the picture in its real size", ShowRealSize),
+            Shortcut::new(
+                "Show the whole picture or page, or fit the width",
+                ShowWhole,
+            ),
+            Shortcut::new("Show it in its real size", ShowRealSize),
             Shortcut::new("Turn the picture to the right or left", TurnRight).and(TurnLeft),
         ],
-    }]
+    }
 }

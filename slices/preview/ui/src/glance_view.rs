@@ -15,9 +15,12 @@ use onyx_preview::{Control, Side, Summary};
 
 use crate::ThumbnailModel;
 use crate::bytes_view::BytesView;
+use crate::document_view::DocumentView;
+use crate::locked_view::LockedView;
 use crate::picture_view::{How, PictureView, Source};
 
 mod beginning;
+mod reading;
 mod render;
 #[cfg(test)]
 mod tests;
@@ -45,6 +48,9 @@ enum Shown {
     /// Nothing was chosen yet.
     Nothing,
     Picture(Entity<PictureView>),
+    Document(Entity<DocumentView>),
+    /// A document that needs a password.
+    Locked(Entity<LockedView>),
     Text(SharedString),
     Folder(Summary),
     Bytes(Entity<BytesView>),
@@ -63,6 +69,8 @@ enum Shown {
 struct Coming {
     control: Option<Control>,
     _answer: Task<()>,
+    /// Set when the content has told that a helper has to read the file.
+    reading: Option<Task<()>>,
     _patience: Task<()>,
 }
 
@@ -120,6 +128,7 @@ impl GlanceView {
         self.coming = Some(Coming {
             control,
             _answer: answer,
+            reading: None,
             _patience: patience,
         });
     }
@@ -136,12 +145,22 @@ impl GlanceView {
         let is_there = match &self.shown {
             Shown::Bytes(bytes) => bytes.read(cx).is_settled(),
             Shown::Nothing
+            // It draws its pages by itself, and has to be on screen for that.
+            | Shown::Document(_)
+            | Shown::Locked(_)
             | Shown::Picture(_)
             | Shown::Text(_)
             | Shown::Folder(_)
             | Shown::Icon { .. } => true,
         };
         is_there && self.coming.is_none()
+    }
+
+    /// The same, and also the pages of a document that are in sight are drawn.
+    #[must_use]
+    pub fn is_drawn(&self, cx: &App) -> bool {
+        let is_there = |it: &Entity<DocumentView>| it.read(cx).is_settled();
+        self.is_settled(cx) && self.document().is_none_or(is_there)
     }
 
     /// Shows the numbers that a file is made of.
@@ -201,6 +220,8 @@ impl GlanceView {
         match &self.shown {
             Shown::Picture(picture) => Some(picture),
             Shown::Nothing
+            | Shown::Document(_)
+            | Shown::Locked(_)
             | Shown::Text(_)
             | Shown::Folder(_)
             | Shown::Bytes(_)

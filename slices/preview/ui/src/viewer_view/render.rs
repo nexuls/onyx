@@ -12,9 +12,10 @@ use onyx_ui::{ActiveStrata as _, ToHsla as _};
 
 use super::{Place, Step, ViewerEvent, ViewerView};
 use crate::actions::{
-    CloseQuickPreview, FileAbove, FileBelow, NextFile, OpenShown, PreviousFile, QUICK,
-    ShowRealSize, ShowWhole, TYPING, TurnLeft, TurnRight, VIEWER, ZoomIn, ZoomOut,
+    CloseQuickPreview, FileAbove, FileBelow, FindInDocument, NextFile, OpenShown, PreviousFile,
+    QUICK, ShowRealSize, ShowWhole, TYPING, TurnLeft, TurnRight, VIEWER, ZoomIn, ZoomOut,
 };
+use crate::document_view::DocumentView;
 use crate::picture_view::PictureView;
 
 /// As high as the title of any other card.
@@ -22,10 +23,13 @@ const HEADER: Pixels = px(40.0);
 
 impl Render for ViewerView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        self.hand_keys_on(window, cx);
         // The bar of a picture says more once that is there.
         let content = div().flex_1().min_h_0();
         let content = match &self.place {
-            Place::Tab { .. } => content.p(space::MEDIUM).child(self.glance.clone()),
+            Place::Tab { .. } => content
+                .when(!self.glance.read(cx).fills_all(), |it| it.p(space::MEDIUM))
+                .child(self.glance.clone()),
             Place::Card(body) => content.child(body.view.clone()),
         };
         let view = div()
@@ -39,8 +43,9 @@ impl Render for ViewerView {
                 Place::Card(_) => "Quick preview",
             })
             .key_context(match self.place {
-                Place::Tab { .. } => VIEWER,
                 // Letters are letters there, and not commands.
+                _ if self.glance.read(cx).is_typing(window, cx) => TYPING,
+                Place::Tab { .. } => VIEWER,
                 Place::Card(ref body) if (body.is_typing)(window, cx) => TYPING,
                 Place::Card(_) => QUICK,
             })
@@ -63,11 +68,12 @@ impl Render for ViewerView {
 
 impl ViewerView {
     fn with_commands<E: InteractiveElement>(view: E, cx: &mut Context<Self>) -> E {
-        /// Commands that act on the picture, if there is one.
-        macro_rules! pictures {
-            ($view:expr, $($action:ident => $change:expr;)*) => {
+        /// Commands that act on what is shown, if it can be looked at closely.
+        macro_rules! close {
+            ($view:expr, $($action:ident => $picture:expr, $document:expr;)*) => {
                 $view$(.on_action(cx.listener(|view, _: &$action, _, cx| {
-                    view.with_picture(cx, $change);
+                    view.with_document(cx, $document);
+                    view.with_picture(cx, $picture);
                 })))*
             };
         }
@@ -79,14 +85,19 @@ impl ViewerView {
                 })))*
             };
         }
-        let view = pictures!(view,
-            ZoomIn => PictureView::zoom_in;
-            ZoomOut => PictureView::zoom_out;
-            ShowWhole => PictureView::show_whole;
-            ShowRealSize => PictureView::show_real_size;
-            TurnRight => |picture, cx| picture.turn(Turn::to_the_right, cx);
-            TurnLeft => |picture, cx| picture.turn(Turn::to_the_left, cx);
+        let view = close!(view,
+            ZoomIn => PictureView::zoom_in, DocumentView::zoom_in;
+            ZoomOut => PictureView::zoom_out, DocumentView::zoom_out;
+            ShowWhole => PictureView::show_whole, DocumentView::change_fit;
+            ShowRealSize => PictureView::show_real_size, DocumentView::show_real_size;
+            TurnRight => |picture, cx| picture.turn(Turn::to_the_right, cx), |_, _| {};
+            TurnLeft => |picture, cx| picture.turn(Turn::to_the_left, cx), |_, _| {};
         );
+        let view = view.on_action(cx.listener(|view, _: &FindInDocument, window, cx| {
+            if let Some(document) = view.glance.read(cx).document().cloned() {
+                document.update(cx, |document, cx| document.open_find(window, cx));
+            }
+        }));
         let view = steps!(view,
             NextFile => Next;
             PreviousFile => Previous;
@@ -107,6 +118,16 @@ impl ViewerView {
         }
     }
 
+    fn with_document(
+        &self,
+        cx: &mut Context<Self>,
+        change: impl FnOnce(&mut DocumentView, &mut Context<DocumentView>),
+    ) {
+        if let Some(document) = self.glance.read(cx).document().cloned() {
+            document.update(cx, change);
+        }
+    }
+
     /// Next and previous, the name, and what can be done with the file.
     fn header(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
         let palette = cx.strata().palette();
@@ -117,6 +138,8 @@ impl ViewerView {
         let name = SharedString::from(name);
         let is_card = matches!(self.place, Place::Card(_));
         let has_picture = self.glance.read(cx).picture().is_some();
+        // In a tab, only pictures have neighbours.
+        let has_document = self.glance.read(cx).keys(cx).is_some();
         let turn = has_picture.then(|| {
             Self::button(
                 "turn",
@@ -152,7 +175,8 @@ impl ViewerView {
                     cx,
                 ))
         });
-        let count: Option<AnyElement> = self.count().map(|count| {
+        let count = self.count().filter(|_| !has_document);
+        let count: Option<AnyElement> = count.map(|count| {
             div()
                 .flex_none()
                 .text_size(text::SMALL)
@@ -174,13 +198,17 @@ impl ViewerView {
             .gap(space::TIGHT)
             .border_b_1()
             .border_color(palette.hairline.hsla())
-            .child(
-                Self::button("previous", back, "Previous file", PreviousFile, cx)
-                    .available(self.can_go(Way::Back)),
-            )
-            .child(
-                Self::button("next", on, "Next file", NextFile, cx).available(self.can_go(Way::On)),
-            )
+            .when(is_card || !has_document, |header| {
+                header
+                    .child(
+                        Self::button("previous", back, "Previous file", PreviousFile, cx)
+                            .available(self.can_go(Way::Back)),
+                    )
+                    .child(
+                        Self::button("next", on, "Next file", NextFile, cx)
+                            .available(self.can_go(Way::On)),
+                    )
+            })
             .child(div().min_w_0().px(space::SMALL).truncate().child(name))
             .children(count)
             .child(div().flex_1())

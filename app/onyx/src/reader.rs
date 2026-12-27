@@ -12,13 +12,13 @@ use gpui_kit::{
     WeakEntity, Window, actions,
 };
 use onyx_core::{AbsPath, Category};
-use onyx_editor::opens_as_text;
 use onyx_editor_ui::EditorView;
 use onyx_preview_ui::GlanceView;
 use onyx_ui::{Shortcut, ShortcutGroup, main_key};
 
 use self::coming::{Coming, Next};
 use crate::files::Files;
+use crate::own_app::View;
 use crate::thumbnails;
 
 mod coming;
@@ -133,15 +133,16 @@ impl Reader {
         self.file.as_ref().map(|(path, _)| path)
     }
 
-    /// Whether keys go to the text.
+    /// Whether keys go to the text, or to a field of a document.
     pub(crate) fn is_typing(&self, window: &Window, cx: &App) -> bool {
-        self.text.is_some() && self.keys.contains_focused(window, cx)
+        let in_text = self.text.is_some() && self.keys.contains_focused(window, cx);
+        in_text || self.glance.read(cx).is_typing(window, cx)
     }
 
     /// Whether everything that was asked for is on screen.
     #[cfg(test)]
     pub(crate) fn is_settled(&self, cx: &App) -> bool {
-        self.coming.is_none() && self.glance.read(cx).is_settled(cx)
+        self.coming.is_none() && self.glance.read(cx).is_drawn(cx)
     }
 
     /// Shows a file. Called again for the same one, it looks whether something has changed.
@@ -202,7 +203,8 @@ impl Reader {
             return;
         }
         let looked = path.clone();
-        let is_text = cx.background_spawn(async move { opens_as_text(&looked) });
+        // Some PDFs have nothing but letters in them.
+        let is_text = cx.background_spawn(async move { View::of(&looked) == Some(View::Text) });
         let looking = cx.spawn_in(window, async move |reader, cx| {
             let is_text = is_text.await;
             // Fails when the folder was closed.

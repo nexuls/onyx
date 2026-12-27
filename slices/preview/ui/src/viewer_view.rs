@@ -5,73 +5,30 @@
 //! changes. As a card it shows what is chosen in the folder behind it, so whoever has that
 //! folder is asked for the next file.
 
-use std::time::{Duration, SystemTime};
+use std::time::Duration;
 
-use gpui_kit::assets::IconName;
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    Action, App, Context, Entity, EventEmitter, FocusHandle, Focusable, SharedString, Task, Window,
+    App, Context, Entity, EventEmitter, FocusHandle, Focusable, SharedString, Task, Window,
 };
 use onyx_core::{AbsPath, Category};
-use onyx_preview::{FolderWatch, Nearby, Way};
+use onyx_preview::{FolderWatch, Nearby, Way, seems};
 
 pub use self::card::{CardBody, IsTyping};
+pub use self::types::{Looked, Step, ViewerEvent, ViewerTool};
 use crate::{GlanceView, ThumbnailModel};
+
+#[cfg(test)]
+use crate::document_view::DocumentView;
 
 mod card;
 mod render;
 #[cfg(test)]
 mod tests;
+mod types;
 
 /// Programs write in several steps, and often many files.
 const REST: Duration = Duration::from_millis(200);
-
-/// Where to go from a file in a folder.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Step {
-    /// To the one after it.
-    Next,
-    /// To the one before it.
-    Previous,
-    /// A line down, which is the same in a list.
-    Down,
-    /// A line up.
-    Up,
-}
-
-/// What a card shows. The same again needs no second look.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Looked {
-    /// The file or folder.
-    pub path: AbsPath,
-    /// What sort of file it seems to be.
-    pub category: Category,
-    /// When it was changed last.
-    pub modified: Option<SystemTime>,
-}
-
-/// What the app has to do or to know.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ViewerEvent {
-    /// The tab shows another file now.
-    FileChanged,
-    /// The card shall show another file.
-    StepWanted(Step),
-    /// The user wants to open what the card shows.
-    OpenWanted,
-    /// The user has seen enough of the card.
-    Closed,
-}
-
-/// A button that the app adds. It sends a command, which the app hears.
-pub struct ViewerTool {
-    /// How it looks.
-    pub icon: IconName,
-    /// What it does, in words.
-    pub words: &'static str,
-    /// The command.
-    pub action: Box<dyn Action>,
-}
 
 /// Shows one file.
 pub struct ViewerView {
@@ -101,7 +58,7 @@ impl Focusable for ViewerView {
 }
 
 impl ViewerView {
-    /// Fills a tab with a picture. Without `pictures` there is only an icon.
+    /// Fills a tab with a picture or a document. Without `pictures` there is only an icon.
     pub fn tab(
         path: AbsPath,
         pictures: Option<Entity<ThumbnailModel>>,
@@ -112,7 +69,7 @@ impl ViewerView {
             _following: Self::follow(&path, cx),
         };
         let glance = cx.new(|_| GlanceView::new(pictures));
-        Self::new(picture(path), place, glance, cx)
+        Self::new(looked(path), place, glance, cx)
     }
 
     /// The quick preview of anything.
@@ -149,10 +106,21 @@ impl ViewerView {
         &self.looked.path
     }
 
+    /// What sort of file its name promises.
+    #[must_use]
+    pub const fn category(&self) -> Category {
+        self.looked.category
+    }
+
     /// Whether everything that was asked for is on screen.
     #[must_use]
     pub fn is_settled(&self, cx: &App) -> bool {
-        self.glance.read(cx).is_settled(cx)
+        self.glance.read(cx).is_drawn(cx)
+    }
+
+    #[cfg(test)]
+    pub(crate) fn document<'a>(&self, cx: &'a App) -> Option<&'a Entity<DocumentView>> {
+        self.glance.read(cx).document()
     }
 
     /// Gives the keys to the viewer.
@@ -176,7 +144,7 @@ impl ViewerView {
             _following: Self::follow(&path, cx),
         };
         self.place = place;
-        self.show(picture(path), cx);
+        self.show(looked(path), cx);
         cx.emit(ViewerEvent::FileChanged);
     }
 
@@ -202,8 +170,21 @@ impl ViewerView {
         let next = nearby.as_ref().and_then(|it| it.beside(self.path(), way));
         if let Some(next) = next {
             // The folder is the same, and what was found there still holds.
-            self.show(picture(next), cx);
+            self.show(looked(next), cx);
             cx.emit(ViewerEvent::FileChanged);
+        }
+    }
+
+    /// Hands the keys on to a document or to the field for its password, once that is there.
+    /// On a card they stay, to walk through the files behind it.
+    fn hand_keys_on(&self, window: &mut Window, cx: &mut Context<Self>) {
+        let is_tab = matches!(self.place, Place::Tab { .. });
+        if !is_tab || !self.focus.is_focused(window) {
+            return;
+        }
+        if let Some(keys) = self.glance.read(cx).keys(cx) {
+            // Nobody may take the keys while a window is drawn.
+            cx.defer_in(window, move |_, window, cx| window.focus(&keys, cx));
         }
     }
 
@@ -281,10 +262,10 @@ impl ViewerView {
 }
 
 /// In a tab, the folder tells when the file has changed.
-const fn picture(path: AbsPath) -> Looked {
+fn looked(path: AbsPath) -> Looked {
     Looked {
+        category: seems(&path),
         path,
-        category: Category::Image,
         modified: None,
     }
 }

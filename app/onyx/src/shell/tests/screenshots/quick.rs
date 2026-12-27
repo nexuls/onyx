@@ -78,4 +78,19 @@ fn save_screenshots_of_a_tab_with_a_picture() {
         let window = size(px(1200.0), px(720.0));
         save_when(name, window, look, &tree.path(), open, ready, |_, _| {});
     }
+    onyx_preview::testing::read_here();
+    tree.write("paper.pdf", &onyx_preview::testing::pdf(12));
+    let path = AbsPath::parse(tree.at("paper.pdf")).unwrap();
+    let open = |shell: &mut Shell, window: &mut Window, cx: &mut Context<Shell>| {
+        shell.with_files(window, cx, |files, window, cx| {
+            files.open_file(path.clone(), window, cx);
+        });
+    };
+    for (name, look) in [
+        ("document-dark", Appearance::Dark),
+        ("document-light", Appearance::Light),
+    ] {
+        let window = size(px(1200.0), px(720.0));
+        save_when(name, window, look, &tree.path(), open, ready, |_, _| {});
+    }
 }

@@ -57,7 +57,10 @@ impl TabView {
                 };
                 label::of_file(view.read(cx).path(), state)
             }
-            Self::Viewer { view, kept } => label::of_picture(view.read(cx).path(), passing(*kept)),
+            Self::Viewer { view, kept } => {
+                let view = view.read(cx);
+                label::of_viewed(view.path(), view.category(), passing(*kept))
+            }
             Self::Terminal(view) => {
                 let view = view.read(cx);
                 label::of_terminal(view.folder(), home, view.running())

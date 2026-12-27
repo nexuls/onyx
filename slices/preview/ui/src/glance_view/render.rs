@@ -27,6 +27,8 @@ impl Render for GlanceView {
         let content = match &self.shown {
             Shown::Nothing => return div().into_any_element(),
             Shown::Picture(picture) => picture.clone().into_any_element(),
+            Shown::Document(document) => document.clone().into_any_element(),
+            Shown::Locked(locked) => locked.clone().into_any_element(),
             Shown::Text(beginning) => page(beginning, &self.scroll, cx).into_any_element(),
             Shown::Folder(summary) => folder(summary, cx),
             Shown::Bytes(bytes) => {
@@ -73,6 +75,8 @@ impl GlanceView {
         match self.shown {
             Shown::Nothing => "No preview",
             Shown::Picture(_) => "Preview of the picture",
+            Shown::Document(_) => "Preview of the document",
+            Shown::Locked(_) => "Locked document",
             Shown::Text(_) => "Beginning of the text",
             Shown::Folder(_) => "What is in the folder",
             Shown::Bytes(_) => "Bytes of the file",

@@ -8,6 +8,7 @@ use onyx_fs::open_file;
 use onyx_jobs::Job;
 
 use crate::beginning::Beginning;
+use crate::recognise::{Look, look_of};
 use crate::summary::Summary;
 
 /// What the eye catches of a file.
@@ -15,6 +16,10 @@ use crate::summary::Summary;
 pub enum Glance {
     /// Its first lines.
     Text(Beginning),
+    /// It is a picture, whatever its name says. A helper has to read it.
+    Picture,
+    /// It has pages, which a helper has to read.
+    Document,
     /// What is in it.
     Folder(Summary),
     /// It has nothing to show here, or cannot be read.
@@ -41,6 +46,11 @@ fn look(path: &AbsPath, category: Category, goes_on: impl Fn() -> bool) -> Glanc
         },
         // Names alone do not tell: `Makefile` has no ending. So the content decides.
         Category::Document | Category::Code | Category::Other => {
+            match look_of(path) {
+                Some(Look::Picture) => return Glance::Picture,
+                Some(Look::Document) => return Glance::Document,
+                None => {}
+            }
             let file = open_file(path).ok();
             let text = file.and_then(|file| Beginning::read(file).ok()?);
             text.map_or(Glance::Nothing, Glance::Text)
@@ -57,7 +67,12 @@ mod tests {
 
     #[test]
     fn each_kind_shows_what_it_has() {
-        let tree = Tree::new(&["notes = hello", "docs/a = 1"]);
+        let tree = Tree::new(&[
+            "notes = hello",
+            "docs/a = 1",
+            "paper = %PDF-1.7",
+            "photo = GIF89a",
+        ]);
         let look = |name, category| {
             let path = AbsPath::parse(tree.at(name)).unwrap();
             look(&path, category, || true)
@@ -67,6 +82,8 @@ mod tests {
             look("notes", Category::Other),
             Glance::Text(Beginning { text })
         );
+        assert_eq!(look("paper", Category::Other), Glance::Document);
+        assert_eq!(look("photo", Category::Other), Glance::Picture);
         assert_eq!(look("notes", Category::Archive), Glance::Nothing);
         assert_eq!(look("missing", Category::Code), Glance::Nothing);
         // It was a file before somebody replaced it.

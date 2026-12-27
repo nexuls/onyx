@@ -2,12 +2,15 @@
 //!
 //! [`ThumbnailModel`] keeps the small pictures that were shown last. It does not know which
 //! views there are: the app hands its pictures to them. [`GlanceView`] shows what is
-//! chosen, beside the files: a picture to look at closely, or the beginning of a text.
+//! chosen, beside the files: a picture to look at closely, the pages of a document, or the
+//! beginning of a text.
 //! [`ViewerView`] puts a frame around that, for a tab and for the quick preview.
 
 mod actions;
 mod bytes_view;
+mod document_view;
 mod glance_view;
+mod locked_view;
 mod maker;
 mod picture_view;
 mod thumbnails;

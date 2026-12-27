@@ -7,6 +7,7 @@ use onyx_workbench::Side;
 
 use super::*;
 
+mod documents;
 mod pages;
 mod texts;
 
