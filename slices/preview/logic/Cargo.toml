@@ -18,6 +18,7 @@ log.workspace = true
 md-5.workspace = true
 onyx-core.workspace = true
 onyx-fs.workspace = true
+onyx-jobs.workspace = true
 onyx-platform.workspace = true
 png.workspace = true
 resvg.workspace = true

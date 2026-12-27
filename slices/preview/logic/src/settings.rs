@@ -1,7 +1,10 @@
-//! [`Settings`]: which files get a small picture, and the JSON form of that.
+//! [`Settings`]: which files get a small picture, how the preview beside them looks, and
+//! the JSON form of both.
 
 use onyx_fs::Stored;
 use serde_json::{Value, json};
+
+use crate::Panel;
 
 /// The version this build writes. Raise it when the meaning of a key changes.
 const VERSION: u64 = 1;
@@ -21,12 +24,15 @@ pub enum Reach {
 pub struct Settings {
     /// Which files get a small picture in place of an icon. `None` for none.
     pub thumbnails: Option<Reach>,
+    /// The preview beside the files.
+    pub panel: Panel,
 }
 
 impl Default for Settings {
     fn default() -> Self {
         Self {
             thumbnails: Some(Reach::LocalDrives),
+            panel: Panel::default(),
         }
     }
 }
@@ -51,9 +57,13 @@ impl Stored for Settings {
                 known.map(|(reach, _)| *reach)
             }
         };
-        let understood = json["version"] == VERSION && thumbnails.is_some();
-        let thumbnails = thumbnails.unwrap_or(usual.thumbnails);
-        (Self { thumbnails }, understood)
+        let panel = parse_panel(json.get("sidebar"));
+        let understood = json["version"] == VERSION && thumbnails.is_some() && panel.is_some();
+        let settings = Self {
+            thumbnails: thumbnails.unwrap_or(usual.thumbnails),
+            panel: panel.unwrap_or(usual.panel),
+        };
+        (settings, understood)
     }
 
     fn to_text(&self) -> String {
@@ -61,9 +71,25 @@ impl Stored for Settings {
         let json = json!({
             "version": VERSION,
             "thumbnails": known.map(|(_, word)| word),
+            "sidebar": {
+                "width": self.panel.width(),
+                "open": self.panel.is_open(),
+            },
         });
         format!("{json:#}\n")
     }
+}
+
+/// What is missing is as usual.
+fn parse_panel(json: Option<&Value>) -> Option<Panel> {
+    let usual = Panel::default();
+    let Some(json) = json else {
+        return Some(usual);
+    };
+    let (width, open) = (json.get("width"), json.get("open"));
+    let width = width.map_or(Some(usual.width().into()), Value::as_u64)?;
+    let open = open.map_or(Some(usual.is_open()), Value::as_bool)?;
+    Some(Panel::remembered(width, open))
 }
 
 #[cfg(test)]
@@ -73,7 +99,10 @@ mod tests {
     #[test]
     fn every_choice_comes_back() {
         for (thumbnails, _) in REACHES {
-            let settings = Settings { thumbnails };
+            let mut panel = Panel::default();
+            panel.drag_to(300.0);
+            panel.close();
+            let settings = Settings { thumbnails, panel };
             assert_eq!(Settings::parse(&settings.to_text()), (settings, true));
         }
     }
@@ -84,8 +113,25 @@ mod tests {
             "",
             r#"{"version": 1, "thumbnails": "some"}"#,
             r#"{"version": 9}"#,
+            r#"{"version": 1, "sidebar": {"width": "wide"}}"#,
         ] {
             assert_eq!(Settings::parse(text), (Settings::default(), false));
         }
+    }
+
+    #[test]
+    fn a_width_from_another_version_is_brought_into_the_limits() {
+        let width = |text: &str| {
+            let (settings, understood) = Settings::parse(text);
+            assert!(understood);
+            settings.panel.width()
+        };
+        assert_eq!(
+            width(r#"{"version": 1, "sidebar": {"width": 99999999}}"#),
+            Panel::MOST
+        );
+        // Before there was a sidebar.
+        let usual = Panel::default().width();
+        assert_eq!(width(r#"{"version": 1}"#), usual);
     }
 }

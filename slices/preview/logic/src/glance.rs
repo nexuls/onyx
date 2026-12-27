@@ -1,0 +1,76 @@
+//! [`glance`]: what can be told of a file without a helper: the beginning of a text, or
+//! what is in a folder.
+
+use std::convert::Infallible;
+
+use onyx_core::{AbsPath, Category};
+use onyx_fs::open_file;
+use onyx_jobs::Job;
+
+use crate::beginning::Beginning;
+use crate::summary::Summary;
+
+/// What the eye catches of a file.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Glance {
+    /// Its first lines.
+    Text(Beginning),
+    /// What is in it.
+    Folder(Summary),
+    /// It has nothing to show here, or cannot be read.
+    Nothing,
+}
+
+/// Tells it at the end.
+pub type GlanceJob = Job<Infallible, Infallible, Infallible, Glance>;
+
+/// Begins to look. Cancel the job when nobody wants to know any more.
+#[must_use]
+pub fn glance(path: AbsPath, category: Category) -> GlanceJob {
+    // A drive that is gone may never answer, and holds up only this thread.
+    Job::start("onyx-glance", move |worker| {
+        look(&path, category, || worker.go_on().is_continue())
+    })
+}
+
+fn look(path: &AbsPath, category: Category, goes_on: impl Fn() -> bool) -> Glance {
+    match category {
+        Category::Folder => match Summary::read(path, goes_on) {
+            Ok(Some(summary)) => Glance::Folder(summary),
+            Ok(None) | Err(_) => Glance::Nothing,
+        },
+        // Names alone do not tell: `Makefile` has no ending. So the content decides.
+        Category::Document | Category::Code | Category::Other => {
+            let file = open_file(path).ok();
+            let text = file.and_then(|file| Beginning::read(file).ok()?);
+            text.map_or(Glance::Nothing, Glance::Text)
+        }
+        Category::Image | Category::Audio | Category::Video | Category::Archive => Glance::Nothing,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use onyx_testkit::Tree;
+
+    use super::*;
+
+    #[test]
+    fn each_kind_shows_what_it_has() {
+        let tree = Tree::new(&["notes = hello", "docs/a = 1"]);
+        let look = |name, category| {
+            let path = AbsPath::parse(tree.at(name)).unwrap();
+            look(&path, category, || true)
+        };
+        let text = "hello".into();
+        assert_eq!(
+            look("notes", Category::Other),
+            Glance::Text(Beginning { text })
+        );
+        assert_eq!(look("notes", Category::Archive), Glance::Nothing);
+        assert_eq!(look("missing", Category::Code), Glance::Nothing);
+        // It was a file before somebody replaced it.
+        assert_eq!(look("docs", Category::Code), Glance::Nothing);
+        assert!(matches!(look("docs", Category::Folder), Glance::Folder(_)));
+    }
+}

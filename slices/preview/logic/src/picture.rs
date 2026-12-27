@@ -79,7 +79,7 @@ pub struct Decoded {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
 pub enum Unreadable {
     /// It is of no type that we know.
-    #[error("files of this type cannot be shown")]
+    #[error("the content is of no known type")]
     Unknown,
     /// Its content makes no sense.
     #[error("the file is damaged")]

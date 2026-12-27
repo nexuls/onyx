@@ -5706,6 +5706,7 @@ dependencies = [
  "md-5",
  "onyx-core",
  "onyx-fs",
+ "onyx-jobs",
  "onyx-platform",
  "onyx-testkit",
  "png",
