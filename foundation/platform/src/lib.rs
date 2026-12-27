@@ -18,6 +18,6 @@ pub mod themes;
 mod user_folders;
 pub mod volumes;
 
-pub use folders::{home_folder, settings_folder, trash_folder};
+pub use folders::{home_folder, settings_folder, thumbnail_folder, trash_folder};
 pub use terminal::{TerminalError, open_terminal};
 pub use user_folders::user_folders;

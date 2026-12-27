@@ -42,6 +42,18 @@ pub fn trash_folder() -> Option<AbsPath> {
     below(&data, &["Trash"])
 }
 
+/// Where all programs of the desktop keep small pictures of files (PRV-09).
+///
+/// `None` where the system has no such folder.
+#[must_use]
+pub fn thumbnail_folder() -> Option<AbsPath> {
+    if !cfg!(target_os = "linux") {
+        return None;
+    }
+    let cache = from_env("XDG_CACHE_HOME").or_else(|| below(&home_folder()?, &[".cache"]))?;
+    below(&cache, &["thumbnails"])
+}
+
 /// The value of a variable as a path. The XDG specification says to ignore
 /// relative paths, which parsing does.
 pub(crate) fn from_env(name: &str) -> Option<AbsPath> {

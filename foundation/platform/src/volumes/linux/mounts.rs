@@ -94,6 +94,14 @@ impl Mount {
         }
     }
 
+    /// Whether the files are on a drive, and not on an encrypted one. The names of those
+    /// are given by the kernel, which gives them to other combined drives as well.
+    pub(super) fn is_plain_drive(&self) -> bool {
+        let combined = [b"/dev/mapper/".as_slice(), b"/dev/dm-"];
+        self.source.starts_with(b"/dev/")
+            && !combined.iter().any(|start| self.source.starts_with(start))
+    }
+
     /// Whether something is mounted here as soon as anyone looks inside.
     pub(super) fn waits(&self) -> bool {
         self.format == b"autofs"

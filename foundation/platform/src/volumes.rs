@@ -36,6 +36,25 @@ pub fn mounts() -> Mounts {
     system::mounts()
 }
 
+/// What it means to read a file, and to keep something about it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Place {
+    /// On a drive that stays. What is kept about its files tells nobody anything new.
+    Staying,
+    /// On a drive that can be taken away or is encrypted, or in memory. Whatever is kept
+    /// about its files elsewhere is left behind.
+    Passing,
+    /// On another computer, or made up by a program. Reading may take minutes.
+    Slow,
+}
+
+/// Where a file is. `store` is where something about it would be kept. Never looks at the
+/// file itself, so it does not wait for another computer.
+#[must_use]
+pub fn place_of(file: &AbsPath, store: &AbsPath) -> Place {
+    system::place_of(file, store)
+}
+
 /// The mounted volumes, the one with the system first.
 ///
 /// Never waits for another computer, so network volumes have no capacity.

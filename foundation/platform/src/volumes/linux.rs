@@ -9,11 +9,11 @@ use std::io;
 use std::path::Path;
 use std::time::Duration;
 
-use onyx_core::{ByteSize, Capacity, Release, Volume, VolumeKind};
+use onyx_core::{AbsPath, ByteSize, Capacity, Release, Volume, VolumeKind};
 use rustix::event::{PollFd, PollFlags, Timespec, poll};
 
 use self::mounts::{Mount, Storage, parse_mounts};
-use super::Mounts;
+use super::{Mounts, Place};
 use crate::drives::Signals;
 
 mod mounts;
@@ -50,6 +50,37 @@ pub(super) fn mounts() -> Mounts {
         }
     }
     found
+}
+
+pub(super) fn place_of(file: &AbsPath, store: &AbsPath) -> Place {
+    let text = fs::read(MOUNTS).unwrap_or_default();
+    place_among(&parse_mounts(&text), file, store)
+}
+
+fn place_among(mounts: &[Mount], file: &AbsPath, store: &AbsPath) -> Place {
+    let around = |path: &AbsPath| {
+        let around = mounts
+            .iter()
+            .filter(|mount| path.as_path().starts_with(mount.folder.as_path()));
+        // Of several at the same folder, the last one hides the others.
+        around.max_by_key(|mount| mount.folder.as_path().components().count())
+    };
+    let Some(mount) = around(file) else {
+        return Place::Passing;
+    };
+    match mount.storage() {
+        Some(Storage::Local) => {}
+        Some(Storage::Slow) | None => return Place::Slow,
+    }
+    if around(store).is_some_and(|store| store.source == mount.source) {
+        return Place::Staying;
+    }
+    let removable = mount.kind() == Some(VolumeKind::Removable);
+    if mount.is_plain_drive() && !removable {
+        Place::Staying
+    } else {
+        Place::Passing
+    }
 }
 
 /// Picks and names what is worth showing.
@@ -169,6 +200,31 @@ mod tests {
                 ("nas", VolumeKind::Network),
             ]
         );
+    }
+
+    #[test]
+    fn traces_are_left_only_where_they_tell_nothing_new() {
+        let secret = b"74 35 254:1 / /mnt/safe rw - ext4 /dev/mapper/safe rw\n";
+        let mounts = parse_mounts(&[LAPTOP, secret].concat());
+        let place = |file| {
+            let path = |path| AbsPath::parse(path).unwrap();
+            place_among(&mounts, &path(file), &path("/home/me/.cache"))
+        };
+        for (file, expected) in [
+            ("/home/me/a.jpg", Place::Staying),
+            ("/media/D/a.jpg", Place::Staying),
+            ("/run/media/me/My Stick/a.jpg", Place::Passing),
+            ("/mnt/safe/a.jpg", Place::Passing),
+            ("/tmp/a.jpg", Place::Passing),
+            ("/mnt/nas/a.jpg", Place::Slow),
+            ("/home/me/box/a.jpg", Place::Slow),
+        ] {
+            assert_eq!(place(file), expected, "{file}");
+        }
+        // Nothing new is told if the home folder is on the same encrypted drive.
+        let store = AbsPath::parse("/mnt/safe/cache").unwrap();
+        let file = AbsPath::parse("/mnt/safe/a.jpg").unwrap();
+        assert_eq!(place_among(&mounts, &file, &store), Place::Staying);
     }
 
     #[test]
