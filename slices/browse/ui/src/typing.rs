@@ -24,6 +24,12 @@ pub(crate) enum Find<'a> {
 }
 
 impl Typing {
+    /// Whether the next key would add to what was typed.
+    pub(crate) fn goes_on(&self, now: Instant) -> bool {
+        self.last
+            .is_some_and(|last| now.duration_since(last) <= PAUSE)
+    }
+
     /// Takes in a key. Returns `None` for keys that are not text.
     pub(crate) fn press(&mut self, key: &Keystroke, now: Instant) -> Option<Find<'_>> {
         let held = key.modifiers;
@@ -31,12 +37,10 @@ impl Typing {
             return None;
         }
         let typed = key.key_char.as_deref()?;
-        let paused = self
-            .last
-            .is_none_or(|last| now.duration_since(last) > PAUSE);
+        let paused = !self.goes_on(now);
         if typed.is_empty()
             || typed.chars().any(char::is_control)
-            // A space begins no search, since it will open the preview.
+            // A space begins no search, since it shows the preview.
             || (paused && typed == " ")
         {
             return None;

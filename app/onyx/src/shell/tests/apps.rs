@@ -50,6 +50,7 @@ pub(super) fn are_listed(shell: &Shell, cx: &App) -> bool {
         Some(
             Content::Settings(_)
             | Content::Trash(_)
+            | Content::QuickPreview(_)
             | Content::Closing(_)
             | Content::Trust(_)
             | Content::Doubt(_)

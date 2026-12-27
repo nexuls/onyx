@@ -41,6 +41,8 @@ actions!(
         Open,
         /// Opens the file or folder in a new tab, behind this one.
         OpenInNewTab,
+        /// Shows it for a moment, on a card over the files.
+        QuickPreview,
         GoBack,
         GoForward,
         GoUp,
@@ -92,6 +94,7 @@ pub fn init(cx: &mut App) {
         KeyBinding::new("escape", ClearSelection, list),
         KeyBinding::new("enter", Open, list),
         KeyBinding::new(main_key!("enter"), OpenInNewTab, list),
+        KeyBinding::new("space", QuickPreview, list),
         KeyBinding::new("backspace", GoUp, list),
         KeyBinding::new("alt-up", GoUp, view),
         KeyBinding::new("alt-left", GoBack, view),
@@ -113,6 +116,7 @@ pub fn init(cx: &mut App) {
         // Enter has to reach the column. The header lies in the list, where it
         // would open a file.
         KeyBinding::new("enter", NoAction, header),
+        KeyBinding::new("space", NoAction, header),
         KeyBinding::new("left", PreviousColumn, header),
         KeyBinding::new("right", NextColumn, header),
         KeyBinding::new("shift-right", WidenColumn, header),

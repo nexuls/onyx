@@ -140,6 +140,7 @@ impl Shell {
             FilesEvent::TabCloseDoubted(tab) => {
                 self.ask_before(Leaving::Tab(tab.clone()), window, cx);
             }
+            FilesEvent::LookWanted => self.show_quick_preview(window, cx),
             FilesEvent::FolderWanted(folder) => self.show_in_tree(folder, window, cx),
             FilesEvent::PropertiesWanted(wanted) => {
                 self.change_properties(wanted, Back::ToTheFiles, window, cx);

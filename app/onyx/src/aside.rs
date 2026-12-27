@@ -139,6 +139,7 @@ impl Aside {
             BrowseEvent::Resized => self.fit(window, cx),
             BrowseEvent::Refreshed
             | BrowseEvent::FileOpenedBehind(_)
+            | BrowseEvent::LookWanted
             | BrowseEvent::SettingsChanged
             | BrowseEvent::FilesDropped { .. }
             | BrowseEvent::RenameWanted { .. } => {}

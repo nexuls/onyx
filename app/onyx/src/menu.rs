@@ -8,7 +8,7 @@ use gpui_kit::component::menu::PopupMenu;
 use gpui_kit::prelude::*;
 use gpui_kit::{Context, Entity, WeakEntity, Window};
 use onyx_apps_ui::OpenWith;
-use onyx_browse_ui::{BrowseView, Open, OpenInNewTab, Refresh, Rename, SelectAll};
+use onyx_browse_ui::{BrowseView, Open, OpenInNewTab, QuickPreview, Refresh, Rename, SelectAll};
 use onyx_editor_ui::EditText;
 use onyx_geode_ui::{OpenInGeode, OpenLine, RenameLine, TreeView};
 use onyx_git_ui::{OpenRepository, ShowHistory};
@@ -142,6 +142,7 @@ fn with_apps(menu: PopupMenu) -> PopupMenu {
 fn about_items(menu: PopupMenu, count: usize, folder: Option<Folder>, file: bool) -> PopupMenu {
     menu.when(count == 1, |menu| {
         menu.command("Open", IconName::SquareArrowOutUpRight, Open)
+            .command("Quick preview", IconName::Eye, QuickPreview)
             .when(onyx_apps::CAN_BE_LISTED, with_apps)
             .when(file, |menu| {
                 menu.command("Edit as text", IconName::FilePen, EditText)

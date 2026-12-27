@@ -22,6 +22,7 @@ fn wait_for_trash(shell: &Entity<Shell>, wanted: &str, cx: &mut TestAppContext) 
             Some(
                 Content::Settings(_)
                 | Content::Apps(_)
+                | Content::QuickPreview(_)
                 | Content::Closing(_)
                 | Content::Trust(_)
                 | Content::Doubt(_)

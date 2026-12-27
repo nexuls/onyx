@@ -34,6 +34,7 @@ mod commands;
 mod dropping;
 mod edge;
 mod filter;
+mod looking;
 mod menu;
 mod naming;
 mod render;

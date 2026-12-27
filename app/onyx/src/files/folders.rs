@@ -45,6 +45,7 @@ impl Files {
             BrowseEvent::FileOpenedBehind(file) => {
                 self.open_file_behind(file.clone(), window, cx);
             }
+            BrowseEvent::LookWanted => cx.emit(FilesEvent::LookWanted),
             BrowseEvent::RenameWanted { item, name } => cx.emit(FilesEvent::RenameWanted {
                 item: item.clone(),
                 name: name.clone(),

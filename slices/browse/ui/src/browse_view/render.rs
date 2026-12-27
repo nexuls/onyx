@@ -162,6 +162,7 @@ fn with_commands<E: InteractiveElement>(element: E, cx: &mut Context<BrowseView>
         Shrink => shrink;
     );
     element
+        .on_action(cx.listener(|view, _: &actions::QuickPreview, _, cx| view.ask_for_look(cx)))
         .on_action(cx.listener(|view, _: &actions::Refresh, _, cx| {
             view.refresh();
             cx.emit(BrowseEvent::Refreshed);

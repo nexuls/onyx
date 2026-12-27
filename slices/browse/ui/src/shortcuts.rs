@@ -7,8 +7,8 @@ use crate::actions::{
     CursorPageUp, CursorRight, CursorUp, EditPath, Enlarge, ExtendDown, ExtendFirst, ExtendLast,
     ExtendLeft, ExtendPageDown, ExtendPageUp, ExtendRight, ExtendUp, FilterEntries, GoBack,
     GoForward, GoUp, LeaveHeader, NarrowColumn, NextColumn, NextSuggestion, Open, OpenInNewTab,
-    PreviousColumn, PreviousSuggestion, Refresh, Rename, SelectAll, ShowGrid, ShowList, Shrink,
-    TakeSuggestion, ToggleHidden, WidenColumn,
+    PreviousColumn, PreviousSuggestion, QuickPreview, Refresh, Rename, SelectAll, ShowGrid,
+    ShowList, Shrink, TakeSuggestion, ToggleHidden, WidenColumn,
 };
 
 /// The commands of this slice, in words.
@@ -17,6 +17,7 @@ pub fn shortcuts() -> Vec<ShortcutGroup> {
     let folders = vec![
         Shortcut::new("Open the file or folder", Open),
         Shortcut::new("Open it in a new tab, behind this one", OpenInNewTab),
+        Shortcut::new("Quick preview", QuickPreview),
         Shortcut::new("Back", GoBack),
         Shortcut::new("Forward", GoForward),
         Shortcut::new("Up to the parent folder", GoUp),

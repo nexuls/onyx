@@ -6,6 +6,7 @@
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, Context, Entity, MouseButton, Pixels, Subscription, Window, div, px};
 use onyx_apps_ui::AppsView;
+use onyx_preview_ui::ViewerView;
 use onyx_properties_ui::PropertiesView;
 use onyx_transfer::Request;
 use onyx_trash_ui::{TrashEvent, TrashView};
@@ -32,6 +33,7 @@ pub(super) enum Content {
     Trash(Entity<TrashView>),
     Apps(Entity<AppsView>),
     Properties(Entity<PropertiesView>),
+    QuickPreview(Entity<ViewerView>),
     Closing(Entity<ClosingView>),
     Trust(Entity<TrustView>),
     Doubt(Entity<DoubtView>),
@@ -45,6 +47,7 @@ impl Content {
             Self::Trash(view) => view.update(cx, |view, cx| view.focus(window, cx)),
             Self::Apps(view) => view.update(cx, |view, cx| view.focus(window, cx)),
             Self::Properties(view) => view.update(cx, |view, cx| view.focus(window, cx)),
+            Self::QuickPreview(view) => view.update(cx, |view, cx| view.focus(window, cx)),
             Self::Closing(view) => view.update(cx, |view, cx| view.focus(window, cx)),
             Self::Trust(view) => view.update(cx, |view, cx| view.focus(window, cx)),
             Self::Doubt(view) => view.update(cx, |view, cx| view.focus(window, cx)),
@@ -58,6 +61,7 @@ impl Content {
             Self::Trash(view) => view.clone().into_any_element(),
             Self::Apps(view) => view.clone().into_any_element(),
             Self::Properties(view) => view.clone().into_any_element(),
+            Self::QuickPreview(view) => view.clone().into_any_element(),
             Self::Closing(view) => view.clone().into_any_element(),
             Self::Trust(view) => view.clone().into_any_element(),
             Self::Doubt(view) => view.clone().into_any_element(),
@@ -72,6 +76,8 @@ impl Content {
             Self::Settings(_) | Self::Trash(_) => (px(800.0), Some(px(640.0))),
             Self::Apps(_) => (px(440.0), Some(px(520.0))),
             Self::Properties(_) => (px(480.0), Some(px(540.0))),
+            // Nearly all of the window, unless that is very large.
+            Self::QuickPreview(_) => (px(1400.0), Some(px(1000.0))),
             Self::Closing(_) | Self::Trust(_) | Self::Doubt(_) => (px(480.0), None),
             Self::Unlock(_) => (px(400.0), None),
         }

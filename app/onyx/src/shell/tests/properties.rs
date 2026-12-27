@@ -18,6 +18,7 @@ pub(super) fn are_read(shell: &Shell, cx: &App) -> bool {
             Content::Settings(_)
             | Content::Trash(_)
             | Content::Apps(_)
+            | Content::QuickPreview(_)
             | Content::Closing(_)
             | Content::Trust(_)
             | Content::Doubt(_)

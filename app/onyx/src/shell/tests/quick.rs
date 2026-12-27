@@ -1,10 +1,21 @@
-//! Tests of pictures in tabs. The pictures cannot be read here,
+//! Tests of the quick preview, and of pictures in tabs. The pictures cannot be read here,
 //! since only the app itself can start the program for that.
 
+use super::super::dialog::Content;
+use super::editing::wait_for_text;
 use super::transfers::press;
 use super::*;
 
 const PICTURES: &[&str] = &["a.gif = GIF89a", "b.txt = 1", "c.gif = GIF89a", "d/"];
+
+/// The name of the file on the card.
+fn on_card(shell: &Entity<Shell>, cx: &mut TestAppContext) -> Option<String> {
+    cx.run_until_parked();
+    cx.update(|cx| match shell.read(cx).content() {
+        Some(Content::QuickPreview(card)) => Some(name(card.read(cx).path())),
+        _ => None,
+    })
+}
 
 fn name(path: &AbsPath) -> String {
     path.name().unwrap().display().to_string()
@@ -24,6 +35,47 @@ fn wait_for_picture(shell: &Entity<Shell>, wanted: &str, cx: &mut TestAppContext
             return;
         }
         assert!(start.elapsed() < Duration::from_secs(10), "{shown:?}");
+        std::thread::sleep(Duration::from_millis(2));
+    }
+}
+
+#[gpui_kit::test]
+async fn space_shows_what_is_chosen_and_puts_it_away(cx: &mut TestAppContext) {
+    let tree = Tree::new(PICTURES);
+    let (window, shell) = open(tree.path(), cx).await;
+    wait_for_status(&shell, "4 items", cx);
+    press(window, "space", cx);
+    assert_eq!(on_card(&shell, cx), None, "nothing is chosen");
+
+    press(window, "home down space", cx);
+    assert_eq!(on_card(&shell, cx).as_deref(), Some("a.gif"));
+    // The choice behind goes along, and stops at the ends.
+    press(window, "right down", cx);
+    assert_eq!(on_card(&shell, cx).as_deref(), Some("c.gif"));
+    press(window, "right left", cx);
+    assert_eq!(on_card(&shell, cx).as_deref(), Some("b.txt"));
+    press(window, "space", cx);
+    assert_eq!(on_card(&shell, cx), None);
+    wait_for_status(&shell, "1 item selected, 1 byte", cx);
+
+    // The keys are back, and Enter opens what the card shows.
+    press(window, "space enter", cx);
+    wait_for_text(&shell, false, cx);
+    assert_eq!(tabs(&shell, cx).0[1], "b.txt");
+}
+
+#[gpui_kit::test]
+async fn the_card_goes_when_its_file_is_gone(cx: &mut TestAppContext) {
+    let tree = Tree::new(&["a.gif = GIF89a"]);
+    let (window, shell) = open(tree.path(), cx).await;
+    wait_for_status(&shell, "1 item", cx);
+    press(window, "home space", cx);
+    assert!(on_card(&shell, cx).is_some());
+    tree.remove("a.gif");
+    let start = Instant::now();
+    while on_card(&shell, cx).is_some() {
+        assert!(start.elapsed() < Duration::from_secs(10), "still there");
+        cx.executor().advance_clock(Duration::from_millis(50));
         std::thread::sleep(Duration::from_millis(2));
     }
 }
