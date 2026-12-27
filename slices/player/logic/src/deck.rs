@@ -16,6 +16,8 @@ struct Inside {
     clock: Clock,
     /// When it was stopped, or began.
     resting: Option<Instant>,
+    /// When somebody took sound last, or should have begun to.
+    taken: Instant,
 }
 
 impl Deck {
@@ -24,6 +26,7 @@ impl Deck {
             mixer: Mixer::new(),
             clock: Clock::standing(0.0, 1.0),
             resting: Some(Instant::now()),
+            taken: Instant::now(),
         }))
     }
 
@@ -31,6 +34,7 @@ impl Deck {
     pub(crate) fn fill(&self, out: &mut [f32], when: Instant) {
         let mut inside = self.lock();
         let given = inside.mixer.fill(out);
+        inside.taken = Instant::now();
         if !inside.mixer.is_running() {
             return;
         }
@@ -59,6 +63,7 @@ impl Deck {
         let mut inside = self.lock();
         inside.mixer.run(true);
         inside.resting = None;
+        inside.taken = Instant::now();
     }
 
     pub(crate) fn stop(&self) {
@@ -86,6 +91,12 @@ impl Deck {
         self.lock()
             .resting
             .is_some_and(|since| since.elapsed() >= time)
+    }
+
+    /// Something is played, but nobody has taken it for so long.
+    pub(crate) fn is_ignored_for(&self, time: Duration) -> bool {
+        let inside = self.lock();
+        inside.resting.is_none() && inside.taken.elapsed() >= time
     }
 
     pub(crate) fn is_sound_over(&self) -> bool {

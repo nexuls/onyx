@@ -45,6 +45,10 @@ const GLANCE: Duration = Duration::from_millis(250);
 /// After this time a loudspeaker that was lost is looked for again.
 const AGAIN: Duration = Duration::from_secs(2);
 
+/// A loudspeaker that takes nothing for so long is lost, although nobody said so. That happens
+/// when the sound server of the system ends, or the computer has slept.
+const SILENT: Duration = Duration::from_secs(1);
+
 /// So long after the last sound it is given back, since keeping it open costs power.
 const REST: Duration = Duration::from_secs(10);
 
@@ -141,12 +145,17 @@ fn play(deck: &Arc<Deck>, orders: &Receiver<Wake>) -> Result<Ended, cpal::Error>
         None,
     )?;
     stream.play()?;
+    let start = Instant::now();
     loop {
         match orders.recv_timeout(GLANCE) {
             Err(RecvTimeoutError::Disconnected) => return Ok(Ended::Dropped),
             Ok(Wake) | Err(RecvTimeoutError::Timeout) => {}
         }
-        if is_lost.try_recv().is_ok() || deck.rests_for(REST) {
+        let is_dead = start.elapsed() > SILENT && deck.is_ignored_for(SILENT);
+        if is_dead {
+            log::debug!("the loudspeaker takes nothing");
+        }
+        if is_dead || is_lost.try_recv().is_ok() || deck.rests_for(REST) {
             return Ok(Ended::Released);
         }
     }
