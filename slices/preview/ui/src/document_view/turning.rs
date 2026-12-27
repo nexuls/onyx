@@ -1,24 +1,10 @@
 //! Goes from page to page where not all of them are shown at once.
 
-use std::time::{Duration, Instant};
-
-use gpui_kit::{Context, Pixels, ScrollEvent, Window, px};
+use gpui_kit::{Context, ScrollEvent, Window, px};
 use onyx_preview::{Layout, Zoom};
 
 use super::DocumentView;
-
-/// How far to go on beyond the end of a page until the next one comes. A notch of a wheel
-/// is enough.
-const FAR: Pixels = px(40.0);
-/// A page stays at least this long, so that one swipe does not run through many.
-const STAY: Duration = Duration::from_millis(250);
-
-/// The way beyond the end of a page.
-#[derive(Default)]
-pub(super) struct Turning {
-    gone: Pixels,
-    last: Option<Instant>,
-}
+use crate::turning::{Turning, way_down};
 
 /// Where to begin on another page.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -100,34 +86,16 @@ impl DocumentView {
         window: &Window,
         cx: &mut Context<Self>,
     ) {
-        let way = -event.delta.pixel_delta(window.line_height()).y;
+        let way = way_down(event, window);
         if self.layout == Layout::All || way == px(0.0) {
             return;
         }
-        let now = cx.background_executor().now();
-        let is_fresh = |last: Instant| now.saturating_duration_since(last) < STAY;
         if !self.is_at_end(f32::from(way)) {
             self.turning = Turning::default();
             return;
         }
-        // Set while a page has just come.
-        if self.turning.last.is_some_and(is_fresh) {
-            // A touchpad goes on for a while after the fingers have left it.
-            if event.delta.precise() {
-                self.turning.last = Some(now);
-            }
-            return;
-        }
-        let goes_back = (self.turning.gone < px(0.0)) != (way < px(0.0));
-        if goes_back {
-            self.turning.gone = px(0.0);
-        }
-        self.turning.gone += way;
-        if self.turning.gone.abs() >= FAR {
-            self.turning = Turning {
-                gone: px(0.0),
-                last: Some(now),
-            };
+        let now = cx.background_executor().now();
+        if self.turning.goes_on(event, way, now) {
             self.go_by(f32::from(way), cx);
         }
     }

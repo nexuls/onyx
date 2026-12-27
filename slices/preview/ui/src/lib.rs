@@ -13,7 +13,9 @@ mod glance_view;
 mod locked_view;
 mod maker;
 mod picture_view;
+mod sheets;
 mod thumbnails;
+mod turning;
 mod viewer_view;
 
 pub use actions::{TogglePreview, init, shortcuts};

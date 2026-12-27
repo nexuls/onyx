@@ -5,15 +5,14 @@ use gpui_kit::component::ActiveTheme as _;
 use gpui_kit::component::tooltip::Tooltip;
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, Bounds, Context, Corners, Hsla, Pixels, Role, SharedString, Window, canvas,
-    div, fill, point, px, size, white,
+    AnyElement, App, Context, Hsla, Role, SharedString, Window, canvas, div, fill, px, white,
 };
 use onyx_preview::{Area, PageLink, Target};
 use onyx_ui::tokens::text;
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
 
 use super::DocumentView;
-use super::sheets::Drawn;
+use crate::sheets::{on_page, picture};
 
 /// Paper stays white, so these are never on anything dark.
 const CHOSEN: f32 = 0.3;
@@ -95,48 +94,6 @@ fn painted(marks: Vec<(Area, Hsla)>, scale: f32) -> impl IntoElement {
     )
     .absolute()
     .size_full()
-}
-
-/// Draws a page, however old its picture is. `scale` counts our pixels for each point.
-pub(super) fn picture(drawn: Vec<Drawn>, scale: f32, density: f32) -> impl IntoElement {
-    canvas(
-        |_, _, _| (),
-        move |page, (), window, _| {
-            // Letters are sharp only if each pixel falls on one of the screen.
-            let snap = |length: Pixels| px((f32::from(length) * density).round() / density);
-            let origin = point(snap(page.origin.x), snap(page.origin.y));
-            for Drawn { image, part, .. } in drawn {
-                let place = on_page(origin, of(part), scale);
-                let painted = window.paint_image(page, place, Corners::default(), image, 0, false);
-                if let Err(error) = painted {
-                    log::warn!("a page could not be drawn: {error}");
-                }
-            }
-        },
-    )
-    .absolute()
-    .size_full()
-}
-
-/// Where a part of a page is, in points.
-#[expect(
-    clippy::cast_precision_loss,
-    reason = "a page has far fewer pixels than these numbers can tell apart"
-)]
-fn of(part: onyx_preview::PagePart) -> Area {
-    let (left, top) = (part.left as f32, part.top as f32);
-    Area {
-        left: left / part.scale,
-        top: top / part.scale,
-        right: (left + f32::from(part.width)) / part.scale,
-        bottom: (top + f32::from(part.height)) / part.scale,
-    }
-}
-
-fn on_page(origin: gpui_kit::Point<Pixels>, area: Area, scale: f32) -> Bounds<Pixels> {
-    let corner = origin + point(px(area.left * scale), px(area.top * scale));
-    let (width, height) = (area.right - area.left, area.bottom - area.top);
-    Bounds::new(corner, size(px(width * scale), px(height * scale)))
 }
 
 fn link(

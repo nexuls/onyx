@@ -16,8 +16,7 @@ use onyx_ui::tokens::{RowSizes as _, space, text};
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
 
 use super::DocumentView;
-use super::page::picture;
-use super::sheets::Which;
+use crate::sheets::{Wish, picture};
 
 /// How high a small page gets at most, counted in its widths.
 const HIGHEST: f32 = 1.6;
@@ -160,7 +159,13 @@ impl DocumentView {
 
     fn small_page(&mut self, page: usize, cx: &Context<Self>) -> AnyElement {
         let (width, height, scale) = self.small_size(page);
-        self.draw(Which::Strip, page, scale * self.density, None, cx);
+        let wish = Wish {
+            page,
+            scale: scale * self.density,
+            seen: None,
+        };
+        self.strip
+            .draw(&self.document, wish, |view: &mut Self| &mut view.strip, cx);
         let is_current = self.current_pages().contains(&page);
         let palette = cx.strata().palette();
         let color = if is_current {

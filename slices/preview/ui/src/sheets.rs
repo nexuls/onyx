@@ -5,16 +5,18 @@
 
 use std::collections::BTreeMap;
 use std::ops::RangeInclusive;
+use std::rc::Rc;
 use std::sync::Arc;
 use std::time::Duration;
 
 use gpui_kit::{App, Context, RenderImage, Task};
-use onyx_preview::{Area, PagePart, PageSize};
+use onyx_preview::{Area, Document, PagePart, PageSize};
 
+pub(crate) use self::paint::{on_page, picture};
 use self::parts::{around, covers, whole};
-use super::DocumentView;
 use crate::maker::to_image;
 
+mod paint;
 mod parts;
 
 /// Pixels along the longer side of a whole page. One takes up to 27 MB.
@@ -26,15 +28,8 @@ const REST: Duration = Duration::from_millis(120);
 /// Nor for pages that only fly by.
 const PASSING: Duration = Duration::from_millis(40);
 
-/// The pictures of the pages, or the small ones in the strip.
-#[derive(Clone, Copy)]
-pub(super) enum Which {
-    Pages,
-    Strip,
-}
-
 #[derive(Default)]
-pub(super) struct Sheets(BTreeMap<usize, Sheet>);
+pub(crate) struct Sheets(BTreeMap<usize, Sheet>);
 
 #[derive(Default)]
 struct Sheet {
@@ -47,9 +42,9 @@ struct Sheet {
 
 /// A picture of a part of a page.
 #[derive(Clone)]
-pub(super) struct Drawn {
-    pub(super) image: Arc<RenderImage>,
-    pub(super) part: PagePart,
+pub(crate) struct Drawn {
+    pub(crate) image: Arc<RenderImage>,
+    pub(crate) part: PagePart,
     /// The file has changed since.
     is_old: bool,
 }
@@ -68,28 +63,28 @@ enum Wanted {
 
 impl Sheets {
     /// What there is of a page, from the lowest to the uppermost.
-    pub(super) fn drawn(&self, page: usize) -> Vec<Drawn> {
+    pub(crate) fn drawn(&self, page: usize) -> Vec<Drawn> {
         let sheet = self.0.get(&page);
         let both = sheet.map(|it| [it.whole.clone(), it.close.clone()]);
         both.into_iter().flatten().flatten().collect()
     }
 
-    pub(super) fn has_failed(&self, page: usize) -> bool {
+    pub(crate) fn has_failed(&self, page: usize) -> bool {
         self.0.get(&page).is_some_and(|it| it.failed)
     }
 
-    pub(super) fn is_settled(&self, page: usize) -> bool {
+    pub(crate) fn is_settled(&self, page: usize) -> bool {
         let sheet = self.0.get(&page);
         sheet.is_some_and(|it| it.coming.is_none() && (it.failed || it.whole.is_some()))
     }
 
     #[cfg(test)]
-    pub(super) fn len(&self) -> usize {
+    pub(crate) fn len(&self) -> usize {
         self.0.len()
     }
 
     /// Everything has to be drawn again, and stays on screen until then.
-    pub(super) fn grow_old(&mut self) {
+    pub(crate) fn grow_old(&mut self) {
         for sheet in self.0.values_mut() {
             (sheet.coming, sheet.failed) = (None, false);
             for drawn in sheet.whole.iter_mut().chain(&mut sheet.close) {
@@ -99,7 +94,7 @@ impl Sheets {
     }
 
     /// Forgets all other pages.
-    pub(super) fn keep(&mut self, pages: &RangeInclusive<usize>, cx: &mut App) {
+    pub(crate) fn keep(&mut self, pages: &RangeInclusive<usize>, cx: &mut App) {
         self.0.retain(|page, sheet| {
             let stays = pages.contains(page);
             if !stays {
@@ -109,7 +104,7 @@ impl Sheets {
         });
     }
 
-    pub(super) fn clear(&mut self, cx: &mut App) {
+    pub(crate) fn clear(&mut self, cx: &mut App) {
         for (_, mut sheet) in std::mem::take(&mut self.0) {
             sheet.forget(cx);
         }
@@ -154,28 +149,30 @@ impl Sheet {
     }
 }
 
-impl DocumentView {
-    const fn sheets(&mut self, which: Which) -> &mut Sheets {
-        match which {
-            Which::Pages => &mut self.pages,
-            Which::Strip => &mut self.strip,
-        }
-    }
+/// What is wanted of a page.
+#[derive(Clone, Copy)]
+pub(crate) struct Wish {
+    pub(crate) page: usize,
+    /// Pixels of the screen for each point.
+    pub(crate) scale: f32,
+    /// The part in sight, in points.
+    pub(crate) seen: Option<Area>,
+}
 
-    /// Has a page drawn, unless it is there or on its way. `scale` counts pixels of the
-    /// screen for each point.
-    pub(super) fn draw(
+impl Sheets {
+    /// Has a page drawn, unless it is there or on its way. `find` leads back to these in
+    /// the view that owns them.
+    pub(crate) fn draw<V: 'static>(
         &mut self,
-        which: Which,
-        page: usize,
-        scale: f32,
-        seen: Option<Area>,
-        cx: &Context<Self>,
+        document: &Rc<Document>,
+        Wish { page, scale, seen }: Wish,
+        find: fn(&mut V) -> &mut Self,
+        cx: &Context<V>,
     ) {
-        let Some(&size) = self.contents().pages.get(page) else {
+        let Some(&size) = document.contents().pages.get(page) else {
             return;
         };
-        let sheet = self.sheets(which).0.entry(page).or_default();
+        let sheet = self.0.entry(page).or_default();
         let Some(wanted) = sheet.missing(size, scale, seen) else {
             sheet.coming = None;
             return;
@@ -187,10 +184,10 @@ impl DocumentView {
         let part = match wanted {
             Wanted::Whole(part) | Wanted::Close(part) => part,
         };
+        let document = Rc::downgrade(document);
         let task = cx.spawn(async move |view, cx| {
             cx.background_executor().timer(wait).await;
-            let asked = view.update(cx, |view: &mut Self, _| view.document.part(page, part));
-            let Ok(answer) = asked else {
+            let Some(answer) = document.upgrade().map(|it| it.part(page, part)) else {
                 return;
             };
             let image = match answer.recv().await {
@@ -202,7 +199,7 @@ impl DocumentView {
                 Err(_) => None,
             };
             let _ = view.update(cx, |view, cx| {
-                view.sheets(which).take(page, wanted, image, cx);
+                find(view).take(page, wanted, image, cx);
                 cx.notify();
             });
         });
@@ -212,9 +209,7 @@ impl DocumentView {
         };
         sheet.coming = Some(task);
     }
-}
 
-impl Sheets {
     fn take(&mut self, page: usize, wanted: Wanted, image: Option<Arc<RenderImage>>, cx: &mut App) {
         let Some(sheet) = self.0.get_mut(&page) else {
             return;

@@ -11,13 +11,13 @@ use onyx_ui::{ActiveStrata as _, ToHsla as _};
 
 use super::DocumentView;
 use super::find::Towards;
-use super::sheets::Which;
 use crate::actions::{
     ChooseAll, CloseField, CopyChosen, DOCUMENT, FindInDocument, FindNext, FindPrevious, FirstPage,
     GoToPage, LastPage, PageLeft, PageRight, ScreenDown, ScreenUp, ScrollDown, ScrollUp,
     ShowAllPages, ShowOnePage, ShowRealSize, ShowTwoPages, ShowWhole, TYPING_IN_DOCUMENT,
     TogglePages, ZoomIn, ZoomOut,
 };
+use crate::sheets::Wish;
 
 impl Render for DocumentView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
@@ -74,7 +74,10 @@ impl DocumentView {
         // What is in sight comes first.
         let beside = near.clone().filter(|page| !visible.contains(page));
         for page in visible.clone().chain(beside) {
-            self.draw(Which::Pages, page, scale, self.seen(page), cx);
+            let seen = self.seen(page);
+            let wish = Wish { page, scale, seen };
+            self.pages
+                .draw(&self.document, wish, |view: &mut Self| &mut view.pages, cx);
         }
         self.pages.keep(&near, cx);
         for page in visible {

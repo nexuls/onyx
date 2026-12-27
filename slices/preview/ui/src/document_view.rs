@@ -5,6 +5,7 @@
 //! stretched until a sharper picture of it is there.
 
 use std::collections::BTreeMap;
+use std::rc::Rc;
 use std::sync::Arc;
 
 use gpui_kit::base::VirtualListScrollHandle;
@@ -19,9 +20,9 @@ use self::choice::{Choice, Held};
 use self::find::Find;
 use self::going::Going;
 use self::panel::Panel;
-use self::sheets::Sheets;
 use self::texts::Text;
-use self::turning::Turning;
+use crate::sheets::Sheets;
+use crate::turning::Turning;
 
 mod bar;
 mod choice;
@@ -31,7 +32,6 @@ mod moves;
 mod page;
 mod panel;
 mod render;
-mod sheets;
 #[cfg(test)]
 mod tests;
 mod texts;
@@ -42,7 +42,7 @@ pub(crate) struct DocumentView {
     path: AbsPath,
     /// To read it again when the file changes.
     password: String,
-    document: Document,
+    document: Rc<Document>,
     layout: Layout,
     zoom: Zoom,
     shelf: Shelf,
@@ -91,7 +91,7 @@ impl DocumentView {
             path,
             password,
             shelf: Shelf::new(&document.contents().pages, (layout, 0), zoom, (0.0, 0.0)),
-            document,
+            document: Rc::new(document),
             layout,
             zoom,
             turning: Turning::default(),
@@ -138,7 +138,7 @@ impl DocumentView {
     /// until the new ones are drawn.
     pub(crate) fn renew(&mut self, document: Document, cx: &mut Context<Self>) {
         let page = self.current();
-        self.document = document;
+        self.document = Rc::new(document);
         self.pages.grow_old();
         self.strip.grow_old();
         self.texts.clear();
