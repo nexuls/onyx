@@ -25,6 +25,7 @@ mod grid_view;
 mod hand;
 mod laser;
 mod links;
+mod notes;
 mod options;
 mod pointer;
 mod pointing;

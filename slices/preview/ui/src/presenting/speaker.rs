@@ -99,9 +99,13 @@ impl ShowWindow {
         let current = part(place, state, cx)
             .flex_grow(2.0)
             .child(div().flex_1().min_h_0().child(self.current.clone()));
+        let notes = self.notes(cx);
+        // The next slide needs less room than what is to be read.
+        let share = if notes.is_some() { 0.4 } else { 0.6 };
         let beside = part("Next".into(), None, cx)
             .flex_grow(1.0)
-            .child(div().flex_1().min_h_0().max_h(relative(0.6)).child(next))
+            .child(div().flex_1().min_h_0().max_h(relative(share)).child(next))
+            .children(notes)
             .child(self.time(cx));
         div()
             .flex_1()

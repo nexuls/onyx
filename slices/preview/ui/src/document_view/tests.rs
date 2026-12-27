@@ -22,12 +22,16 @@ pub(crate) struct Look {
 }
 
 pub(crate) async fn open(content: &str, cx: &mut TestAppContext) -> Look {
+    let tree = Tree::new(&[]);
+    tree.write("paper.pdf", content);
+    open_in(tree, "paper.pdf", cx).await
+}
+
+pub(crate) async fn open_in(tree: Tree, name: &str, cx: &mut TestAppContext) -> Look {
     read_here();
     // The file is read by a thread.
     cx.executor().allow_parking();
-    let tree = Tree::new(&[]);
-    tree.write("paper.pdf", content);
-    let path = AbsPath::parse(tree.at("paper.pdf")).unwrap();
+    let path = AbsPath::parse(tree.at(name)).unwrap();
     let opening = cx.update(|cx| {
         gpui_kit::init(cx);
         onyx_ui::init(cx);

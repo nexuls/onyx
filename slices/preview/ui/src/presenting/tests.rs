@@ -1,5 +1,6 @@
 //! Tests of a talk with one screen and with two, as somebody at the keys sees it.
 
+mod notes;
 mod tools;
 
 use std::time::Duration;
@@ -20,7 +21,11 @@ struct Hall {
 
 impl Hall {
     async fn begin(pages: usize, cx: &mut TestAppContext) -> Self {
-        let mut look = open(&pdf(pages), cx).await;
+        Self::begin_with(open(&pdf(pages), cx).await)
+    }
+
+    /// Begins with the third slide.
+    fn begin_with(mut look: Look) -> Self {
         look.keys("ctrl-g 3 enter f5");
         let talk = look.read(|view, _| view.talk()).unwrap();
         let mut hall = Self { look, talk };
