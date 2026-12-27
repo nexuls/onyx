@@ -22,10 +22,10 @@ pub fn category_by_name(name: &EntryName) -> Category {
         "mp4" | "mkv" | "webm" | "mov" | "avi" | "m4v" | "mpg" | "mpeg" | "ogv" | "wmv" | "flv" => {
             Category::Video
         }
-        "pdf" | "txt" | "md" | "doc" | "docx" | "odt" | "rtf" | "epub" | "xls" | "xlsx" | "ods"
-        | "csv" | "ppt" | "pptx" | "odp" | "tex" | "djvu" | "mobi" | "org" | "rst" | "log" => {
-            Category::Document
-        }
+        "pdf" | "txt" | "md" | "doc" | "docx" | "docm" | "dotx" | "odt" | "ott" | "rtf"
+        | "epub" | "xls" | "xlsx" | "xlsm" | "xltx" | "ods" | "ots" | "csv" | "ppt" | "pptx"
+        | "pptm" | "pps" | "ppsx" | "potx" | "odp" | "otp" | "tex" | "djvu" | "mobi" | "org"
+        | "rst" | "log" => Category::Document,
         "rs" | "c" | "h" | "cc" | "cpp" | "hpp" | "cs" | "go" | "java" | "kt" | "swift" | "py"
         | "rb" | "php" | "js" | "mjs" | "jsx" | "ts" | "tsx" | "vue" | "svelte" | "html"
         | "css" | "scss" | "json" | "toml" | "yaml" | "yml" | "xml" | "ini" | "conf" | "sh"
