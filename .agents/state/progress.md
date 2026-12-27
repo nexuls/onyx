@@ -2,11 +2,26 @@
 
 **Now:** Onyx browses files: panes with draggable tabs, list and grid, sidebar with drives, live updates. Files open with the usual app or another one. It copies, moves, links, renames, trashes and deletes them, and takes that back. In a git repository it marks changed files, shows the changes, commits and the history with its graph, stages files, hunks and single lines, commits and amends, discards changes, switches and edits branches, puts changes aside, fetches, pulls, merges and pushes. A status bar in each pane tells about what is in it. Text files are edited in tabs, and shells run in others. Geode turns the window into a workspace for one folder. The properties of files show everything about them, change permissions, compare checksums and choose the usual app. Drives are mounted, unlocked and ejected from the sidebar. A sidebar in each folder tab previews what is chosen and has its properties. Texts can be changed right there, and Markdown is shown as a page. Space shows it large on a card, and pictures open in tabs. Open tabs and pinned folders return at the next start.
 **Milestone:** [M6](../plans/m6-properties.md), built, before M5 as the user wished. [M1](../plans/m1-browse.md), [M2](../plans/m2-transfer.md) [M3](../plans/m3-workspace-tools.md) and [M4](../plans/m4-git.md) are built as well; M2 was not yet tried with other file managers. CI from M0 is paused, and not all of it passes, see [bugs](upcoming.md#bugs).
-**Next step:** task 8 of [M7](../plans/m7-preview.md), presenting. Also open: a real USB stick and an encrypted drive, using git in Onyx for a day of real work, or trying M2 with other file managers, see [upcoming](upcoming.md).
+**Next step:** task 9 of [M7](../plans/m7-preview.md), slides and office documents. Also a talk with a PDF on two real screens. Also open: a real USB stick and an encrypted drive, using git in Onyx for a day of real work, or trying M2 with other file managers, see [upcoming](upcoming.md).
 
 Newest entry first. Each entry says what changed, how it was checked, and what was left open.
 
 ## Log
+
+### 2026-12-27: Presenting (M7)
+
+- **PDFs are presented** (PRV-14): F5 or a button begins with the page in sight, in full screen. It works from a tab, the sidebar and the card, and ends where the reader then goes on.
+- **Keys:** arrows, Space, Page Up and Page Down, Home and End, a number with Enter. `B` and `W` empty the screen, `L` is a laser, `G` shows all slides, `F` turns full screen on and off, Escape ends. A click goes on, the right button back, the wheel both ways. Links work.
+- **A toolbox** floats over the slides at the bottom left while the pointer is near. Its handle is dragged to another corner, or clicked to go to the next one (`M`). In the speaker view the same tools are always at the bottom.
+- **Drawing:** pen (`D`), eraser (`E`), text (`T`), and line, arrow, rectangle and ellipse (`R`), in six colours and three widths. Shift makes shapes even. Ctrl+Z and Ctrl+Y, `C` clears the slide and Shift+C all. Drawings stay on their slide as long as the document is open, also for the next talk, and are never saved. While drawing, a click does not go on.
+- **The laser** is half as large and has a tail that fades. It hides the pointer. Escape first puts a tool away.
+- **Slides beside** (`S`): on the left, below, or hidden. With a speaker view they are only there. They and the grid show the drawings as well.
+- The place of the toolbox, the colour and the rest are remembered until Onyx is closed.
+- **Speaker view** (`P`, and by itself with two screens): the slide, the next one, the time since the start, which can be stopped and set back, and the clock. The grid and a typed number are then seen only there. `X` swaps the two windows.
+- The slides beside the current one are drawn in advance, and the old one stays until the new one is there. The pointer hides after 2 s. The screen stays on. A file that changes is followed.
+- **Checked:** `cargo xtask check`, and the running app: one and two virtual screens on X11, and full screen, the pointer and real keys in a niri of its own on Wayland. niri was seen to be asked to keep the screen on.
+- **Not checked:** how fast slides with hundreds of drawings are, two real screens, a remote control, GNOME and KDE, Windows and macOS.
+- **Left open:** on Wayland an app cannot choose the screen for a window, so one of the two may have to be moved by hand. On X11, GPUI takes several monitors for one screen, so the speaker view opens only with `P`. Notes come with the slides of task 9. The screen is kept on only on Linux; elsewhere just the computer.
 
 ### 2026-12-27: PDFs (M7)
 

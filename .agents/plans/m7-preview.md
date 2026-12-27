@@ -79,6 +79,9 @@ It lies inside the card of a folder tab, to the right of the files and below the
 - F5 or a button starts at the current slide, in full screen. While a document is in front, F5 means this and not "read again".
 - Arrows, Space, Page Up and Page Down (which remotes send), Home and End. A number and Enter goes to that slide.
 - `B` and `W` make the screen black or white, `L` turns the pointer into a laser dot, `G` shows all slides as a grid, Escape ends.
+- A toolbox floats over the slides while the pointer is near, and can be moved to six places.
+- Pen, eraser, text and a few shapes draw on a slide. Drawings stay until they are cleared or the document is closed, and are never saved.
+- `S` shows small slides on the left or below.
 - The pointer hides after a moment, and the screen does not go to sleep.
 - **Presenter view:** a second window with the current slide, the next one, the notes, the time since the start and the clock. It is offered when there is more than one screen, and `P` opens it.
 - PDFs and slides with links inside of the document follow them.
@@ -179,6 +182,12 @@ Built on 2026-12-27.
 - It works for every PDF, whatever its shape.
 - **Done when:** a talk is given with a PDF on two real screens.
 
+Built on 2026-12-27. The talk on two real screens is still to be given.
+
+- A talk is a model with two windows of its own, so the window of the app stays as it is. Closing the slides or the app ends it.
+- Drawings are kept in points of the page, so they fit every size, and belong to the document that is open, not to the talk.
+- Either window can take either part, which is what `X` does. That replaces choosing the screen where the system does not allow it.
+
 ### 9. Slides and office documents
 
 - `.pptx`, `.ppt` and `.odp` are turned into a PDF by the installed LibreOffice, without a window, with a profile of its own and without macros. The PDF is kept in the cache of Onyx until the file changes. Notes are read from the file itself.
@@ -239,4 +248,4 @@ On 2026-12-27, on the development machine with FFmpeg 9.1 and made-up noisy H.26
 - Changing anything: cropping, writing on PDFs, tags. Rotating turns only the view.
 - Tables from CSV files (PRV-11, [M9](roadmap.md#m9-find-and-customise)).
 - What is inside of archives. It needs the readers of [M8](roadmap.md#m8-archives), so this half of PRV-10 moves there.
-- Movements in slides, drawing on them, and presenting to another computer.
+- Movements in slides, saving what was drawn on them, and presenting to another computer.

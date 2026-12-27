@@ -24,6 +24,7 @@ foundation/platform/src/
 ├── drives/udisks.rs    the same through UDisks2
 ├── accounts.rs         users and groups by their numbers
 ├── confined.rs         a process of its own for files that nobody has checked
+├── awake.rs            keeps the screen on
 ├── clipboard.rs …
 ```
 
@@ -46,6 +47,7 @@ foundation/platform/src/
 | Users and groups | `/etc/passwd`, `/etc/group`, and `getent` for others | the same files, which lack most accounts | not done |
 | Reading unknown files | a helper locked in by Landlock, seccomp and limits, [0013](../decisions/0013-decoding-process.md) | a helper with a time limit; its lock is planned for M10 | the same as macOS |
 | Thumbnails | `~/.cache/thumbnails`, shared with all programs; nothing is kept about drives that can go or are encrypted | in memory only | in memory only |
+| Keeping the screen on | `org.freedesktop.ScreenSaver`, or the portal | planned for M10 | planned for M10 |
 | Permissions | mode bits, owner, group | mode bits, owner, group | attributes, ACLs |
 
 ## Known limits of GPUI
@@ -59,6 +61,10 @@ Found by reading the 0.3.0 sources on 2026-12-24. Check again after each upgrade
 | Drag files out, Wayland | Supported (`external_drag_payload`) | Used by `CarryFiles` in `onyx-ui` |
 | Drag files out, X11 | Not implemented; the default returns `false` | Dragging out is unavailable on X11 until fixed upstream |
 | Screenshot of a live window | Fails on both Wayland and X11 (run, not only read) | Use off-screen rendering, [testing](../guides/testing.md#seeing-the-ui) |
+| Sleep | `prevent_idle_sleep` keeps the computer awake, but on Linux not the screen | `onyx-platform` asks the desktop itself |
+| Hiding the pointer | Only when a key is pressed, until it moves | A talk sends a key that no keyboard has, with the laser after every move |
+| Full screen, Wayland | The wished screen is not passed on | The windows of a talk can swap their parts |
+| Screens, X11 | All monitors count as one | The speaker view opens by hand |
 | Video surface | The `surface` element accepts frames only on Apple systems | Linux and Windows video must upload frames as images, or needs upstream work |
 
 ## Linux notes

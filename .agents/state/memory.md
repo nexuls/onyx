@@ -154,6 +154,11 @@ Things that surprised us and would cost time again. One short entry each: the fa
 - Tests of views cannot start a helper. For documents, `onyx_preview::testing::read_here` reads them in the test itself, and `testing::pdf` writes some.
 - What a view in the sidebar does may be called from `Files`, so it must not update `Files` directly. `Reader::tell_files` does it a moment later.
 
+- **After a key, nothing is hovered** for GPUI until the mouse moves. The key that hides the pointer therefore ends `on_hover`, so a talk asks where the pointer is instead.
+- **An absolute element needs `top_0().left_0()`.** Without them it begins where it would stand in the flow, which may be below the window.
+- **A second window under niri** stays behind one in full screen, unless it asks to come to the front after a real key. The driver's keys do not count for that. `xdotool` into a niri inside `Xvfb` does, with `LIBGL_ALWAYS_SOFTWARE=1` and no Vulkan for Onyx. (Seen 2026-12-27)
+- **Two screens** can be tried with `Xvfb -screen 0 … -screen 1 …`, and `target <id>` of the driver chooses the window.
+
 ## User preferences
 
 - **Git rules are strict**, above all no `Co-Authored-By` line, ever. See [AGENTS.md](../../AGENTS.md#git-rules-strict-no-exceptions).

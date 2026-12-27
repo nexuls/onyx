@@ -108,7 +108,7 @@ Milestones are described in the [roadmap](../plans/roadmap.md).
 | PRV-11 | CSV as a table | M9 | planned |
 | PRV-12 | Office documents (docx, xlsx, odt), read-only, through LibreOffice | M7 | planned |
 | PRV-13 | Open supported files in a tab, with everything their viewer can do. Onyx is the default app for them, changed per type in "Open with" or the properties | M7 | building |
-| PRV-14 | Present PDFs and slides: full screen, laser, black screen, grid, presenter view | M7 | planned |
+| PRV-14 | Present PDFs and slides: full screen, laser, black screen, grid, presenter view, drawing on slides. Built for PDFs, slides follow with PRV-15 | M7 | building |
 | PRV-15 | Slides (pptx, ppt, odp) with their notes, through LibreOffice | M7 | planned |
 
 ## Player (`player`)
