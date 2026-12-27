@@ -43,7 +43,10 @@ pub trait Decoder: Send + Sync {
 /// What to decode, until the end of the film.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Request {
-    /// Pictures with four bytes for each pixel, blue first, at an even rate.
+    /// Pictures with four bytes for each pixel, blue first, at an even rate. Those of films
+    /// for brighter screens have ten bits for each colour, and need [`Dimmer`].
+    ///
+    /// [`Dimmer`]: crate::dimmer::Dimmer
     Pictures {
         /// The place of the first one, in seconds.
         from: f64,

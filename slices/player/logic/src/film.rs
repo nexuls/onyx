@@ -95,6 +95,19 @@ pub enum Turned {
     Upright,
 }
 
+/// What the numbers in a film mean.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Colours {
+    /// What the file says, or what is usual.
+    AsTold,
+    /// Those of high definition. The file does not say so, but its size does.
+    High,
+    /// Much brighter than ordinary screens (HDR), in the way of films.
+    Pq,
+    /// The same in the way of the television.
+    Hlg,
+}
+
 /// The pictures of a film.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Vision {
@@ -106,8 +119,8 @@ pub struct Vision {
     pub rate: Rate,
     /// The short name of the format, such as `h264`.
     pub codec: String,
-    /// The file does not say which colours it means, but its size tells.
-    pub(crate) guess_colours: bool,
+    /// What its numbers mean.
+    pub(crate) colours: Colours,
 }
 
 /// One of the sounds of a film.
@@ -186,6 +199,14 @@ pub struct Film {
     pub artist: Option<String>,
     /// The album that a song is from.
     pub album: Option<String>,
+}
+
+impl Vision {
+    /// Whether it was made for brighter screens (HDR).
+    #[must_use]
+    pub const fn is_bright(&self) -> bool {
+        matches!(self.colours, Colours::Pq | Colours::Hlg)
+    }
 }
 
 impl Film {

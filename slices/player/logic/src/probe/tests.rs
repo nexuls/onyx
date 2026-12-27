@@ -19,7 +19,7 @@ fn a_film_from_a_phone_stands_upright() {
     let vision = film.vision.unwrap();
     assert_eq!(Some(vision.size), Size::new(1080, 1920));
     assert_eq!(vision.rate, Rate::MOST);
-    assert!(vision.guess_colours);
+    assert_eq!(vision.colours, Colours::High);
     assert_eq!(film.duration, Some(Duration::from_millis(12_500)));
     assert_eq!(film.title.as_deref(), Some("Sea"));
     assert_eq!(film.sounds[0].language, None);
@@ -32,7 +32,7 @@ fn pixels_that_are_not_square_make_it_wider() {
     let vision = film(picture, "").unwrap().vision.unwrap();
     assert_eq!(Some(vision.size), Size::new(1024, 576));
     assert!((vision.rate.per_second() - 50.0).abs() < 1e-9);
-    assert!(!vision.guess_colours);
+    assert_eq!(vision.colours, Colours::AsTold);
 }
 
 #[test]
@@ -68,4 +68,20 @@ fn chapters_come_in_their_order() {
     let at = |seconds| film.chapter_at(Duration::from_secs(seconds));
     assert_eq!(at(49), Some(&film.chapters[0]));
     assert_eq!(at(50), Some(&film.chapters[1]));
+}
+
+#[test]
+fn films_for_brighter_screens_are_recognised() {
+    for (name, colours) in [
+        ("smpte2084", Colours::Pq),
+        ("arib-std-b67", Colours::Hlg),
+        ("bt709", Colours::AsTold),
+    ] {
+        let picture = format!(
+            r#"{{ "index": 0, "codec_type": "video", "width": 3840, "height": 2160,
+            "color_space": "bt2020nc", "color_transfer": "{name}" }}"#
+        );
+        let vision = film(&picture, "").unwrap().vision.unwrap();
+        assert_eq!(vision.colours, colours);
+    }
 }

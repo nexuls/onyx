@@ -6,7 +6,7 @@ use std::io::{self, Read as _};
 use chardetng::{EncodingDetector, Iso2022JpDetection, Utf8Detection};
 
 use super::Request;
-use crate::film::{Film, Rate, Script, Size, Vision};
+use crate::film::{Colours, Film, Rate, Script, Size, Vision};
 use crate::stretch::RATE;
 
 /// Recordings of the television have a whole picture at least so often, in seconds.
@@ -42,10 +42,10 @@ pub(super) fn arguments(film: &Film, request: Request) -> Option<(Vec<String>, V
                 "-ss",
             ];
             let before = strings(&all).chain([format!("{at:.6}")]).collect();
-            return Some((before, one(vision.index, size, vision.guess_colours)));
+            return Some((before, one(vision.index, size, vision.colours)));
         }
         Request::Cover { size } => {
-            return Some((Vec::new(), one(film.cover?.index, size, false)));
+            return Some((Vec::new(), one(film.cover?.index, size, Colours::AsTold)));
         }
         Request::Words { track } => {
             let track = film.subtitles.get(track)?;
@@ -118,11 +118,11 @@ fn strings(words: &[&str]) -> impl Iterator<Item = String> + use<> {
     words.into_iter()
 }
 
-fn scale(size: Size, guess_colours: bool) -> String {
-    let colours = if guess_colours {
-        ":in_color_matrix=bt709"
-    } else {
-        ""
+fn scale(size: Size, colours: Colours) -> String {
+    let colours = match colours {
+        Colours::AsTold => "",
+        Colours::High => ":in_color_matrix=bt709",
+        Colours::Pq | Colours::Hlg => ":in_color_matrix=bt2020",
     };
     format!(
         "scale={}:{}:flags=bicubic{colours}",
@@ -131,19 +131,26 @@ fn scale(size: Size, guess_colours: bool) -> String {
     )
 }
 
-const RAW: [&str; 5] = ["-pix_fmt", "bgra", "-f", "rawvideo", "pipe:1"];
+/// Eight bits are too few for HDR: dark parts would have steps. See [`crate::dimmer`].
+fn raw(colours: Colours) -> impl Iterator<Item = String> {
+    let points = match colours {
+        Colours::AsTold | Colours::High => "bgra",
+        Colours::Pq | Colours::Hlg => "x2rgb10le",
+    };
+    strings(&["-pix_fmt", points, "-f", "rawvideo", "pipe:1"])
+}
 
-fn one(index: u32, size: Size, guess_colours: bool) -> Vec<String> {
-    let (stream, filter) = (format!("0:{index}"), scale(size, guess_colours));
+fn one(index: u32, size: Size, colours: Colours) -> Vec<String> {
+    let (stream, filter) = (format!("0:{index}"), scale(size, colours));
     let all = ["-map", &stream, "-frames:v", "1", "-vf", &filter];
-    strings(&all).chain(strings(&RAW)).collect()
+    strings(&all).chain(raw(colours)).collect()
 }
 
 fn pictures(vision: &Vision, size: Size, burnt: Option<u32>) -> Vec<String> {
     let Rate { pictures, seconds } = vision.rate;
     let filter = format!(
         "fps=fps={pictures}/{seconds}:start_time=0,{}",
-        scale(size, vision.guess_colours)
+        scale(size, vision.colours)
     );
     let film = format!("0:{}", vision.index);
     let all: Vec<_> = match burnt {
@@ -151,14 +158,19 @@ fn pictures(vision: &Vision, size: Size, burnt: Option<u32>) -> Vec<String> {
         // Their canvas has the shape of the stored film, not always that of the shown one.
         Some(words) => {
             let canvas = format!("scale={}:{}", size.width(), size.height());
+            let depth = if vision.is_bright() {
+                ":format=yuv420p10"
+            } else {
+                ""
+            };
             let graph = format!(
                 "[{film}]{filter}[film];[0:{words}]{canvas}[words];\
-                 [film][words]overlay=eof_action=pass[all]"
+                 [film][words]overlay=eof_action=pass{depth}[all]"
             );
             strings(&["-filter_complex", &graph, "-map", "[all]"]).collect()
         }
     };
-    all.into_iter().chain(strings(&RAW)).collect()
+    all.into_iter().chain(raw(vision.colours)).collect()
 }
 
 #[cfg(test)]

@@ -4,6 +4,7 @@ use std::sync::Arc;
 
 use super::{PICTURES, Pictures, Player, Shot};
 use crate::decoder::{Opened, PlayError, Request};
+use crate::dimmer::Dimmer;
 use crate::mixer::Chunk;
 use crate::stream::{Stream, fill};
 
@@ -13,7 +14,8 @@ const CHUNK: usize = 1024;
 
 impl<P: Clone + Send + 'static> Player<P> {
     pub(super) fn open_pictures(&self, from: f64) -> Option<Pictures<P>> {
-        let time = self.film.vision.as_ref()?.rate.time();
+        let vision = self.film.vision.as_ref()?;
+        let (time, dimmer) = (vision.rate.time(), Dimmer::of(vision.colours));
         let (size, burnt) = (self.look.size, self.burnt);
         let (make, mut count) = (Arc::clone(&self.make), 0_u32);
         let stream = Stream::start(
@@ -23,6 +25,9 @@ impl<P: Clone + Send + 'static> Player<P> {
                 let mut bytes = vec![0; size.bytes()];
                 if !fill(output, &mut bytes) {
                     return None;
+                }
+                if let Some(dimmer) = dimmer {
+                    dimmer.dim(&mut bytes);
                 }
                 let at = f64::from(count).mul_add(time, from);
                 count = count.checked_add(1)?;

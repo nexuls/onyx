@@ -7,7 +7,7 @@ use std::time::Duration;
 use serde::Deserialize;
 
 use crate::film::{
-    Chapter, Cover, Film, Rate, Script, Size, SoundTrack, SubtitleTrack, Turned, Vision,
+    Chapter, Colours, Cover, Film, Rate, Script, Size, SoundTrack, SubtitleTrack, Turned, Vision,
 };
 
 /// What has to be asked for.
@@ -55,6 +55,7 @@ struct Stream {
     avg_frame_rate: Option<String>,
     r_frame_rate: Option<String>,
     color_space: Option<String>,
+    color_transfer: Option<String>,
     duration: Option<String>,
     #[serde(default)]
     disposition: Disposition,
@@ -182,9 +183,18 @@ fn vision(stream: &Stream) -> Option<Vision> {
         size: shown(stored, stream.sample_aspect_ratio.as_deref(), turned),
         rate: rate(stream),
         codec: name(stream),
-        guess_colours: stored.height() >= HIGH
-            && matches!(stream.color_space.as_deref(), None | Some("unknown")),
+        colours: colours(stream, stored),
     })
+}
+
+fn colours(stream: &Stream, stored: Size) -> Colours {
+    let is_told = !matches!(stream.color_space.as_deref(), None | Some("unknown"));
+    match stream.color_transfer.as_deref() {
+        Some("smpte2084") => Colours::Pq,
+        Some("arib-std-b67") => Colours::Hlg,
+        Some(_) | None if is_told || stored.height() < HIGH => Colours::AsTold,
+        Some(_) | None => Colours::High,
+    }
 }
 
 /// Wider or higher where the pixels are not square. It only ever grows, so nothing is lost.

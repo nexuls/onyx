@@ -7,6 +7,7 @@ use onyx_core::{AbsPath, Category};
 use onyx_fs::category_by_name;
 
 use crate::decoder::{Decoder, Opened, PlayError, Request};
+use crate::dimmer::Dimmer;
 use crate::film::{Film, Size};
 use crate::stream::fill;
 
@@ -65,7 +66,11 @@ pub fn still_at(
 ) -> Result<Still, PlayError> {
     let vision = film.vision.as_ref().ok_or(PlayError::Nothing)?;
     let (at, size) = (place.as_secs_f64(), vision.size.within(room));
-    read(decoder.open(path, film, Request::Still { at, size })?, size)
+    let mut still = read(decoder.open(path, film, Request::Still { at, size })?, size)?;
+    if let Some(dimmer) = Dimmer::of(vision.colours) {
+        dimmer.dim(&mut still.pixels);
+    }
+    Ok(still)
 }
 
 /// Reads the cover of a song: that in its file, or else a picture beside it. Blocks.

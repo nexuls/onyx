@@ -20,7 +20,9 @@ use onyx_core::AbsPath;
 use onyx_fs::open_file;
 
 use crate::decoder::{Decoder, Opened, PlayError, Request};
-use crate::film::{Chapter, Cover, Film, Rate, Script, Size, SoundTrack, SubtitleTrack, Vision};
+use crate::film::{
+    Chapter, Colours, Cover, Film, Rate, Script, Size, SoundTrack, SubtitleTrack, Vision,
+};
 
 /// Pictures in a second.
 pub const PICTURES: u32 = 30;
@@ -122,7 +124,7 @@ pub fn film(text: &str) -> Film {
                         seconds: 1,
                     },
                     codec: "made-up".into(),
-                    guess_colours: false,
+                    colours: Colours::AsTold,
                 });
             }
             Some("sound") => film.sounds.push(SoundTrack {

@@ -126,6 +126,10 @@ opt-level = 1
 opt-level = 3
 debug = false
 
+# It computes every point of an HDR film and every sample of the sound.
+[profile.dev.package.onyx-player]
+opt-level = 3
+
 # Run only while compiling.
 [profile.dev.build-override]
 opt-level = 0

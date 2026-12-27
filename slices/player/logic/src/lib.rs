@@ -9,6 +9,7 @@ mod beside;
 mod clock;
 mod deck;
 mod decoder;
+mod dimmer;
 mod film;
 mod mixer;
 mod player;
