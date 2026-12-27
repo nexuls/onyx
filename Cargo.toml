@@ -32,6 +32,7 @@ onyx-jobs = { path = "foundation/jobs" }
 onyx-places = { path = "slices/places/logic" }
 onyx-places-ui = { path = "slices/places/ui" }
 onyx-platform = { path = "foundation/platform" }
+onyx-player = { path = "slices/player/logic" }
 onyx-preview = { path = "slices/preview/logic" }
 onyx-preview-ui = { path = "slices/preview/ui" }
 onyx-properties = { path = "slices/properties/logic" }
@@ -59,6 +60,7 @@ async-channel = "2.5.0"
 blake3 = { version = "1.8.9", features = ["pure"] }
 calamine = "0.41.0"
 cargo_metadata = "0.23.1"
+cpal = "0.18.2"
 csv = "1.4.0"
 data-url = "0.3.2"
 env_logger = "0.11.13"

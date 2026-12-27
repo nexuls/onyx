@@ -1,0 +1,29 @@
+[package]
+name = "onyx-player"
+description = "Plays films and music, with sound and picture together"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+# Lets tests of views play films that are made up, without a loudspeaker.
+test-support = []
+
+[dependencies]
+cpal.workspace = true
+log.workspace = true
+onyx-core.workspace = true
+onyx-fs.workspace = true
+onyx-platform.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+onyx-testkit.workspace = true
+tempfile.workspace = true

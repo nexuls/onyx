@@ -1,0 +1,59 @@
+//! With answers as `ffprobe` gives them.
+
+use super::*;
+
+fn film(streams: &str, rest: &str) -> Option<Film> {
+    read(format!("{{ \"streams\": [{streams}] {rest} }}").as_bytes())
+}
+
+const SOUND: &str = r#"{ "index": 1, "codec_type": "audio", "codec_name": "aac",
+    "tags": { "language": "und" } }"#;
+
+#[test]
+fn a_film_from_a_phone_stands_upright() {
+    let picture = r#"{ "index": 0, "codec_type": "video", "codec_name": "hevc",
+        "width": 1920, "height": 1080, "avg_frame_rate": "30000/1001",
+        "r_frame_rate": "90000/1", "side_data_list": [{ "rotation": -90 }] }"#;
+    let rest = r#", "format": { "duration": "12.5", "tags": { "TITLE": " Sea " } }"#;
+    let film = film(&format!("{picture}, {SOUND}"), rest).unwrap();
+    let vision = film.vision.unwrap();
+    assert_eq!(Some(vision.size), Size::new(1080, 1920));
+    assert_eq!(vision.rate, Rate::MOST);
+    assert!(vision.guess_colours);
+    assert_eq!(film.duration, Some(Duration::from_millis(12_500)));
+    assert_eq!(film.title.as_deref(), Some("Sea"));
+    assert_eq!(film.sounds[0].language, None);
+}
+
+#[test]
+fn pixels_that_are_not_square_make_it_wider() {
+    let picture = r#"{ "index": 0, "codec_type": "video", "width": 720, "height": 576,
+        "sample_aspect_ratio": "64:45", "avg_frame_rate": "25/1", "r_frame_rate": "50/1" }"#;
+    let vision = film(picture, "").unwrap().vision.unwrap();
+    assert_eq!(Some(vision.size), Size::new(1024, 576));
+    assert!((vision.rate.per_second() - 50.0).abs() < 1e-9);
+    assert!(!vision.guess_colours);
+}
+
+#[test]
+fn a_song_with_a_cover_is_no_film() {
+    let cover = r#"{ "index": 0, "codec_type": "video", "width": 500, "height": 500,
+        "disposition": { "attached_pic": 1 } }"#;
+    let song = film(&format!("{cover}, {SOUND}"), "").unwrap();
+    assert_eq!((song.vision, song.sounds.len()), (None, 1));
+    assert_eq!(film(cover, ""), None);
+    assert_eq!(read(b"no film at all"), None);
+}
+
+#[test]
+fn chapters_come_in_their_order() {
+    let rest = r#", "format": { "duration": "100" }, "chapters": [
+        { "start_time": "50.0", "tags": { "title": "Two" } },
+        { "start_time": "0.0" }, { "start_time": "120.0" }, { "start_time": "-3" } ]"#;
+    let film = film(SOUND, rest).unwrap();
+    let titles: Vec<_> = film.chapters.iter().map(|it| it.title.as_deref()).collect();
+    assert_eq!(titles, [None, Some("Two")]);
+    let at = |seconds| film.chapter_at(Duration::from_secs(seconds));
+    assert_eq!(at(49), Some(&film.chapters[0]));
+    assert_eq!(at(50), Some(&film.chapters[1]));
+}
