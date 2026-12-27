@@ -11,8 +11,10 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+data-url.workspace = true
 onyx-core.workspace = true
 onyx-fs.workspace = true
+percent-encoding.workspace = true
 thiserror.workspace = true
 
 [dev-dependencies]

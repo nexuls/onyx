@@ -5555,9 +5555,11 @@ dependencies = [
 name = "onyx-editor"
 version = "0.1.0"
 dependencies = [
+ "data-url",
  "onyx-core",
  "onyx-fs",
  "onyx-testkit",
+ "percent-encoding",
  "proptest",
  "thiserror 2.0.24",
 ]
