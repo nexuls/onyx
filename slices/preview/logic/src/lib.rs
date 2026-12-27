@@ -22,6 +22,7 @@ mod picture;
 mod queue;
 mod recognise;
 mod settings;
+mod show;
 mod sight;
 mod summary;
 #[cfg(feature = "test-support")]
@@ -43,11 +44,13 @@ pub use nearby::{Nearby, Way};
 pub use onyx_fs::FolderWatch;
 /// The ends of a [`GlanceJob`].
 pub use onyx_jobs::{Control, Event};
+pub use onyx_platform::awake::{Awake, keep_awake};
 pub use panel::Panel;
 pub use picture::{Decoded, Picture, Side, Size, Unreadable};
 pub use queue::{Answer, Origin, PreviewError, Previews, Urgency};
 pub use recognise::{Look, has_thumbnail, look_of, opens, seems};
 pub use settings::{Reach, Settings};
+pub use show::{Leaving, Move, Scene, Shade, Show, Stopwatch};
 pub use sight::{Frame, Sight};
 pub use summary::Summary;
 pub use turn::Turn;
