@@ -7,9 +7,11 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use gpui_kit::{Bounds, Context, Entity, Pixels, Point, RenderImage, Subscription, Task};
+use gpui_kit::{
+    AppContext as _, Bounds, Context, Entity, Pixels, Point, RenderImage, Subscription, Task,
+};
 use onyx_core::AbsPath;
-use onyx_preview::{Decoded, Frame, Side, Sight, Size};
+use onyx_preview::{Decoded, Frame, Picture, Side, Sight, Size, Turn};
 
 use crate::ThumbnailModel;
 use crate::maker::to_image;
@@ -30,6 +32,13 @@ pub(crate) struct Source {
     pub(crate) pictures: Entity<ThumbnailModel>,
 }
 
+/// How a picture is looked at, for another state of the same file.
+#[derive(Clone, Copy, Default)]
+pub(crate) struct How {
+    pub(crate) sight: Sight,
+    pub(crate) turn: Turn,
+}
+
 /// Shows a picture in all the room it gets.
 pub(crate) struct PictureView {
     source: Source,
@@ -41,6 +50,9 @@ pub(crate) struct PictureView {
     original: Size,
     is_drawing: bool,
     sight: Sight,
+    /// How the pixels lie, and how the user wants them. The first follows the second.
+    turned: Turn,
+    turn: Turn,
     /// Where it was drawn last.
     bounds: Bounds<Pixels>,
     /// Pixels of the screen for each of ours.
@@ -48,18 +60,18 @@ pub(crate) struct PictureView {
     /// Where the hand was last, while it pulls.
     held: Option<Point<Pixels>>,
     sharper: Option<Task<()>>,
+    turning: Option<Task<()>>,
     _release: Subscription,
 }
 
 impl PictureView {
-    /// `None` if there is nothing to show.
+    /// `None` if there is nothing to show. The pixels are turned already as `how` says.
     pub(crate) fn new(
         source: Source,
         decoded: Decoded,
-        sight: Sight,
+        how: How,
         cx: &mut gpui_kit::App,
     ) -> Option<Entity<Self>> {
-        use gpui_kit::AppContext as _;
         let Decoded { picture, original } = decoded;
         let read = longer(picture.size());
         let image = to_image(picture)?;
@@ -71,11 +83,14 @@ impl PictureView {
             original,
             // Only those are ever larger than they say.
             is_drawing: read > longer(original),
-            sight,
+            sight: how.sight,
+            turned: how.turn,
+            turn: how.turn,
             bounds: Bounds::default(),
             density: 1.0,
             held: None,
             sharper: None,
+            turning: None,
             _release: cx.on_release(|view: &mut Self, cx| {
                 // The graphics card has a copy.
                 cx.drop_image(Arc::clone(&view.image), None);
@@ -87,9 +102,11 @@ impl PictureView {
         &self.source.path
     }
 
-    /// How it is looked at, for another state of the same file.
-    pub(crate) const fn sight(&self) -> Sight {
-        self.sight
+    pub(crate) const fn how(&self) -> How {
+        How {
+            sight: self.sight,
+            turn: self.turn,
+        }
     }
 
     fn frame(&self) -> Frame {
@@ -125,7 +142,8 @@ impl PictureView {
 
     /// Reads it again if there are too few pixels for the size on screen.
     fn sharpen(&mut self, cx: &mut Context<Self>) {
-        if self.wanted().is_none() || self.sharper.is_some() {
+        let is_busy = self.sharper.is_some() || self.turning.is_some();
+        if is_busy || self.wanted().is_none() {
             return;
         }
         self.sharper = Some(cx.spawn(async move |view, cx| {
@@ -141,9 +159,18 @@ impl PictureView {
                 Ok(Some(answer)) => answer.recv().await.ok().and_then(Result::ok),
                 Ok(None) | Err(_) => None,
             };
+            // Turning it drops this task, so the turn stays the same.
+            let turn = view.read_with(cx, |view, _| view.turn);
+            let turned = match decoded.zip(turn.ok()) {
+                Some((decoded, turn)) => {
+                    let turned = cx.background_spawn(async move { decoded.turned(turn) });
+                    Some(turned.await)
+                }
+                None => None,
+            };
             let _ = view.update(cx, |view, cx| {
                 view.sharper = None;
-                if let Some(decoded) = decoded {
+                if let Some(decoded) = turned {
                     view.replace(decoded, cx);
                 }
             });
@@ -171,6 +198,40 @@ impl PictureView {
         (shown > read + 1.0 && side > self.asked).then(|| Side::new(side))
     }
 
+    /// Turns what is on screen, and shows all of it. The file stays as it is.
+    pub(crate) fn turn(&mut self, turn: fn(Turn) -> Turn, cx: &mut Context<Self>) {
+        self.turn = turn(self.turn);
+        (self.sharper, self.asked) = (None, 0);
+        if self.turning.is_none() {
+            self.follow_turn(cx);
+        }
+    }
+
+    /// A large picture takes a moment, and the user may turn it further meanwhile.
+    fn follow_turn(&mut self, cx: &mut Context<Self>) {
+        let (image, original, turn) = (Arc::clone(&self.image), self.original, self.turn);
+        let way = turn.since(self.turned);
+        if way == Turn::None {
+            self.turning = None;
+            return;
+        }
+        let turned = cx.background_spawn(async move {
+            let picture = pixels(&image)?;
+            Some(Decoded { picture, original }.turned(way))
+        });
+        self.turning = Some(cx.spawn(async move |view, cx| {
+            let turned = turned.await;
+            let _ = view.update(cx, |view: &mut Self, cx| {
+                if let Some(decoded) = turned {
+                    view.sight = Sight::default();
+                    view.replace(decoded, cx);
+                }
+                view.turned = turn;
+                view.follow_turn(cx);
+            });
+        }));
+    }
+
     fn replace(&mut self, decoded: Decoded, cx: &mut Context<Self>) {
         let read = longer(decoded.picture.size());
         let Some(image) = to_image(decoded.picture) else {
@@ -182,6 +243,16 @@ impl PictureView {
         cx.drop_image(before, None);
         cx.notify();
     }
+}
+
+/// The picture that is on screen.
+fn pixels(image: &RenderImage) -> Option<Picture> {
+    let size = image.size(0);
+    let size = Size {
+        width: u32::try_from(size.width.0).ok()?,
+        height: u32::try_from(size.height.0).ok()?,
+    };
+    Picture::new(size, image.as_bytes(0)?.to_vec())
 }
 
 fn longer(size: Size) -> u32 {

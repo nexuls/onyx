@@ -2,8 +2,8 @@
 
 use gpui_kit::test::TestQueryExt as _;
 use gpui_kit::{
-    AnyWindowHandle, AppContext as _, Modifiers, MouseButton, ScrollDelta, ScrollEvent,
-    TestAppContext, VisualTestContext, WindowOptions, point, px,
+    AnyWindowHandle, Modifiers, MouseButton, ScrollDelta, ScrollEvent, TestAppContext,
+    VisualTestContext, WindowOptions, point, px,
 };
 use onyx_preview::Picture;
 
@@ -27,7 +27,7 @@ async fn open(cx: &mut TestAppContext) -> (AnyWindowHandle, Entity<PictureView>)
                 path: AbsPath::parse(std::env::temp_dir().join("photo")).unwrap(),
                 pictures: cx.new(|_| ThumbnailModel::default()),
             };
-            PictureView::new(source, decoded(), Sight::default(), cx).unwrap()
+            PictureView::new(source, decoded(), How::default(), cx).unwrap()
         })
     });
     opening.await.unwrap()
@@ -93,4 +93,29 @@ async fn sharper_pixels_are_wanted_only_when_they_are_needed(cx: &mut TestAppCon
     assert_eq!(wanted(cx, 8.0), Some(4000), "there are no more");
     view.update(cx, |view, _| view.read = 4000);
     assert_eq!(wanted(cx, 8.0), None);
+}
+
+#[gpui_kit::test]
+async fn a_picture_is_turned_as_often_as_the_user_asks(cx: &mut TestAppContext) {
+    let (window, view) = open(cx).await;
+    cx.update_window(window, |_, window, cx| window.draw(cx).clear(cx))
+        .unwrap();
+    let size = |cx: &TestAppContext| view.read_with(cx, |view, _| view.original);
+    view.update(cx, |view, cx| {
+        view.show_real_size(cx);
+        view.turn(Turn::to_the_right, cx);
+    });
+    cx.run_until_parked();
+    assert_eq!((size(cx).width, size(cx).height), (3000, 4000));
+    view.read_with(cx, |view, _| assert!(view.sight.is_whole()));
+    // Faster than the pixels follow.
+    view.update(cx, |view, cx| {
+        for _ in 0..4 {
+            view.turn(Turn::to_the_left, cx);
+        }
+        view.turn(Turn::to_the_left, cx);
+    });
+    cx.run_until_parked();
+    assert_eq!(size(cx).width, 4000);
+    view.read_with(cx, |view, _| assert_eq!(view.turned, Turn::None));
 }

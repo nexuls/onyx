@@ -6,12 +6,15 @@
 
 use std::time::Duration;
 
-use gpui_kit::{Context, Entity, Pixels, ScrollHandle, SharedString, Size, Task, point, px, size};
+use gpui_kit::{
+    AppContext as _, Context, Entity, Pixels, ScrollHandle, SharedString, Size, Task, point, px,
+    size,
+};
 use onyx_core::{AbsPath, Category};
-use onyx_preview::{Control, Decoded, Event, Glance, Side, Sight, Summary, glance};
+use onyx_preview::{Control, Event, Glance, Side, Summary, glance};
 
 use crate::ThumbnailModel;
-use crate::picture_view::{PictureView, Source};
+use crate::picture_view::{How, PictureView, Source};
 
 mod render;
 #[cfg(test)]
@@ -136,34 +139,50 @@ impl GlanceView {
             Some((answer, Source { path, pictures }))
         });
         cx.spawn(async move |view, cx| {
+            let (answer, source) = match answer {
+                Some((answer, source)) => (answer.recv().await.ok(), Some(source)),
+                None => (None, None),
+            };
+            // A new state of the same file is looked at like the one before.
+            let how = view.read_with(cx, |view, cx| match (&view.shown, &source) {
+                (Shown::Picture(before), Some(source)) => {
+                    let before = before.read(cx);
+                    if *before.path() == source.path {
+                        before.how()
+                    } else {
+                        How::default()
+                    }
+                }
+                _ => How::default(),
+            });
+            let how = how.unwrap_or_default();
             let answer = match answer {
-                Some((answer, source)) => answer.recv().await.ok().zip(Some(source)),
+                Some(Ok(decoded)) => {
+                    let turned = cx.background_spawn(async move { decoded.turned(how.turn) });
+                    Some(Ok(turned.await))
+                }
+                Some(Err(error)) => Some(Err(sentence(&error.to_string()))),
                 None => None,
             };
             let _ = view.update(cx, |view, cx| {
-                let shown = match answer {
-                    Some((Ok(decoded), source)) => view.picture(source, decoded, cx),
-                    Some((Err(error), _)) => Some(icon(Some(sentence(&error.to_string())))),
-                    None => None,
+                let shown = match (answer, source) {
+                    (Some(Ok(decoded)), Some(source)) => {
+                        PictureView::new(source, decoded, how, cx).map(Shown::Picture)
+                    }
+                    (Some(Err(reason)), _) => Some(icon(Some(reason))),
+                    _ => None,
                 };
                 view.settle(shown.unwrap_or_else(|| icon(None)), cx);
             });
         })
     }
 
-    /// A new state of the same file is looked at like the one before.
-    fn picture(&self, source: Source, decoded: Decoded, cx: &mut Context<Self>) -> Option<Shown> {
-        let sight = match &self.shown {
-            Shown::Picture(before) if *before.read(cx).path() == source.path => {
-                before.read(cx).sight()
-            }
-            Shown::Nothing
-            | Shown::Picture(_)
-            | Shown::Text(_)
-            | Shown::Folder(_)
-            | Shown::Icon { .. } => Sight::default(),
-        };
-        PictureView::new(source, decoded, sight, cx).map(Shown::Picture)
+    /// The picture on screen, if there is one.
+    pub(crate) const fn picture(&self) -> Option<&Entity<PictureView>> {
+        match &self.shown {
+            Shown::Picture(picture) => Some(picture),
+            Shown::Nothing | Shown::Text(_) | Shown::Folder(_) | Shown::Icon { .. } => None,
+        }
     }
 
     /// Whether a photo lies or stands is known only after it was read. This is enough for

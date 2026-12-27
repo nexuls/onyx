@@ -10,6 +10,7 @@ use gpui_kit::{
     MouseUpEvent, PinchEvent, Pixels, Role, ScrollDelta, ScrollEvent, Window, canvas, div, point,
     px, size,
 };
+use onyx_preview::Sight;
 use onyx_ui::components::{Room, icon_button, word_button};
 use onyx_ui::tokens::{space, text};
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
@@ -167,6 +168,23 @@ impl PictureView {
         cx.stop_propagation();
     }
 
+    pub(crate) fn zoom_in(&mut self, cx: &mut Context<Self>) {
+        self.look(cx, |sight, frame| sight.zoom(STEP, (0.0, 0.0), frame));
+    }
+
+    pub(crate) fn zoom_out(&mut self, cx: &mut Context<Self>) {
+        self.look(cx, |sight, frame| sight.zoom(1.0 / STEP, (0.0, 0.0), frame));
+    }
+
+    /// One pixel of the picture for each of the screen.
+    pub(crate) fn show_real_size(&mut self, cx: &mut Context<Self>) {
+        self.look(cx, |sight, frame| sight.zoom_to(1.0, (0.0, 0.0), frame));
+    }
+
+    pub(crate) fn show_whole(&mut self, cx: &mut Context<Self>) {
+        self.look(cx, |sight, _| *sight = Sight::default());
+    }
+
     /// The size of the picture, and the buttons.
     fn bar(&self, cx: &Context<Self>) -> Div {
         let palette = cx.strata().palette();
@@ -177,11 +195,6 @@ impl PictureView {
                 .accessibility_label(label)
                 .tooltip(label)
         };
-        let step = |by: f32| {
-            cx.listener(move |view: &mut Self, _: &gpui_kit::ClickEvent, _, cx| {
-                view.look(cx, |sight, frame| sight.zoom(by, (0.0, 0.0), frame));
-            })
-        };
         let size = format!("{} × {}", self.original.width, self.original.height);
         div()
             .flex_none()
@@ -191,24 +204,26 @@ impl PictureView {
             .text_size(text::SMALL)
             .text_color(palette.muted.hsla())
             .child(div().flex_1().min_w_0().truncate().child(size))
-            .child(button("Zoom out", IconName::ZoomOut).on_click(step(1.0 / STEP)))
+            .child(
+                button("Zoom out", IconName::ZoomOut)
+                    .on_click(cx.listener(|view, _, _, cx| view.zoom_out(cx))),
+            )
             .child(
                 word_button("real-size", format!("{percent:.0}%"), Room::Row)
                     .ghost()
                     .min_w(px(48.0))
                     .accessibility_label("Show in its real size")
                     .tooltip("Show in its real size")
-                    .on_click(cx.listener(|view, _, _, cx| {
-                        view.look(cx, |sight, frame| sight.zoom_to(1.0, (0.0, 0.0), frame));
-                    })),
+                    .on_click(cx.listener(|view, _, _, cx| view.show_real_size(cx))),
             )
-            .child(button("Zoom in", IconName::ZoomIn).on_click(step(STEP)))
+            .child(
+                button("Zoom in", IconName::ZoomIn)
+                    .on_click(cx.listener(|view, _, _, cx| view.zoom_in(cx))),
+            )
             .child(
                 button("Fit", IconName::Maximize)
                     .selected(self.sight.is_whole())
-                    .on_click(cx.listener(|view, _, _, cx| {
-                        view.look(cx, |sight, _| *sight = onyx_preview::Sight::default());
-                    })),
+                    .on_click(cx.listener(|view, _, _, cx| view.show_whole(cx))),
             )
     }
 }
