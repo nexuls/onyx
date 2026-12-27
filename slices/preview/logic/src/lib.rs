@@ -12,9 +12,11 @@ mod beginning;
 mod bytes;
 mod cache;
 mod decode;
+mod desk;
 mod document;
 mod glance;
 mod helper;
+mod ink;
 mod nearby;
 mod panel;
 mod pdf;
@@ -33,12 +35,14 @@ mod wire;
 
 pub use beginning::Beginning;
 pub use bytes::{BytesPart, letter};
+pub use desk::{Desk, Dock, Hue, Strip, Tool, Width};
 pub use document::{
     Area, Contents, Document, Heading, Layout, Nearer, PageLink, PageSize, Place, Shelf, Target,
     Words, Zoom, find_in,
 };
 pub use glance::{Glance, GlanceJob, glance};
 pub use helper::{is_helper, serve};
+pub use ink::{Form, Ink, LINE, Mark, Marks, Pen, Shape, Spot};
 pub use nearby::{Nearby, Way};
 /// Tells when it is time to read [`Nearby`] again.
 pub use onyx_fs::FolderWatch;
