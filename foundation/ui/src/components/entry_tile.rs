@@ -3,11 +3,13 @@
 //! The counterpart of [`EntryRow`](super::EntryRow) for grids. It takes the same
 //! handlers and shows the same states.
 
+use std::sync::Arc;
+
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     AnyElement, App, Div, ElementId, InteractiveElement, Interactivity, IntoElement,
-    ParentElement as _, Pixels, RenderOnce, Role, SharedString, Stateful,
+    ParentElement as _, Pixels, RenderImage, RenderOnce, Role, SharedString, Stateful,
     StatefulInteractiveElement, Styled as _, Window, div, px, transparent_black,
 };
 use onyx_core::{Category, Mark};
@@ -33,6 +35,7 @@ pub struct EntryTile {
     faint: bool,
     mark: Option<Mark>,
     editor: Option<AnyElement>,
+    picture: Option<Arc<RenderImage>>,
 }
 
 impl EntryTile {
@@ -54,6 +57,7 @@ impl EntryTile {
             faint: false,
             mark: None,
             editor: None,
+            picture: None,
         }
     }
 
@@ -101,6 +105,13 @@ impl EntryTile {
     #[must_use]
     pub fn mark(mut self, mark: Option<Mark>) -> Self {
         self.mark = mark;
+        self
+    }
+
+    /// Shows a picture of the file in place of its icon, if there is one.
+    #[must_use]
+    pub fn picture(mut self, picture: Option<Arc<RenderImage>>) -> Self {
+        self.picture = picture;
         self
     }
 
@@ -161,6 +172,7 @@ impl RenderOnce for EntryTile {
                     .child(
                         FileIcon::new(self.category)
                             .named(self.name.clone())
+                            .picture(self.picture)
                             .size(self.icon),
                     )
                     // At the icon and not in the corner of the tile, which in a wide

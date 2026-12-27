@@ -4,13 +4,17 @@
 //! while a pane or the sidebar moved. Yet only one thing in a row depends on its
 //! width: the room for the name.
 
+use std::sync::Arc;
+
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, AvailableSpace, Bounds, FontWeight, Hsla, Pixels, ShapedLine, SharedString,
-    TextAlign, TransformationMatrix, TruncateFrom, Window, canvas, div, point, size,
+    AnyElement, App, AvailableSpace, Bounds, Corners, Edges, FontWeight, Hsla, Pixels, RenderImage,
+    ShapedLine, SharedString, TextAlign, TransformationMatrix, TruncateFrom, Window, canvas, div,
+    point, size,
 };
 
-use crate::components::{FileIcon, MarkLetter};
+use crate::components::file_icon::{ROUNDING, fitted};
+use crate::components::{EntryRow, FileIcon, MarkLetter};
 use crate::tokens::{RowSizes as _, space};
 use crate::{ActiveStrata as _, ToHsla as _, figures, fitted_line, shaped_line};
 
@@ -35,6 +39,8 @@ struct Placed {
 enum Mark {
     /// One of our outlines, which is cheap to draw directly.
     Outline(Bounds<Pixels>, SharedString, Hsla),
+    /// The file itself, in small.
+    File(Bounds<Pixels>, Arc<RenderImage>),
     /// A picture of an icon pack, which may still be loading.
     Picture(AnyElement),
 }
@@ -106,6 +112,15 @@ impl Placed {
                     log::debug!("could not draw an icon: {error:#}");
                 }
             }
+            Mark::File(square, image) => {
+                let round = Corners::all(square.size.width * ROUNDING);
+                let place = Bounds::centered_at(square.center(), fitted(square.size.width, &image));
+                let round = round.clamp_radii_for_quad_size(place.size);
+                let painted = window.paint_image(place, place, round, image, 0, false);
+                if let Err(error) = painted {
+                    log::debug!("could not draw a picture: {error:#}");
+                }
+            }
             Mark::Picture(mut picture) => picture.paint(window, cx),
         }
         let top = bounds.top() + (bounds.size.height - self.line_height) / 2.0;
@@ -120,6 +135,10 @@ impl Placed {
 }
 
 fn mark(icon: FileIcon, square: Bounds<Pixels>, window: &mut Window, cx: &mut App) -> Mark {
+    if let Some(image) = icon.as_picture() {
+        let more = (EntryRow::picture_side(cx) - square.size.width) / 2.0;
+        return Mark::File(square.extend(Edges::all(more)), Arc::clone(image));
+    }
     if let Some((path, color)) = icon.outline(cx) {
         return Mark::Outline(square, path, color);
     }

@@ -24,6 +24,7 @@ onyx-theme.workspace = true
 serde_json.workspace = true
 
 [dev-dependencies]
+image.workspace = true
 gpui-kit = { workspace = true, features = ["test-support"] }
 
 [[example]]

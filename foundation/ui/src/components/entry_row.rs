@@ -4,11 +4,13 @@
 //! a click means, and supplies text that is ready to show. Handlers can be added
 //! as on any other element.
 
+use std::sync::Arc;
+
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     AnyElement, App, Div, ElementId, InteractiveElement, Interactivity, IntoElement,
-    ParentElement as _, Pixels, RenderOnce, Role, SharedString, Stateful,
+    ParentElement as _, Pixels, RenderImage, RenderOnce, Role, SharedString, Stateful,
     StatefulInteractiveElement, Styled as _, Window, div, transparent_black,
 };
 use onyx_core::{Category, Mark};
@@ -36,6 +38,7 @@ pub struct EntryRow {
     faint: bool,
     mark: Option<Mark>,
     editor: Option<AnyElement>,
+    picture: Option<Arc<RenderImage>>,
 }
 
 impl EntryRow {
@@ -57,7 +60,14 @@ impl EntryRow {
             faint: false,
             mark: None,
             editor: None,
+            picture: None,
         }
+    }
+
+    /// The square for a picture of the file, which takes some of the gap around an icon.
+    #[must_use]
+    pub fn picture_side(cx: &App) -> Pixels {
+        cx.strata().density.icon_size() * 1.4
     }
 
     /// The width and text of the size column. Leave it out where there is none.
@@ -99,6 +109,13 @@ impl EntryRow {
     #[must_use]
     pub fn mark(mut self, mark: Option<Mark>) -> Self {
         self.mark = mark;
+        self
+    }
+
+    /// Shows a picture of the file in place of its icon, if there is one.
+    #[must_use]
+    pub fn picture(mut self, picture: Option<Arc<RenderImage>>) -> Self {
+        self.picture = picture;
         self
     }
 
@@ -149,7 +166,9 @@ impl RenderOnce for EntryRow {
             None => self.name.clone(),
         };
         let cells = Cells {
-            icon: FileIcon::new(self.category).named(self.name.clone()),
+            icon: FileIcon::new(self.category)
+                .named(self.name.clone())
+                .picture(self.picture),
             name,
             size: self.size,
             modified: self.modified,
