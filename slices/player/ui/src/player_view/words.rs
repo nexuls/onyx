@@ -12,8 +12,8 @@ use gpui_kit::{
 use onyx_player::{Cue, Script, Side, Source, SubtitleFile, Subtitles, decoder, subtitles_beside};
 use onyx_ui::tokens::motion;
 
+use super::PlayerView;
 use super::sign::Sign;
-use super::{Extent, PlayerView};
 use crate::habits;
 use crate::languages::{language, track_name};
 
@@ -174,10 +174,7 @@ impl PlayerView {
     /// Draws them, above the controls while those are there.
     pub(super) fn words(&self, window: &mut Window, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let room = self.room.size;
-        let (has_controls, has_title) = (
-            self.has_controls(),
-            self.extent != Extent::Inside || !self.tools.is_empty(),
-        );
+        let (has_controls, has_title) = (self.has_controls(), self.has_title());
         let edge = room.height * 0.05;
         let below = if has_controls {
             edge.max(CONTROLS)

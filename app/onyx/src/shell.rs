@@ -22,6 +22,7 @@ use onyx_workbench::{Sidebar, TabContent, Workspace};
 use self::dialog::Dialog;
 use self::geode_folder::Geode;
 use self::passage::Passage;
+use self::small::Small;
 use self::stage::Stage;
 use self::status_bar::Bars;
 use crate::files::{Files, Place, Supplies};
@@ -50,6 +51,7 @@ mod repositories;
 mod shrunk;
 mod side_menu;
 mod sidebar;
+mod small;
 mod stage;
 mod status_bar;
 mod switcher;
@@ -106,6 +108,8 @@ pub(crate) struct Shell {
     dialog: Option<Dialog>,
     /// A film that has all of the window or the screen.
     stage: Option<Stage>,
+    /// A film that goes on in a corner.
+    small: Small,
     /// Where the settings were left.
     settings_page: Page,
     #[allow(dead_code, reason = "kept because dropping them ends them")]
@@ -217,6 +221,7 @@ impl Shell {
             memory,
             dialog: None,
             stage: None,
+            small: Small::default(),
             settings_page: Page::default(),
         };
         shell.go_on(window, cx);

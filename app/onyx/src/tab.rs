@@ -5,26 +5,26 @@
 //! is where the kinds come together.
 
 use gpui_kit::prelude::*;
-use gpui_kit::{
-    AnyElement, App, Context, Entity, FocusHandle, Focusable, Render, Window, black, div,
-};
+use gpui_kit::{App, Context, Entity, FocusHandle, Focusable, Render, Window};
 use onyx_browse::ViewSettings;
 use onyx_browse_ui::BrowseView;
 use onyx_core::AbsPath;
 use onyx_editor_ui::EditorView;
 use onyx_git::{CommitId, DiffOf, RepoPath};
 use onyx_git_ui::{ChangesView, Layout, PathHistory, Repositories, RepositoryPage, Subject};
-use onyx_player_ui::{Extent, PlayerView, Start};
+use onyx_player_ui::{PlayerView, Start};
 use onyx_preview_ui::ViewerView;
 use onyx_terminal::Program;
 use onyx_terminal_ui::TerminalView;
 use onyx_workbench::TabContent;
 
+mod away;
 mod content;
 mod kinds;
 mod label;
 mod start;
 
+pub(crate) use self::away::player;
 pub(crate) use self::label::name as name_of;
 use self::start::StartView;
 use crate::own_app::View;
@@ -253,13 +253,5 @@ impl Render for TabView {
             Self::History(view) => view.clone().into_any_element(),
             Self::Changes { view, .. } => view.clone().into_any_element(),
         }
-    }
-}
-
-/// A film, unless it is on the stage, since nothing can be drawn in two places.
-pub(crate) fn player(view: &Entity<PlayerView>, cx: &App) -> AnyElement {
-    match view.read(cx).extent() {
-        Extent::Inside => view.clone().into_any_element(),
-        Extent::Theatre | Extent::Full => div().size_full().bg(black()).into_any_element(),
     }
 }

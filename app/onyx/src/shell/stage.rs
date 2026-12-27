@@ -1,6 +1,6 @@
-//! The stage: a film that fills the window or the screen, above everything else (PLY-05).
+//! The stage: a film that fills the window or the screen, above everything else (PLY-06).
 //!
-//! It is the same view as in its tab, card or sidebar, which stays empty meanwhile. So the
+//! It is the same view as in its tab, card, sidebar or corner, which stays empty meanwhile. So the
 //! film goes on without a break, and comes back to where it was.
 
 use gpui_kit::prelude::*;
@@ -25,13 +25,17 @@ enum Screen {
 
 impl Shell {
     /// Gives a film so much room.
-    pub(super) fn show_on_stage(
+    pub(super) fn give_room(
         &mut self,
         film: &Entity<PlayerView>,
         extent: Extent,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        if extent == Extent::Inside && self.stage.is_none() {
+            self.bring_back(film, window, cx);
+            return;
+        }
         if self.stage.as_ref().is_some_and(|stage| stage.film != *film) {
             self.leave_stage(window, cx);
         }
@@ -40,6 +44,10 @@ impl Shell {
         let screen = match extent {
             Extent::Inside => {
                 self.leave_stage(window, cx);
+                return;
+            }
+            Extent::Small => {
+                self.make_small(film, window, cx);
                 return;
             }
             Extent::Theatre => {
@@ -78,9 +86,14 @@ impl Shell {
             Screen::NotAsked => {}
         }
         // It keeps the keys, unless somebody takes them.
+        let before = if self.small.is(&stage.film) {
+            Extent::Small
+        } else {
+            Extent::Inside
+        };
         stage
             .film
-            .update(cx, |film, cx| film.set_extent(Extent::Inside, cx));
+            .update(cx, |film, cx| film.set_extent(before, cx));
         cx.notify();
     }
 

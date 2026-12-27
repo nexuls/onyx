@@ -22,6 +22,8 @@ pub enum Extent {
     Theatre,
     /// All of the screen.
     Full,
+    /// A card in a corner of the window, while the user does something else.
+    Small,
 }
 
 /// What the app has to do.
@@ -29,6 +31,8 @@ pub enum Extent {
 pub enum PlayerEvent {
     /// Give it more room, or less. It is told with [`super::PlayerView::set_extent`].
     ExtentWanted(Extent),
+    /// Take the keys back. The user is done with it for now, but it goes on.
+    KeysLeft,
 }
 
 /// A button that the app adds. It sends a command, which the app hears.

@@ -6,7 +6,7 @@ use std::time::Duration;
 use gpui_kit::prelude::*;
 use gpui_kit::{App, Context, Entity, Focusable as _, Subscription, Window};
 use onyx_core::AbsPath;
-use onyx_player_ui::{PlayerEvent, PlayerView, Start};
+use onyx_player_ui::{PlayerView, Start};
 
 use super::coming::Next;
 use super::{Around, Reader, ReaderEvent};
@@ -60,10 +60,9 @@ impl Reader {
         });
         // The tabs know the window, which is where a film becomes large.
         let events = cx.subscribe_in(&view, window, |reader, view, event, window, cx| {
-            let PlayerEvent::ExtentWanted(extent) = *event;
-            let view = view.clone();
+            let (view, event) = (view.clone(), *event);
             reader.tell_files(window, cx, move |_, _, cx| {
-                cx.emit(FilesEvent::StageWanted(view, extent));
+                cx.emit(FilesEvent::FilmWants(view, event));
             });
         });
         let film = Film {

@@ -13,7 +13,6 @@ use crate::versions::Versioned;
 use crate::{menu, thumbnails};
 
 use super::tools::folder_tools;
-use onyx_player_ui::PlayerEvent;
 
 impl Files {
     /// Makes the view for a tab. It looks like the one in front, which may not be
@@ -99,8 +98,7 @@ impl Files {
                 let view = view.clone();
                 view.update(cx, |view, _| view.set_tools(player_tools()));
                 cx.subscribe_in(&view, window, |_, view, event, _, cx| {
-                    let PlayerEvent::ExtentWanted(extent) = *event;
-                    cx.emit(FilesEvent::StageWanted(view.clone(), extent));
+                    cx.emit(FilesEvent::FilmWants(view.clone(), *event));
                 })
             }
             TabView::Terminal(view) => {

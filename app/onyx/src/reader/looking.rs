@@ -46,11 +46,16 @@ impl Reader {
             // Fails when the folder was closed.
             let _ = reader.update_in(cx, |reader, window, cx| {
                 let files = reader.files.upgrade();
-                reader.in_tab = files.is_some_and(|files| files.read(cx).has_text(&path, cx));
+                let around = reader.around;
+                reader.in_tab = files.is_some_and(|files| match around {
+                    Around::Files => files.read(cx).has_open(&path, cx),
+                    // A card is opened to see the film now.
+                    Around::Card => files.read(cx).has_text(&path, cx),
+                });
                 match view {
                     Some(View::Text) if !reader.in_tab => reader.read(path, window, cx),
-                    Some(View::Film) => reader.play(path, window, cx),
-                    Some(View::Text | View::Picture) | None => {
+                    Some(View::Film) if !reader.in_tab => reader.play(path, window, cx),
+                    Some(View::Text | View::Film | View::Picture) | None => {
                         reader.look_at(path, category, window, cx);
                     }
                 }

@@ -12,7 +12,7 @@ use gpui_kit::{
 use onyx_browse_ui::BrowseView;
 use onyx_core::{AbsPath, NewName};
 use onyx_git_ui::Repositories;
-use onyx_player_ui::{Extent, PlayerView};
+use onyx_player_ui::{PlayerEvent, PlayerView};
 use onyx_properties_ui::PropertiesEvent;
 use onyx_terminal::Program;
 use onyx_ui::FileDrop;
@@ -26,6 +26,7 @@ use crate::tab::{Surroundings, TabView};
 use crate::versions::Versioned;
 
 mod editing;
+mod films;
 mod folders;
 mod git;
 mod opening;
@@ -106,8 +107,8 @@ pub(crate) enum FilesEvent {
     FolderWanted(AbsPath),
     /// The user changed something in the sidebar beside the files.
     PropertiesWanted(PropertiesEvent),
-    /// A film shall have more room than its tab or sidebar, or less again.
-    StageWanted(Entity<PlayerView>, Extent),
+    /// A film shall have more room than its tab or sidebar, or less again, for example.
+    FilmWants(Entity<PlayerView>, PlayerEvent),
     /// The user closed the last tab.
     CloseWanted,
 }

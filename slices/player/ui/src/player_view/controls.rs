@@ -9,15 +9,17 @@ use gpui_kit::base::motion::transition;
 use gpui_kit::component::button::{Button, ButtonCustomVariant, ButtonVariants as _};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    Action, AnyElement, Bounds, Context, Div, MouseMoveEvent, Pixels, Role, SharedString, Task,
-    Window, black, div, linear_color_stop, linear_gradient, px, white,
+    Action, Bounds, Context, Div, MouseMoveEvent, Pixels, Role, Task, Window, black, div,
+    linear_color_stop, linear_gradient, px, white,
 };
 use onyx_player::{Player, State};
 use onyx_ui::components::{Room, icon_button};
 use onyx_ui::tokens::{motion, space, text};
 
 use super::{Extent, PlayerView};
-use crate::actions::{CONTEXT, ToggleFullScreen, TogglePlay, ToggleSubtitles, ToggleTheatre};
+use crate::actions::{
+    CONTEXT, ToggleFullScreen, TogglePlay, ToggleSmall, ToggleSubtitles, ToggleTheatre,
+};
 use crate::pointer::hide_pointer;
 use crate::time::{clock, is_long};
 
@@ -134,8 +136,7 @@ impl PlayerView {
             .on_mouse_move(cx.listener(Self::mouse_moved))
             .child(self.bar(window, cx))
             .child(self.row(window, cx));
-        let has_title = self.extent != Extent::Inside || !self.tools.is_empty();
-        let top = has_title.then(|| {
+        let top = self.has_title().then(|| {
             div()
                 .absolute()
                 .top_0()
@@ -160,35 +161,6 @@ impl PlayerView {
             .when(self.player().is_some(), |it| it.child(bottom))
     }
 
-    /// What the file says, or else its name.
-    pub(super) fn title(&self) -> SharedString {
-        let written = self.player().and_then(|player| player.film().title.clone());
-        let name = || {
-            let name = self.path().name();
-            name.map_or_else(String::new, |name| name.display().to_string())
-        };
-        written.unwrap_or_else(name).into()
-    }
-
-    fn tool_buttons(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
-        let tools = self.tools.iter().enumerate().map(|(position, tool)| {
-            let action = tool.action.boxed_clone();
-            icon_button(("player-tool", position), tool.icon, Room::Bar)
-                .custom(light(cx))
-                .accessibility_label(tool.words)
-                .tooltip(tool.words)
-                .on_mouse_down(gpui_kit::MouseButton::Left, |_, _, cx| {
-                    cx.stop_propagation();
-                })
-                .on_click(cx.listener(move |view, _, window, cx| {
-                    view.focus(window, cx);
-                    window.dispatch_action(action.boxed_clone(), cx);
-                }))
-                .into_any_element()
-        });
-        tools.collect()
-    }
-
     fn row(&self, window: &mut Window, cx: &mut Context<Self>) -> Div {
         let is_narrow = self.room.size.width < NARROW;
         let state = self.player().map(Player::state);
@@ -198,7 +170,7 @@ impl PlayerView {
             Some(State::Paused | State::Failed) | None => (IconName::Play, "Play"),
         };
         let (theatre, full) = match self.extent {
-            Extent::Inside => ("Fill the window", "Fill the screen"),
+            Extent::Inside | Extent::Small => ("Fill the window", "Fill the screen"),
             Extent::Theatre => ("Leave the large view", "Fill the screen"),
             Extent::Full => ("Fill the window", "Leave the full screen"),
         };
@@ -217,6 +189,11 @@ impl PlayerView {
             .child(div().flex_1())
             .children(self.words_button(cx))
             .child(self.menu(cx))
+            // The small player has its way back above the film.
+            .when(!is_narrow && self.extent != Extent::Small, |row| {
+                let icon = IconName::PictureInPicture2;
+                row.child(self.button(icon, "Small player", &ToggleSmall, cx))
+            })
             .when(!is_narrow, |row| {
                 row.child(self.button(IconName::RectangleHorizontal, theatre, &ToggleTheatre, cx))
             })

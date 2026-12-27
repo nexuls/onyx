@@ -106,6 +106,7 @@ impl Files {
         if let Some(tab) = self.tab_in(view, &file, cx) {
             Self::keep(&tab, cx);
             self.show(&tab, window, cx);
+            Self::fetch_film(&tab, cx);
         } else {
             let mut content = self.view_of(view, file, window, cx);
             content.keep();

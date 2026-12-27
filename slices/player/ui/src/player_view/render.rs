@@ -12,7 +12,8 @@ use gpui_kit::{
 use onyx_player::{Film, State};
 use onyx_ui::tokens::{space, text};
 
-use super::{Content, PlayerView};
+use super::cover::IN_CORNER;
+use super::{Content, Extent, PlayerView};
 use crate::actions::CONTEXT;
 
 impl Render for PlayerView {
@@ -123,6 +124,14 @@ impl PlayerView {
             (None, None) => None,
         };
         let maker = maker.map(SharedString::from);
+        if self.extent == Extent::Small {
+            // Its name stands above, and there is no room for both a cover and words.
+            let seen = match self.cover() {
+                Some(cover) => cover.into_any_element(),
+                None => faint(IconName::Music).into_any_element(),
+            };
+            return middle().p(space::SMALL).pb(IN_CORNER).child(seen);
+        }
         match self.cover() {
             // Higher than the middle, or the controls would lie on the words.
             Some(cover) => Self::told(cover, self.title(), maker).pb(px(96.0)),
@@ -131,8 +140,7 @@ impl PlayerView {
     }
 
     fn message(icon: IconName, words: SharedString, below: Option<SharedString>) -> Div {
-        let icon = Icon::new(icon).size(px(56.0));
-        Self::told(icon.text_color(white().opacity(0.5)), words, below)
+        Self::told(faint(icon), words, below)
     }
 
     /// Something to see, with words below it.
@@ -181,6 +189,11 @@ impl PlayerView {
                 .child(words)
         })
     }
+}
+
+fn faint(icon: IconName) -> Icon {
+    let icon = Icon::new(icon).size(px(56.0));
+    icon.text_color(white().opacity(0.5))
 }
 
 fn middle() -> Div {

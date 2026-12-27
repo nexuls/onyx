@@ -3,6 +3,7 @@
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::prelude::*;
 use gpui_kit::{Context, Div, Role, Window, div};
+use onyx_core::Category;
 use onyx_ui::components::{Room, word_button};
 use onyx_ui::tokens::space;
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
@@ -39,13 +40,16 @@ impl Render for Reader {
             Some(text) => reader.track_focus(&self.keys).child(text.clone()),
             None => reader
                 .when(self.in_tab, |reader| reader.child(Self::elsewhere(cx)))
-                .child(
-                    div()
-                        .flex_1()
-                        .min_h_0()
-                        .when(!self.glance.read(cx).fills_all(), |it| it.p(space::MEDIUM))
-                        .child(self.glance.clone()),
-                ),
+                // Nothing can be seen of a song, and here it would say so.
+                .when(!(self.in_tab && self.is_song()), |reader| {
+                    reader.child(
+                        div()
+                            .flex_1()
+                            .min_h_0()
+                            .when(!self.glance.read(cx).fills_all(), |it| it.p(space::MEDIUM))
+                            .child(self.glance.clone()),
+                    )
+                }),
         }
     }
 }
@@ -58,6 +62,10 @@ impl Reader {
         };
         let unseen = div().absolute().inset_0().opacity(0.0);
         Some(unseen.child(film.view.clone()))
+    }
+
+    fn is_song(&self) -> bool {
+        matches!(self.file, Some((_, Category::Audio)))
     }
 
     fn elsewhere(cx: &Context<Self>) -> impl IntoElement + use<> {

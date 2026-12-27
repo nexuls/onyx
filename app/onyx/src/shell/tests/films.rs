@@ -7,6 +7,8 @@ use super::super::dialog::Content;
 use super::transfers::press;
 use super::*;
 
+mod small;
+
 const FILES: &[&str] = &[
     "a.mp4 = seconds 50\npicture 64 36\nsound",
     "b.txt = hello",

@@ -56,13 +56,20 @@ impl Files {
         }
     }
 
-    /// Shows the tab that has this text.
-    pub(crate) fn show_text(&mut self, file: AbsPath, window: &mut Window, cx: &mut Context<Self>) {
-        self.open_in(View::Text, file, window, cx);
+    /// Whether a tab has the text of this file, or plays it.
+    pub(crate) fn has_open(&self, file: &AbsPath, cx: &App) -> bool {
+        self.has_text(file, cx) || self.tab_in(View::Film, file, cx).is_some()
+    }
+
+    /// Shows the tab that has this text or film.
+    pub(crate) fn show_open(&mut self, file: AbsPath, window: &mut Window, cx: &mut Context<Self>) {
+        let is_film = self.tab_in(View::Film, &file, cx).is_some();
+        let view = if is_film { View::Film } else { View::Text };
+        self.open_in(view, file, window, cx);
     }
 
     /// The content of a new tab for a file. A reader that has its text gives it away, with
-    /// all that can be undone in it.
+    /// all that can be undone in it, and a film goes on where it is.
     pub(super) fn view_of(
         &self,
         view: View,
@@ -71,12 +78,18 @@ impl Files {
         cx: &mut Context<Self>,
     ) -> TabView {
         let taken = match view {
+            View::Film => {
+                if let Some(view) = self.take_film_of(&file, window, cx) {
+                    return TabView::Player { view, kept: false };
+                }
+                None
+            }
             View::Text => self.readers(cx).into_iter().find_map(|reader| {
                 let text = reader.read(cx).text()?;
                 let is_it = *text.read(cx).path() == file;
                 is_it.then(|| reader.update(cx, |reader, cx| reader.take(window, cx)))?
             }),
-            View::Picture | View::Film => None,
+            View::Picture => None,
         };
         match taken {
             Some(view) => TabView::File { view, kept: false },
@@ -117,7 +130,7 @@ impl Files {
     pub(super) fn tell_readers(&self, window: &mut Window, cx: &mut Context<Self>) {
         for reader in self.readers(cx) {
             if let Some(file) = reader.read(cx).file() {
-                let in_tab = self.has_text(file, cx);
+                let in_tab = self.has_open(file, cx);
                 reader.update(cx, |reader, cx| reader.note_tab(in_tab, window, cx));
             }
         }

@@ -34,6 +34,7 @@ mod sign;
 mod small;
 #[cfg(test)]
 mod tests;
+mod title;
 mod types;
 mod volume;
 mod words;
@@ -157,6 +158,25 @@ impl PlayerView {
             self.extent = extent;
             cx.notify();
         }
+    }
+
+    /// Asks the app for more room, or less.
+    pub fn want(&mut self, extent: Extent, cx: &mut Context<Self>) {
+        cx.emit(PlayerEvent::ExtentWanted(extent));
+    }
+
+    /// How many times as wide as high the film is, once that is known. Songs have no shape.
+    #[must_use]
+    pub fn shape(&self) -> Option<f32> {
+        let film = match &self.content {
+            Content::Known(film) => film,
+            Content::Playing(player) => player.film(),
+            Content::Reading { .. } | Content::Failed(_) => return None,
+        };
+        let size = film.vision.as_ref()?.size;
+        #[expect(clippy::cast_precision_loss, reason = "no film has millions of pixels")]
+        let shape = size.width() as f32 / size.height() as f32;
+        Some(shape)
     }
 
     /// Whether it has something on screen, or knows that there is nothing.

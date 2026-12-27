@@ -2,9 +2,10 @@
 
 use gpui_kit::{App, Context, Entity, Window};
 use onyx_editor_ui::{EditorEvent, EditorView};
+use onyx_player_ui::PlayerView;
 use onyx_preview_ui::{GlanceEvent, GlanceView};
 
-use super::{Reader, ReaderEvent};
+use super::{Around, Reader, ReaderEvent};
 use crate::files::{Files, Spot};
 use crate::own_app::View;
 
@@ -37,6 +38,21 @@ impl Reader {
         Some(text.view)
     }
 
+    /// Gives the film away for a tab, and in the sidebar shows only its picture from now on.
+    pub(crate) fn take_film(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Option<Entity<PlayerView>> {
+        let film = self.film.take()?.view;
+        if self.around == Around::Files && self.file() == Some(film.read(cx).path()) {
+            self.in_tab = true;
+            self.look(window, cx);
+        }
+        cx.notify();
+        Some(film)
+    }
+
     /// Puts a text with changes into a tab, since nobody sees it here any more.
     pub(crate) fn put_away(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if let Some(text) = self.take_changed(window, cx) {
@@ -44,7 +60,7 @@ impl Reader {
         }
         // Nobody would know where the sound comes from.
         if let Some(film) = self.film() {
-            film.clone().update(cx, onyx_player_ui::PlayerView::pause);
+            film.clone().update(cx, PlayerView::pause);
         }
     }
 
@@ -96,7 +112,7 @@ impl Reader {
     pub(super) fn show_tab(&self, window: &mut Window, cx: &mut Context<Self>) {
         if let Some(file) = self.file().cloned() {
             self.tell_files(window, cx, move |files, window, cx| {
-                files.show_text(file, window, cx);
+                files.show_open(file, window, cx);
             });
             cx.emit(ReaderEvent::ShownInTab);
         }

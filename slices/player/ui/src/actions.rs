@@ -40,6 +40,8 @@ actions!(
         ToggleTheatre,
         /// Fills the screen.
         ToggleFullScreen,
+        /// Goes on in a corner of the window.
+        ToggleSmall,
         /// Goes back to the usual size.
         LeaveLarge
     ]
@@ -94,6 +96,7 @@ pub fn init(cx: &mut App) {
         KeyBinding::new("w", TurnGround, player),
         KeyBinding::new("t", ToggleTheatre, player),
         KeyBinding::new("f", ToggleFullScreen, player),
+        KeyBinding::new("i", ToggleSmall, player),
         KeyBinding::new("escape", LeaveLarge, player),
     ]);
     let tenths = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"];
@@ -127,7 +130,8 @@ pub fn shortcuts() -> ShortcutGroup {
             Shortcut::new("Strength of the ground behind them", TurnGround),
             Shortcut::new("Fill the window", ToggleTheatre),
             Shortcut::new("Fill the screen", ToggleFullScreen),
-            Shortcut::new("Back to the usual size", LeaveLarge),
+            Shortcut::new("Small player in the corner, or back", ToggleSmall),
+            Shortcut::new("Back to the usual size, or to the files", LeaveLarge),
         ],
     }
 }

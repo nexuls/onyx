@@ -10,8 +10,8 @@ use crate::actions::{
     ChooseSpeed, ChooseSubtitles, ChooseTrack, Faster, GoToBeginning, GoToEnd, GoToTenth,
     LargerSubtitles, LeaveLarge, LongBack, LongOn, Louder, NextChapter, NextPicture,
     PreviousChapter, PreviousPicture, Quieter, ShortBack, ShortOn, Slower, SmallerSubtitles,
-    ToggleFullScreen, TogglePlay, ToggleSound, ToggleSubtitles, ToggleTheatre, TurnGround,
-    TurnLetters,
+    ToggleFullScreen, TogglePlay, ToggleSmall, ToggleSound, ToggleSubtitles, ToggleTheatre,
+    TurnGround, TurnLetters,
 };
 use crate::habits::{self, Captions};
 
@@ -57,15 +57,18 @@ impl PlayerView {
             };
             ToggleTheatre => |view, cx| view.toggle_extent(Extent::Theatre, cx);
             ToggleFullScreen => Self::toggle_full_screen;
+            ToggleSmall => |view, cx| view.toggle_extent(Extent::Small, cx);
         );
         view.on_action(cx.listener(Self::press_space))
             .on_key_up(cx.listener(Self::key_up))
             .on_action(cx.listener(|view, _: &LeaveLarge, _: &mut Window, cx| {
-                if view.extent == Extent::Inside {
+                match view.extent {
                     // Closes the card, for example.
-                    cx.propagate();
-                } else {
-                    cx.emit(PlayerEvent::ExtentWanted(Extent::Inside));
+                    Extent::Inside => cx.propagate(),
+                    Extent::Small => cx.emit(PlayerEvent::KeysLeft),
+                    Extent::Theatre | Extent::Full => {
+                        cx.emit(PlayerEvent::ExtentWanted(Extent::Inside));
+                    }
                 }
             }))
             .on_action(cx.listener(|view, GoToTenth(tenth), _, cx| {

@@ -6,6 +6,7 @@
 use gpui_kit::prelude::*;
 use gpui_kit::{Context, Entity, Window};
 use onyx_core::{AbsPath, NameRules, NewName, NonEmpty};
+use onyx_player_ui::PlayerEvent;
 use onyx_transfer::{Intent, Request};
 use onyx_transfer_ui::{
     Copy, CreateLink, Cut, DeleteForGood, Duplicate, MoveToTrash, NewFile, NewFolder, Paste,
@@ -145,9 +146,10 @@ impl Shell {
             FilesEvent::PropertiesWanted(wanted) => {
                 self.change_properties(wanted, Back::ToTheFiles, window, cx);
             }
-            FilesEvent::StageWanted(film, extent) => {
-                self.show_on_stage(film, *extent, window, cx);
-            }
+            FilesEvent::FilmWants(film, event) => match event {
+                PlayerEvent::ExtentWanted(extent) => self.give_room(film, *extent, window, cx),
+                PlayerEvent::KeysLeft => self.files.update(cx, |it, cx| it.focus(window, cx)),
+            },
             FilesEvent::CloseWanted => match &self.geode {
                 Some(geode) => self.close_geode(&geode.folder.clone(), window, cx),
                 None => self.close(window, cx),

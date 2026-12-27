@@ -40,6 +40,7 @@ impl Render for Shell {
         let frame = Self::with_commands(frame, cx);
         let frame = Self::with_transfers(frame, cx);
         let frame = Self::with_geode(frame, cx);
+        let frame = Self::follow_small(frame, cx);
         Self::follow_edge(frame, cx)
             .child(smooth_wheel(window, cx))
             .child(
@@ -51,6 +52,7 @@ impl Render for Shell {
                     .child(Self::sidebar_edge(cx))
                     .child(content),
             )
+            .children(self.small(shown, window, cx))
             .children(self.dialog(window, cx))
             .children(self.stage())
             .child(self.questions.clone())
