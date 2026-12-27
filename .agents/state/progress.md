@@ -2,11 +2,21 @@
 
 **Now:** Onyx browses files: panes with draggable tabs, list and grid, sidebar with drives, live updates. Files open with the usual app or another one. It copies, moves, links, renames, trashes and deletes them, and takes that back. In a git repository it marks changed files, shows the changes, commits and the history with its graph, stages files, hunks and single lines, commits and amends, discards changes, switches and edits branches, puts changes aside, fetches, pulls, merges and pushes. A status bar in each pane tells about what is in it. Text files are edited in tabs, and shells run in others. Geode turns the window into a workspace for one folder. The properties of files show everything about them, change permissions, compare checksums and choose the usual app. Drives are mounted, unlocked and ejected from the sidebar. A sidebar in each folder tab previews what is chosen and has its properties. Texts can be changed right there, and Markdown is shown as a page. Space shows it large on a card, and pictures, PDFs, tables, office documents, films and music open in tabs. PDFs and slides are presented. Open tabs and pinned folders return at the next start.
 **Milestone:** [M6](../plans/m6-properties.md), built, before M5 as the user wished. [M1](../plans/m1-browse.md), [M2](../plans/m2-transfer.md) [M3](../plans/m3-workspace-tools.md) and [M4](../plans/m4-git.md) are built as well; M2 was not yet tried with other file managers. CI from M0 is paused, and not all of it passes, see [bugs](upcoming.md#bugs).
-**Next step:** the next parts of the [player](../plans/m7-player.md#tasks) (task 10 of [M7](../plans/m7-preview.md)): music with its cover, then small pictures on the bar and subtitles. Word files and slides without LibreOffice (9b) are on hold; remind the user of them after the player. Also a talk with a PDF on two real screens. Also open: a real USB stick and an encrypted drive, using git in Onyx for a day of real work, or trying M2 with other file managers, see [upcoming](upcoming.md).
+**Next step:** the next parts of the [player](../plans/m7-player.md#tasks) (task 10 of [M7](../plans/m7-preview.md)): the small player, then the next file, going on where a film was left, even volume, HDR and media keys. Word files and slides without LibreOffice (9b) are on hold; remind the user of them after the player. Also a talk with a PDF on two real screens. Also open: a real USB stick and an encrypted drive, using git in Onyx for a day of real work, or trying M2 with other file managers, see [upcoming](upcoming.md).
 
 Newest entry first. Each entry says what changed, how it was checked, and what was left open.
 
 ## Log
+
+### 2026-12-27: Covers, small pictures and subtitles (M7, parts 3 and 4 of the player)
+
+- **Songs show their cover** (PRV-07): the one in the file, or the picture of the album beside it.
+- **The bar shows a small picture** of the place under the pointer (PLY-03), above the chapter and the time. Not in players that are too low for it.
+- **Subtitles** (PLY-05) from the film and from files beside it. `C` or a button turns them on and off, and the menu lists them with their language. `+` and `-` change the size, `O` and `W` how strong the letters and their ground are. They move up while the controls are there, and signs stay at the top. The choice holds for the next film, until Onyx is closed.
+- `chardetng` is new, to read old subtitles that are not UTF-8.
+- **Checked:** tests, also with the real `ffmpeg`, and the running app in dark and light with files made for it: both kinds of covers, subtitles as text, as pictures and in a file, small pictures in a tab and in the sidebar, the menu.
+- **Not checked:** real films and songs, subtitles of DVDs and of the television.
+- **Left open:** colours of subtitles are not shown, and elaborate ASS styles are simplified. Subtitles made of pictures begin with the next words after a jump. In very large films the words of the end are there only after all of the file was read.
 
 ### 2026-12-27: The player (M7, first two parts)
 

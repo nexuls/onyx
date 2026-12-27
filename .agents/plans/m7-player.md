@@ -3,7 +3,7 @@
 **Goal:** films and music play in Onyx as comfortably as on YouTube, with the same keys, whatever format they have.
 **Features:** PRV-07, PRV-08, PLY-01 to PLY-10
 
-**Status:** tasks 1 and 2 are built (2026-12-27), and parts of 4 and 5: chapters, sound tracks, speeds, theatre. Part of [M7](m7-preview.md), which decodes with FFmpeg as the user [decided](m7-preview.md#decided-by-the-user). The user asked for a player of our own, with the features and keys of YouTube.
+**Status:** tasks 1 to 4 are built (2026-12-27), and theatre from 5. Part of [M7](m7-preview.md), which decodes with FFmpeg as the user [decided](m7-preview.md#decided-by-the-user). The user asked for a player of our own, with the features and keys of YouTube.
 
 ## Exit criteria
 
@@ -45,7 +45,7 @@ Three limits remain:
 ╰──────────────────────────────────────────────────────╯
 ```
 
-- **The bar** is cut into chapters, grows under the pointer, and shows a small picture and the time of the place it points to. Dragging shows these pictures at once and jumps when the mouse is let go.
+- **The bar** is cut into chapters, grows under the pointer, and shows a small picture and the time of the place it points to. While it is dragged, the film follows too.
 - **The controls** lie on the picture and leave after three seconds without a movement, together with the pointer. They stay while it is paused.
 - **What a key did** is shown in the middle for a moment: play, "10 seconds", the volume, "1.5×".
 - **The menu ⚙** has speed (0.25 to 2), subtitles, sound track, repeat, even volume, and playing the next file.
@@ -62,7 +62,7 @@ Music has the same controls, with its cover instead of the picture.
 | PLY-02 | Keys, clicks and signs as on YouTube |
 | PLY-03 | Bar with chapters and small pictures |
 | PLY-04 | Speed from 0.25 to 2 with the right pitch, and twice as fast while the mouse or Space is held |
-| PLY-05 | Subtitles from the film and from files beside it; size, colour and ground; several sound tracks |
+| PLY-05 | Subtitles from the film and from files beside it; size, strength of letters and ground; several sound tracks |
 | PLY-06 | Theatre, full screen, small player |
 | PLY-07 | Films and songs of the folder one after the other, on wish; repeat one |
 | PLY-08 | Go on where a film was left, and mark in the folder how far it was seen |
@@ -121,8 +121,9 @@ ffmpeg ─► sound ────► queue ─► stretched for the speed ─► 
 - **Pictures come at the size they are shown,** so 4K in a small tab costs little. After a change of size the stream starts anew, once the size rests.
 - **Memory is bounded:** a queue of about eight pictures. A full queue makes `ffmpeg` wait by itself. Pictures are given back to the graphics card with `drop_image`.
 - **Jumping** starts `ffmpeg` anew. Many jumps in a row count as one. The last pictures are kept, so that one picture back needs no jump while they last.
-- **Small pictures for the bar** come from key pictures only, made in the background with low priority, and only once somebody points at the bar.
-- **Subtitles** made of text are read once and drawn by Onyx, which makes size and colour changeable. Elaborate ASS styles are simplified. Those made of pictures are laid over the film by `ffmpeg`.
+- **Small pictures for the bar** come from key pictures only, made in the background with low priority, and only once somebody points at the bar. One at a time is made, and always the one that is wanted now. A film has at most 200, at least 2 s apart, and they are kept until it is closed.
+- **Subtitles** made of text are read once and drawn by Onyx, which makes size and colour changeable. Elaborate ASS styles are simplified. Those made of pictures are laid over the film by `ffmpeg`, so size and strength do not apply. After a jump, or when they are turned on, they begin with the next words, since `ffmpeg` does not see those that came before.
+- **Files with subtitles** belong to a film when they are called like it: `film.srt`, `film.de.srt`, also `.vtt`, `.ass` and `.ssa`. Those that are not UTF-8 have the encoding of their country, which `chardetng` guesses.
 - **HDR** is converted by the filters `libplacebo` or `zscale`, if this `ffmpeg` has them.
 - **Security** is as in the [plan of M7](m7-preview.md#decoding-in-a-process-of-its-own): opened files instead of paths, no network, limits.
 
@@ -132,8 +133,8 @@ They take the place of task 10 in the plan of M7, and need tasks 1, 2 and 5 of i
 
 1. [x] **The clock and the stream.** Play, pause, jump and end, with sound, in a bare window. *Done when* a film with a flash and a beep each second is measured to be together after an hour, and at every speed. Tests compare both at the start, after jumps and at three speeds. An hour was not measured.
 2. [x] **The player.** Picture, bar, controls, all keys, signs, full screen. In the tab and in the quick preview. *Done when* a test presses every key of the table.
-3. **Music.** The same with cover and tags.
-4. **Bar and tracks.** Chapters, small pictures, subtitles, sound tracks, speed in the menu.
+3. [x] **Music.** The same with cover and tags. The cover is that in the file, or else a picture called `cover`, `folder`, `front` or `album` beside it.
+4. [x] **Bar and tracks.** Chapters, small pictures, subtitles, sound tracks, speed in the menu.
 5. **Theatre and small player.** Changing the size does not interrupt the sound.
 6. **Comfort.** Next file, going on where it was left, even volume, HDR, stats. No sleep while a film plays, and the media keys of the keyboard through MPRIS.
 7. **Hard cases.** Pictures at uneven intervals, films filmed upright, no sound, sound only, damaged files, a file that is still being written, headphones pulled out, a drive that is ejected.

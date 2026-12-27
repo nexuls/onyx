@@ -69,8 +69,8 @@ The user put it before M5. Everything is built. What is left is trying it with r
 - [ ] 10. [The player](../plans/m7-player.md#tasks)
   - [x] 1. Clock and stream
   - [x] 2. The player with its keys. To be watched on a real screen, with real films
-  - [ ] 3. Music with its cover
-  - [ ] 4. Small pictures on the bar, subtitles
+  - [x] 3. Music with its cover
+  - [x] 4. Small pictures on the bar, subtitles
   - [ ] 5. The small player
   - [ ] 6. Next file, going on where it was left, even volume, HDR, media keys
   - [ ] 7. Hard cases
