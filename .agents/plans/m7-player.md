@@ -12,7 +12,7 @@
 - [ ] After a jump, the new picture is there within half a second at 1080p, and the controls answer at once
 - [ ] Someone who knows the keys of YouTube needs no list
 - [ ] A film goes on in the small player while folders are opened, and later where it was left
-- [ ] A broken, cut off or hostile file ends with a sentence, not with a frozen window
+- [x] A broken, cut off or hostile file ends with a sentence, not with a frozen window
 
 ## Which formats
 
@@ -136,6 +136,10 @@ ffmpeg ─► sound ────► queue ─► stretched for the speed ─► 
 - **Files with subtitles** belong to a film when they are called like it: `film.srt`, `film.de.srt`, also `.vtt`, `.ass` and `.ssa`. Those that are not UTF-8 have the encoding of their country, which `chardetng` guesses.
 - **HDR** is converted by Onyx (`dimmer.rs`), for PQ (HDR10) and HLG. `ffmpeg` hands over ten bits for each colour. Ordinary white stays nearly as bright as in other films, and what is brighter is pressed into the rest. The filters `zscale` and `tonemap` gave the same colours, but reached only 0.93 of real time for 4K at 30, and many builds of `ffmpeg` do not have them. Ours takes about 10 ms for a picture of 2560x1440.
 - **Even volume** is the filter `dynaudnorm` of `ffmpeg`. It looks about two seconds ahead and leaves silence silent. Parts at -52 and -18 LUFS came out at -34 and -17.
+- **When nothing more comes** (`breaking.rs`), the film is over, or it breaks off, or somebody still writes the file. It breaks off if the file says that the film is more than 2 s longer. Then the place is kept, nothing follows by itself, and playing tries again there. For formats without a written length, such as MP3 and recordings of the television, the end is the end.
+- **A file that has grown** since it was opened is opened again after 2 s at the same place. So downloads and recordings play while they come.
+- **Before a drive is ejected**, all films on it close their file (`letting_go.rs`), since one paused film in a tab would keep it busy. The sidebar asks a busy drive up to four times within a second.
+- **The loudspeaker** is opened again when it is lost, or takes nothing for a second. Meanwhile the film goes on in silence. Which one is used after headphones were pulled out is decided by the system.
 - **Security** is as in the [plan of M7](m7-preview.md#decoding-in-a-process-of-its-own): opened files instead of paths, no network, limits.
 
 ## Tasks
@@ -148,7 +152,7 @@ They take the place of task 10 in the plan of M7, and need tasks 1, 2 and 5 of i
 4. [x] **Bar and tracks.** Chapters, small pictures, subtitles, sound tracks, speed in the menu.
 5. [x] **Theatre and small player.** Changing the size does not interrupt the sound.
 6. [x] **Comfort.** Next file and repeat, going on where it was left, no sleep while a film plays, the media controls of the desktop through MPRIS, even volume, HDR, a bar on the icons of films that were begun, stats.
-7. **Hard cases.** Pictures at uneven intervals, films filmed upright, no sound, sound only, damaged files, a file that is still being written, headphones pulled out, a drive that is ejected.
+7. [x] **Hard cases.** Pictures at uneven intervals, films filmed upright, no sound, sound only, damaged files, a file that is still being written, headphones pulled out, a drive that is ejected. Tried with 28 such files, made by us. `cargo run -p onyx-player --example play -- <files>` says how any film goes.
 
 ## Measured
 

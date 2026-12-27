@@ -65,7 +65,7 @@ The user put it before M5. Everything is built. What is left is trying it with r
 - [x] 8. Presenting. A talk on two real screens is still to be tried
 - [x] 9. Slides and office documents
 - [x] 9a. Tables
-- [ ] 9b. Word files, then slides, in a simple form without LibreOffice. On hold since 2026-12-27; the user wants to be reminded of it later, at the latest after the player
+- [ ] 9b. Word files, then slides, in a simple form without LibreOffice. On hold since 2026-12-27; the user wants to be reminded of it later, at the latest after the player, whose parts are all built since 2026-12-28
 - [ ] 10. [The player](../plans/m7-player.md#tasks)
   - [x] 1. Clock and stream
   - [x] 2. The player with its keys. To be watched on a real screen, with real films
@@ -73,7 +73,8 @@ The user put it before M5. Everything is built. What is left is trying it with r
   - [x] 4. Small pictures on the bar, subtitles
   - [x] 5. The small player
   - [x] 6. Comfort
-  - [ ] 7. Hard cases
+  - [x] 7. Hard cases
+  - [ ] The [exit criteria](../plans/m7-player.md#exit-criteria) that need real films, a real screen, headphones and a USB stick
 
 The other tasks are in the plan.
 

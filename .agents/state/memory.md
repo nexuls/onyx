@@ -171,6 +171,7 @@ Things that surprised us and would cost time again. One short entry each: the fa
 - **The last frame holds what it drew.** Listeners in it keep their entities alive until the next frame is done, so a `WeakEntity` whose owner has just gone can still be upgraded while that frame is drawn. The small player therefore looks whether the film still has a tab. (Seen 2026-12-28)
 - **`zbus::block_on` also serves the connection.** Whoever blocks inside of it, for example with `recv` of a channel of the standard library, stops all answers. Channels there have to be asynchronous. (Seen 2026-12-28)
 - **`testing::make_up` holds for the whole process.** Tests of `onyx-player` itself also use the real `ffmpeg`, so they must not call it.
+- **To try the loss of sound,** run `pipewire`, `wireplumber` and `pipewire-pulse` in `bwrap` with `--dev /dev`, which has no sound card, a runtime folder of their own and a null sink. ALSA's `default` may go through the Pulse layer. (Seen 2026-12-28)
 - **Test films made with `ffmpeg` can mislead.** One with a single key picture at the start makes every takeover slow, since the second decoder begins there (use `keyint=30`). HLG written by `zscale` comes out paler than the formulas say; test the numbers instead. (Seen 2026-12-28)
 - **Trying the app with D-Bus:** `dbus-run-session` with the usual configuration starts portals and `gvfs`, which reach for the mounts of the real session. Use a configuration without service folders.
 - **Times of pictures are rounded** in Matroska. `-ss` to exactly the time of a picture gives the next one.
