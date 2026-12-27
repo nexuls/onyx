@@ -33,6 +33,17 @@ pub struct Details {
     pub target: Option<PathBuf>,
     /// Who may do what with it. `None` for links, which have no permissions of their own.
     pub access: Option<Access>,
+    /// What the drive calls it, if it uses numbers for that.
+    pub inode: Option<Inode>,
+}
+
+/// How a drive knows a file, whatever its name is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Inode {
+    /// Unique on this drive.
+    pub number: u64,
+    /// How many names lead to it. More than one means hard links.
+    pub names: u64,
 }
 
 /// Looks at a file closely.
@@ -61,6 +72,7 @@ pub fn read_details(path: &AbsPath) -> Result<Details, ChangeError> {
         on_disk: on_disk(&metadata),
         target,
         access: if is_link { None } else { access(&metadata) },
+        inode: inode(&metadata),
     })
 }
 
@@ -92,6 +104,22 @@ fn access(metadata: &Metadata) -> Option<Access> {
     })
 }
 
+#[cfg(unix)]
+#[allow(clippy::unnecessary_wraps, reason = "other systems do not say")]
+fn inode(metadata: &Metadata) -> Option<Inode> {
+    use std::os::unix::fs::MetadataExt as _;
+    Some(Inode {
+        number: metadata.ino(),
+        names: metadata.nlink(),
+    })
+}
+
+/// Windows tells this only for an open file.
+#[cfg(not(unix))]
+const fn inode(_: &Metadata) -> Option<Inode> {
+    None
+}
+
 /// Windows has lists of who may do what, which are not supported yet (PRP-08).
 #[cfg(not(unix))]
 const fn access(_: &Metadata) -> Option<Access> {
@@ -113,6 +141,10 @@ mod tests {
     }
 
     #[test]
+    #[allow(
+        clippy::disallowed_methods,
+        reason = "a second name in a temporary folder"
+    )]
     fn a_file_is_described() {
         let tree = Tree::new(&["a.txt = four"]);
         tree.chmod("a.txt", 0o640);
@@ -121,6 +153,10 @@ mod tests {
         assert_eq!(found.access.unwrap().permissions.mode(), 0o640);
         assert_eq!(found.target, None);
         assert!(found.accessed.is_some() && found.on_disk.is_some());
+        assert_eq!(found.inode.unwrap().names, 1);
+        std::fs::hard_link(tree.at("a.txt"), tree.at("b.txt")).unwrap();
+        let both = ["a.txt", "b.txt"].map(|name| details(&tree, name).unwrap().inode.unwrap());
+        assert_eq!((both[0], both[0].names), (both[1], 2));
     }
 
     #[test]

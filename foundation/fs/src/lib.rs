@@ -26,7 +26,7 @@ pub use change::{
     rewrite, write_new,
 };
 pub use count::count_children;
-pub use details::{Details, read_details};
+pub use details::{Details, Inode, read_details};
 pub use measure::{Measured, measure};
 pub use read::{FolderError, read_entry, read_folder};
 pub use settings_file::{SettingsFile, SettingsProblem, Stored};
