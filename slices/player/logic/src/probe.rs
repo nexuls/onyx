@@ -73,6 +73,10 @@ struct Disposition {
     default: u8,
 }
 
+/// Files of these formats say how long they are. For others `ffprobe` guesses it from their
+/// size, and songs of uneven density are then far off.
+const EXACT: [&str; 6] = ["matroska", "mov", "avi", "asf", "flac", "wav"];
+
 /// Some formats write the names in large letters.
 #[derive(Default, Deserialize)]
 struct Tags {
@@ -139,6 +143,7 @@ pub(crate) fn read(told: &[u8]) -> Option<Film> {
         subtitles,
         cover,
         jumps_loosely: format.starts_with("mpeg"),
+        knows_length: format.split(',').any(|name| EXACT.contains(&name)),
         title: worth(tags.title),
         artist: worth(tags.artist),
         album: worth(tags.album),

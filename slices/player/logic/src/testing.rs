@@ -2,6 +2,7 @@
 //!
 //! ```text
 //! seconds 20
+//! cut 12
 //! picture 64 36
 //! sound
 //! chapter 10 The harbour
@@ -9,7 +10,9 @@
 //! cover
 //! ```
 //!
-//! It has 30 pictures in a second. The first two bytes of each tell its number.
+//! It has 30 pictures in a second. The first two bytes of each tell its number. With `cut`
+//! the file ends too early, until it is written anew with more. With `guessed` its length is
+//! not certain.
 
 use std::io::{self, Cursor, Read};
 use std::sync::Arc;
@@ -23,6 +26,7 @@ use crate::decoder::{Decoder, Opened, PlayError, Request};
 use crate::film::{
     Chapter, Colours, Cover, Film, Rate, Script, Size, SoundTrack, SubtitleTrack, Vision,
 };
+use crate::growing::Growing;
 
 /// Pictures in a second.
 pub const PICTURES: u32 = 30;
@@ -57,9 +61,15 @@ impl Decoder for MadeUp {
         has_something.then_some(film).ok_or(PlayError::Nothing)
     }
 
-    fn open(&self, path: &AbsPath, film: &Film, request: Request) -> Result<Opened, PlayError> {
-        open_file(path)?;
-        let end = film.duration.unwrap_or_default().as_secs_f64();
+    fn open(&self, path: &AbsPath, _: &Film, request: Request) -> Result<Opened, PlayError> {
+        let mut file = open_file(path)?;
+        let growing = Growing::new(&file);
+        let mut text = String::new();
+        file.read_to_string(&mut text)?;
+        let cut = text.lines().find_map(|line| line.strip_prefix("cut "));
+        let cut = cut.and_then(|cut| cut.parse().ok()).unwrap_or(f64::MAX);
+        let end = self::film(&text).duration.unwrap_or_default();
+        let end = end.as_secs_f64().min(cut);
         let output: Box<dyn Read + Send> = match request {
             Request::Pictures { from, size, .. } => {
                 let number = |at: f64| whole(at * f64::from(PICTURES));
@@ -88,13 +98,21 @@ impl Decoder for MadeUp {
             }
         };
         let running = Box::new(());
-        Ok(Opened { output, running })
+        Ok(Opened {
+            output,
+            running,
+            growing,
+        })
     }
 
     /// The file has them as they are.
     fn open_words(&self, path: &AbsPath) -> Result<Opened, PlayError> {
         let (output, running) = (Box::new(open_file(path)?), Box::new(()));
-        Ok(Opened { output, running })
+        Ok(Opened {
+            output,
+            running,
+            growing: Growing::default(),
+        })
     }
 }
 
@@ -105,7 +123,10 @@ const WORDS: &str = "1\n00:00:01,000 --> 00:00:05,000\nWhere is <i>she</i>?\n\n\
 /// Reads the lines. What it does not know is left out.
 #[must_use]
 pub fn film(text: &str) -> Film {
-    let mut film = Film::default();
+    let mut film = Film {
+        knows_length: true,
+        ..Film::default()
+    };
     for line in text.lines() {
         let words: Vec<_> = line.split_whitespace().collect();
         let number = |at: usize| words.get(at).and_then(|word| word.parse::<u32>().ok());
@@ -113,6 +134,7 @@ pub fn film(text: &str) -> Film {
             Some("seconds") => {
                 film.duration = number(1).map(|it| Duration::from_secs(it.into()));
             }
+            Some("guessed") => film.knows_length = false,
             Some("picture") => {
                 let size = number(1).zip(number(2));
                 let size = size.and_then(|(width, height)| Size::new(width, height));

@@ -19,6 +19,7 @@ use crate::settings::{Loudness, Speed, Volume};
 use crate::speaker::{Output, Speaker};
 use crate::stream::Stream;
 
+mod breaking;
 mod measuring;
 mod moving;
 mod opening;
@@ -59,6 +60,8 @@ pub enum State {
     Paused,
     /// All of it was played.
     Ended,
+    /// The file ends before the film does. It may be tried again there.
+    Cut,
     /// See [`Player::error`].
     Failed,
 }
@@ -81,7 +84,10 @@ enum Phase {
     Ready,
     /// Looks for the pictures before this place.
     Back(f64),
+    /// There was no more, but the file grows. Since when it waits.
+    Growing(Instant),
     Ended,
+    Cut,
     Failed(PlayError),
 }
 
@@ -190,9 +196,10 @@ impl<P: Clone + Send + 'static> Player<P> {
         match &self.phase {
             Phase::Failed(_) => State::Failed,
             Phase::Ended => State::Ended,
+            Phase::Cut => State::Cut,
             _ if !self.wants_to_play => State::Paused,
             Phase::Ready => State::Playing,
-            Phase::Fresh | Phase::Filling | Phase::Back(_) => State::Waiting,
+            Phase::Fresh | Phase::Filling | Phase::Back(_) | Phase::Growing(_) => State::Waiting,
         }
     }
 
@@ -201,7 +208,13 @@ impl<P: Clone + Send + 'static> Player<P> {
     pub const fn error(&self) -> Option<&PlayError> {
         match &self.phase {
             Phase::Failed(error) => Some(error),
-            Phase::Fresh | Phase::Filling | Phase::Ready | Phase::Back(_) | Phase::Ended => None,
+            Phase::Fresh
+            | Phase::Filling
+            | Phase::Ready
+            | Phase::Back(_)
+            | Phase::Growing(_)
+            | Phase::Ended
+            | Phase::Cut => None,
         }
     }
 
@@ -223,9 +236,9 @@ impl<P: Clone + Send + 'static> Player<P> {
     #[must_use]
     pub const fn is_moving(&self) -> bool {
         match &self.phase {
-            Phase::Ended | Phase::Failed(_) => self.jump.is_some(),
+            Phase::Ended | Phase::Cut | Phase::Failed(_) => self.jump.is_some(),
             Phase::Ready => self.wants_to_play || self.jump.is_some() || self.resized.is_some(),
-            Phase::Fresh | Phase::Filling | Phase::Back(_) => true,
+            Phase::Fresh | Phase::Filling | Phase::Back(_) | Phase::Growing(_) => true,
         }
     }
 

@@ -1,6 +1,7 @@
 //! Tests of going on where a film was left.
 
 use onyx_player::Seen;
+use onyx_player::now_playing::AtEnd;
 
 use super::*;
 
@@ -46,4 +47,29 @@ async fn a_film_that_only_waits_says_nothing(cx: &mut TestAppContext) {
     film.view
         .update(cx, |view, cx| view.note_after(Duration::ZERO, cx));
     assert_eq!(seen(&film), Duration::from_secs(30));
+}
+
+#[gpui_kit::test]
+async fn a_film_that_breaks_off_says_so_and_does_not_go_on_with_the_next(cx: &mut TestAppContext) {
+    let tree = Tree::new(&[]);
+    tree.write("film.mp4", &format!("{FILM}\ncut 51"));
+    tree.write("z.mp4", FILM);
+    let mut film = open_in(tree, Start::WhenAsked, cx).await;
+    film.view.update(cx, PlayerView::walk_through_folder);
+    let view = film.view.clone();
+    view.update(&mut film.hand, |view, cx| view.turn_end(AtEnd::Next, cx));
+    film.press("5 k");
+    film.wait(|view| view.player().unwrap().state() == State::Cut);
+    film.bounds_of("The file ends here. It is damaged, or not complete yet.");
+    assert!(film.is_near(51.0));
+    // So it goes on there, once the rest has come.
+    assert!(seen(&film) >= Duration::from_secs(50));
+    film.tree.write("film.mp4", FILM);
+    let again = film.bounds_of("Try again").center();
+    film.click(again, 1);
+    film.wait(is_playing);
+    assert!(film.view.read_with(&film.hand, |view, _| {
+        view.path().as_path().ends_with("film.mp4")
+    }));
+    view.update(&mut film.hand, |view, cx| view.turn_end(AtEnd::Next, cx));
 }

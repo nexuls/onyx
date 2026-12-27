@@ -1,6 +1,7 @@
 //! [`Stream`]: pictures or sound on their way from the decoder, on a thread of their own.
 
 use std::io::Read;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use crate::decoder::{Opened, PlayError};
@@ -14,6 +15,7 @@ pub(crate) struct Stream<T> {
     pub(crate) queue: Arc<Queue<T>>,
     running: Arc<Running>,
     error: Arc<Mutex<Option<PlayError>>>,
+    has_grown: Arc<AtomicBool>,
 }
 
 impl<T: Send + 'static> Stream<T> {
@@ -26,10 +28,12 @@ impl<T: Send + 'static> Stream<T> {
         let queue = Arc::new(Queue::new(room));
         let running: Arc<Running> = Arc::default();
         let error = Arc::default();
+        let has_grown: Arc<AtomicBool> = Arc::default();
         let stream = Self {
             queue: Arc::clone(&queue),
             running: Arc::clone(&running),
             error: Arc::clone(&error),
+            has_grown: Arc::clone(&has_grown),
         };
         let work = move || {
             match open() {
@@ -44,6 +48,7 @@ impl<T: Send + 'static> Stream<T> {
                             break;
                         }
                     }
+                    has_grown.store(opened.growing.has_grown(), Ordering::Relaxed);
                 }
                 Err(why) => *lock(&error) = Some(why),
             }
@@ -55,6 +60,11 @@ impl<T: Send + 'static> Stream<T> {
             *lock(&stream.error) = Some(why.into());
         }
         stream
+    }
+
+    /// Whether the file was longer at the end than at the beginning.
+    pub(crate) fn has_grown(&self) -> bool {
+        self.has_grown.load(Ordering::Relaxed)
     }
 
     /// Why it did not begin.

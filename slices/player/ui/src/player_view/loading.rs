@@ -167,7 +167,9 @@ fn words(error: &PlayError) -> SharedString {
         }
         PlayError::Closed(_) => "The file cannot be opened.".into(),
         PlayError::Unreadable(_) => "The file cannot be read.".into(),
-        PlayError::Nothing => "There is nothing to play in this file.".into(),
+        PlayError::Nothing => {
+            "There is nothing to play in this file, or it is not complete.".into()
+        }
         PlayError::Unknown(codec) => {
             format!("The installed FFmpeg cannot read the format “{codec}”.").into()
         }

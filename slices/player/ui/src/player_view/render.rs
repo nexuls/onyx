@@ -16,6 +16,9 @@ use super::cover::IN_CORNER;
 use super::{Content, Extent, PlayerView};
 use crate::actions::CONTEXT;
 
+/// The file ends before the film does.
+const BREAKS_OFF: &str = "The file ends here. It is damaged, or not complete yet.";
+
 impl Render for PlayerView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.follow_screen(window, cx);
@@ -53,6 +56,7 @@ impl Render for PlayerView {
             .children(self.sign(window, cx))
             .children(self.stats_panel(cx))
             .child(self.controls(window, cx))
+            .children(self.cut_sign())
             .children(self.hurry_sign());
         Self::with_commands(view, cx)
     }
@@ -66,6 +70,7 @@ impl PlayerView {
             Some(State::Waiting) => "waiting",
             Some(State::Paused) => "paused",
             Some(State::Ended) => "ended",
+            Some(State::Cut) => "breaks off",
             Some(State::Failed) => "not playable",
             None => "opening",
         };
@@ -89,6 +94,9 @@ impl PlayerView {
             return picture.into_any_element();
         }
         match &self.content {
+            Content::Playing(player) if player.state() == State::Cut && !self.is_song() => {
+                Self::message(IconName::Film, BREAKS_OFF.into(), None).into_any_element()
+            }
             Content::Playing(player) if player.film().vision.is_none() => {
                 self.song(player.film()).into_any_element()
             }
@@ -169,27 +177,50 @@ impl PlayerView {
     /// Says why it goes so fast.
     fn hurry_sign(&self) -> Option<Div> {
         self.is_hurried().then(|| {
-            let words = div()
-                .flex()
-                .items_center()
-                .gap(space::TIGHT)
-                .px(px(12.0))
-                .py(px(5.0))
-                .rounded_full()
-                .bg(black().opacity(0.65))
-                .text_size(text::SMALL)
-                .child("2×")
-                .child(Icon::new(IconName::FastForward).size(px(14.0)));
-            div()
-                .absolute()
-                .top(space::MEDIUM)
-                .left_0()
-                .w_full()
-                .flex()
-                .justify_center()
-                .child(words)
+            let icon = Icon::new(IconName::FastForward).size(px(14.0));
+            at_top(space::MEDIUM, bubble().child("2×").child(icon))
         })
     }
+
+    /// Says why it stands still, as long as it does. Without a picture that is on the stage.
+    fn cut_sign(&self) -> Option<Div> {
+        let is_cut = self.player()?.state() == State::Cut;
+        let has_place = self.picture().is_some() || self.is_song();
+        (is_cut && has_place).then(|| {
+            let words = bubble()
+                .id("breaks-off")
+                .role(Role::Status)
+                .aria_label(BREAKS_OFF)
+                .test_support()
+                .child(BREAKS_OFF);
+            // Below the title.
+            at_top(px(52.0), words)
+        })
+    }
+}
+
+fn bubble() -> Div {
+    div()
+        .flex()
+        .items_center()
+        .gap(space::TIGHT)
+        .px(px(12.0))
+        .py(px(5.0))
+        .rounded_full()
+        .bg(black().opacity(0.65))
+        .text_size(text::SMALL)
+}
+
+fn at_top(top: Pixels, shown: impl IntoElement) -> Div {
+    div()
+        .absolute()
+        .top(top)
+        .left_0()
+        .w_full()
+        .px(space::MEDIUM)
+        .flex()
+        .justify_center()
+        .child(shown)
 }
 
 fn faint(icon: IconName) -> Icon {

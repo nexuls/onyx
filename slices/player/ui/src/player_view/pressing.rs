@@ -109,11 +109,11 @@ impl PlayerView {
                 self.act(cx, onyx_player::Player::pause);
                 self.show_sign(Sign::Pause, cx);
             }
-            State::Paused | State::Ended => {
+            // Where nothing could be read, it tries again.
+            State::Paused | State::Ended | State::Cut | State::Failed => {
                 self.play(cx);
                 self.show_sign(Sign::Play, cx);
             }
-            State::Failed => {}
         }
         self.show_controls(cx);
     }

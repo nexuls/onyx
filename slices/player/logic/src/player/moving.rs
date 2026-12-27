@@ -1,6 +1,6 @@
 //! What the user does: play, pause, jump, and look at single pictures.
 
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use super::{Phase, Player, State};
 use crate::film::Size;
@@ -20,10 +20,15 @@ const LEAD: f64 = 0.4;
 const JUST: Duration = Duration::from_secs(3);
 
 impl<P: Clone + Send + 'static> Player<P> {
-    /// Goes on, or begins again after the end.
+    /// Goes on, or begins again after the end. Where nothing could be read, it tries again.
     pub fn play(&mut self) {
-        if matches!(self.phase, Phase::Ended) {
-            self.seek(Duration::ZERO);
+        match self.phase {
+            Phase::Ended => self.seek(Duration::ZERO),
+            // The file may be there again, or longer.
+            Phase::Cut | Phase::Failed(_) => {
+                self.jump.get_or_insert(self.deck.at(Instant::now()));
+            }
+            Phase::Fresh | Phase::Filling | Phase::Ready | Phase::Back(_) | Phase::Growing(_) => {}
         }
         self.wants_to_play = true;
         self.past.clear();
@@ -40,8 +45,7 @@ impl<P: Clone + Send + 'static> Player<P> {
     pub fn toggle(&mut self) {
         match self.state() {
             State::Playing | State::Waiting => self.pause(),
-            State::Paused | State::Ended => self.play(),
-            State::Failed => {}
+            State::Paused | State::Ended | State::Cut | State::Failed => self.play(),
         }
     }
 

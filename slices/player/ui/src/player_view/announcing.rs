@@ -49,7 +49,7 @@ impl PlayerView {
         let film = player.film();
         let motion = match player.state() {
             State::Playing | State::Waiting => Motion::Playing,
-            State::Paused => Motion::Paused,
+            State::Paused | State::Cut => Motion::Paused,
             State::Ended | State::Failed => Motion::Ended,
         };
         let volume = habits::volume(cx);

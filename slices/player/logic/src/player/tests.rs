@@ -8,6 +8,8 @@ use super::*;
 use crate::decoder::Request;
 use crate::testing::{MadeUp, PICTURES as RATE};
 
+mod breaking;
+
 /// The number of a picture, which its first bytes tell.
 type Number = u16;
 
@@ -217,8 +219,10 @@ fn a_file_that_is_gone_says_so() {
     trial.tree.remove("a.mp4");
     trial.until(|it| it.state() == State::Failed);
     assert!(matches!(trial.player.error(), Some(PlayError::Closed(_))));
+    // Trying again changes nothing.
     trial.player.toggle();
-    assert_eq!(trial.player.state(), State::Failed);
+    trial.player.tick(Instant::now());
+    trial.until(|it| it.state() == State::Failed);
 }
 
 /// With the real `ffmpeg`, where that is installed: a flash and a beep in each second.

@@ -168,7 +168,8 @@ impl PlayerView {
         let (icon, words) = match state {
             Some(State::Playing | State::Waiting) => (IconName::Pause, "Pause"),
             Some(State::Ended) => (IconName::RotateCcw, "Play again"),
-            Some(State::Paused | State::Failed) | None => (IconName::Play, "Play"),
+            Some(State::Cut | State::Failed) => (IconName::Play, "Try again"),
+            Some(State::Paused) | None => (IconName::Play, "Play"),
         };
         let (theatre, full) = match self.extent {
             Extent::Inside | Extent::Small => ("Fill the window", "Fill the screen"),

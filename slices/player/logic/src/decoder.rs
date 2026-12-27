@@ -12,6 +12,7 @@ use onyx_platform::ffmpeg::Ffmpeg;
 
 use self::arguments::arguments;
 use crate::film::{Film, Size};
+use crate::growing::Growing;
 use crate::probe;
 use crate::settings::Loudness;
 
@@ -90,6 +91,8 @@ pub struct Opened {
     pub output: Box<dyn Read + Send>,
     /// Dropping it ends the work.
     pub running: Box<dyn Send>,
+    /// Whether somebody still writes the file.
+    pub growing: Growing,
 }
 
 /// Why a file is not played.
@@ -105,7 +108,7 @@ pub enum PlayError {
     #[error("the file cannot be read: {0}")]
     Unreadable(#[from] io::Error),
     /// It is something else, or damaged at its beginning.
-    #[error("there is nothing to play in this file")]
+    #[error("there is nothing to play in this file, or it is not complete")]
     Nothing,
     /// The installed `ffmpeg` was built without what this film needs.
     #[error("the installed ffmpeg cannot read the format {0}")]
@@ -205,10 +208,12 @@ fn start(
     before: &[String],
     after: &[String],
 ) -> Result<Opened, PlayError> {
+    let growing = Growing::new(&file);
     let (running, output) = ffmpeg.decode(file, before, after)?;
     Ok(Opened {
         output: Box::new(output),
         running: Box::new(running),
+        growing,
     })
 }
 

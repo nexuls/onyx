@@ -11,6 +11,7 @@ mod deck;
 mod decoder;
 mod dimmer;
 mod film;
+mod growing;
 mod mixer;
 mod player;
 mod probe;
@@ -30,6 +31,7 @@ pub use decoder::{Decoder, Opened, PlayError, Request, decoder, is_called_music,
 pub use film::{
     Chapter, Cover, Film, Rate, Script, Size, SoundTrack, SubtitleTrack, Turned, Vision,
 };
+pub use growing::Growing;
 pub use player::{Look, Make, Player, State, Stats};
 pub use seen::Seen;
 pub use settings::{Loudness, Speed, Volume};

@@ -31,7 +31,7 @@ impl<P: Clone + Send + 'static> Player<P> {
     pub fn tick(&mut self, now: Instant) {
         self.begin_jump(now);
         match self.phase {
-            Phase::Fresh => self.begin(),
+            Phase::Fresh => self.begin(now),
             Phase::Back(place) => self.arrive_back(place),
             Phase::Filling => self.go_when_filled(),
             Phase::Ready => {
@@ -39,7 +39,8 @@ impl<P: Clone + Send + 'static> Player<P> {
                     self.go_on(now);
                 }
             }
-            Phase::Ended | Phase::Failed(_) => {}
+            Phase::Growing(since) => self.look_for_more(since, now),
+            Phase::Ended | Phase::Cut | Phase::Failed(_) => {}
         }
         self.change_size();
     }
@@ -57,9 +58,13 @@ impl<P: Clone + Send + 'static> Player<P> {
                 let left = (next.at - self.deck.at(now + LATER)) / self.speed().factor();
                 Duration::try_from_secs_f64(left).unwrap_or_default()
             }),
-            Phase::Fresh | Phase::Filling | Phase::Back(_) | Phase::Ended | Phase::Failed(_) => {
-                None
-            }
+            Phase::Growing(_) => Some(MOST),
+            Phase::Fresh
+            | Phase::Filling
+            | Phase::Back(_)
+            | Phase::Ended
+            | Phase::Cut
+            | Phase::Failed(_) => None,
         };
         let next = next.filter(|_| is_steady).unwrap_or(SOON);
         Some(next.clamp(LEAST, MOST))
@@ -103,7 +108,7 @@ impl<P: Clone + Send + 'static> Player<P> {
     }
 
     /// Shows the first picture as soon as it is there, before anything is heard.
-    fn begin(&mut self) {
+    fn begin(&mut self, now: Instant) {
         if let Some(first) = self.take() {
             self.current = Some(first);
             self.stats.shown += 1;
@@ -125,15 +130,18 @@ impl<P: Clone + Send + 'static> Player<P> {
         }
         let of_pictures = self.pictures.as_ref().and_then(|it| it.stream.error());
         let error = of_pictures.or_else(|| self.sound.as_ref()?.error());
-        self.phase = match error {
-            Some(error) => Phase::Failed(error),
-            // Nobody has seen anything of it, not even at the beginning.
-            None if self.stats.shown == 0 && self.deck.at(Instant::now()) < 1e-3 => {
-                Phase::Failed(why_nothing(&self.film))
-            }
-            // Some files say that they are longer than they are.
-            None => Phase::Ended,
-        };
+        if let Some(error) = error {
+            self.phase = Phase::Failed(error);
+            return;
+        }
+        // Nobody has seen anything of it, not even at the beginning.
+        let has_nothing = self.stats.shown == 0 && self.deck.at(now) < 1e-3;
+        if has_nothing && !self.is_growing() {
+            self.phase = Phase::Failed(why_nothing(&self.film));
+            return;
+        }
+        // Some files say that they are longer than they are.
+        self.run_out(now);
     }
 
     fn go_when_filled(&mut self) {
@@ -184,22 +192,13 @@ impl<P: Clone + Send + 'static> Player<P> {
         if self.is_blind() {
             let is_seen = last.is_none_or(|last| time >= last + self.picture_time());
             if is_seen && (self.sound.is_none() || self.deck.is_sound_over()) {
-                self.end();
+                self.run_out(now);
             }
         } else if self.ahead.is_empty() && last.is_some_and(|last| time > last + PATIENCE) {
             self.deck.stop();
             self.stats.stalls += 1;
             self.phase = Phase::Filling;
         }
-    }
-
-    fn end(&mut self) {
-        self.deck.stop();
-        self.wants_to_play = false;
-        if let Some(duration) = self.film.duration {
-            self.deck.skip_to(duration.as_secs_f64());
-        }
-        self.phase = Phase::Ended;
     }
 
     /// Collects the pictures before this place, and shows the last one of them.

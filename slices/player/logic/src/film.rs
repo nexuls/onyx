@@ -193,6 +193,8 @@ pub struct Film {
     pub chapters: Vec<Chapter>,
     /// It has no list of its pictures, so a jump may land after its place.
     pub(crate) jumps_loosely: bool,
+    /// The length is written in it, and not guessed from a part of it.
+    pub(crate) knows_length: bool,
     /// The title that is written in the file.
     pub title: Option<String>,
     /// Who made it, mostly in songs.
