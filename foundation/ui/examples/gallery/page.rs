@@ -7,8 +7,8 @@ use gpui_kit::prelude::*;
 use gpui_kit::{App, Axis, Context, KeyBinding, NoAction, SharedString, Window, div, px};
 use onyx_core::{ByteSize, Capacity, Category, Mark};
 use onyx_ui::components::{
-    Available as _, CapacityBar, EntryRow, FileIcon, FittedRow, KeyCaps, ResizeHandle, Room,
-    Segments, SettingsGroup, SettingsRow, VeinBand, icon_button, word_button,
+    Available as _, CapacityBar, EntryRow, FileIcon, FittedRow, KeyCaps, PageTab, PageTabs,
+    ResizeHandle, Room, Segments, SettingsGroup, SettingsRow, VeinBand, icon_button, word_button,
 };
 use onyx_ui::tokens::{Color, Density, Palette, RowSizes as _, Vein, radius, space};
 use onyx_ui::{ActiveStrata as _, Logo, ToHsla as _, logo, wordmark};
@@ -37,6 +37,7 @@ impl Render for Gallery {
                     .child(categories(&palette)),
             )
             .child(columns().child(rows(&palette)).child(controls(&palette)))
+            .child(section("Tabs", &palette).flex_none().child(tabs(&palette)))
             .child(
                 section("Settings", &palette)
                     .flex_none()
@@ -255,6 +256,18 @@ fn buttons(room: Room) -> impl IntoElement {
         .child(word_button("rename", "Rename", room))
         .child(word_button("trash", "Delete", room).danger())
         .child(word_button("restore", "Put back", room).available(false))
+}
+
+fn tabs(palette: &Palette) -> impl IntoElement {
+    let tab = |page, title, icon| PageTab { page, title, icon };
+    let tabs = vec![
+        tab(0, "General", IconName::Info),
+        tab(1, "Permissions", IconName::KeyRound),
+    ];
+    let strip = |id: &'static str| PageTabs::new(id, 0, tabs.clone(), |_, _, _| {});
+    sheet(palette)
+        .child(strip("with words"))
+        .child(strip("only icons").only_icons())
 }
 
 fn settings(palette: &Palette) -> impl IntoElement {
