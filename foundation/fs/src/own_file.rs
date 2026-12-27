@@ -43,6 +43,29 @@ pub fn save(file: &AbsPath, content: &[u8]) -> io::Result<()> {
     Ok(())
 }
 
+/// Replaces a file that can be made again at any time, such as a thumbnail. Others cannot
+/// look into the folders that this creates.
+///
+/// Unlike [`save`] it does not wait for the drive, which would take longer than making
+/// the file. After a power cut the file may be broken, so readers must cope with that.
+///
+/// # Errors
+///
+/// Returns the error of the operating system.
+pub fn save_cached(file: &AbsPath, content: &[u8]) -> io::Result<()> {
+    let folder = file.as_path().parent().ok_or(ErrorKind::InvalidInput)?;
+    let mut create = std::fs::DirBuilder::new();
+    create.recursive(true);
+    #[cfg(unix)]
+    std::os::unix::fs::DirBuilderExt::mode(&mut create, 0o700);
+    create.create(folder)?;
+    // Only for the user as well, which is how temporary files are made.
+    let mut new = tempfile::NamedTempFile::new_in(folder)?;
+    new.write_all(content)?;
+    new.persist(file.as_path())?;
+    Ok(())
+}
+
 /// Keeps a copy of a file under a new name before it gets replaced, and returns
 /// that name. Used for files that Onyx could not understand.
 ///
@@ -95,6 +118,20 @@ mod tests {
         assert_eq!(content(file.as_path()), "two");
         let entries = file.as_path().parent().unwrap().read_dir().unwrap().count();
         assert_eq!(entries, 1, "no temporary files are left");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn what_is_cached_is_for_the_user_only() {
+        use std::os::unix::fs::PermissionsExt as _;
+
+        let (_folder, file) = folder();
+        save_cached(&file, b"one").unwrap();
+        save_cached(&file, b"two").unwrap();
+        assert_eq!(content(file.as_path()), "two");
+        let mode = |path: &Path| path.metadata().unwrap().permissions().mode() & 0o777;
+        assert_eq!(mode(file.as_path()), 0o600);
+        assert_eq!(mode(file.as_path().parent().unwrap()), 0o700);
     }
 
     #[test]
