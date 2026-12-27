@@ -18,6 +18,7 @@ mod kit_theme;
 mod line;
 mod logo;
 mod menu;
+pub mod page;
 mod shortcuts;
 #[cfg(feature = "test-support")]
 pub mod testing;

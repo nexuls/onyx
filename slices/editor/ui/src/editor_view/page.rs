@@ -12,22 +12,20 @@ use gpui_kit::component::text::{
 use gpui_kit::component::tooltip::Tooltip;
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, Context, Entity, Hsla, ImageSource, Pixels, Role, SharedString, Subscription,
+    AnyElement, App, Context, Entity, Hsla, ImageSource, Pixels, Role, SharedString, Subscription,
     Window, div, px,
 };
 use onyx_editor::{Link, find_heading, is_markdown};
+use onyx_ui::page::{Space, bright, column, style, with_end};
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
 
 use super::{EditorEvent, EditorView, State};
 use crate::pictures::Album;
-use column::column;
-use marks::{Marks, with_end};
+use marks::Marks;
 
 /// Lines that stay in sight when a page is turned with the keys.
 const OVERLAP: Pixels = px(48.0);
 
-mod column;
-mod look;
 mod marks;
 mod pictures;
 #[cfg(test)]
@@ -37,6 +35,7 @@ pub(super) struct Page {
     view: Entity<TextViewState>,
     pub(super) side: Side,
     marks: Marks,
+    end: Space,
     has_web_pictures: bool,
     /// Words in italics, and the colour they were last given.
     italics: (Vec<Range<usize>>, Option<Hsla>),
@@ -78,6 +77,7 @@ impl Page {
             view: text,
             side: Side::Page,
             marks: Marks::default(),
+            end: Space::default(),
             has_web_pictures: false,
             italics: (Vec::new(), None),
             album: Album::default(),
@@ -163,7 +163,7 @@ impl EditorView {
             };
             let places = italics.iter().filter(fits);
             let places = places.filter_map(|place| text.range_for_source(place.clone()));
-            let bright = places.map(|place| look::bright(place, color));
+            let bright = places.map(|place| bright(place, color));
             if let Err(error) = view.set_range_highlights(bright, cx) {
                 log::info!("words in italics have no colour: {error}");
             }
@@ -196,11 +196,12 @@ impl EditorView {
         let text = TextView::new(&page.view)
             .scrollable(true)
             .selectable(true)
-            .style(look::style(cx))
+            .style(style(cx))
             .markdown_extensions(
                 MarkdownExtensions::default()
                     .frontmatter()
                     .plugin(FrontmatterPlugin::new())
+                    .plugin(page.end.clone())
                     .plugin(page.marks.clone()),
             )
             .link_tooltip(|address, window, cx| Tooltip::new(address.clone()).build(window, cx))
@@ -218,7 +219,15 @@ impl EditorView {
             .on_task_toggle(move |event, window, cx| {
                 let _ = tasks.update(cx, |view, cx| view.tick(event, window, cx));
             });
-        let text = column(text, page, cx);
+        let (marks, editor) = (page.marks.clone(), cx.weak_entity());
+        let laid = move |view: &Entity<TextViewState>, cx: &mut App| {
+            if marks.is_new() && !view.read(cx).is_parsing() {
+                let editor = editor.clone();
+                // Fails only when the text was closed.
+                cx.defer(move |cx| drop(editor.update(cx, Self::note_marks)));
+            }
+        };
+        let text = column(text, page.view.clone(), page.end.clone(), laid, cx);
         let page = div()
             .id("page")
             .role(Role::Document)

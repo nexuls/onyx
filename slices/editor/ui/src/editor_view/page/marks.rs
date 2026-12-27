@@ -1,33 +1,20 @@
-//! What a page adds to the reading of Markdown: empty space at its end, where its words in
-//! italics are, and whether it has pictures from the web.
+//! What a page finds out while its Markdown is read: where its words in italics are, and
+//! whether it has pictures from the web.
 //!
-//! The Kit scrolls no further than the last block, and has no colour for italics. It shows
-//! each block to its plugins, though, which is enough for all of it.
+//! The Kit has no colour for italics. It shows each block to its plugins, though, which is
+//! enough for both.
 
 use std::ops::Range;
-use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 
 use gpui_kit::component::text::markdown_ast::Node;
 use gpui_kit::component::text::{MarkdownNode, MarkdownParseContext, MarkdownPlugin};
 use gpui_kit::prelude::*;
-use gpui_kit::{App, Pixels, Window, div, px};
-
-/// A paragraph that nobody can see. Where a text ends inside an open block of code it
-/// becomes a part of that, and only the space is missing.
-const END: &str = "\n\n\u{2060}";
-
-/// The text as it is given to the Kit. All places in it stay the same.
-pub(super) fn with_end(mut text: String) -> String {
-    text.push_str(END);
-    text
-}
+use gpui_kit::{App, Window, div};
 
 /// Shared by a page and the plugin, which works on another thread.
 #[derive(Clone, Default)]
 pub(super) struct Marks {
-    /// The height of the space at the end, in whole pixels.
-    space: Arc<AtomicU32>,
     /// Nothing until a text was read again.
     found: Arc<Mutex<Option<Found>>>,
 }
@@ -86,17 +73,6 @@ fn is_web(address: &str) -> bool {
 }
 
 impl Marks {
-    /// Takes the height, and returns whether it is a new one.
-    pub(super) fn set_space(&self, height: Pixels) -> bool {
-        #[expect(
-            clippy::cast_possible_truncation,
-            clippy::cast_sign_loss,
-            reason = "a height in pixels is small, and never less than nothing here"
-        )]
-        let height = height.max(px(0.0)).as_f32() as u32;
-        self.space.swap(height, Ordering::Relaxed) != height
-    }
-
     /// Whether the text was read again since the last time.
     pub(super) fn is_new(&self) -> bool {
         let found = self.found.lock().unwrap_or_else(PoisonError::into_inner);
@@ -118,13 +94,10 @@ impl MarkdownPlugin for Marks {
     }
 
     fn name(&self) -> &'static str {
-        "end-of-page"
+        "marks-of-page"
     }
 
     fn parse(&self, node: &Node, cx: &MarkdownParseContext<'_>) -> Option<MarkdownNode> {
-        if cx.node_source(node) == Some(END.trim_start()) {
-            return Some(MarkdownNode::new(self.name(), ()));
-        }
         let mut found = self.found.lock().unwrap_or_else(PoisonError::into_inner);
         found
             .get_or_insert_with(Found::default)
@@ -132,11 +105,8 @@ impl MarkdownPlugin for Marks {
         None
     }
 
-    #[expect(
-        clippy::cast_precision_loss,
-        reason = "a height in pixels is a small number"
-    )]
+    /// Never asked, as it takes no block for itself.
     fn render(&self, _: &MarkdownNode, _: &mut Window, _: &mut App) -> impl IntoElement {
-        div().h(px(self.space.load(Ordering::Relaxed) as f32))
+        div()
     }
 }

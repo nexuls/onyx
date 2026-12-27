@@ -6049,7 +6049,6 @@ dependencies = [
  "onyx-core",
  "onyx-editor",
  "onyx-testkit",
- "onyx-theme",
  "onyx-ui",
 ]
 

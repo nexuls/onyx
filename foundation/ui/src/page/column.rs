@@ -1,36 +1,38 @@
 //! Puts the text of a page into a column that is good to read. The whole area scrolls,
 //! with the scrollbar at its side, away from the text.
 
+use super::Space;
+use crate::tokens::space;
+use crate::{ActiveStrata as _, ToHsla as _, edge_fade};
 use gpui_kit::base::{ScrollbarHandle as _, TextView};
 use gpui_kit::component::text::TextViewState;
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, AvailableSpace, Axis, Bounds, Context, Entity, Half as _, Hsla, Pixels,
-    ScrollEvent, Window, canvas, div, px,
+    AnyElement, App, AvailableSpace, Axis, Bounds, Entity, Half as _, Hsla, Pixels, ScrollEvent,
+    Window, canvas, div, px,
 };
-use onyx_ui::tokens::space;
-use onyx_ui::{ActiveStrata as _, ToHsla as _, edge_fade};
-
-use super::super::EditorView;
-use super::Page;
 
 /// Longer lines are hard to read.
 const WIDEST: Pixels = px(860.0);
 
 /// The view fills the area and keeps its text in the middle, since the Kit draws the
 /// scrollbar at the side of the view. How wide the area is shows only while it is laid out.
-pub(super) fn column(
+///
+/// `laid` is called each time after that. The Kit reads a text as late as then, and tells
+/// nobody.
+pub fn column<L: Fn(&Entity<TextViewState>, &mut App) + 'static>(
     text: TextView,
-    page: &Page,
-    cx: &mut Context<EditorView>,
-) -> impl IntoElement {
-    let (view, marks, editor) = (page.view.clone(), page.marks.clone(), cx.weak_entity());
+    view: Entity<TextViewState>,
+    end: Space,
+    laid: L,
+    cx: &App,
+) -> impl IntoElement + use<L> {
     let surface = cx.strata().palette().sheet.hsla();
     let (beside, beneath) = (view.clone(), view.clone());
     let area = canvas(
         move |bounds, window, cx| {
             // As much as below the last line of the editor.
-            if marks.set_space(bounds.size.height.half()) {
+            if end.set(bounds.size.height.half()) {
                 let list = view.read(cx).list_state().clone();
                 let count = list.item_count();
                 list.remeasure_items(count.saturating_sub(1)..count);
@@ -38,11 +40,7 @@ pub(super) fn column(
             let mut area = laid_out(text, view, surface, bounds);
             let room = bounds.size.map(AvailableSpace::Definite);
             area.prepaint_as_root(bounds.origin, room, window, cx);
-            // The Kit reads a text as late as here, and tells nobody while it draws.
-            if marks.is_new() && !beneath.read(cx).is_parsing() {
-                // Fails only when the text was closed.
-                cx.defer(move |cx| drop(editor.update(cx, EditorView::note_marks)));
-            }
+            laid(&beneath, cx);
             area
         },
         |_, mut area, window, cx| area.paint(window, cx),

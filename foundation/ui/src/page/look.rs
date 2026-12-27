@@ -3,6 +3,7 @@
 use std::ops::Range;
 use std::sync::Arc;
 
+use crate::{ActiveStrata as _, ToHsla as _};
 use gpui_kit::base::TextViewStyle;
 use gpui_kit::component::ActiveTheme as _;
 use gpui_kit::component::text::RangeHighlight;
@@ -10,7 +11,6 @@ use gpui_kit::{
     App, Global, HighlightStyle, Hsla, StyleRefinement, Styled as _, px, transparent_black,
 };
 use onyx_theme::Palette;
-use onyx_ui::{ActiveStrata as _, ToHsla as _};
 
 /// The style for the colours it was made from. The Kit lays a page out again whenever it
 /// gets another one, so all pages share one until the theme changes.
@@ -18,7 +18,9 @@ struct Look(Arc<Palette>, TextViewStyle);
 
 impl Global for Look {}
 
-pub(super) fn style(cx: &mut App) -> TextViewStyle {
+/// The style of a page in the colours of now.
+#[must_use]
+pub fn style(cx: &mut App) -> TextViewStyle {
     let palette = cx.strata().palette();
     if let Some(look) = cx.try_global::<Look>()
         && look.0 == palette
@@ -67,6 +69,7 @@ fn made_of(palette: &Palette, cx: &App) -> TextViewStyle {
 }
 
 /// Makes a stretch of the text bright. The style has no colour for words in italics.
-pub(super) fn bright(range: Range<usize>, color: Hsla) -> RangeHighlight {
+#[must_use]
+pub fn bright(range: Range<usize>, color: Hsla) -> RangeHighlight {
     RangeHighlight::new(range, transparent_black()).with_foreground(color)
 }

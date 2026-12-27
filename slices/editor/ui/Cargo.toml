@@ -16,7 +16,6 @@ gpui-kit.workspace = true
 log.workspace = true
 onyx-core.workspace = true
 onyx-editor.workspace = true
-onyx-theme.workspace = true
 onyx-ui.workspace = true
 
 [dev-dependencies]
