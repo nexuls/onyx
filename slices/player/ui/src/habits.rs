@@ -1,8 +1,9 @@
-//! What all players of the app share: how loud they are, how subtitles look, and that only
-//! one of them is heard.
+//! What all players of the app share: how loud they are, how subtitles look, what happens at
+//! the end, and that only one of them is heard.
 
 use gpui_kit::{App, Entity, Global, WeakEntity};
 use onyx_player::Volume;
+use onyx_player::now_playing::AtEnd;
 
 use crate::PlayerView;
 
@@ -10,6 +11,7 @@ use crate::PlayerView;
 struct Habits {
     volume: Volume,
     captions: Captions,
+    at_end: AtEnd,
     /// The one that plays, or did last.
     playing: Option<WeakEntity<PlayerView>>,
 }
@@ -109,4 +111,13 @@ pub(crate) fn take_over(view: &Entity<PlayerView>, cx: &mut App) -> Option<Entit
     let playing = &mut cx.default_global::<Habits>().playing;
     let before = playing.replace(view.downgrade())?.upgrade()?;
     (before != *view).then_some(before)
+}
+
+pub(crate) fn at_end(cx: &App) -> AtEnd {
+    cx.try_global::<Habits>()
+        .map_or_else(AtEnd::default, |habits| habits.at_end)
+}
+
+pub(crate) fn set_at_end(at_end: AtEnd, cx: &mut App) {
+    cx.default_global::<Habits>().at_end = at_end;
 }

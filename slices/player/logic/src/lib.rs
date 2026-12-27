@@ -1,10 +1,11 @@
-//! Films and music (PLY-01 to PLY-10): what is in a file, and playing it with sound and
+//! Films and music (PLY-01 to PLY-11): what is in a file, and playing it with sound and
 //! picture together.
 //!
 //! The installed `ffmpeg` decodes, and a [`Player`] decides when each picture is due. What
 //! the loudspeaker has played is its clock. The crate has no window: pictures are handed out
 //! in whatever form the view wants them.
 
+mod beside;
 mod clock;
 mod deck;
 mod decoder;
@@ -23,6 +24,7 @@ mod subtitles;
 #[cfg(any(test, feature = "test-support"))]
 pub mod testing;
 
+pub use beside::{Beside, Way};
 pub use decoder::{Decoder, Opened, PlayError, Request, decoder, is_called_music, plays};
 pub use film::{
     Chapter, Cover, Film, Rate, Script, Size, SoundTrack, SubtitleTrack, Turned, Vision,
@@ -36,3 +38,6 @@ pub use subtitles::{Cue, Run, Side, Source, SubtitleFile, Subtitles, subtitles_b
 
 /// Keeps the screen on, for whoever shows a film.
 pub use onyx_platform::awake;
+
+/// Tells the desktop what is played, for whoever plays it.
+pub use onyx_platform::now_playing;

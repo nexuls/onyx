@@ -96,9 +96,12 @@ impl Files {
             }
             TabView::Player { view, .. } => {
                 let view = view.clone();
-                view.update(cx, |view, _| view.set_tools(player_tools()));
-                cx.subscribe_in(&view, window, |_, view, event, _, cx| {
-                    cx.emit(FilesEvent::FilmWants(view.clone(), *event));
+                view.update(cx, |view, cx| {
+                    view.set_tools(player_tools());
+                    view.walk_through_folder(cx);
+                });
+                cx.subscribe_in(&view, window, |files, view, event, _, cx| {
+                    files.on_player_event(view, *event, cx);
                 })
             }
             TabView::Terminal(view) => {

@@ -135,3 +135,39 @@ async fn a_film_fills_the_window_and_comes_back(cx: &mut TestAppContext) {
     assert_eq!((extent(cx), is_full(cx)), (Extent::Inside, false));
     assert_eq!(tabs(&shell, cx).0.len(), 3);
 }
+
+#[gpui_kit::test]
+async fn the_tab_goes_along_to_the_next_film(cx: &mut TestAppContext) {
+    let tree = Tree::new(&[
+        "a.mp4 = seconds 50\npicture 64 36",
+        "b.mp3 = seconds 50\nsound",
+        "c.mp4 = seconds 50\npicture 64 36",
+    ]);
+    let (window, shell) = open_cinema(&tree, cx).await;
+    press(window, "home enter", cx);
+    let film = wait_for(window, cx, |cx| in_tab(&shell, cx));
+    press(window, "shift-n", cx);
+    let next = AbsPath::parse(tree.at("c.mp4")).unwrap();
+    wait_for(window, cx, |cx| {
+        let film = film.read(cx);
+        (film.path() == &next && film.is_playing()).then_some(())
+    });
+    assert_eq!(tabs(&shell, cx).0[1], "c.mp4");
+    let content = shell.read_with(cx, |shell, cx| {
+        shell.files.read(cx).current(cx).read(cx).content(cx)
+    });
+    assert_eq!(content, TabContent::Played(next));
+}
+
+#[gpui_kit::test]
+async fn the_card_goes_on_to_the_next_file(cx: &mut TestAppContext) {
+    let tree = Tree::new(FILES);
+    let (window, shell) = open_cinema(&tree, cx).await;
+    press(window, "end space", cx);
+    let film = wait_for(window, cx, |cx| on_card(&shell, cx));
+    press(window, "shift-p shift-p", cx);
+    wait_for(window, cx, |cx| {
+        let now = on_card(&shell, cx)?;
+        (now != film && now.read(cx).path().as_path().ends_with("a.mp4")).then_some(())
+    });
+}

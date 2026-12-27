@@ -148,6 +148,9 @@ impl Shell {
             }
             FilesEvent::FilmWants(film, event) => match event {
                 PlayerEvent::ExtentWanted(extent) => self.give_room(film, *extent, window, cx),
+                PlayerEvent::StepWanted(way) => self.step_from_film(*way, cx),
+                // Those in a tab tell the tabs, and others stay with their file.
+                PlayerEvent::FileChanged => {}
                 PlayerEvent::KeysLeft => self.files.update(cx, |it, cx| it.focus(window, cx)),
             },
             FilesEvent::CloseWanted => match &self.geode {

@@ -92,7 +92,7 @@ impl PlayerView {
         };
         let look = Look {
             size,
-            speed: onyx_player::Speed::NORMAL,
+            speed: self.speed,
             volume: habits::volume(cx),
         };
         let from = self.left_at(film.duration, cx);

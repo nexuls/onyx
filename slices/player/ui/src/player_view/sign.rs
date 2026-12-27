@@ -8,6 +8,7 @@ use gpui_kit::base::motion::transition;
 use gpui_kit::component::Icon;
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, Context, Role, SharedString, Task, Window, black, div, px, white};
+use onyx_player::now_playing::AtEnd;
 use onyx_ui::tokens::{motion, space};
 
 use super::PlayerView;
@@ -36,6 +37,7 @@ pub(super) enum Sign {
     /// Hundredths.
     Letters(u8),
     Ground(u8),
+    AtEnd(AtEnd),
 }
 
 pub(super) struct Shown {
@@ -60,6 +62,9 @@ impl Sign {
             Self::WordsOn | Self::WordsSize(_) | Self::Letters(_) | Self::Ground(_) => {
                 IconName::Captions
             }
+            Self::AtEnd(AtEnd::Stop) => IconName::CircleStop,
+            Self::AtEnd(AtEnd::Repeat) => IconName::Repeat,
+            Self::AtEnd(AtEnd::Next) => IconName::ListVideo,
         }
     }
 
@@ -77,6 +82,9 @@ impl Sign {
             Self::WordsSize(hundredths) => format!("Size {hundredths} %").into(),
             Self::Letters(hundredths) => format!("Letters {hundredths} %").into(),
             Self::Ground(hundredths) => format!("Ground {hundredths} %").into(),
+            Self::AtEnd(AtEnd::Stop) => "Stops at the end".into(),
+            Self::AtEnd(AtEnd::Repeat) => "Repeats".into(),
+            Self::AtEnd(AtEnd::Next) => "Goes on with the next file".into(),
             Self::Speed(quarters) => speed_words(f64::from(quarters) / 4.0),
         }
     }

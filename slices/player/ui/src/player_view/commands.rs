@@ -2,16 +2,17 @@
 
 use gpui_kit::prelude::*;
 use gpui_kit::{Context, Window};
-use onyx_player::{Speed, Volume};
+use onyx_player::now_playing::AtEnd;
+use onyx_player::{Speed, Volume, Way};
 
 use super::sign::Sign;
 use super::{Extent, PlayerEvent, PlayerView};
 use crate::actions::{
     ChooseSpeed, ChooseSubtitles, ChooseTrack, Faster, GoToBeginning, GoToEnd, GoToTenth,
-    LargerSubtitles, LeaveLarge, LongBack, LongOn, Louder, NextChapter, NextPicture,
-    PreviousChapter, PreviousPicture, Quieter, ShortBack, ShortOn, Slower, SmallerSubtitles,
-    ToggleFullScreen, TogglePlay, ToggleSmall, ToggleSound, ToggleSubtitles, ToggleTheatre,
-    TurnGround, TurnLetters,
+    LargerSubtitles, LeaveLarge, LongBack, LongOn, Louder, NextChapter, NextFile, NextPicture,
+    PreviousChapter, PreviousFile, PreviousPicture, Quieter, ShortBack, ShortOn, Slower,
+    SmallerSubtitles, ToggleFullScreen, ToggleNext, TogglePlay, ToggleRepeat, ToggleSmall,
+    ToggleSound, ToggleSubtitles, ToggleTheatre, TurnGround, TurnLetters,
 };
 use crate::habits::{self, Captions};
 
@@ -46,6 +47,10 @@ impl PlayerView {
             Faster => |view, cx| view.change_speed(Speed::faster, cx);
             PreviousChapter => |view, cx| view.go(cx, |player| player.seek_chapter(false));
             NextChapter => |view, cx| view.go(cx, |player| player.seek_chapter(true));
+            PreviousFile => |view, cx| view.step(Way::Back, cx);
+            NextFile => |view, cx| view.step(Way::On, cx);
+            ToggleRepeat => |view, cx| view.turn_end(AtEnd::Repeat, cx);
+            ToggleNext => |view, cx| view.turn_end(AtEnd::Next, cx);
             ToggleSubtitles => Self::toggle_words;
             LargerSubtitles => |view, cx| view.turn_words(Captions::grow, size_sign, cx);
             SmallerSubtitles => |view, cx| view.turn_words(Captions::shrink, size_sign, cx);
@@ -87,7 +92,7 @@ impl PlayerView {
     }
 
     /// Goes somewhere, and shows where that is.
-    fn go(
+    pub(super) fn go(
         &mut self,
         cx: &mut Context<Self>,
         change: impl FnOnce(&mut onyx_player::Player<std::sync::Arc<gpui_kit::RenderImage>>),
@@ -132,7 +137,7 @@ impl PlayerView {
         let Some(speed) = self.player().map(|player| change(player.look().speed)) else {
             return;
         };
-        self.act(cx, |player| player.set_speed(speed));
+        self.set_speed(speed, cx);
         #[expect(
             clippy::cast_possible_truncation,
             clippy::cast_sign_loss,

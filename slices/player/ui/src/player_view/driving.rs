@@ -80,6 +80,7 @@ impl PlayerView {
         let (state, second) = (player.state(), player.place().as_millis() / 200);
         player.tick(Instant::now());
         // Without a new picture there is still the bar.
+        let has_ended = player.state() != state && player.state() == State::Ended;
         let has_moved = player.state() != state || player.place().as_millis() / 200 != second;
         let rest = player.rest(Instant::now());
         if has_moved {
@@ -90,6 +91,9 @@ impl PlayerView {
             cx.notify();
         }
         self.exchange(before, cx);
+        if has_ended {
+            self.ended(cx);
+        }
         rest
     }
 }

@@ -11,7 +11,7 @@ use gpui_kit::{
 };
 use onyx_core::AbsPath;
 use onyx_player::awake::Awake;
-use onyx_player::{Film, Player, State};
+use onyx_player::{Film, Player, Speed};
 
 pub use self::left::SeenFilms;
 pub use self::types::{Extent, PlayerEvent, PlayerTool, Start};
@@ -20,8 +20,10 @@ use self::controls::Controls;
 use self::cover::Cover;
 use self::sign::Shown;
 use self::small::Small;
+use self::walking::Walk;
 use self::words::Words;
 
+mod asking;
 mod bar;
 mod commands;
 mod controls;
@@ -39,6 +41,7 @@ mod tests;
 mod title;
 mod types;
 mod volume;
+mod walking;
 mod words;
 
 /// Plays one file.
@@ -48,6 +51,10 @@ pub struct PlayerView {
     start: Start,
     /// The place that was noted last, for the next time.
     noted: Duration,
+    /// How fast it goes, also when the next file comes.
+    speed: Speed,
+    /// Whether it goes on to the other files of the folder.
+    walk: Walk,
     extent: Extent,
     /// Where the film is drawn, and how many pixels of the screen one of ours has.
     room: Bounds<Pixels>,
@@ -112,6 +119,8 @@ impl PlayerView {
             path,
             start,
             noted: Duration::ZERO,
+            speed: Speed::NORMAL,
+            walk: Walk::default(),
             extent: Extent::Inside,
             room: Bounds::default(),
             density: 1.0,
@@ -149,6 +158,7 @@ impl PlayerView {
             player.set_path(path.clone());
         }
         self.path = path;
+        self.look_around(cx);
         cx.notify();
     }
 
@@ -171,32 +181,6 @@ impl PlayerView {
         cx.emit(PlayerEvent::ExtentWanted(extent));
     }
 
-    /// How many times as wide as high the film is, once that is known. Songs have no shape.
-    #[must_use]
-    pub fn shape(&self) -> Option<f32> {
-        let film = match &self.content {
-            Content::Known(film) => film,
-            Content::Playing(player) => player.film(),
-            Content::Reading { .. } | Content::Failed(_) => return None,
-        };
-        let size = film.vision.as_ref()?.size;
-        #[expect(clippy::cast_precision_loss, reason = "no film has millions of pixels")]
-        let shape = size.width() as f32 / size.height() as f32;
-        Some(shape)
-    }
-
-    /// Whether it has something on screen, or knows that there is nothing.
-    #[must_use]
-    pub fn is_settled(&self) -> bool {
-        match &self.content {
-            Content::Reading { .. } | Content::Known(_) => false,
-            Content::Playing(player) => {
-                player.picture().is_some() || player.film().vision.is_none()
-            }
-            Content::Failed(_) => true,
-        }
-    }
-
     /// Gives the keys to it.
     pub fn focus(&self, window: &mut Window, cx: &mut Context<Self>) {
         window.focus(&self.focus, cx);
@@ -207,25 +191,6 @@ impl PlayerView {
         self.start = Start::AtOnce;
         if self.player().is_some() {
             self.play(cx);
-        }
-    }
-
-    /// Whether it goes on.
-    #[must_use]
-    pub fn is_playing(&self) -> bool {
-        self.player()
-            .is_some_and(|player| matches!(player.state(), State::Playing | State::Waiting))
-    }
-
-    /// Whether there is nothing to see. Until the file is read, its name tells.
-    #[must_use]
-    pub fn is_song(&self) -> bool {
-        match &self.content {
-            Content::Known(film) => film.vision.is_none(),
-            Content::Playing(player) => player.film().vision.is_none(),
-            Content::Reading { .. } | Content::Failed(_) => {
-                onyx_player::is_called_music(&self.path)
-            }
         }
     }
 

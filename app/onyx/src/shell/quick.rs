@@ -7,6 +7,7 @@ use gpui_kit::prelude::*;
 use gpui_kit::{Context, Entity, Focusable as _, Subscription, Window};
 use onyx_browse_ui::{BrowseEvent, BrowseView};
 use onyx_core::{AbsPath, NonEmpty};
+use onyx_player_ui::Way;
 use onyx_preview_ui::{CardBody, Looked, Step, ViewerEvent, ViewerView};
 
 use super::Shell;
@@ -71,6 +72,22 @@ impl Shell {
         });
         let events = Subscription::join(Subscription::join(events, choices), leaving);
         self.show_dialog(Content::QuickPreview(view, reader), events, window, cx);
+    }
+
+    /// A film on the card has the keys that go to the next file. In the sidebar they do
+    /// nothing, since the folder beside it has its own.
+    pub(super) fn step_from_film(&self, way: Way, cx: &mut Context<Self>) {
+        let is_on_card = matches!(self.content(), Some(Content::QuickPreview(..)));
+        // A film that fills the window would not be the one on the card any more.
+        if let Some(files) = self.files.read(cx).view(cx).cloned()
+            && is_on_card
+            && !self.has_stage()
+        {
+            files.update(cx, |files, cx| match way {
+                Way::On => files.go_by(1, cx),
+                Way::Back => files.go_by(-1, cx),
+            });
+        }
     }
 
     /// Puts a text that was changed on the card into a tab, before the card goes.

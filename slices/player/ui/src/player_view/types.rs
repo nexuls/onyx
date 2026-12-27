@@ -2,6 +2,7 @@
 
 use gpui_kit::Action;
 use gpui_kit::assets::IconName;
+use onyx_player::Way;
 
 /// Whether a film begins by itself.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -33,6 +34,10 @@ pub enum PlayerEvent {
     ExtentWanted(Extent),
     /// Take the keys back. The user is done with it for now, but it goes on.
     KeysLeft,
+    /// It has gone on to another file of the folder.
+    FileChanged,
+    /// Choose the next file or the one before, since the folder says which one it shows.
+    StepWanted(Way),
 }
 
 /// A button that the app adds. It sends a command, which the app hears.

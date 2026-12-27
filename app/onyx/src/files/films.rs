@@ -3,9 +3,9 @@
 
 use gpui_kit::{App, AppContext as _, Context, Entity, Window};
 use onyx_core::AbsPath;
-use onyx_player_ui::{Extent, PlayerView};
+use onyx_player_ui::{Extent, PlayerEvent, PlayerView};
 
-use super::Files;
+use super::{Files, FilesEvent};
 use crate::own_app::View;
 use crate::reader::Reader;
 use crate::tab::TabView;
@@ -15,6 +15,21 @@ impl Files {
     pub(crate) fn tab_of(&self, film: &Entity<PlayerView>, cx: &App) -> Option<Entity<TabView>> {
         let mut tabs = self.tabs(cx).into_iter();
         tabs.find(|tab| tab.read(cx).player() == Some(film))
+    }
+
+    pub(super) fn on_player_event(
+        &mut self,
+        film: &Entity<PlayerView>,
+        event: PlayerEvent,
+        cx: &mut Context<Self>,
+    ) {
+        match event {
+            // The tab says something else now, and is remembered with it.
+            PlayerEvent::FileChanged => self.workspace.update(cx, |_, cx| cx.notify()),
+            PlayerEvent::ExtentWanted(_) | PlayerEvent::KeysLeft | PlayerEvent::StepWanted(_) => {
+                cx.emit(FilesEvent::FilmWants(film.clone(), event));
+            }
+        }
     }
 
     /// Lets the tab of a film stay, so that nothing takes its place. A film from a sidebar

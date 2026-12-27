@@ -128,6 +128,10 @@ impl Shell {
         self.stage.is_some()
     }
 
+    pub(super) const fn has_stage(&self) -> bool {
+        self.stage.is_some()
+    }
+
     pub(super) fn stage(&self) -> Option<Div> {
         let film = self.stage.as_ref()?.film.clone();
         let all = div().absolute().inset_0().bg(black()).occlude();

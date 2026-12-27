@@ -12,13 +12,14 @@ use gpui_kit::{
     Action, Bounds, Context, Div, MouseMoveEvent, Pixels, Role, Task, Window, black, div,
     linear_color_stop, linear_gradient, px, white,
 };
-use onyx_player::{Player, State};
+use onyx_player::{Player, State, Way};
 use onyx_ui::components::{Room, icon_button};
 use onyx_ui::tokens::{motion, space, text};
 
 use super::{Extent, PlayerView};
 use crate::actions::{
-    CONTEXT, ToggleFullScreen, TogglePlay, ToggleSmall, ToggleSubtitles, ToggleTheatre,
+    CONTEXT, NextFile, PreviousFile, ToggleFullScreen, TogglePlay, ToggleSmall, ToggleSubtitles,
+    ToggleTheatre,
 };
 use crate::pointer::hide_pointer;
 use crate::time::{clock, is_long};
@@ -179,11 +180,20 @@ impl PlayerView {
         } else {
             IconName::Maximize
         };
+        // The small player has fewer other buttons.
+        let has_room = !is_narrow || self.extent == Extent::Small;
+        let has = |way| has_room && self.beside(way).is_some();
+        let before = has(Way::Back)
+            .then(|| self.button(IconName::SkipBack, "Previous file", &PreviousFile, cx));
+        let after =
+            has(Way::On).then(|| self.button(IconName::SkipForward, "Next file", &NextFile, cx));
         div()
             .flex()
             .items_center()
             .gap(space::TIGHT)
+            .children(before)
             .child(self.button(icon, words, &TogglePlay, cx))
+            .children(after)
             .child(self.volume(is_narrow, window, cx))
             .child(self.time(is_narrow))
             .child(div().flex_1())
