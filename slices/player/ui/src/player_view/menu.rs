@@ -1,4 +1,4 @@
-//! The menu with the speeds, and with the sounds of films that have several.
+//! The menu with the speeds, the sounds of films that have several, and the subtitles.
 
 use gpui_kit::assets::IconName;
 use gpui_kit::component::button::ButtonVariants as _;
@@ -12,7 +12,8 @@ use onyx_ui::{MenuCommands as _, menu_row};
 use super::PlayerView;
 use super::controls::light;
 use super::sign::speed_words;
-use crate::actions::{ChooseSpeed, ChooseTrack};
+use crate::actions::{ChooseSpeed, ChooseSubtitles, ChooseTrack};
+use crate::languages::track_name;
 
 impl PlayerView {
     pub(super) fn menu(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
@@ -21,11 +22,15 @@ impl PlayerView {
         let track = player.map_or(0, onyx_player::Player::track);
         let sounds = player.map(|player| player.film().sounds.iter().map(name).collect());
         let sounds: Vec<String> = sounds.unwrap_or_default();
+        let choices = self.choices();
+        let shown = self.words.chosen.as_ref();
+        let shown = shown.and_then(|it| choices.iter().position(|choice| choice.source == *it));
+        let words: Vec<_> = choices.into_iter().map(|choice| choice.name).collect();
         let focus = self.focus.clone();
         icon_button("player-settings", IconName::Settings, Room::Open)
             .custom(light(cx))
-            .accessibility_label("Speed and sound")
-            .tooltip("Speed and sound")
+            .accessibility_label("Speed, sound and subtitles")
+            .tooltip("Speed, sound and subtitles")
             .dropdown_menu_with_anchor(Anchor::BottomRight, move |menu, _, _| {
                 let menu = menu.action_context(focus.clone());
                 let menu = Speed::all().enumerate().fold(menu, |menu, (at, speed)| {
@@ -37,25 +42,30 @@ impl PlayerView {
                     let row = menu_row(words, IconName::Gauge).checked(speed == now);
                     menu.row(row.action(Box::new(ChooseSpeed(at))))
                 });
-                if sounds.len() < 2 {
-                    return menu;
-                }
-                sounds
-                    .iter()
-                    .enumerate()
-                    .fold(menu.separator(), |menu, (at, name)| {
+                let menu = if sounds.len() < 2 {
+                    menu
+                } else {
+                    let sounds = sounds.iter().enumerate();
+                    sounds.fold(menu.separator(), |menu, (at, name)| {
                         let row = menu_row(name.clone(), IconName::AudioLines).checked(at == track);
                         menu.row(row.action(Box::new(ChooseTrack(at))))
                     })
+                };
+                if words.is_empty() {
+                    return menu;
+                }
+                let none = menu_row("No subtitles", IconName::CaptionsOff).checked(shown.is_none());
+                let menu = menu.separator();
+                let menu = menu.row(none.action(Box::new(ChooseSubtitles(None))));
+                words.iter().enumerate().fold(menu, |menu, (at, name)| {
+                    let row = menu_row(name.clone(), IconName::Captions).checked(shown == Some(at));
+                    menu.row(row.action(Box::new(ChooseSubtitles(Some(at)))))
+                })
             })
     }
 }
 
-/// What the file calls a sound, with its language.
 fn name(sound: &SoundTrack) -> String {
-    match (&sound.title, &sound.language) {
-        (Some(title), Some(language)) => format!("{title} ({language})"),
-        (Some(one), None) | (None, Some(one)) => one.clone(),
-        (None, None) => sound.codec.clone(),
-    }
+    let name = track_name(sound.title.as_deref(), sound.language.as_deref());
+    name.unwrap_or_else(|| sound.codec.clone())
 }

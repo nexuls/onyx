@@ -132,6 +132,28 @@ pub struct Cover {
     pub size: Size,
 }
 
+/// How subtitles are stored.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Script {
+    /// Words, which can be drawn in any size.
+    Words,
+    /// Pictures of words, as on discs. They have to be laid over the film.
+    Pictures,
+}
+
+/// Some of the subtitles of a film.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SubtitleTrack {
+    /// Its number in the file.
+    pub(crate) index: u32,
+    /// How they are stored.
+    pub script: Script,
+    /// As the file writes it, mostly three letters.
+    pub language: Option<String>,
+    /// What the file calls it.
+    pub title: Option<String>,
+}
+
 /// A part of a film with a name.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Chapter {
@@ -150,6 +172,8 @@ pub struct Film {
     pub vision: Option<Vision>,
     /// The first one is played unless the user wants another one.
     pub sounds: Vec<SoundTrack>,
+    /// In the order of the file.
+    pub subtitles: Vec<SubtitleTrack>,
     /// The picture of a song.
     pub cover: Option<Cover>,
     /// In their order. Empty for most files.

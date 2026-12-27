@@ -47,6 +47,17 @@ fn a_song_with_a_cover_is_no_film() {
 }
 
 #[test]
+fn subtitles_are_words_or_pictures() {
+    let track = |codec: &str| {
+        format!(r#"{{ "index": 2, "codec_type": "subtitle", "codec_name": "{codec}" }}"#)
+    };
+    let all = ["mov_text", "hdmv_pgs_subtitle", "dvb_teletext"].map(track);
+    let film = film(&format!("{SOUND}, {}", all.join(",")), "").unwrap();
+    let scripts: Vec<_> = film.subtitles.iter().map(|it| it.script).collect();
+    assert_eq!(scripts, [Script::Words, Script::Pictures]);
+}
+
+#[test]
 fn chapters_come_in_their_order() {
     let rest = r#", "format": { "duration": "100" }, "chapters": [
         { "start_time": "50.0", "tags": { "title": "Two" } },

@@ -48,6 +48,7 @@ impl Render for PlayerView {
             .on_mouse_move(cx.listener(Self::mouse_moved))
             .child(measure.absolute().size_full())
             .child(stage)
+            .children(self.words(window, cx))
             .children(self.sign(window, cx))
             .child(self.controls(window, cx))
             .children(self.hurry_sign());

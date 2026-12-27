@@ -257,7 +257,11 @@ fn both_decoders_begin_at_the_same_place() {
                 bytes
             };
             let size = Size::new(2, 2).unwrap();
-            let pictures = read(Request::Pictures { from, size });
+            let pictures = read(Request::Pictures {
+                from,
+                size,
+                burnt: None,
+            });
             let sound = read(Request::Sound { from, track: 0 });
             // Where the first second after the start begins.
             let after = |place: f64| place > 0.4 || from > 0.0;

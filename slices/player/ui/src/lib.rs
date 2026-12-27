@@ -6,6 +6,7 @@
 
 mod actions;
 mod habits;
+mod languages;
 mod player_view;
 mod pointer;
 mod time;

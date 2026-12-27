@@ -100,6 +100,7 @@ impl PlayerView {
         self.cover = Cover::read(self, film, cx);
         let player = Player::new(source, make, look, Output::usual(), Duration::ZERO);
         self.content = Content::Playing(Box::new(player));
+        self.look_for_words(cx);
         match self.start {
             Start::AtOnce => {
                 self.play(cx);

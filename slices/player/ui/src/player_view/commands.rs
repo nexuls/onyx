@@ -7,11 +7,13 @@ use onyx_player::{Speed, Volume};
 use super::sign::Sign;
 use super::{Extent, PlayerEvent, PlayerView};
 use crate::actions::{
-    ChooseSpeed, ChooseTrack, Faster, GoToBeginning, GoToEnd, GoToTenth, LeaveLarge, LongBack,
-    LongOn, Louder, NextChapter, NextPicture, PreviousChapter, PreviousPicture, Quieter, ShortBack,
-    ShortOn, Slower, ToggleFullScreen, TogglePlay, ToggleSound, ToggleTheatre,
+    ChooseSpeed, ChooseSubtitles, ChooseTrack, Faster, GoToBeginning, GoToEnd, GoToTenth,
+    LargerSubtitles, LeaveLarge, LongBack, LongOn, Louder, NextChapter, NextPicture,
+    PreviousChapter, PreviousPicture, Quieter, ShortBack, ShortOn, Slower, SmallerSubtitles,
+    ToggleFullScreen, TogglePlay, ToggleSound, ToggleSubtitles, ToggleTheatre, TurnGround,
+    TurnLetters,
 };
-use crate::habits;
+use crate::habits::{self, Captions};
 
 /// How much a key changes the loudness, in hundredths.
 const LOUDER: i8 = 5;
@@ -44,6 +46,15 @@ impl PlayerView {
             Faster => |view, cx| view.change_speed(Speed::faster, cx);
             PreviousChapter => |view, cx| view.go(cx, |player| player.seek_chapter(false));
             NextChapter => |view, cx| view.go(cx, |player| player.seek_chapter(true));
+            ToggleSubtitles => Self::toggle_words;
+            LargerSubtitles => |view, cx| view.turn_words(Captions::grow, size_sign, cx);
+            SmallerSubtitles => |view, cx| view.turn_words(Captions::shrink, size_sign, cx);
+            TurnLetters => |view, cx| {
+                view.turn_words(Captions::turn_letters, |it| Sign::Letters(it.letters), cx);
+            };
+            TurnGround => |view, cx| {
+                view.turn_words(Captions::turn_ground, |it| Sign::Ground(it.ground), cx);
+            };
             ToggleTheatre => |view, cx| view.toggle_extent(Extent::Theatre, cx);
             ToggleFullScreen => Self::toggle_full_screen;
         );
@@ -66,6 +77,9 @@ impl PlayerView {
             }))
             .on_action(cx.listener(|view, ChooseTrack(track), _, cx| {
                 view.act(cx, |player| player.set_track(*track));
+            }))
+            .on_action(cx.listener(|view, ChooseSubtitles(at), _, cx| {
+                view.choose_words(*at, cx);
             }))
     }
 
@@ -124,6 +138,17 @@ impl PlayerView {
         self.show_sign(Sign::Speed((speed.factor() * 4.0) as u8), cx);
     }
 
+    /// Changes how subtitles look, also in the next film.
+    fn turn_words(
+        &mut self,
+        turn: impl FnOnce(&mut Captions),
+        sign: impl FnOnce(&Captions) -> Sign,
+        cx: &mut Context<Self>,
+    ) {
+        habits::set_captions(cx, turn);
+        self.show_sign(sign(&habits::captions(cx)), cx);
+    }
+
     pub(super) fn toggle_full_screen(&mut self, cx: &mut Context<Self>) {
         self.toggle_extent(Extent::Full, cx);
     }
@@ -136,4 +161,8 @@ impl PlayerView {
         };
         cx.emit(PlayerEvent::ExtentWanted(wanted));
     }
+}
+
+fn size_sign(captions: &Captions) -> Sign {
+    Sign::WordsSize(captions.size())
 }

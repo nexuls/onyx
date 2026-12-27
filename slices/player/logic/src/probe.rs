@@ -6,7 +6,9 @@ use std::time::Duration;
 
 use serde::Deserialize;
 
-use crate::film::{Chapter, Cover, Film, Rate, Size, SoundTrack, Turned, Vision};
+use crate::film::{
+    Chapter, Cover, Film, Rate, Script, Size, SoundTrack, SubtitleTrack, Turned, Vision,
+};
 
 /// What has to be asked for.
 pub(crate) const QUESTION: [&str; 5] = [
@@ -124,6 +126,7 @@ pub(crate) fn read(told: &[u8]) -> Option<Film> {
             size: Size::new(stream.width?, stream.height?)?,
         })
     });
+    let subtitles = of_type("subtitle").filter_map(subtitle).collect();
     let duration = time(told.format.duration.as_deref()).or_else(of_streams);
     let format = told.format.names.unwrap_or_default();
     let tags = told.format.tags;
@@ -132,6 +135,7 @@ pub(crate) fn read(told: &[u8]) -> Option<Film> {
         duration: duration.filter(|duration| !duration.is_zero()),
         vision,
         sounds,
+        subtitles,
         cover,
         jumps_loosely: format.starts_with("mpeg"),
         title: worth(tags.title),
@@ -148,6 +152,22 @@ fn sound(stream: &Stream) -> SoundTrack {
         language: worth(stream.tags.language.clone()).filter(|it| it != "und"),
         title: worth(stream.tags.title.clone()),
     }
+}
+
+/// `None` for formats that no `ffmpeg` can read, such as the teletext of the television.
+fn subtitle(stream: &Stream) -> Option<SubtitleTrack> {
+    let script = match stream.codec_name.as_deref()? {
+        "subrip" | "srt" | "ass" | "ssa" | "webvtt" | "mov_text" | "text" | "microdvd"
+        | "subviewer" | "sami" | "realtext" | "eia_608" => Script::Words,
+        "hdmv_pgs_subtitle" | "dvd_subtitle" | "dvb_subtitle" | "xsub" => Script::Pictures,
+        _ => return None,
+    };
+    Some(SubtitleTrack {
+        index: stream.index,
+        script,
+        language: worth(stream.tags.language.clone()).filter(|it| it != "und"),
+        title: worth(stream.tags.title.clone()),
+    })
 }
 
 fn vision(stream: &Stream) -> Option<Vision> {

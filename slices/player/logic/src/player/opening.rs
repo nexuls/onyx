@@ -14,11 +14,11 @@ const CHUNK: usize = 1024;
 impl<P: Clone + Send + 'static> Player<P> {
     pub(super) fn open_pictures(&self, from: f64) -> Option<Pictures<P>> {
         let time = self.film.vision.as_ref()?.rate.time();
-        let size = self.look.size;
+        let (size, burnt) = (self.look.size, self.burnt);
         let (make, mut count) = (Arc::clone(&self.make), 0_u32);
         let stream = Stream::start(
             PICTURES,
-            self.opener(Request::Pictures { from, size }),
+            self.opener(Request::Pictures { from, size, burnt }),
             move |output| {
                 let mut bytes = vec![0; size.bytes()];
                 if !fill(output, &mut bytes) {

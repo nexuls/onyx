@@ -30,6 +30,12 @@ actions!(
         Faster,
         PreviousChapter,
         NextChapter,
+        ToggleSubtitles,
+        LargerSubtitles,
+        SmallerSubtitles,
+        /// How strong their letters are, and the ground behind them.
+        TurnLetters,
+        TurnGround,
         /// Fills the window.
         ToggleTheatre,
         /// Fills the screen.
@@ -54,6 +60,11 @@ pub(crate) struct ChooseSpeed(pub(crate) usize);
 #[action(namespace = player, no_json)]
 pub(crate) struct ChooseTrack(pub(crate) usize);
 
+/// Shows some of the subtitles, counted from the first, or none.
+#[derive(Clone, Debug, PartialEq, Eq, Action)]
+#[action(namespace = player, no_json)]
+pub(crate) struct ChooseSubtitles(pub(crate) Option<usize>);
+
 /// Binds the keys. Call once at the start.
 pub fn init(cx: &mut App) {
     let player = Some(CONTEXT);
@@ -75,6 +86,12 @@ pub fn init(cx: &mut App) {
         KeyBinding::new(">", Faster, player),
         KeyBinding::new("ctrl-left", PreviousChapter, player),
         KeyBinding::new("ctrl-right", NextChapter, player),
+        KeyBinding::new("c", ToggleSubtitles, player),
+        KeyBinding::new("+", LargerSubtitles, player),
+        KeyBinding::new("=", LargerSubtitles, player),
+        KeyBinding::new("-", SmallerSubtitles, player),
+        KeyBinding::new("o", TurnLetters, player),
+        KeyBinding::new("w", TurnGround, player),
         KeyBinding::new("t", ToggleTheatre, player),
         KeyBinding::new("f", ToggleFullScreen, player),
         KeyBinding::new("escape", LeaveLarge, player),
@@ -104,6 +121,10 @@ pub fn shortcuts() -> ShortcutGroup {
             Shortcut::new("Previous or next picture", PreviousPicture).and(NextPicture),
             Shortcut::new("Slower or faster", Slower).and(Faster),
             Shortcut::new("Previous or next chapter", PreviousChapter).and(NextChapter),
+            Shortcut::new("Subtitles on or off", ToggleSubtitles),
+            Shortcut::new("Larger or smaller subtitles", LargerSubtitles).and(SmallerSubtitles),
+            Shortcut::new("Strength of the letters of subtitles", TurnLetters),
+            Shortcut::new("Strength of the ground behind them", TurnGround),
             Shortcut::new("Fill the window", ToggleTheatre),
             Shortcut::new("Fill the screen", ToggleFullScreen),
             Shortcut::new("Back to the usual size", LeaveLarge),

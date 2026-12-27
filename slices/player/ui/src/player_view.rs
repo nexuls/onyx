@@ -19,6 +19,7 @@ use self::controls::Controls;
 use self::cover::Cover;
 use self::sign::Shown;
 use self::small::Small;
+use self::words::Words;
 
 mod bar;
 mod commands;
@@ -35,6 +36,7 @@ mod small;
 mod tests;
 mod types;
 mod volume;
+mod words;
 
 /// Plays one file.
 pub struct PlayerView {
@@ -61,6 +63,7 @@ pub struct PlayerView {
     /// What a song shows, and what lies over a film.
     cover: Cover,
     small: Small,
+    words: Words,
     /// Waits until the size rests.
     resizing: Option<Task<()>>,
     /// Keeps the screen on while a film plays.
@@ -116,6 +119,7 @@ impl PlayerView {
             waits_for_screen: false,
             cover: Cover::default(),
             small: Small::default(),
+            words: Words::default(),
             resizing: None,
             awake: None,
         }

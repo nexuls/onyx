@@ -17,7 +17,7 @@ use onyx_ui::components::{Room, icon_button};
 use onyx_ui::tokens::{motion, space, text};
 
 use super::{Extent, PlayerView};
-use crate::actions::{CONTEXT, ToggleFullScreen, TogglePlay, ToggleTheatre};
+use crate::actions::{CONTEXT, ToggleFullScreen, TogglePlay, ToggleSubtitles, ToggleTheatre};
 use crate::pointer::hide_pointer;
 use crate::time::{clock, is_long};
 
@@ -215,11 +215,24 @@ impl PlayerView {
             .child(self.volume(is_narrow, window, cx))
             .child(self.time(is_narrow))
             .child(div().flex_1())
+            .children(self.words_button(cx))
             .child(self.menu(cx))
             .when(!is_narrow, |row| {
                 row.child(self.button(IconName::RectangleHorizontal, theatre, &ToggleTheatre, cx))
             })
             .child(self.button(full_icon, full, &ToggleFullScreen, cx))
+    }
+
+    /// Only for films that have subtitles.
+    fn words_button(&self, cx: &Context<Self>) -> Option<Button> {
+        let is_on = self.words.chosen.is_some();
+        let (icon, words) = if is_on {
+            (IconName::Captions, "Hide subtitles")
+        } else {
+            (IconName::CaptionsOff, "Show subtitles")
+        };
+        let has_any = is_on || !self.choices().is_empty();
+        has_any.then(|| self.button(icon, words, &ToggleSubtitles, cx))
     }
 
     /// Where it is, how long it is, and the name of the chapter.

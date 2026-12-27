@@ -133,12 +133,26 @@ impl<P: Clone + Send + 'static> Player<P> {
         self.stats.shown += 1;
     }
 
-    /// Pictures of this size from now on. The film goes on meanwhile.
+    /// Pictures of this size from now on.
     pub fn set_size(&mut self, size: Size) {
         if self.look.size == size {
             return;
         }
         self.look.size = size;
+        self.exchange_pictures();
+    }
+
+    /// Lays one of [`crate::Film::subtitles`] over the pictures, or none any more. Only for
+    /// those that are pictures of words.
+    pub fn set_burnt(&mut self, track: Option<usize>) {
+        if self.burnt != track {
+            self.burnt = track;
+            self.exchange_pictures();
+        }
+    }
+
+    /// Lets new pictures take over. The film goes on meanwhile.
+    fn exchange_pictures(&mut self) {
         self.resized = None;
         if matches!(self.phase, Phase::Failed(_)) || self.jump.is_some() {
             return;

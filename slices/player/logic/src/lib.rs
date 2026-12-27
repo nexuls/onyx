@@ -18,15 +18,19 @@ mod speaker;
 mod still;
 mod stream;
 mod stretch;
+mod subtitles;
 #[cfg(any(test, feature = "test-support"))]
 pub mod testing;
 
 pub use decoder::{Decoder, Opened, PlayError, Request, decoder, is_called_music, plays};
-pub use film::{Chapter, Cover, Film, Rate, Size, SoundTrack, Turned, Vision};
+pub use film::{
+    Chapter, Cover, Film, Rate, Script, Size, SoundTrack, SubtitleTrack, Turned, Vision,
+};
 pub use player::{Look, Make, Player, State, Stats};
 pub use settings::{Speed, Volume};
 pub use speaker::Output;
 pub use still::{Still, Stills, cover_of, still_at};
+pub use subtitles::{Cue, Run, Side, Source, SubtitleFile, Subtitles, subtitles_beside};
 
 /// Keeps the screen on, for whoever shows a film.
 pub use onyx_platform::awake;

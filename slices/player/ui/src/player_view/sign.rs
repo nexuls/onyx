@@ -27,6 +27,15 @@ pub(super) enum Sign {
     Silent,
     /// Quarters of the normal speed.
     Speed(u8),
+    WordsOn,
+    WordsOff,
+    /// The film has no subtitles.
+    NoWords,
+    /// Hundredths of the usual size.
+    WordsSize(u16),
+    /// Hundredths.
+    Letters(u8),
+    Ground(u8),
 }
 
 pub(super) struct Shown {
@@ -47,6 +56,10 @@ impl Sign {
             Self::Volume(_) => IconName::Volume2,
             Self::Silent => IconName::VolumeX,
             Self::Speed(_) => IconName::Gauge,
+            Self::WordsOff | Self::NoWords => IconName::CaptionsOff,
+            Self::WordsOn | Self::WordsSize(_) | Self::Letters(_) | Self::Ground(_) => {
+                IconName::Captions
+            }
         }
     }
 
@@ -58,6 +71,12 @@ impl Sign {
             Self::Jump(seconds) => format!("{} seconds", seconds.abs()).into(),
             Self::Volume(hundredths) => format!("{hundredths} %").into(),
             Self::Silent => "Sound off".into(),
+            Self::WordsOn => "Subtitles on".into(),
+            Self::WordsOff => "Subtitles off".into(),
+            Self::NoWords => "No subtitles".into(),
+            Self::WordsSize(hundredths) => format!("Size {hundredths} %").into(),
+            Self::Letters(hundredths) => format!("Letters {hundredths} %").into(),
+            Self::Ground(hundredths) => format!("Ground {hundredths} %").into(),
             Self::Speed(quarters) => speed_words(f64::from(quarters) / 4.0),
         }
     }

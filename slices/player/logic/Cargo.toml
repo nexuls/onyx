@@ -15,6 +15,7 @@ workspace = true
 test-support = []
 
 [dependencies]
+chardetng.workspace = true
 cpal.workspace = true
 log.workspace = true
 onyx-core.workspace = true

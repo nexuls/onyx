@@ -108,6 +108,8 @@ pub struct Player<P> {
     /// Twice as fast, for as long as a key is held.
     is_hurried: bool,
     track: usize,
+    /// Subtitles that are part of the pictures.
+    burnt: Option<usize>,
     deck: Arc<Deck>,
     speaker: Speaker,
     /// What the user wants.
@@ -158,6 +160,7 @@ impl<P: Clone + Send + 'static> Player<P> {
             look,
             is_hurried: false,
             track: 0,
+            burnt: None,
             deck,
             speaker,
             wants_to_play: false,

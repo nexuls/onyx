@@ -16,7 +16,7 @@ use super::*;
 use crate::actions;
 
 mod keys;
-mod stills;
+mod words;
 
 const FILM: &str = "seconds 100\npicture 64 36\nsound\nsound\nchapter 0 Sea\nchapter 40 Land";
 

@@ -5,6 +5,7 @@
 //! picture 64 36
 //! sound
 //! chapter 10 The harbour
+//! subtitles eng
 //! cover
 //! ```
 //!
@@ -19,7 +20,7 @@ use onyx_core::AbsPath;
 use onyx_fs::open_file;
 
 use crate::decoder::{Decoder, Opened, PlayError, Request};
-use crate::film::{Chapter, Cover, Film, Rate, Size, SoundTrack, Vision};
+use crate::film::{Chapter, Cover, Film, Rate, Script, Size, SoundTrack, SubtitleTrack, Vision};
 
 /// Pictures in a second.
 pub const PICTURES: u32 = 30;
@@ -58,7 +59,7 @@ impl Decoder for MadeUp {
         open_file(path)?;
         let end = film.duration.unwrap_or_default().as_secs_f64();
         let output: Box<dyn Read + Send> = match request {
-            Request::Pictures { from, size } => {
+            Request::Pictures { from, size, .. } => {
                 let number = |at: f64| whole(at * f64::from(PICTURES));
                 Box::new(Pictures {
                     size,
@@ -79,6 +80,7 @@ impl Decoder for MadeUp {
                 numbers: 0..1,
                 now: Cursor::default(),
             }),
+            Request::Words { .. } => Box::new(Cursor::new(WORDS)),
             Request::Sound { from, .. } => {
                 Box::new(io::repeat(0).take(u64::from(whole((end - from).max(0.0) * 48_000.0)) * 8))
             }
@@ -86,7 +88,17 @@ impl Decoder for MadeUp {
         let running = Box::new(());
         Ok(Opened { output, running })
     }
+
+    /// The file has them as they are.
+    fn open_words(&self, path: &AbsPath) -> Result<Opened, PlayError> {
+        let (output, running) = (Box::new(open_file(path)?), Box::new(()));
+        Ok(Opened { output, running })
+    }
 }
+
+/// The subtitles of every film that has some.
+const WORDS: &str = "1\n00:00:01,000 --> 00:00:05,000\nWhere is <i>she</i>?\n\n\
+                     2\n00:00:06,000 --> 00:00:09,000\n{\\an8}Up here\n\n";
 
 /// Reads the lines. What it does not know is left out.
 #[must_use]
@@ -117,6 +129,12 @@ pub fn film(text: &str) -> Film {
                 index: 1,
                 codec: "made-up".into(),
                 language: None,
+                title: None,
+            }),
+            Some("subtitles") => film.subtitles.push(SubtitleTrack {
+                index: 2,
+                script: Script::Words,
+                language: words.get(1).map(|&word| word.to_owned()),
                 title: None,
             }),
             Some("cover") => {

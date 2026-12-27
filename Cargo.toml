@@ -61,6 +61,7 @@ async-channel = "2.5.0"
 blake3 = { version = "1.8.9", features = ["pure"] }
 calamine = "0.41.0"
 cargo_metadata = "0.23.1"
+chardetng = "1.0.0"
 cpal = "0.18.2"
 csv = "1.4.0"
 data-url = "0.3.2"

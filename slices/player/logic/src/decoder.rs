@@ -31,6 +31,13 @@ pub trait Decoder: Send + Sync {
     ///
     /// Fails when the file is gone, or the program does not start.
     fn open(&self, path: &AbsPath, film: &Film, request: Request) -> Result<Opened, PlayError>;
+
+    /// Reads a file with nothing but subtitles, in the form of [`Request::Words`].
+    ///
+    /// # Errors
+    ///
+    /// Fails when the file is gone, or the program does not start.
+    fn open_words(&self, path: &AbsPath) -> Result<Opened, PlayError>;
 }
 
 /// What to decode, until the end of the film.
@@ -42,6 +49,8 @@ pub enum Request {
         from: f64,
         /// How large they shall be.
         size: Size,
+        /// Which one of [`Film::subtitles`] is laid over them. Only for pictures of words.
+        burnt: Option<usize>,
     },
     /// Only one picture near a place, in the same form.
     Still {
@@ -54,6 +63,11 @@ pub enum Request {
     Cover {
         /// How large it shall be.
         size: Size,
+    },
+    /// Subtitles made of words, as text in the form of `SubRip`.
+    Words {
+        /// Which one of [`Film::subtitles`].
+        track: usize,
     },
     /// Two samples of 32 bits for each moment, 48000 moments in a second.
     Sound {
@@ -168,12 +182,28 @@ impl Decoder for Ffmpeg {
 
     fn open(&self, path: &AbsPath, film: &Film, request: Request) -> Result<Opened, PlayError> {
         let (before, after) = arguments(film, request).ok_or(PlayError::Nothing)?;
-        let (running, output) = self.decode(open_file(path)?, &before, &after)?;
-        Ok(Opened {
-            output: Box::new(output),
-            running: Box::new(running),
-        })
+        start(self, open_file(path)?, &before, &after)
     }
+
+    fn open_words(&self, path: &AbsPath) -> Result<Opened, PlayError> {
+        let mut file = open_file(path)?;
+        let before = arguments::encoding(&mut file)?;
+        file.rewind()?;
+        start(self, file, &before, &arguments::words("0:s:0"))
+    }
+}
+
+fn start(
+    ffmpeg: &Ffmpeg,
+    file: File,
+    before: &[String],
+    after: &[String],
+) -> Result<Opened, PlayError> {
+    let (running, output) = ffmpeg.decode(file, before, after)?;
+    Ok(Opened {
+        output: Box::new(output),
+        running: Box::new(running),
+    })
 }
 
 /// Whether the installed `ffmpeg` lacks what a film needs, after nothing came of it.
