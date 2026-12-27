@@ -2,11 +2,20 @@
 
 **Now:** Onyx browses files: panes with draggable tabs, list and grid, sidebar with drives, live updates. Files open with the usual app or another one. It copies, moves, links, renames, trashes and deletes them, and takes that back. In a git repository it marks changed files, shows the changes, commits and the history with its graph, stages files, hunks and single lines, commits and amends, discards changes, switches and edits branches, puts changes aside, fetches, pulls, merges and pushes. A status bar in each pane tells about what is in it. Text files are edited in tabs, and shells run in others. Geode turns the window into a workspace for one folder. The properties of files show everything about them, change permissions, compare checksums and choose the usual app. Drives are mounted, unlocked and ejected from the sidebar. Films go on in a small player in the corner. A sidebar in each folder tab previews what is chosen and has its properties. Texts can be changed right there, and Markdown is shown as a page. Space shows it large on a card, and pictures, PDFs, tables, office documents, films and music open in tabs. PDFs and slides are presented. Open tabs and pinned folders return at the next start.
 **Milestone:** [M6](../plans/m6-properties.md), built, before M5 as the user wished. [M1](../plans/m1-browse.md), [M2](../plans/m2-transfer.md) [M3](../plans/m3-workspace-tools.md) and [M4](../plans/m4-git.md) are built as well; M2 was not yet tried with other file managers. CI from M0 is paused, and not all of it passes, see [bugs](upcoming.md#bugs).
-**Next step:** the next parts of the [player](../plans/m7-player.md#tasks) (task 10 of [M7](../plans/m7-preview.md)): even volume, HDR, stats, and a mark in the folder for films that were begun. Word files and slides without LibreOffice (9b) are on hold; remind the user of them after the player. Also a talk with a PDF on two real screens. Also open: a real USB stick and an encrypted drive, using git in Onyx for a day of real work, or trying M2 with other file managers, see [upcoming](upcoming.md).
+**Next step:** the next parts of the [player](../plans/m7-player.md#tasks) (task 10 of [M7](../plans/m7-preview.md)): stats, and a mark in the folder for films that were begun. Word files and slides without LibreOffice (9b) are on hold; remind the user of them after the player. Also a talk with a PDF on two real screens. Also open: a real USB stick and an encrypted drive, using git in Onyx for a day of real work, or trying M2 with other file managers, see [upcoming](upcoming.md).
 
 Newest entry first. Each entry says what changed, how it was checked, and what was left open.
 
 ## Log
+
+### 2026-12-28: Even volume and HDR (M7, part 6 of the player)
+
+- **"Even volume" in the menu** (PLY-09) makes quiet parts louder and loud ones quieter, without a break in the film. It holds for the next film, until Onyx is closed.
+- **HDR films have their right colours on ordinary screens** (PLY-09), also in small pictures and with subtitles made of pictures. They were pale before. Onyx converts them itself, so it does not matter which filters the installed `ffmpeg` has.
+- `onyx-player` is optimised in development builds too, or HDR would stutter there.
+- **Checked:** `cargo xtask check`, the colours against the published formulas, the loudness of a made-up song before and after, and the running app in dark and light with films made for it.
+- **Not checked:** real HDR films, 4K on a real screen, sound by ear, Windows and macOS.
+- **Left open:** screens that can show HDR get the converted picture too. Dolby Vision without HDR10 inside has wrong colours. If a film has very few key pictures, subtitles made of pictures take seconds to come or go while it plays.
 
 ### 2026-12-28: The desktop knows what plays, and the next file (M7, part 6 of the player)
 

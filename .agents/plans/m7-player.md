@@ -134,7 +134,8 @@ ffmpeg ─► sound ────► queue ─► stretched for the speed ─► 
 - **Small pictures for the bar** come from key pictures only, made in the background with low priority, and only once somebody points at the bar. One at a time is made, and always the one that is wanted now. A film has at most 200, at least 2 s apart, and they are kept until it is closed.
 - **Subtitles** made of text are read once and drawn by Onyx, which makes size and colour changeable. Elaborate ASS styles are simplified. Those made of pictures are laid over the film by `ffmpeg`, so size and strength do not apply. After a jump, or when they are turned on, they begin with the next words, since `ffmpeg` does not see those that came before.
 - **Files with subtitles** belong to a film when they are called like it: `film.srt`, `film.de.srt`, also `.vtt`, `.ass` and `.ssa`. Those that are not UTF-8 have the encoding of their country, which `chardetng` guesses.
-- **HDR** is converted by the filters `libplacebo` or `zscale`, if this `ffmpeg` has them.
+- **HDR** is converted by Onyx (`dimmer.rs`), for PQ (HDR10) and HLG. `ffmpeg` hands over ten bits for each colour. Ordinary white stays nearly as bright as in other films, and what is brighter is pressed into the rest. The filters `zscale` and `tonemap` gave the same colours, but reached only 0.93 of real time for 4K at 30, and many builds of `ffmpeg` do not have them. Ours takes about 10 ms for a picture of 2560x1440.
+- **Even volume** is the filter `dynaudnorm` of `ffmpeg`. It looks about two seconds ahead and leaves silence silent. Parts at -52 and -18 LUFS came out at -34 and -17.
 - **Security** is as in the [plan of M7](m7-preview.md#decoding-in-a-process-of-its-own): opened files instead of paths, no network, limits.
 
 ## Tasks
@@ -146,7 +147,7 @@ They take the place of task 10 in the plan of M7, and need tasks 1, 2 and 5 of i
 3. [x] **Music.** The same with cover and tags. The cover is that in the file, or else a picture called `cover`, `folder`, `front` or `album` beside it.
 4. [x] **Bar and tracks.** Chapters, small pictures, subtitles, sound tracks, speed in the menu.
 5. [x] **Theatre and small player.** Changing the size does not interrupt the sound.
-6. **Comfort.** Done: next file and repeat, going on where it was left, no sleep while a film plays, the media controls of the desktop through MPRIS. Left: a mark in the folder, even volume, HDR, stats.
+6. **Comfort.** Done: next file and repeat, going on where it was left, no sleep while a film plays, the media controls of the desktop through MPRIS, even volume, HDR. Left: a mark in the folder, stats.
 7. **Hard cases.** Pictures at uneven intervals, films filmed upright, no sound, sound only, damaged files, a file that is still being written, headphones pulled out, a drive that is ejected.
 
 ## Measured
