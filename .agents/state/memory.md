@@ -148,6 +148,10 @@ Things that surprised us and would cost time again. One short entry each: the fa
 - An entity that notifies while a window is drawn is not heard by its observers. The Kit reads Markdown there, so the page looks for the result itself and uses `cx.defer`.
 - The Kit has no colour for italics and no space at the end of a page. A plugin of ours sees every block and does both, see `editor_view/page/marks.rs`.
 - The driver's `appearance light` changes only the Kit's half of the colours. Look at light themes in the pictures from tests.
+- A key bound without a context wins over one with a context, also a deeper one. `F3` and `F4` are such keys, so no view can have them.
+- The Kit's field sends `Change` once more when Enter is pressed, with the same text. Compare before starting anything.
+- A listener made with `cx.listener` holds its view. Commands to the same view must be sent from a plain closure, or the view is updated twice at once.
+- Tests of views cannot start a helper. For documents, `onyx_preview::testing::read_here` reads them in the test itself, and `testing::pdf` writes some.
 - What a view in the sidebar does may be called from `Files`, so it must not update `Files` directly. `Reader::tell_files` does it a moment later.
 
 ## User preferences

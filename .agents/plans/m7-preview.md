@@ -165,6 +165,14 @@ Built on 2026-12-27.
 - First page as thumbnail and in the sidebar, then the viewer with everything in the table above.
 - **Done when:** a document of 1000 pages opens as fast as one of ten, and memory stays level while scrolling through it.
 
+Built on 2026-12-27.
+
+- Each open document has a thread and a helper of its own. The helper keeps the file open, so turning a page costs only the drawing.
+- A page is one picture up to 3072 pixels. Beyond that the whole page stays blurred, and the part in sight is drawn above it.
+- With one page or two, only those are laid out, and only their size decides how large they are. A page is turned by the wheel after 40 pixels beyond its end, once for each swipe.
+- The edges do not fade as they do elsewhere, since a dark shade over white paper looks like dirt.
+- On the card and in the sidebar the keys stay with the files until the document is clicked.
+
 ### 8. Presenting
 
 - Full screen, the keys, black and white, laser, grid, and the second window. The next slide is always drawn in advance.

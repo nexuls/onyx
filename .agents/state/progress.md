@@ -2,11 +2,26 @@
 
 **Now:** Onyx browses files: panes with draggable tabs, list and grid, sidebar with drives, live updates. Files open with the usual app or another one. It copies, moves, links, renames, trashes and deletes them, and takes that back. In a git repository it marks changed files, shows the changes, commits and the history with its graph, stages files, hunks and single lines, commits and amends, discards changes, switches and edits branches, puts changes aside, fetches, pulls, merges and pushes. A status bar in each pane tells about what is in it. Text files are edited in tabs, and shells run in others. Geode turns the window into a workspace for one folder. The properties of files show everything about them, change permissions, compare checksums and choose the usual app. Drives are mounted, unlocked and ejected from the sidebar. A sidebar in each folder tab previews what is chosen and has its properties. Texts can be changed right there, and Markdown is shown as a page. Space shows it large on a card, and pictures open in tabs. Open tabs and pinned folders return at the next start.
 **Milestone:** [M6](../plans/m6-properties.md), built, before M5 as the user wished. [M1](../plans/m1-browse.md), [M2](../plans/m2-transfer.md) [M3](../plans/m3-workspace-tools.md) and [M4](../plans/m4-git.md) are built as well; M2 was not yet tried with other file managers. CI from M0 is paused, and not all of it passes, see [bugs](upcoming.md#bugs).
-**Next step:** task 7 of [M7](../plans/m7-preview.md), PDFs. Also open: a real USB stick and an encrypted drive, using git in Onyx for a day of real work, or trying M2 with other file managers, see [upcoming](upcoming.md).
+**Next step:** task 8 of [M7](../plans/m7-preview.md), presenting. Also open: a real USB stick and an encrypted drive, using git in Onyx for a day of real work, or trying M2 with other file managers, see [upcoming](upcoming.md).
 
 Newest entry first. Each entry says what changed, how it was checked, and what was left open.
 
 ## Log
+
+### 2026-12-27: PDFs (M7)
+
+- **PDFs open in Onyx** (PRV-06): in tabs, in the sidebar and on the card. All pages lie one below the other (`A`), or there is one (`S`), or two side by side (`D`). One and two are turned with the arrow keys, and by the wheel at their end. They are zoomed to the pointer with Ctrl and the wheel, a pinch, `+` and `-`. At first they take a bit less than the width; `0` goes on to the full width and to a whole page, `1` is the real size.
+- **The view** goes up to the edges of the tab or the sidebar, with its buttons at the top.
+- **A panel** (`P`) has small pages, or the outline if there is one. Each small page is as high as its page needs. The panel takes only a part of the width, and less in the sidebar. Ctrl+G goes to a page.
+- **Text** is chosen with the hand, two clicks take a word and three a line, also over many pages, and Ctrl+C copies it. Ctrl+F finds words in all pages; `N` and Enter go on. Links show where they lead and open on a click.
+- **A password** is asked for where the document would be. It is not kept.
+- **Small pictures** of PDFs show their first page (part of PRV-09).
+- A file that changes is read again, at the same place.
+- Only pages in sight and those beside them are held. With 1000 pages the app took 280 MB while paging, and 268 MB with 10. Very close, only the part in sight is drawn sharply.
+- A document has a helper of its own, which keeps it open between questions and rests after 20 seconds.
+- Not done: turning pages, forms, notes. Outside Linux each question starts a new helper, so finding through many pages is slow there.
+- **Checked:** `cargo xtask check`, compiling the logic for Windows and macOS, pictures on dark and light, and the running app with documents from LibreOffice (one with a password) and one of 1000 pages, and one with pages of very different sizes.
+- **Not checked:** large scans, documents in Chinese or Japanese, a touchpad, and running on Windows and macOS.
 
 ### 2026-12-27: Texts, Markdown and bytes in the preview (M7)
 
