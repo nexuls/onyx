@@ -113,6 +113,13 @@ Things that surprised us and would cost time again. One short entry each: the fa
 - **Anything that passes by every row runs on each key press** if the selection or the line below the list needs it. `cargo run --release -p onyx-browse-ui --example draw` shows it as slow frames while a band is drawn.
 - **`index.theme` of hicolor lists a thousand folders.** Read it in one pass (`Sections`), not once for each.
 
+## Pictures and films
+
+- **Xvfb says nothing about smooth films.** It shows about 10 to 21 pictures a second at any size, also of a still picture. Measure uploads with `HeadlessAppContext` and `capture_screenshot`, once with the same and once with a new picture. (Seen 2026-12-27)
+- **GPUI takes the NVIDIA card when there are two.** `GPUI_DEVICE_ID` did not change that. `VK_DRIVER_FILES=/usr/share/vulkan/icd.d/radeon_icd.json` does. (Seen 2026-12-27)
+- **`pdftoppm` draws the whole sheet** unless `-cropbox` is given, and then looks different from every viewer.
+- **zsh here has `g` as an alias,** so a function of that name is an error and stops the script, and `$1:r` cuts off an ending. Use `bash script.sh`.
+
 ## Development machine
 
 - Arch Linux, Wayland with niri, X11 through `xwayland-satellite`, NVIDIA GPU, 8 cores, 13 GB of memory.

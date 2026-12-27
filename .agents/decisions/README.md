@@ -18,6 +18,9 @@ Do not rewrite an accepted decision. Write a new one, and mark the old one `Supe
 | [0010](0010-geode.md) | Geode: a folder as a workspace with tabs of its own | Accepted | The mode, tree and close button: user; name and own tabs: agent |
 | [0011](0011-installed-git.md) | Run the installed `git`, and never let a repository run programs unasked | Accepted | Approach: agent; accepted by the user, with the question before the first action |
 | [0012](0012-udisks2.md) | Drives through UDisks2, over D-Bus | Accepted | agent |
+| [0013](0013-decoding-process.md) | Files from anywhere are decoded in a process of its own | Accepted | agent |
+| [0014](0014-hayro.md) | PDFs with `hayro` | Accepted | agent |
+| [0015](0015-ffmpeg.md) | Films and music through the installed `ffmpeg` | Accepted | `ffmpeg`: user; how: agent |
 
 "Agent" marks a default the user has not reviewed in detail. Raise it again if it causes friction.
 

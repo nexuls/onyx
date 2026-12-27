@@ -3,7 +3,7 @@
 **Goal:** know what a file is without opening another program, and present slides straight from the file manager.
 **Features:** PRV-01 to PRV-10, PRV-12 to PRV-15, and PLY-01 to PLY-10 in the [plan of the player](m7-player.md)
 
-**Status:** planned on 2026-12-27, not started. The user has [decided](#decided-by-the-user) what was open.
+**Status:** started on 2026-12-27 with the [prototypes](#1-prototypes-thrown-away-afterwards). The user has [decided](#decided-by-the-user) what was open.
 
 ## Exit criteria
 
@@ -118,7 +118,9 @@ Three choices are costly to reverse. Each gets a record in `decisions/`.
 - **PDF:** `hayro` (Rust, MIT or Apache) against `pdfium-render` (needs a library of Google beside the app). Compare 20 real files: correct, speed, and whether the place of every letter can be had, which choosing text needs. MuPDF is out because of its license (AGPL).
 - **Film and sound:** the installed `ffmpeg` program, as we use the installed git ([0011](../decisions/0011-installed-git.md)). It writes pictures and sound into pipes. Onyx plays the sound through `cpal` (Apache) and shows each picture when the sound has got there. GPUI takes video surfaces only on Apple systems, so every frame is uploaded as a picture. Decoding is [fast enough](#measured); what is left to find out is the upload, whether sound and picture stay together, and how a jump feels. Try 1080p at 60 and 4K at 30 frames.
 - **Helper:** the time from a click to a picture through another process, with shared memory where a pipe is too slow.
-- **Done when:** the numbers are in this plan. If film is not smooth with FFmpeg, GStreamer is tried, which brings clock and sound of its own. If that is not smooth either, film gets a picture and "Open in player" instead, and the rest goes on.
+- **Results:** [0013](../decisions/0013-decoding-process.md) for the helper, [0014](../decisions/0014-hayro.md) for PDF and [0015](../decisions/0015-ffmpeg.md) for films have the numbers. All three first choices hold.
+- Films were also tried on a real screen, and play as in VLC. The smoothed clock that this asked for is part of the [player](m7-player.md#how-it-is-built).
+- **Done when:** the numbers are in the decisions. If film is not smooth with FFmpeg, GStreamer is tried, which brings clock and sound of its own. If that is not smooth either, film gets a picture and "Open in player" instead, and the rest goes on.
 
 ### 2. Safe decoding
 
@@ -168,7 +170,7 @@ Three choices are costly to reverse. Each gets a record in `decisions/`.
 
 - `.pptx`, `.ppt` and `.odp` are turned into a PDF by the installed LibreOffice, without a window, with a profile of its own and without macros. The PDF is kept in the cache of Onyx until the file changes. Notes are read from the file itself.
 - Documents and tables (`.docx`, `.odt`, `.xlsx`, `.ods`) take the same way at no extra cost, so PRV-12 moves here from "later".
-- It takes seconds, so the sidebar shows the picture stored in the file or made by the system, and converts nothing. The viewer says what it is doing and can be stopped.
+- It takes 4 s the first time and 2 s afterwards for 44 slides, so the sidebar shows the picture stored in the file or made by the system, and converts nothing. The viewer says what it is doing and can be stopped.
 - Without LibreOffice, it says so and offers the usual app.
 
 ### 10. The player for films and music

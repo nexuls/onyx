@@ -82,8 +82,8 @@ Example: the user drops three files on a folder.
 | Terminal | `alacritty_terminal` | decided, [0009](../decisions/0009-terminal-engine.md) |
 | Git | the installed `git` program | decided, [0011](../decisions/0011-installed-git.md) |
 | SFTP, S3 and FTP | undecided | compare in M5 |
-| PDF | `hayro` (pure Rust), with `pdfium-render` as fallback | compare in M7 |
-| Audio and video | the installed `ffmpeg` program, sound through `cpal` | [prototype in M7](../plans/m7-preview.md#1-prototypes-thrown-away-afterwards) |
+| PDF | `hayro`, in a process of its own ([0013](../decisions/0013-decoding-process.md)) | decided, [0014](../decisions/0014-hayro.md) |
+| Audio and video | the installed `ffmpeg` program, sound through `cpal` | decided, [0015](../decisions/0015-ffmpeg.md) |
 | Fuzzy matching | `nucleo-matcher` | planned |
 | Dates | `jiff` | planned |
 

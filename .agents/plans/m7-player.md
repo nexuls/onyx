@@ -113,7 +113,7 @@ ffmpeg ───┤
           └ sound ────► queue ─► cpal ─► loudspeaker ─► the clock
 ```
 
-- **The sound is the clock.** A picture that comes too late is dropped, one that comes too early waits. Without sound the clock of the system takes its place.
+- **The sound is the clock,** smoothed, because the sound card tells its position unevenly ([0015](../decisions/0015-ffmpeg.md)). A picture that comes too late is dropped, one that comes too early waits. Without sound the clock of the system takes its place.
 - **Pictures come at the size they are shown,** so 4K in a small tab costs little. After a change of size the stream starts anew, once the size rests.
 - **Memory is bounded:** a queue of about eight pictures. A full queue makes `ffmpeg` wait by itself. Pictures are given back to the graphics card with `drop_image`.
 - **Jumping** starts `ffmpeg` anew. Many jumps in a row count as one. The last pictures are kept, so that one picture back needs no jump while they last.
@@ -145,7 +145,7 @@ On 2026-12-27, on the development machine: made-up noisy films with 10 bits, dec
 | H.265, 4K at 30 | 1.9 times | 3.2 times, with a quarter of the work |
 | AV1, 4K at 30 | 1.9 times | 1.9 times |
 
-So 4K at 60 is at the limit for AV1, and twice the speed at 4K drops pictures. Drawing the pictures in the window comes on top and is not measured yet. AV1 gained nothing from `-hwaccel auto`, which a decoder named by hand may change.
+So 4K at 60 is slightly too much for AV1, and twice the speed at 4K drops pictures. Drawing the pictures comes on top, see [0015](../decisions/0015-ffmpeg.md). AV1 gained nothing from `-hwaccel auto`, which a decoder named by hand may change.
 
 ## Risks
 

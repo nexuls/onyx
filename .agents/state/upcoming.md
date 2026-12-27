@@ -55,7 +55,11 @@ The user put it before M5. Everything is built. What is left is trying it with r
 
 ## Next: [M7 preview](../plans/m7-preview.md)
 
-Planned on 2026-12-27, not started. It begins with prototypes for PDF, film and the process that decodes.
+- [x] 1. Prototypes
+- [ ] 2. Safe decoding
+- [ ] 3. Thumbnails
+
+The other tasks are in the plan.
 
 ## Waiting for the user
 
@@ -77,7 +81,6 @@ Planned on 2026-12-27, not started. It begins with prototypes for PDF, film and 
 | Search and links in a terminal | when someone misses them |
 | Steps of the path bar shrink to "…" in very narrow panes | when someone is bothered |
 | Do the system colours look right in real Plasma and GNOME sessions? | before the daily use checkpoint |
-| How to play video smoothly on Linux? | M7, before other viewers |
 
 ## Bugs
 

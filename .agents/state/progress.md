@@ -2,11 +2,19 @@
 
 **Now:** Onyx browses files: panes with draggable tabs, list and grid, sidebar with drives, live updates. Files open with the usual app or another one. It copies, moves, links, renames, trashes and deletes them, and takes that back. In a git repository it marks changed files, shows the changes, commits and the history with its graph, stages files, hunks and single lines, commits and amends, discards changes, switches and edits branches, puts changes aside, fetches, pulls, merges and pushes. A status bar in each pane tells about what is in it. Text files are edited in tabs, and shells run in others. Geode turns the window into a workspace for one folder. The properties of files show everything about them, change permissions, compare checksums and choose the usual app. Drives are mounted, unlocked and ejected from the sidebar. Open tabs and pinned folders return at the next start.
 **Milestone:** [M6](../plans/m6-properties.md), built, before M5 as the user wished. [M1](../plans/m1-browse.md), [M2](../plans/m2-transfer.md) [M3](../plans/m3-workspace-tools.md) and [M4](../plans/m4-git.md) are built as well; M2 was not yet tried with other file managers. CI from M0 is paused, and not all of it passes, see [bugs](upcoming.md#bugs).
-**Next step:** a real USB stick and an encrypted drive, using git in Onyx for a day of real work, or trying M2 with other file managers, see [upcoming](upcoming.md).
+**Next step:** task 2 of [M7](../plans/m7-preview.md), safe decoding. Also open: a real USB stick and an encrypted drive, using git in Onyx for a day of real work, or trying M2 with other file managers, see [upcoming](upcoming.md).
 
 Newest entry first. Each entry says what changed, how it was checked, and what was left open.
 
 ## Log
+
+### 2026-12-27: Prototypes for the preview (M7)
+
+- **Planned** with the user: [M7](../plans/m7-preview.md) and its [player](../plans/m7-player.md).
+- **Decided** after trials: a process of its own for decoding ([0013](../decisions/0013-decoding-process.md)), `hayro` for PDFs ([0014](../decisions/0014-hayro.md)), the installed `ffmpeg` for films ([0015](../decisions/0015-ffmpeg.md)). Nothing of it is in the app yet.
+- **Checked:** 1441 pages against Poppler, hostile files in the helper, slides through LibreOffice, and the cost of uploading pictures on both graphics cards.
+- **Tried by the user** on a real screen: a film plays as in VLC, with a rare hitch. It comes from the uneven clock of the sound card, which the player has to smooth.
+- **Not checked:** the smoothed clock in a real window. It was only calculated.
 
 ### 2026-12-27: Tabs on top of the properties, and a page with details
 
