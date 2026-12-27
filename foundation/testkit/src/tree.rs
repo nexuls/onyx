@@ -86,6 +86,11 @@ impl Tree {
 
     /// Creates or replaces a file, and the folders it needs.
     pub fn write(&self, name: &str, content: &str) {
+        self.write_bytes(name, content.as_bytes());
+    }
+
+    /// The same with something that is no text.
+    pub fn write_bytes(&self, name: &str, content: &[u8]) {
         let path = self.at(name);
         if let Some(folder) = path.parent() {
             fs::create_dir_all(folder).expect("the folder of a new file");
