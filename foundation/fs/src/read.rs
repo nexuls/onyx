@@ -14,7 +14,7 @@ use onyx_core::{
     AbsPath, ByteSize, Category, Entry, EntryKind, EntryName, LinkTarget, Permissions,
 };
 
-use crate::category;
+use crate::category::category_by_name;
 
 /// Why a folder could not be listed.
 #[derive(Clone, Debug, thiserror::Error)]
@@ -161,7 +161,7 @@ fn category_of(kind: EntryKind, name: &EntryName) -> Category {
     if kind.opens_as_folder() {
         Category::Folder
     } else {
-        category::of_file(name)
+        category_by_name(name)
     }
 }
 

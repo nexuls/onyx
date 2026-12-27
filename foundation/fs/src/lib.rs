@@ -18,6 +18,7 @@ mod watch;
 mod watch_many;
 mod watch_paths;
 
+pub use category::category_by_name;
 pub use change::{
     AccessChange, AccessReport, ChangeError, ConfirmedDelete, Copied, Copying, Deleted,
     FileContent, ReadFileError, RewriteError, Seen, Staging, Stamp, change_access, copy_file,

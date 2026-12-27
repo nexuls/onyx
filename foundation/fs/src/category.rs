@@ -8,8 +8,9 @@ use std::path::Path;
 
 use onyx_core::{Category, EntryName};
 
-/// The category of a file with this name.
-pub(crate) fn of_file(name: &EntryName) -> Category {
+/// The category that the name of a file promises.
+#[must_use]
+pub fn category_by_name(name: &EntryName) -> Category {
     let extension = Path::new(name.as_os_str()).extension();
     let extension = extension.map(|text| text.to_string_lossy().to_ascii_lowercase());
     match extension.as_deref().unwrap_or_default() {
@@ -50,7 +51,7 @@ mod tests {
             // A hidden file without an extension, not a file of type "zip".
             (".zip", Category::Other),
         ] {
-            assert_eq!(of_file(&EntryName::parse(name).unwrap()), category);
+            assert_eq!(category_by_name(&EntryName::parse(name).unwrap()), category);
         }
     }
 }
