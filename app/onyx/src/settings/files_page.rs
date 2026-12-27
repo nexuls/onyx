@@ -7,7 +7,7 @@ use gpui_kit::component::switch::Switch;
 use gpui_kit::prelude::*;
 use gpui_kit::{App, Context, Div, Window, div};
 use onyx_browse::{Direction, Layout, SortBy, TileSize, ViewSettings};
-use onyx_preview::{Reach, Settings};
+use onyx_preview::Reach;
 use onyx_ui::components::{Segments, SettingsGroup, SettingsRow};
 use onyx_ui::tokens::{Density, space};
 
@@ -97,7 +97,7 @@ impl SettingsView {
         let now = self.memory.read(cx).preview().thumbnails;
         let memory = self.memory.clone();
         let choose = move |thumbnails, _: &mut Window, cx: &mut App| {
-            thumbnails::choose(Settings { thumbnails }, &memory, cx);
+            thumbnails::choose(thumbnails, &memory, cx);
         };
         SettingsRow::new(title).child(Segments::new(title, now, THUMBNAILS, choose))
     }

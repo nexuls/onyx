@@ -7,7 +7,7 @@ use std::rc::Rc;
 
 use gpui_kit::{App, AppContext as _, Entity, Global};
 use onyx_browse_ui::{PictureFound, PictureWanted, Pictures};
-use onyx_preview::{Settings, Side};
+use onyx_preview::{Reach, Side};
 use onyx_preview_ui::{Found, ThumbnailModel, Wanted};
 
 use crate::memory::Memory;
@@ -18,8 +18,8 @@ impl Global for Shared {}
 
 /// Has to come before the first folder is shown. Without it all files have icons.
 pub(crate) fn init(memory: &Entity<Memory>, cx: &mut App) {
-    let settings = memory.read(cx).preview();
-    let model = cx.new(|_| ThumbnailModel::new(settings));
+    let reach = memory.read(cx).preview().thumbnails;
+    let model = cx.new(|_| ThumbnailModel::new(reach));
     cx.set_global(Shared(model));
 }
 
@@ -47,12 +47,16 @@ pub(crate) fn source(cx: &App) -> Option<Pictures> {
 }
 
 /// Shows pictures of other files from now on.
-pub(crate) fn choose(settings: Settings, memory: &Entity<Memory>, cx: &mut App) {
-    memory.update(cx, |memory, cx| memory.remember_preview(settings, cx));
+pub(crate) fn choose(reach: Option<Reach>, memory: &Entity<Memory>, cx: &mut App) {
+    memory.update(cx, |memory, cx| {
+        let mut settings = memory.preview();
+        settings.thumbnails = reach;
+        memory.remember_preview(settings, cx);
+    });
     if let Some(Shared(model)) = cx.try_global() {
         model
             .clone()
-            .update(cx, |model, cx| model.choose(settings, cx));
+            .update(cx, |model, cx| model.choose(reach, cx));
         cx.refresh_windows();
     }
 }

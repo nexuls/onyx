@@ -7,7 +7,7 @@ use std::time::SystemTime;
 use gpui_kit::{Context, RenderImage, Task};
 use image::{Frame, RgbaImage};
 use onyx_core::AbsPath;
-use onyx_preview::{Picture, Previews, Reach, Settings, Side};
+use onyx_preview::{Picture, Previews, Reach, Side};
 
 /// Bytes of pixels to keep. Enough for several screens of large tiles.
 const ROOM: usize = 96 << 20;
@@ -36,7 +36,8 @@ pub enum Found {
 /// The small pictures of the whole app.
 #[derive(Default)]
 pub struct ThumbnailModel {
-    settings: Settings,
+    /// Which files get one.
+    reach: Option<Reach>,
     maker: Maker,
     kept: HashMap<Wanted, Kept>,
     /// How much all of them take.
@@ -89,24 +90,18 @@ impl Kept {
 }
 
 impl ThumbnailModel {
-    /// Shows pictures of the files that `settings` say.
+    /// Shows pictures of the files within `reach`, or none at all.
     #[must_use]
-    pub fn new(settings: Settings) -> Self {
+    pub fn new(reach: Option<Reach>) -> Self {
         Self {
-            settings,
+            reach,
             ..Self::default()
         }
     }
 
-    /// What the user chose.
-    #[must_use]
-    pub const fn settings(&self) -> Settings {
-        self.settings
-    }
-
     /// Changes which files get a picture. Files that got none are asked again.
-    pub fn choose(&mut self, settings: Settings, cx: &mut Context<Self>) {
-        self.settings = settings;
+    pub fn choose(&mut self, reach: Option<Reach>, cx: &mut Context<Self>) {
+        self.reach = reach;
         self.kept.retain(|_, kept| kept.image.is_some());
         self.bytes = self.kept.values().map(Kept::bytes).sum();
         cx.notify();
@@ -114,7 +109,7 @@ impl ThumbnailModel {
 
     /// Looks for a picture, and begins to make one if there is none. Never waits.
     pub fn find(&mut self, wanted: &Wanted, cx: &mut Context<Self>) -> Found {
-        let Some(reach) = self.settings.thumbnails else {
+        let Some(reach) = self.reach else {
             return Found::Nothing;
         };
         self.now += 1;
@@ -202,7 +197,7 @@ mod tests {
 
     #[gpui_kit::test]
     fn what_was_not_used_for_long_makes_room(cx: &mut TestAppContext) {
-        let model = cx.new(|_| ThumbnailModel::default());
+        let model = cx.new(|_| ThumbnailModel::new(Some(Reach::LocalDrives)));
         model.update(cx, |model, cx| {
             for name in 0..40 {
                 model.keep(wanted(name), image(), cx);
@@ -219,12 +214,12 @@ mod tests {
 
     #[gpui_kit::test]
     fn files_without_a_picture_are_asked_again_after_a_new_choice(cx: &mut TestAppContext) {
-        let model = cx.new(|_| ThumbnailModel::default());
+        let model = cx.new(|_| ThumbnailModel::new(Some(Reach::LocalDrives)));
         model.update(cx, |model, cx| {
             model.keep(wanted(0), None, cx);
             model.keep(wanted(1), image(), cx);
             assert!(matches!(model.find(&wanted(0), cx), Found::Nothing));
-            model.choose(Settings { thumbnails: None }, cx);
+            model.choose(None, cx);
             assert!(matches!(model.find(&wanted(1), cx), Found::Nothing));
             assert_eq!(model.kept.len(), 1);
         });
