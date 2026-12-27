@@ -135,15 +135,17 @@ impl Shelf {
         (number, (on_page.0 / self.scale, on_page.1 / self.scale))
     }
 
-    /// The page that shows most of itself between two heights, and the first of several.
+    /// The page that shows most of itself between two heights, and the first of several. One
+    /// that fills the room counts as seen, however high it is.
     #[must_use]
     pub fn most_seen(&self, from: f32, to: f32) -> usize {
         let mut best = (self.at(from), 0.0);
         for number in self.visible(from, to) {
             let page = self.page(number);
             let seen = page.bottom.min(to) - page.top.max(from);
-            // Nobody sees a difference of a pixel. Of two side by side, it is the first.
-            if self.layout == Layout::All && seen > best.1 + 1.0 {
+            let seen = seen / (page.bottom - page.top).min(to - from).max(1.0);
+            // Nobody sees so small a difference. Of two side by side, it is the first.
+            if self.layout == Layout::All && seen > best.1 + 0.005 {
                 best = (number, seen);
             }
         }

@@ -125,3 +125,14 @@ fn a_page_that_is_not_shown_does_not_make_the_others_small() {
     let one = |page| Shelf::new(&[A4, WIDE], (Layout::One, page), Zoom::Width, ROOM).scale();
     assert_eq!((one(0), one(1)), (2.0, 1.0));
 }
+
+#[test]
+fn a_low_page_seen_as_a_whole_comes_before_a_high_one_below() {
+    const LOW: PageSize = PageSize {
+        width: 600.0,
+        height: 200.0,
+    };
+    let shelf = Shelf::new(&[LOW, A4, LOW], ALL, Zoom::Scale(1.0), ROOM);
+    assert_eq!(shelf.most_seen(0.0, 900.0), 0);
+    assert_eq!(shelf.most_seen(212.0, 612.0), 1);
+}
