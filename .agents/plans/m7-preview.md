@@ -8,7 +8,7 @@
 ## Exit criteria
 
 - [ ] A folder of 1000 photos shows thumbnails while it scrolls without a stutter, and at once on the second visit
-- [ ] One click on a file or folder opens the sidebar in its tab, with a preview and the most important properties
+- [ ] One click on a file or folder opens the sidebar in its tab, with a preview and the properties in tabs
 - [ ] Holding the down arrow in a mixed folder never delays the list, and the sidebar ends at the right file
 - [ ] Two quick clicks open the file that was clicked, also when the first one opens the sidebar
 - [ ] Space opens a quick preview, the arrows go on to the next file, and Space closes it (films and music have the [keys of YouTube](m7-player.md#keys) instead)
@@ -23,7 +23,7 @@ There are four ways to see a file, from the lightest to the richest:
 | Where | Opened with | What it can do |
 | --- | --- | --- |
 | **Thumbnail** | nothing, it is there | replaces the icon in grid and list |
-| **Sidebar** | one click | shows only: a preview and properties |
+| **Sidebar** | one click | tabs with a preview and all properties |
 | **Quick preview** | Space | everything the viewer of that type can do, in a dialog |
 | **Tab** | Enter or two clicks | the same viewer, to stay |
 
@@ -37,16 +37,16 @@ It lies inside the card of a folder tab, to the right of the files and below the
 ╭─────────────╮──────────────────────────────────────────╮
 │ Pictures    ╰ Downloads   +                            │
 │ ‹ › ↑  / home / pictures                   ⌕ ◉ ▦ ◨     │
-│ ┌──────┐ ┌──────┐ ┌──────┐  ┊ ┌──────────────────────┐ │
-│ │▓▓▓▓▓▓│ │▓▓▓▓▓▓│ │▓▓▓▓▓▓│  ┊ │                      │ │
-│ │▓▓▓▓▓▓│ │▓▓▓▓▓▓│ │▓▓▓▓▓▓│  ┊ │       preview        │ │
+│ ┌──────┐ ┌──────┐ ┌──────┐  ┊  ▣   ⓘ   ⚿   #   ⌂    │
+│ │▓▓▓▓▓▓│ │▓▓▓▓▓▓│ │▓▓▓▓▓▓│  ┊ ━━━━───────────────────  │
+│ │▓▓▓▓▓▓│ │▓▓▓▓▓▓│ │▓▓▓▓▓▓│  ┊ ┌──────────────────────┐ │
 │ └──────┘ └──────┘ └──────┘  ┊ │                      │ │
-│ beach     forest   harbour  ┊ └──────────────────────┘ │
-│ ┌──────┐ ┌──────┐           ┊ beach.jpg                │
-│ │▓▓▓▓▓▓│ │▓▓▓▓▓▓│           ┊ Kind        JPEG picture │
-│ │▓▓▓▓▓▓│ │▓▓▓▓▓▓│           ┊ Size              2.1 MB │
-│ └──────┘ └──────┘           ┊ Dimensions   4032 × 3024 │
-│ lake      dunes             ┊ Taken         3 May 2026 │
+│ beach     forest   harbour  ┊ │       preview        │ │
+│ ┌──────┐ ┌──────┐           ┊ │                      │ │
+│ │▓▓▓▓▓▓│ │▓▓▓▓▓▓│           ┊ │                      │ │
+│ │▓▓▓▓▓▓│ │▓▓▓▓▓▓│           ┊ └──────────────────────┘ │
+│ └──────┘ └──────┘           ┊ 4032 × 3024   − 12% + ⛶  │
+│ lake      dunes             ┊                          │
 ├────────────────────────────────────────────────────────┤
 │ main  2 changed        beach.jpg, 2.1 MB               │
 ╰────────────────────────────────────────────────────────╯
@@ -56,7 +56,8 @@ It lies inside the card of a folder tab, to the right of the files and below the
 - **Opening:** while it is on, the first click or arrow key in a tab slides it in. It then stays, so that the files do not jump at every click. If nothing is chosen, it shows the folder itself.
 - **Size:** its edge is dragged, two clicks on the edge go back to the usual width, and pulling it far in switches it off, as with the left sidebar. The width is remembered.
 - **Narrow panes:** if the files would get too little room, it stays away. Space still works.
-- **Only for looking:** no zoom, no playing, no text selection, and no changes to the properties. Music shows its cover, a film one picture, a PDF its first page, a text its beginning, a folder the number of its items by kind. Several chosen files show how many there are and their size.
+- **Tabs,** wished by the user on 2026-12-27 after a first version that was only for looking: Preview, and then the pages of the properties dialog, which can be used here as well. The tab stays from file to file. A folder has no preview; what is in it is on top of General.
+- **The preview fits the type.** Pictures start as a whole and can be zoomed and moved. A text shows its beginning. Each of the later tasks brings the view for its types here too: music, films, PDFs, slides.
 - **Geode** has no folder tabs, and therefore no such sidebar. One click in its tree shows pictures, PDFs and the rest in the passing tab, as it does with texts today.
 
 ### What each viewer can do
@@ -85,7 +86,7 @@ It lies inside the card of a folder tab, to the right of the files and below the
 ## How it is built
 
 - **Slice `preview`.** Logic: which viewer fits a file, decoding, limits, the cache of thumbnails, and the state of each viewer (page, zoom, slide). UI: the sidebar, the viewers, presenting.
-- **Slices stay apart.** The app puts the sidebar beside `BrowseView` in the folder tab. `browse` only says what is chosen, and gets thumbnails through a function that the app gives it, as it gets the marks of git. The lower half of the sidebar is a small view from `properties`.
+- **Slices stay apart.** The app puts the sidebar beside `BrowseView` in the folder tab. `browse` only says what is chosen, and gets thumbnails through a function that the app gives it, as it gets the marks of git. All tabs but the first are the pages of the dialog from `properties`.
 - **`Viewer` is a closed enum**, one variant for each type, not a trait with plugins. Adding a format means that the compiler lists every place that must know it.
 - **`TabContent` gets one more kind**, a file that is viewed. Restoring, closed tabs and passing tabs then work as they do for the others.
 - **What a file is** is decided once, from its content where that is cheap, and not only from its name.
@@ -138,7 +139,7 @@ Three choices are costly to reverse. Each gets a record in `decisions/`.
 ### 4. The sidebar
 
 - The place in the folder tab, its edge, the button, Alt+P, and what is remembered.
-- Previews of pictures, the beginning of texts, and folders. The facts come from the `properties` slice, in a short form.
+- Previews of pictures, the beginning of texts, and folders. The other tabs are the pages of the `properties` slice.
 - A new choice waits a moment before it is read, and only the last one counts. The old preview stays until the new one is there, so that nothing flashes.
 - **It slides in only when no second click can follow.** Otherwise the tiles would move between two clicks, and the second would open another file. The files are laid out once, not in every frame.
 - **Done when:** a test clicks twice at the edge of a grid and opens the right file, and holding an arrow key in a folder of 10 000 files skips no frame.

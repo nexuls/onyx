@@ -98,6 +98,7 @@ For a view this means:
 - **The hand** as the pointer means that one click acts: buttons, tabs, places, steps of a path, and rows that open something. Rows that are only chosen, such as files in a folder or in the trash, keep the arrow, and so does what is switched off.
 - **Menus** are filled with `MenuCommands` (`command`, `risky_command`, `switch`), never with the Kit's own rows. Every row has an icon, and red is only for what cannot be taken back.
 - **Whatever scrolls gets a `scroll_fade`**, in the colour of the surface below it. What scrolls without a `ScrollHandle`, like the text editor and the terminal, uses `edge_fade` and says how far it goes on.
+- **The sidebar beside the files** lies on the sheet of its tab, behind a hairline. It is 340 px wide, can be dragged from 290 to 900, and always leaves 280 px to the files. Its tabs are `PageTabs`, as in the properties dialog, and only icons where there is no room for words.
 - **What is in the sidebar keeps 8 px on the left and none on the right**, where the gap before the panes is the same space.
 - **Hovering on `layer.base`** uses `hover_on_base`. `palette.hover` is made for sheets and cannot be seen there in the light theme.
 - Icons come from one set at one stroke weight. The [logos](../../assets/brand/README.md) are the exception: `logo` draws one that stands alone, with the crystal of Geode in the accent colour. Among icons, `Logo` goes wherever an `IconName` goes.

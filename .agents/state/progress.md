@@ -1,12 +1,25 @@
 # Progress
 
-**Now:** Onyx browses files: panes with draggable tabs, list and grid, sidebar with drives, live updates. Files open with the usual app or another one. It copies, moves, links, renames, trashes and deletes them, and takes that back. In a git repository it marks changed files, shows the changes, commits and the history with its graph, stages files, hunks and single lines, commits and amends, discards changes, switches and edits branches, puts changes aside, fetches, pulls, merges and pushes. A status bar in each pane tells about what is in it. Text files are edited in tabs, and shells run in others. Geode turns the window into a workspace for one folder. The properties of files show everything about them, change permissions, compare checksums and choose the usual app. Drives are mounted, unlocked and ejected from the sidebar. Open tabs and pinned folders return at the next start.
+**Now:** Onyx browses files: panes with draggable tabs, list and grid, sidebar with drives, live updates. Files open with the usual app or another one. It copies, moves, links, renames, trashes and deletes them, and takes that back. In a git repository it marks changed files, shows the changes, commits and the history with its graph, stages files, hunks and single lines, commits and amends, discards changes, switches and edits branches, puts changes aside, fetches, pulls, merges and pushes. A status bar in each pane tells about what is in it. Text files are edited in tabs, and shells run in others. Geode turns the window into a workspace for one folder. The properties of files show everything about them, change permissions, compare checksums and choose the usual app. Drives are mounted, unlocked and ejected from the sidebar. A sidebar in each folder tab previews what is chosen and has its properties. Open tabs and pinned folders return at the next start.
 **Milestone:** [M6](../plans/m6-properties.md), built, before M5 as the user wished. [M1](../plans/m1-browse.md), [M2](../plans/m2-transfer.md) [M3](../plans/m3-workspace-tools.md) and [M4](../plans/m4-git.md) are built as well; M2 was not yet tried with other file managers. CI from M0 is paused, and not all of it passes, see [bugs](upcoming.md#bugs).
-**Next step:** task 4 of [M7](../plans/m7-preview.md), the sidebar. Also open: a real USB stick and an encrypted drive, using git in Onyx for a day of real work, or trying M2 with other file managers, see [upcoming](upcoming.md).
+**Next step:** task 5 of [M7](../plans/m7-preview.md), quick preview and tabs with pictures. Also open: a real USB stick and an encrypted drive, using git in Onyx for a day of real work, or trying M2 with other file managers, see [upcoming](upcoming.md).
 
 Newest entry first. Each entry says what changed, how it was checked, and what was left open.
 
 ## Log
+
+### 2026-12-27: A sidebar beside the files, with preview and properties (M7)
+
+- **A sidebar in the folder tab** (PRV-01) comes with the first choice. The button at the right of the path bar and Alt+P switch it for all folders, and so does the setting under Files. Its edge can be dragged, two clicks on it give the usual width, and dragging it far in closes it.
+- **Tabs, as the user wished** after seeing a first version: Preview, then the pages of the properties dialog: General, Permissions, Checksums and Details. They are the same pages, so permissions are changed there too, with Apply and Reset while something is set up. The tab stays from file to file. Folders have no preview: what is in them is on top of General. In a wide sidebar the tabs have words.
+- **Pictures** can be looked at closely (part of PRV-03). They start as a whole. The wheel, a pinch, Ctrl with two fingers, two clicks or the buttons come nearer, and the hand or two fingers move them. Sharper pixels are read when they are needed.
+- **No click goes astray:** it slides in only when no second click can follow, and two clicks open a file only if both hit the same one. It stays away where the files need the room.
+- **The details of files** (PRP-10) are now read by a helper process too, since one click is enough to read them ([0013](../decisions/0013-decoding-process.md)).
+- **Beside the files, folders are added up only on "Calculate"**, and of more than 200 chosen files only the number and size are said. Otherwise each click could keep a drive busy.
+- **Left open:** other types than pictures and texts have no preview until their tasks come. Pictures are read with up to 4096 pixels along a side, so larger ones are not quite sharp at 100 %. Permissions that were set up and not applied are forgotten when another file is chosen. Dragging the edge in until it closes leaves it at its least width when it is opened again.
+- **Checked:** `cargo xtask check`, compiling the logic for Windows and macOS, pictures on dark and light, and the running app: a photo of 12 megapixels at every step, a drawing, a text, a PDF, a folder, all files at once, and each tab. An earlier version showed a file from before when it was opened again, which is fixed and has a test.
+- **Measured** with `draw` in a release build, with 100 000 files: holding an arrow key takes 0.8 to 2.1 ms a frame, and 5 ms at worst. A frame at 144 Hz has 6.9 ms. The sidebar itself was not part of it; it reads only when the key rests.
+- **Not checked:** a pinch and two fingers on a real touchpad, photos and films from a real camera, a network drive, and running on Windows and macOS.
 
 ### 2026-12-27: Pictures show themselves in place of an icon (M7)
 
@@ -23,7 +36,7 @@ Newest entry first. Each entry says what changed, how it was checked, and what w
 - **A helper process** reads pictures for the app: PNG, JPEG, GIF, WebP, BMP, TIFF, ICO and SVG. It has a limit of memory and time, and on Linux no files, network or programs ([0013](../decisions/0013-decoding-process.md)). Nothing in the app shows its pictures yet.
 - **`Previews`** is the queue: files that were opened first, then what can be seen, then the rest. One helper is kept free for opened files. Dropping an answer cancels it. A file that failed is not tried again until it changes or is opened. Helpers without work end after 10 seconds.
 - **Pictures** are turned as the camera says. Drawings load nothing from outside, and their text is drawn with the installed fonts.
-- **Left open:** AVIF, colour profiles, and pictures with more than 512 MB of pixels. The details in the properties (PRP-10) still read in the app and should move here.
+- **Left open:** AVIF, colour profiles, and pictures with more than 512 MB of pixels. The details in the properties (PRP-10) still read in the app (moved later the same day).
 - **Checked:** `cargo xtask check`, 18 280 pictures and drawings of this computer without a failure, a few of them by eye, and 13 files made to do harm.
 - **Not checked:** photos from a real camera, photos for printing (CMYK), and running on Windows and macOS, for which it only compiles.
 

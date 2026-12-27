@@ -120,6 +120,8 @@ Things that surprised us and would cost time again. One short entry each: the fa
 
 ## Pictures and films
 
+- **What is only read while a view is shown gets old while it is hidden.** The sidebar came back with the file from before. Forget what was read when something changes out of sight. (Seen 2026-12-27)
+
 - **`img` of GPUI grows out of its box** when the picture is higher than wide, even with a size and `ObjectFit::Contain`. Give it the fitted size, as `fitted` in `file_icon.rs` does. (Seen 2026-12-27)
 - **`uniform_list` asks for its first line in every frame** to measure it, also when that is far away. Whoever counts what is in sight sees one line too many.
 

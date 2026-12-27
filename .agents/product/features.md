@@ -95,16 +95,16 @@ Milestones are described in the [roadmap](../plans/roadmap.md).
 
 | ID | Feature | Milestone | Status |
 | --- | --- | --- | --- |
-| PRV-01 | Sidebar inside a folder tab with preview and properties of what is chosen; switched, resized, only for looking | M7 | planned |
+| PRV-01 | Sidebar inside a folder tab with preview and properties of what is chosen; switched, resized, only for looking | M7 | done |
 | PRV-02 | Quick preview in a dialog on Space | M7 | planned |
-| PRV-03 | Images, including SVG and animated GIF: zoom, pan, rotate view | M7 | planned |
+| PRV-03 | Images, including SVG and animated GIF: zoom, pan, rotate view | M7 | building |
 | PRV-04 | Text and code with syntax highlighting | M7 | planned |
 | PRV-05 | Markdown, rendered | M7 | planned |
 | PRV-06 | PDF: pages, zoom, text selection | M7 | planned |
 | PRV-07 | Audio playback with cover art and tags | M7 | planned |
 | PRV-08 | Video playback | M7 | planned |
 | PRV-09 | Thumbnails for images, PDF and video, cached | M7 | building |
-| PRV-10 | Folder summaries, hex view for unknown files (M7); archive summaries (M8) | M7 | planned |
+| PRV-10 | Folder summaries, hex view for unknown files (M7); archive summaries (M8) | M7 | building |
 | PRV-11 | CSV as a table | M9 | planned |
 | PRV-12 | Office documents (docx, xlsx, odt), read-only, through LibreOffice | M7 | planned |
 | PRV-13 | Open supported files in a tab, with everything their viewer can do. Onyx is the default app for them, changed per type in "Open with" or the properties | M7 | planned |
