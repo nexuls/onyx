@@ -7,7 +7,8 @@ use std::rc::Rc;
 
 use gpui_kit::{App, AppContext as _, Entity, Global};
 use onyx_browse_ui::{PictureFound, PictureWanted, Pictures};
-use onyx_preview::{Reach, Side};
+use onyx_editor::PictureSource;
+use onyx_preview::{Origin, Reach, Side};
 use onyx_preview_ui::{Found, ThumbnailModel, Wanted};
 
 use crate::memory::Memory;
@@ -48,6 +49,19 @@ pub(crate) fn source(cx: &App) -> Option<Pictures> {
             Found::Coming(coming) => PictureFound::Coming(coming),
             Found::Nothing => PictureFound::Nothing,
         }
+    }))
+}
+
+/// Where a page of Markdown gets its pictures.
+pub(crate) fn for_texts(cx: &App) -> Option<onyx_editor_ui::Pictures> {
+    let model = model(cx)?;
+    Some(Rc::new(move |source, cx| {
+        let origin = match source {
+            PictureSource::File(path) => Origin::File(path),
+            PictureSource::Web(address) => Origin::Web(address),
+            PictureSource::Within(bytes) => Origin::Bytes(bytes),
+        };
+        model.update(cx, |model, cx| model.read_from(origin, cx))
     }))
 }
 

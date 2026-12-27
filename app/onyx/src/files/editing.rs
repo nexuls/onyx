@@ -4,10 +4,9 @@ use gpui_kit::{App, Context, Entity, Window};
 use onyx_browse_ui::BrowseView;
 use onyx_core::AbsPath;
 use onyx_editor_ui::{EditorEvent, EditorView};
-use onyx_workbench::TabContent;
 use onyx_workbench_ui::TabState;
 
-use super::{Files, FilesEvent, Place};
+use super::Files;
 use crate::closing::Losses;
 use crate::own_app::View;
 use crate::tab::TabView;
@@ -16,6 +15,10 @@ impl Files {
     /// Shows a file in the editor to stay, whatever it is.
     pub(crate) fn edit(&mut self, file: AbsPath, window: &mut Window, cx: &mut Context<Self>) {
         self.open_in(View::Text, file, window, cx);
+        // Whoever wants to edit Markdown needs no page of it.
+        if let Some(editor) = self.current(cx).read(cx).editor().cloned() {
+            editor.update(cx, |editor, cx| editor.show_source(window, cx));
+        }
     }
 
     /// Shows the chosen file in the editor. Nothing happens for a folder.
@@ -40,6 +43,13 @@ impl Files {
             });
             (new != *old).then_some(new)
         };
+        for reader in self.readers(cx) {
+            if let Some(text) = reader.read(cx).text().cloned()
+                && let Some(new) = new_place(text.read(cx).path())
+            {
+                text.update(cx, |text, cx| text.follow_to(new, window, cx));
+            }
+        }
         for tab in self.tabs(cx) {
             let tab = tab.read(cx);
             let (editor, viewer) = (tab.editor().cloned(), tab.viewer().cloned());
@@ -77,7 +87,7 @@ impl Files {
         panes.flat_map(|pane| pane.tabs.iter()).cloned().collect()
     }
 
-    pub(super) fn on_editor_event(
+    pub(crate) fn on_editor_event(
         &mut self,
         view: &Entity<EditorView>,
         event: &EditorEvent,
@@ -95,14 +105,10 @@ impl Files {
                 }
                 self.workspace.update(cx, |_, cx| cx.notify());
             }
-            EditorEvent::FolderWanted(folder) => match &self.place {
-                Place::Explorer => {
-                    self.open_in_front(&TabContent::Folder(folder.clone()), window, cx);
-                }
-                Place::Geode(_) => cx.emit(FilesEvent::FolderWanted(folder.clone())),
-            },
-            // Nobody follows links yet, and a text in a tab needs no other.
-            EditorEvent::LinkWanted(_) | EditorEvent::TabWanted => {}
+            EditorEvent::FolderWanted(folder) => self.show_folder(folder.clone(), window, cx),
+            EditorEvent::LinkWanted(link) => Self::follow_link(link.clone(), window, cx),
+            // It is in one, and only a reader offers this.
+            EditorEvent::TabWanted => {}
             EditorEvent::OtherAppWanted(file) => cx.open_with_system(file.as_path()),
         }
     }

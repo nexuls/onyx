@@ -8,19 +8,19 @@ async fn the_tab_stays_from_file_to_file(cx: &mut TestAppContext) {
     let mut look = Look::at(&tree, "3 items", cx).await;
     look.keys("end");
     look.pass(100);
-    look.wait_until_shows("Beginning of the text");
+    look.wait_until_shows("Text tools");
     // A folder has no preview, but the next file has one again.
     look.keys("home");
     look.wait_until_shows("Calculate");
     assert!(look.shows("What is in the folder") && !look.shows("Preview"));
     look.keys("end");
-    look.wait_until_shows("Beginning of the text");
+    look.wait_until_shows("Text tools");
     let details = look.center("Details");
     look.click(details, 1);
     look.wait_until_shows("Properties");
     look.keys("up");
     look.pass(1000);
-    assert!(look.shows("Properties") && !look.shows("Beginning of the text"));
+    assert!(look.shows("Properties") && !look.shows("Text tools"));
     // The click on the tab has left the keys with the files.
     look.keys("home");
     look.pass(1000);

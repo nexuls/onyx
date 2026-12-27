@@ -11,11 +11,11 @@ use gpui_kit::{
     AppContext as _, Context, Entity, Focusable as _, Subscription, Task, WeakEntity, Window,
 };
 use onyx_core::Category;
-use onyx_preview_ui::GlanceView;
 use onyx_properties_ui::{Page, PropertiesEvent, PropertiesView};
 
 use super::subject::{Subject, Tab};
 use super::{Aside, AsideEvent};
+use crate::reader::Reader;
 
 /// After this time the old pages would be taken for the new ones.
 const PATIENCE: Duration = Duration::from_millis(300);
@@ -58,8 +58,9 @@ impl Aside {
                 self.pages
                     .take_if(|pages| !pages.about.is_about_the_same(&subject));
                 if self.glanced.as_ref() != Some(&subject) {
-                    self.glance
-                        .update(cx, |view, cx| view.show(path.clone(), *category, cx));
+                    self.reader.update(cx, |reader, cx| {
+                        reader.show(path.clone(), *category, window, cx);
+                    });
                     self.glanced = Some(subject);
                 }
             }
@@ -69,7 +70,8 @@ impl Aside {
                 let glanced = self.glanced.as_ref();
                 if glanced.is_some_and(|glanced| !glanced.is_about_the_same(&subject)) {
                     self.glanced = None;
-                    self.glance.update(cx, GlanceView::forget);
+                    self.reader
+                        .update(cx, |reader, cx| reader.forget(window, cx));
                 }
                 if let (Subject::Folder { path }, Page::General) = (&subject, page) {
                     let path = path.clone();
@@ -162,16 +164,24 @@ impl Aside {
     fn pass_on(&self, event: &PropertiesEvent, window: &mut Window, cx: &mut Context<Self>) {
         match event {
             // Nothing is closed here, but the keys go back to the files.
-            PropertiesEvent::Closed => {
-                if let Some(files) = self.files.upgrade() {
-                    let focus = files.focus_handle(cx);
-                    window.focus(&focus, cx);
-                }
-            }
+            PropertiesEvent::Closed => self.leave(window, cx),
             PropertiesEvent::AccessWanted { .. } | PropertiesEvent::AppWanted(_) => {
                 cx.emit(AsideEvent(event.clone()));
             }
         }
+    }
+
+    /// Gives the keys back to the files.
+    pub(super) fn leave(&self, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(files) = self.files.upgrade() {
+            let focus = files.focus_handle(cx);
+            window.focus(&focus, cx);
+        }
+    }
+
+    /// What shows the file in the first tab.
+    pub(crate) const fn reader(&self) -> &Entity<Reader> {
+        &self.reader
     }
 
     /// Whether everything about what is chosen is on screen.
@@ -182,7 +192,7 @@ impl Aside {
             && self.opening.is_none()
             && self.coming.is_none()
             && self.pages.as_ref().is_none_or(ready)
-            && self.glance.read(cx).is_settled()
-            && self.summary.read(cx).is_settled()
+            && self.reader.read(cx).is_settled(cx)
+            && self.summary.read(cx).is_settled(cx)
     }
 }

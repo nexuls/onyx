@@ -8,6 +8,7 @@ use onyx_workbench::Side;
 use super::*;
 
 mod pages;
+mod texts;
 
 const PREVIEW: &str = "About what is chosen";
 
@@ -171,7 +172,7 @@ async fn it_follows_what_is_chosen(cx: &mut TestAppContext) {
     assert!(look.shows(PREVIEW));
     look.wait_until_shows("What is in the folder");
     look.keys("end");
-    look.wait_until_shows("Beginning of the text");
+    look.wait_until_shows("Text tools");
     look.keys("up");
     look.wait_until_shows("Icon of the file");
     look.keys(main_key!("a"));
@@ -192,10 +193,10 @@ async fn while_an_arrow_is_held_only_the_last_file_is_read(cx: &mut TestAppConte
     for key in ["down", "down", "down", "up", "down"] {
         look.keys(key);
         look.pass(60);
-        assert!(!look.shows("Beginning of the text"));
+        assert!(!look.shows("Text tools"));
     }
     look.keys("up");
-    look.wait_until_shows("Beginning of the text");
+    look.wait_until_shows("Text tools");
 }
 
 #[gpui_kit::test]
@@ -241,7 +242,7 @@ async fn it_comes_back_with_what_was_chosen_meanwhile(cx: &mut TestAppContext) {
     look.keys("down");
     look.pass(1000);
     look.keys("alt-p");
-    look.wait_until_shows("Beginning of the text");
+    look.wait_until_shows("Text tools");
 }
 
 #[gpui_kit::test]

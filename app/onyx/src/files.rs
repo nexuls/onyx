@@ -29,10 +29,12 @@ mod folders;
 mod git;
 mod opening;
 mod peeking;
+mod reading;
 mod shells;
 mod viewing;
 
 pub(crate) use editing::losses;
+pub(crate) use reading::Spot;
 pub(crate) use viewing::viewer_tools;
 
 /// What the tabs are for.
@@ -149,9 +151,10 @@ impl Files {
         let events = [
             cx.subscribe_in(&workspace, window, Self::on_workspace_event),
             // The current tab may be another one now.
-            cx.observe(&workspace, |files, _, cx| {
+            cx.observe_in(&workspace, window, |files, _, window, cx| {
                 files.remember(cx);
                 files.note_front(cx);
+                files.tell_readers(window, cx);
                 cx.notify();
             }),
         ];
@@ -192,7 +195,11 @@ impl Files {
         match event {
             WorkspaceEvent::NewTabWanted => self.new_tab(window, cx),
             WorkspaceEvent::Closed(spot, view) => {
-                self.links.remove(&view.entity_id());
+                let links = self.links.remove(&view.entity_id());
+                if let Some(aside) = links.and_then(|links| links.aside) {
+                    let reader = aside.read(cx).reader().clone();
+                    self.rescue(&reader, window, cx);
+                }
                 let content = view.read(cx).content(cx);
                 if !matches!(content, TabContent::Start(_)) {
                     self.closed.push(spot.position, (spot.pane, content));

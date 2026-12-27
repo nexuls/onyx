@@ -28,7 +28,7 @@ fn save_card(name: &str, width: f32, look: Appearance, tree: &Tree, chosen: &str
         .detach();
     };
     let ready = |shell: &Shell, cx: &App| match shell.content() {
-        Some(Content::QuickPreview(card)) => card.read(cx).is_settled(cx),
+        Some(Content::QuickPreview(_, reader)) => reader.read(cx).is_settled(cx),
         _ => false,
     };
     let window = size(px(width), px(720.0));
@@ -43,6 +43,10 @@ fn save_screenshots_of_the_quick_preview() {
     tree.write("notes.md", &lines.repeat(60));
     let (dark, light) = (Appearance::Dark, Appearance::Light);
     save_card("quick-text", 1200.0, light, &tree, "notes.md");
+    tree.write("page.md", super::aside::PAGE);
+    tree.write("main.rs", super::editing::CODE);
+    save_card("quick-page", 1200.0, dark, &tree, "page.md");
+    save_card("quick-code", 1200.0, light, &tree, "main.rs");
     save_card("quick-none", 1200.0, dark, &tree, "Archive.zip");
     let long = FILES[11].split(" = ").next().unwrap();
     save_card("quick-narrow", 560.0, light, &tree, long);

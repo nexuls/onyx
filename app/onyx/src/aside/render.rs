@@ -92,11 +92,7 @@ impl Aside {
     /// The content of the tab in front.
     fn page(&self, cx: &Context<Self>) -> Option<AnyElement> {
         let page = match (self.front()?, &self.subject) {
-            (Tab::Preview, _) => div()
-                .size_full()
-                .p(space::MEDIUM)
-                .child(self.glance.clone())
-                .into_any_element(),
+            (Tab::Preview, _) => self.reader.clone().into_any_element(),
             (Tab::Properties(_), Some(Subject::Many { kinds, size })) => {
                 overview(*kinds, *size, cx).into_any_element()
             }

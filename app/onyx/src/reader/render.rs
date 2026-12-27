@@ -1,0 +1,65 @@
+//! Draws the file, and says so if it is changed somewhere else.
+
+use gpui_kit::base::TestSupportExt as _;
+use gpui_kit::prelude::*;
+use gpui_kit::{Context, Role, Window, div};
+use onyx_ui::components::{Room, word_button};
+use onyx_ui::tokens::space;
+use onyx_ui::{ActiveStrata as _, ToHsla as _};
+
+use super::{CONTEXT, LeaveText, Reader, ReaderEvent};
+
+impl Render for Reader {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let reader = div()
+            .id("reader")
+            .key_context(CONTEXT)
+            .size_full()
+            .flex()
+            .flex_col()
+            .on_action(cx.listener(|_, _: &LeaveText, _, cx| cx.emit(ReaderEvent::KeysLeft)));
+        match self.text() {
+            // Only a text takes the keys. A click on a picture leaves them with the files.
+            Some(text) => reader.track_focus(&self.keys).child(text.clone()),
+            None => reader
+                .when(self.in_tab, |reader| reader.child(Self::elsewhere(cx)))
+                .child(
+                    div()
+                        .flex_1()
+                        .min_h_0()
+                        .p(space::MEDIUM)
+                        .child(self.glance.clone()),
+                ),
+        }
+    }
+}
+
+impl Reader {
+    fn elsewhere(cx: &Context<Self>) -> impl IntoElement + use<> {
+        let palette = cx.strata().palette();
+        let show = word_button("show-tab", "Show the tab", Room::Bar);
+        div()
+            .id("in-a-tab")
+            .role(Role::Status)
+            .aria_label("This file is open in a tab")
+            .test_support()
+            .flex_none()
+            .px(space::MEDIUM)
+            .py(space::TIGHT)
+            .flex()
+            .items_center()
+            .gap(space::SMALL)
+            .border_b_1()
+            .border_color(palette.hairline.hsla())
+            .text_sm()
+            .text_color(palette.muted.hsla())
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .truncate()
+                    .child("This file is open in a tab"),
+            )
+            .child(show.on_click(cx.listener(|reader, _, window, cx| reader.show_tab(window, cx))))
+    }
+}

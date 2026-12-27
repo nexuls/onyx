@@ -7,12 +7,12 @@ use gpui_kit::prelude::*;
 use gpui_kit::{Context, Entity, Focusable as _, Subscription, Window};
 use onyx_browse_ui::{BrowseEvent, BrowseView};
 use onyx_core::{AbsPath, NonEmpty};
-use onyx_preview_ui::{Looked, Step, ViewerEvent, ViewerView};
+use onyx_preview_ui::{CardBody, Looked, Step, ViewerEvent, ViewerView};
 
 use super::Shell;
 use super::dialog::Content;
-use crate::files::viewer_tools;
-use crate::thumbnails;
+use crate::files::{Spot, viewer_tools};
+use crate::reader::{Around, Reader, ReaderEvent};
 
 impl Shell {
     /// Shows what is chosen in the folder on screen.
@@ -23,8 +23,19 @@ impl Shell {
         let Some(looked) = in_question(files.read(cx)) else {
             return;
         };
-        let pictures = thumbnails::model(cx);
-        let view = cx.new(|cx| ViewerView::card(looked, pictures, cx));
+        let tabs = self.files.downgrade();
+        let reader = cx.new(|cx| Reader::new(Around::Card, tabs, cx));
+        read(&reader, &looked, window, cx);
+        let typing = reader.downgrade();
+        let body = CardBody {
+            view: reader.clone().into(),
+            glance: reader.read(cx).glance().clone(),
+            is_typing: Box::new(move |window, cx| {
+                let reader = typing.upgrade();
+                reader.is_some_and(|reader| reader.read(cx).is_typing(window, cx))
+            }),
+        };
+        let view = cx.new(|cx| ViewerView::card(looked, body, cx));
         view.update(cx, |view, cx| {
             view.set_tools(viewer_tools());
             view.focus(window, cx);
@@ -34,6 +45,16 @@ impl Shell {
             shell.on_quick_event(&behind, *event, window, cx);
         });
         let card = view.downgrade();
+        let leaving = cx.subscribe_in(&reader, window, {
+            let card = card.clone();
+            move |shell, _, event, window, cx| match event {
+                ReaderEvent::KeysLeft => {
+                    let _ = card.update(cx, |card, cx| card.focus(window, cx));
+                }
+                ReaderEvent::ShownInTab => shell.close_dialog(window, cx),
+            }
+        });
+        let shown = reader.clone();
         let choices = cx.subscribe_in(&files, window, move |shell, files, event, window, cx| {
             if !matches!(event, BrowseEvent::Chosen(_) | BrowseEvent::FilesChanged) {
                 return;
@@ -41,13 +62,27 @@ impl Shell {
             // The last one may have been deleted.
             match in_question(files.read(cx)) {
                 Some(looked) => {
+                    read(&shown, &looked, window, cx);
                     let _ = card.update(cx, |card, cx| card.show(looked, cx));
                 }
                 None => shell.close_dialog(window, cx),
             }
         });
-        let events = Subscription::join(events, choices);
-        self.show_dialog(Content::QuickPreview(view), events, window, cx);
+        let events = Subscription::join(Subscription::join(events, choices), leaving);
+        self.show_dialog(Content::QuickPreview(view, reader), events, window, cx);
+    }
+
+    /// Puts a text that was changed on the card into a tab, before the card goes.
+    pub(super) fn keep_text_of_card(&self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(Content::QuickPreview(_, reader)) = self.content() else {
+            return;
+        };
+        let text = reader.update(cx, |reader, cx| reader.take_changed(window, cx));
+        if let Some(text) = text {
+            self.files.update(cx, |files, cx| {
+                files.receive(text, Spot::Behind, window, cx);
+            });
+        }
     }
 
     fn on_quick_event(
@@ -83,7 +118,7 @@ impl Shell {
         cx: &Context<Self>,
     ) -> Option<NonEmpty<AbsPath>> {
         let on_card = match self.content() {
-            Some(Content::QuickPreview(card)) => Some(card),
+            Some(Content::QuickPreview(card, _)) => Some(card),
             _ => None,
         };
         let in_tab = || {
@@ -94,6 +129,11 @@ impl Shell {
         let viewer = on_card.or_else(in_tab)?;
         Some(NonEmpty::one(viewer.read(cx).path().clone()))
     }
+}
+
+fn read(reader: &Entity<Reader>, looked: &Looked, window: &mut Window, cx: &mut Context<Shell>) {
+    let (path, category) = (looked.path.clone(), looked.category);
+    reader.update(cx, |reader, cx| reader.show(path, category, window, cx));
 }
 
 fn in_question(files: &BrowseView) -> Option<Looked> {

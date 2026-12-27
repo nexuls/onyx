@@ -15,8 +15,10 @@ use gpui_kit::{
 use onyx_core::{AbsPath, Category};
 use onyx_preview::{FolderWatch, Nearby, Way};
 
+pub use self::card::{CardBody, IsTyping};
 use crate::{GlanceView, ThumbnailModel};
 
+mod card;
 mod render;
 #[cfg(test)]
 mod tests;
@@ -87,7 +89,7 @@ enum Place {
         /// Looks again whenever something happens in the folder.
         _following: Task<()>,
     },
-    Card,
+    Card(CardBody),
 }
 
 impl EventEmitter<ViewerEvent> for ViewerView {}
@@ -109,27 +111,25 @@ impl ViewerView {
             nearby: None,
             _following: Self::follow(&path, cx),
         };
-        Self::new(picture(path), place, pictures, cx)
+        let glance = cx.new(|_| GlanceView::new(pictures));
+        Self::new(picture(path), place, glance, cx)
     }
 
     /// The quick preview of anything.
-    pub fn card(
-        looked: Looked,
-        pictures: Option<Entity<ThumbnailModel>>,
-        cx: &mut Context<Self>,
-    ) -> Self {
-        Self::new(looked, Place::Card, pictures, cx)
+    pub fn card(looked: Looked, body: CardBody, cx: &mut Context<Self>) -> Self {
+        let glance = body.glance.clone();
+        Self::new(looked, Place::Card(body), glance, cx)
     }
 
     fn new(
         looked: Looked,
         place: Place,
-        pictures: Option<Entity<ThumbnailModel>>,
+        glance: Entity<GlanceView>,
         cx: &mut Context<Self>,
     ) -> Self {
         let view = Self {
             looked,
-            glance: cx.new(|_| GlanceView::new(pictures)),
+            glance,
             place,
             tools: Vec::new(),
             focus: cx.focus_handle(),
@@ -152,7 +152,7 @@ impl ViewerView {
     /// Whether everything that was asked for is on screen.
     #[must_use]
     pub fn is_settled(&self, cx: &App) -> bool {
-        self.glance.read(cx).is_settled()
+        self.glance.read(cx).is_settled(cx)
     }
 
     /// Gives the keys to the viewer.
@@ -181,6 +181,10 @@ impl ViewerView {
     }
 
     fn look(&self, cx: &mut Context<Self>) {
+        // A card is told by the app, which knows more views than there are here.
+        if matches!(self.place, Place::Card(_)) {
+            return;
+        }
         let (path, category) = (self.looked.path.clone(), self.looked.category);
         self.glance
             .update(cx, |glance, cx| glance.show(path, category, cx));
@@ -209,7 +213,7 @@ impl ViewerView {
             Place::Tab { nearby, .. } => nearby
                 .as_ref()
                 .is_some_and(|nearby| nearby.beside(self.path(), way).is_some()),
-            Place::Card => true,
+            Place::Card(_) => true,
         }
     }
 

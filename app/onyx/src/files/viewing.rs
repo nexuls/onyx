@@ -6,7 +6,6 @@ use onyx_apps_ui::OpenWith;
 use onyx_core::AbsPath;
 use onyx_preview_ui::{ViewerEvent, ViewerTool};
 use onyx_properties_ui::ShowProperties;
-use onyx_workbench::TabContent;
 
 use super::Files;
 use crate::own_app::View;
@@ -37,13 +36,18 @@ impl Files {
         cx: &mut Context<Self>,
     ) {
         self.with_view(file, window, cx, |files, file, view, window, cx| {
-            let content = match view {
-                Some(view) if files.tab_in(view, &file, cx).is_some() => return,
-                Some(View::Picture) => TabContent::Viewed(file),
-                Some(View::Text) => TabContent::File(file),
-                None => return cx.open_with_system(file.as_path()),
+            let Some(view) = view else {
+                return cx.open_with_system(file.as_path());
             };
-            files.open_content_behind(&content, window, cx);
+            if files.tab_in(view, &file, cx).is_none() {
+                let mut content = files.view_of(view, file, window, cx);
+                content.keep();
+                let tab = cx.new(|_| content);
+                files.listen(&tab, window, cx);
+                files.change(window, cx, |workspace| {
+                    workspace.focused_mut().tabs.open_behind(tab);
+                });
+            }
         });
     }
 
@@ -102,7 +106,7 @@ impl Files {
             Self::keep(&tab, cx);
             self.show(&tab, window, cx);
         } else {
-            let mut content = TabView::passing(view, file, window, cx);
+            let mut content = self.view_of(view, file, window, cx);
             content.keep();
             self.replace_passing(content, window, cx);
         }

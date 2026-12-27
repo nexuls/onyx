@@ -24,6 +24,7 @@ mod start;
 pub(crate) use self::label::name as name_of;
 use self::start::StartView;
 use crate::own_app::View;
+use crate::reader::open_text;
 use crate::thumbnails;
 
 /// The view in one tab.
@@ -124,7 +125,7 @@ impl TabView {
             TabContent::File(file) => {
                 let file = file.clone();
                 Self::File {
-                    view: cx.new(|cx| EditorView::new(file, window, cx)),
+                    view: open_text(file, window, cx),
                     kept: true,
                 }
             }
@@ -191,7 +192,7 @@ impl TabView {
         match view {
             View::Picture => Self::new_viewer(file, false, cx),
             View::Text => Self::File {
-                view: cx.new(|cx| EditorView::new(file, window, cx)),
+                view: open_text(file, window, cx),
                 kept: false,
             },
         }

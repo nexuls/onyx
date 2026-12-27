@@ -11,7 +11,7 @@ use gpui_kit::{
 };
 use onyx_core::Category;
 use onyx_preview::Summary;
-use onyx_ui::components::FileIcon;
+use onyx_ui::components::{FileIcon, Room, word_button};
 use onyx_ui::tokens::{RowSizes as _, radius, space, text};
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
 
@@ -29,15 +29,26 @@ impl Render for GlanceView {
             Shown::Picture(picture) => picture.clone().into_any_element(),
             Shown::Text(beginning) => page(beginning, &self.scroll, cx).into_any_element(),
             Shown::Folder(summary) => folder(summary, cx),
+            Shown::Bytes(bytes) => {
+                let width = self.room.width;
+                bytes.update(cx, |bytes, cx| bytes.fit(width, cx));
+                bytes.clone().into_any_element()
+            }
             Shown::Icon {
                 category,
                 name,
                 reason,
+                bytes,
             } => frame()
                 .child(FileIcon::new(*category).named(name.clone()).size(ICON))
                 .children(reason.clone().map(|reason| {
                     let reason = div().px(space::MEDIUM).text_center().child(reason);
                     reason.text_size(text::SMALL).text_color(muted)
+                }))
+                .children(bytes.clone().map(|path| {
+                    word_button("show-bytes", "Show its bytes", Room::Open).on_click(
+                        cx.listener(move |view, _, _, cx| view.show_bytes(path.clone(), cx)),
+                    )
                 }))
                 .into_any_element(),
         };
@@ -64,6 +75,7 @@ impl GlanceView {
             Shown::Picture(_) => "Preview of the picture",
             Shown::Text(_) => "Beginning of the text",
             Shown::Folder(_) => "What is in the folder",
+            Shown::Bytes(_) => "Bytes of the file",
             Shown::Icon { .. } => "Icon of the file",
         }
     }

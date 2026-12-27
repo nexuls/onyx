@@ -50,6 +50,7 @@ impl Shell {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> bool {
+        self.keep_texts(&leaving, window, cx);
         let losses = losses(&self.leaving_tabs(&leaving, cx), cx);
         if losses.is_empty() {
             return false;
@@ -70,6 +71,23 @@ impl Shell {
         });
         self.show_dialog(Content::Closing(view), events, window, cx);
         true
+    }
+
+    /// Texts outside of the tabs come into some, where they are not overlooked.
+    fn keep_texts(&self, leaving: &Leaving, window: &mut Window, cx: &mut Context<Self>) {
+        self.keep_text_of_card(window, cx);
+        let below = match leaving {
+            Leaving::Tab(_) => return,
+            Leaving::Geode(_) | Leaving::Window => None,
+            Leaving::Files(root, _) => Some(root),
+        };
+        for files in self.all_files() {
+            files.update(cx, |files, cx| {
+                files.keep_texts(window, cx, |path| {
+                    below.is_none_or(|root| path.is_below(root))
+                });
+            });
+        }
     }
 
     fn leaving_tabs(&self, leaving: &Leaving, cx: &Context<Self>) -> Vec<Entity<TabView>> {

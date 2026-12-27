@@ -10,7 +10,7 @@ fn is_listed(shell: &Shell, cx: &App) -> bool {
         Some(
             Content::Settings(_)
             | Content::Apps(_)
-            | Content::QuickPreview(_)
+            | Content::QuickPreview(..)
             | Content::Closing(_)
             | Content::Trust(_)
             | Content::Doubt(_)

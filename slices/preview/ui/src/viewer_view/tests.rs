@@ -86,7 +86,15 @@ async fn a_card_leaves_the_way_to_the_files_behind_it(cx: &mut TestAppContext) {
         category: Category::Other,
         modified: None,
     };
-    let make = |cx: &mut Context<ViewerView>| ViewerView::card(looked, None, cx);
+    let make = |cx: &mut Context<ViewerView>| {
+        let glance = cx.new(|_| GlanceView::new(None));
+        let body = CardBody {
+            view: glance.clone().into(),
+            glance,
+            is_typing: Box::new(|_, _| false),
+        };
+        ViewerView::card(looked, body, cx)
+    };
     let (window, view) = open(cx, make).await;
     let heard = Rc::new(RefCell::new(Vec::new()));
     let events = Rc::clone(&heard);

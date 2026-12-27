@@ -6,6 +6,7 @@
 //! [`ViewerView`] puts a frame around that, for a tab and for the quick preview.
 
 mod actions;
+mod bytes_view;
 mod glance_view;
 mod maker;
 mod picture_view;
@@ -15,4 +16,4 @@ mod viewer_view;
 pub use actions::{TogglePreview, init, shortcuts};
 pub use glance_view::GlanceView;
 pub use thumbnails::{Found, ThumbnailModel, Wanted};
-pub use viewer_view::{Looked, Step, ViewerEvent, ViewerTool, ViewerView};
+pub use viewer_view::{CardBody, IsTyping, Looked, Step, ViewerEvent, ViewerTool, ViewerView};

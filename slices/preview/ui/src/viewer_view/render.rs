@@ -13,7 +13,7 @@ use onyx_ui::{ActiveStrata as _, ToHsla as _};
 use super::{Place, Step, ViewerEvent, ViewerView};
 use crate::actions::{
     CloseQuickPreview, FileAbove, FileBelow, NextFile, OpenShown, PreviousFile, QUICK,
-    ShowRealSize, ShowWhole, TurnLeft, TurnRight, VIEWER, ZoomIn, ZoomOut,
+    ShowRealSize, ShowWhole, TYPING, TurnLeft, TurnRight, VIEWER, ZoomIn, ZoomOut,
 };
 use crate::picture_view::PictureView;
 
@@ -21,26 +21,28 @@ use crate::picture_view::PictureView;
 const HEADER: Pixels = px(40.0);
 
 impl Render for ViewerView {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         // The bar of a picture says more once that is there.
-        let content = div()
-            .flex_1()
-            .min_h_0()
-            .p(space::MEDIUM)
-            .child(self.glance.clone());
+        let content = div().flex_1().min_h_0();
+        let content = match &self.place {
+            Place::Tab { .. } => content.p(space::MEDIUM).child(self.glance.clone()),
+            Place::Card(body) => content.child(body.view.clone()),
+        };
         let view = div()
             .id("viewer")
             .role(match self.place {
                 Place::Tab { .. } => Role::Group,
-                Place::Card => Role::Dialog,
+                Place::Card(_) => Role::Dialog,
             })
             .aria_label(match self.place {
                 Place::Tab { .. } => "Viewer",
-                Place::Card => "Quick preview",
+                Place::Card(_) => "Quick preview",
             })
             .key_context(match self.place {
                 Place::Tab { .. } => VIEWER,
-                Place::Card => QUICK,
+                // Letters are letters there, and not commands.
+                Place::Card(ref body) if (body.is_typing)(window, cx) => TYPING,
+                Place::Card(_) => QUICK,
             })
             .test_support()
             .size_full()
@@ -52,7 +54,7 @@ impl Render for ViewerView {
         match self.place {
             Place::Tab { .. } => view.track_focus(&self.focus).into_any_element(),
             // Nothing behind the card can be reached with Tab.
-            Place::Card => view
+            Place::Card(_) => view
                 .focus_trap("quick-preview", &self.focus)
                 .into_any_element(),
         }
@@ -113,7 +115,7 @@ impl ViewerView {
             None => self.path().as_path().display().to_string(),
         };
         let name = SharedString::from(name);
-        let is_card = matches!(self.place, Place::Card);
+        let is_card = matches!(self.place, Place::Card(_));
         let has_picture = self.glance.read(cx).picture().is_some();
         let turn = has_picture.then(|| {
             Self::button(

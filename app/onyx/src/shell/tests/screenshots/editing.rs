@@ -66,6 +66,14 @@ fn save_screenshots_of_texts() {
     save("text-dark", Appearance::Dark, "main.rs", &tree, &changed);
     let find = ["ctrl-h", "w", "o", "r", "d"];
     save("text-find", Appearance::Light, "main.rs", &tree, &find);
+    tree.write("page.md", super::aside::PAGE);
+    save(
+        "text-page",
+        Appearance::Light,
+        "page.md",
+        &tree,
+        &["ctrl-shift-v"],
+    );
     save("text-none", Appearance::Dark, "Archive.zip", &tree, &[]);
     for (name, look) in [
         ("text-closing-light", Appearance::Light),

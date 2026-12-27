@@ -12,6 +12,7 @@ mod memory;
 mod menu;
 mod own_app;
 mod question;
+mod reader;
 mod settings;
 mod shell;
 mod start;

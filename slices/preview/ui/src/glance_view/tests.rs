@@ -37,7 +37,7 @@ fn settle(view: &Entity<GlanceView>, cx: &mut TestAppContext) -> &'static str {
     let start = Instant::now();
     loop {
         cx.run_until_parked();
-        if view.read_with(cx, |view, _| view.is_settled()) {
+        if view.read_with(cx, GlanceView::is_settled) {
             return view.read_with(cx, |view, _| view.label());
         }
         assert!(start.elapsed() < Duration::from_secs(10), "no answer");

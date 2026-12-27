@@ -2,7 +2,7 @@
 //! since only the app itself can start the program for that.
 
 use super::super::dialog::Content;
-use super::editing::wait_for_text;
+use super::editing::{has, wait_for_content, wait_for_text};
 use super::transfers::press;
 use super::*;
 
@@ -12,7 +12,7 @@ const PICTURES: &[&str] = &["a.gif = GIF89a", "b.txt = 1", "c.gif = GIF89a", "d/
 fn on_card(shell: &Entity<Shell>, cx: &mut TestAppContext) -> Option<String> {
     cx.run_until_parked();
     cx.update(|cx| match shell.read(cx).content() {
-        Some(Content::QuickPreview(card)) => Some(name(card.read(cx).path())),
+        Some(Content::QuickPreview(card, _)) => Some(name(card.read(cx).path())),
         _ => None,
     })
 }
@@ -126,4 +126,41 @@ async fn a_picture_goes_along_when_it_is_renamed_and_comes_back(cx: &mut TestApp
         tab.content(cx)
     });
     assert_eq!(content, TabContent::Viewed(path("new.gif")));
+}
+
+#[gpui_kit::test]
+async fn letters_on_the_card_are_written_and_never_lost(cx: &mut TestAppContext) {
+    let tree = Tree::new(&["a.txt = 1", "b.txt = 2"]);
+    let (window, shell) = open(tree.path(), cx).await;
+    wait_for_status(&shell, "2 items", cx);
+    press(window, "home space", cx);
+    let start = Instant::now();
+    while !has("Text", window, cx) {
+        assert!(start.elapsed() < Duration::from_secs(10), "no text");
+        std::thread::sleep(Duration::from_millis(2));
+    }
+    let keys = cx.update(|cx| match shell.read(cx).content() {
+        Some(Content::QuickPreview(_, reader)) => reader.read(cx).text().unwrap().focus_handle(cx),
+        _ => unreachable!(),
+    });
+    cx.update_window(window, |_, window, cx| window.focus(&keys, cx))
+        .unwrap();
+    // These would close the card, go to another file or turn a picture.
+    press(window, "ctrl-home space r 0 right enter", cx);
+    assert_eq!(on_card(&shell, cx).as_deref(), Some("a.txt"));
+    // First the keys go back to the card, and then it closes.
+    press(window, "escape", cx);
+    assert_eq!(on_card(&shell, cx).as_deref(), Some("a.txt"));
+    press(window, "escape", cx);
+    assert_eq!(on_card(&shell, cx), None);
+    let (titles, position) = tabs(&shell, cx);
+    assert_eq!(
+        (titles[1].as_ref(), titles.len(), position),
+        ("a.txt", 2, 0)
+    );
+    press(window, "ctrl-tab", cx);
+    wait_for_text(&shell, true, cx);
+    press(window, main_key!("s"), cx);
+    // The new line begins like the one before.
+    wait_for_content(&tree, "a.txt", " r01\n ", cx);
 }

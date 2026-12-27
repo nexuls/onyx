@@ -8,6 +8,9 @@ pub(crate) const VIEWER: &str = "Viewer";
 /// Set on one that is only a card over the files.
 pub(crate) const QUICK: &str = "Viewer QuickPreview";
 
+/// The same while somebody types in it.
+pub(crate) const TYPING: &str = "QuickPreviewText";
+
 actions!(
     preview,
     [

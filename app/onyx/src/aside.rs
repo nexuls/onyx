@@ -22,8 +22,9 @@ use onyx_ui::Glide;
 
 use self::pages::{Coming, Pages};
 use self::subject::{Subject, Tab};
+use crate::files::Files;
 use crate::memory::Memory;
-use crate::thumbnails;
+use crate::reader::{Around, Reader, ReaderEvent};
 
 mod pages;
 mod render;
@@ -49,7 +50,7 @@ pub(crate) struct Aside {
     memory: Entity<Memory>,
     apps: Arc<dyn AppService>,
     /// The file in the first tab, and what is in a folder.
-    glance: Entity<GlanceView>,
+    reader: Entity<Reader>,
     summary: Entity<GlanceView>,
     /// What the first tab shows, or will show soon.
     glanced: Option<Subject>,
@@ -70,7 +71,7 @@ pub(crate) struct Aside {
     subject: Option<Subject>,
     reading: Option<Task<()>>,
     opening: Option<Task<()>>,
-    _subscriptions: [Subscription; 2],
+    _subscriptions: [Subscription; 3],
 }
 
 impl EventEmitter<AsideEvent> for Aside {}
@@ -79,6 +80,7 @@ impl Aside {
     /// For these files. It lays itself beside them.
     pub(crate) fn new(
         files: &Entity<BrowseView>,
+        tabs: WeakEntity<Files>,
         memory: Entity<Memory>,
         apps: Arc<dyn AppService>,
         window: &mut Window,
@@ -86,12 +88,16 @@ impl Aside {
     ) -> Self {
         let this = cx.entity();
         files.update(cx, |files, cx| files.set_beside(this.into(), cx));
-        let pictures = thumbnails::model(cx);
+        let reader = cx.new(|cx| Reader::new(Around::Files, tabs, cx));
         let panel = memory.read(cx).preview().panel;
         Self {
             _subscriptions: [
                 cx.subscribe_in(files, window, |aside, _, event, window, cx| {
                     aside.hear(event, window, cx);
+                }),
+                cx.subscribe_in(&reader, window, |aside, _, event, window, cx| match event {
+                    ReaderEvent::KeysLeft => aside.leave(window, cx),
+                    ReaderEvent::ShownInTab => {}
                 }),
                 cx.observe_in(&memory, window, |aside, memory, window, cx| {
                     let panel = memory.read(cx).preview().panel;
@@ -104,7 +110,7 @@ impl Aside {
             files: files.downgrade(),
             memory,
             apps,
-            glance: cx.new(|_| GlanceView::new(pictures)),
+            reader,
             summary: cx.new(|_| GlanceView::new(None)),
             glanced: None,
             pages: None,
@@ -215,6 +221,10 @@ impl Aside {
         }
         let room = if self.is_shown() { self.width } else { px(0.0) };
         files.update(cx, |files, cx| files.set_room(room, cx));
+        if !self.is_shown() {
+            self.reader
+                .update(cx, |reader, cx| reader.put_away(window, cx));
+        }
         if self.is_shown() && self.subject.is_none() && self.reading.is_none() {
             self.read(window, cx);
         }

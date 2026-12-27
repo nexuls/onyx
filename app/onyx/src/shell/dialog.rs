@@ -16,6 +16,7 @@ use onyx_ui::{ActiveStrata as _, Glide, ToHsla as _};
 use super::Shell;
 use crate::closing::ClosingView;
 use crate::doubt::DoubtView;
+use crate::reader::Reader;
 use crate::settings::{Page, SettingsEvent, SettingsView};
 use crate::trust::TrustView;
 use crate::unlock::UnlockView;
@@ -33,7 +34,8 @@ pub(super) enum Content {
     Trash(Entity<TrashView>),
     Apps(Entity<AppsView>),
     Properties(Entity<PropertiesView>),
-    QuickPreview(Entity<ViewerView>),
+    /// With what shows the file on it.
+    QuickPreview(Entity<ViewerView>, Entity<Reader>),
     Closing(Entity<ClosingView>),
     Trust(Entity<TrustView>),
     Doubt(Entity<DoubtView>),
@@ -47,7 +49,7 @@ impl Content {
             Self::Trash(view) => view.update(cx, |view, cx| view.focus(window, cx)),
             Self::Apps(view) => view.update(cx, |view, cx| view.focus(window, cx)),
             Self::Properties(view) => view.update(cx, |view, cx| view.focus(window, cx)),
-            Self::QuickPreview(view) => view.update(cx, |view, cx| view.focus(window, cx)),
+            Self::QuickPreview(view, _) => view.update(cx, |view, cx| view.focus(window, cx)),
             Self::Closing(view) => view.update(cx, |view, cx| view.focus(window, cx)),
             Self::Trust(view) => view.update(cx, |view, cx| view.focus(window, cx)),
             Self::Doubt(view) => view.update(cx, |view, cx| view.focus(window, cx)),
@@ -61,7 +63,7 @@ impl Content {
             Self::Trash(view) => view.clone().into_any_element(),
             Self::Apps(view) => view.clone().into_any_element(),
             Self::Properties(view) => view.clone().into_any_element(),
-            Self::QuickPreview(view) => view.clone().into_any_element(),
+            Self::QuickPreview(view, _) => view.clone().into_any_element(),
             Self::Closing(view) => view.clone().into_any_element(),
             Self::Trust(view) => view.clone().into_any_element(),
             Self::Doubt(view) => view.clone().into_any_element(),
@@ -77,7 +79,7 @@ impl Content {
             Self::Apps(_) => (px(440.0), Some(px(520.0))),
             Self::Properties(_) => (px(480.0), Some(px(540.0))),
             // Nearly all of the window, unless that is very large.
-            Self::QuickPreview(_) => (px(1400.0), Some(px(1000.0))),
+            Self::QuickPreview(..) => (px(1400.0), Some(px(1000.0))),
             Self::Closing(_) | Self::Trust(_) | Self::Doubt(_) => (px(480.0), None),
             Self::Unlock(_) => (px(400.0), None),
         }
@@ -161,6 +163,7 @@ impl Shell {
         cx: &mut Context<Self>,
     ) {
         self.note_settings_page(cx);
+        self.keep_text_of_card(window, cx);
         self.dialog = Some(Dialog {
             content,
             leaving: false,
@@ -205,6 +208,7 @@ impl Shell {
     pub(super) fn close_dialog(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.has_dialog() {
             self.note_settings_page(cx);
+            self.keep_text_of_card(window, cx);
             if let Some(dialog) = &mut self.dialog {
                 dialog.leaving = true;
             }

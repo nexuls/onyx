@@ -70,7 +70,8 @@ impl Files {
                 });
                 versions = Some(Versioned::files(&view, &self.repositories, cx));
                 let (memory, apps) = (self.memory.clone(), self.apps.service());
-                let beside = cx.new(|cx| Aside::new(&view, memory, apps, window, cx));
+                let tabs = cx.weak_entity();
+                let beside = cx.new(|cx| Aside::new(&view, tabs, memory, apps, window, cx));
                 cx.subscribe(&beside, |_, _, AsideEvent(wanted), cx| {
                     cx.emit(FilesEvent::PropertiesWanted(wanted.clone()));
                 })
@@ -84,9 +85,10 @@ impl Files {
                     Place::Explorer => self.home.clone().map(|home| (home, "Home".into())),
                     Place::Geode(folder) => Some((folder.clone(), name_of(folder))),
                 };
-                if let Some((folder, name)) = start {
-                    view.update(cx, |view, _| view.start_way_at(folder, name));
-                }
+                view.update(cx, |view, _| match start {
+                    Some((folder, name)) => view.start_way_at(folder, name),
+                    None => view.stand_alone(),
+                });
                 cx.subscribe_in(&view, window, Self::on_editor_event)
             }
             TabView::Viewer { view, .. } => {

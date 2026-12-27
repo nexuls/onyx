@@ -7,15 +7,17 @@
 use std::time::Duration;
 
 use gpui_kit::{
-    AppContext as _, Context, Entity, Pixels, ScrollHandle, SharedString, Size, Task, point, px,
-    size,
+    App, AppContext as _, Context, Entity, Pixels, ScrollHandle, SharedString, Size, Task, point,
+    px, size,
 };
 use onyx_core::{AbsPath, Category};
-use onyx_preview::{Control, Event, Glance, Side, Summary, glance};
+use onyx_preview::{Control, Side, Summary};
 
 use crate::ThumbnailModel;
+use crate::bytes_view::BytesView;
 use crate::picture_view::{How, PictureView, Source};
 
+mod beginning;
 mod render;
 #[cfg(test)]
 mod tests;
@@ -45,12 +47,15 @@ enum Shown {
     Picture(Entity<PictureView>),
     Text(SharedString),
     Folder(Summary),
+    Bytes(Entity<BytesView>),
     Icon {
         category: Category,
         /// For icon packs that have one for this type.
         name: SharedString,
         /// Why there is nothing better, if the file should have more.
         reason: Option<SharedString>,
+        /// The file, if its bytes are all that can be shown of it.
+        bytes: Option<AbsPath>,
     },
 }
 
@@ -127,8 +132,22 @@ impl GlanceView {
 
     /// Whether everything that was asked for is on screen.
     #[must_use]
-    pub const fn is_settled(&self) -> bool {
-        self.coming.is_none()
+    pub fn is_settled(&self, cx: &App) -> bool {
+        let is_there = match &self.shown {
+            Shown::Bytes(bytes) => bytes.read(cx).is_settled(),
+            Shown::Nothing
+            | Shown::Picture(_)
+            | Shown::Text(_)
+            | Shown::Folder(_)
+            | Shown::Icon { .. } => true,
+        };
+        is_there && self.coming.is_none()
+    }
+
+    /// Shows the numbers that a file is made of.
+    fn show_bytes(&mut self, path: AbsPath, cx: &mut Context<Self>) {
+        let shown = Shown::Bytes(cx.new(|cx| BytesView::new(path, cx)));
+        self.replace(shown, cx);
     }
 
     fn read_picture(&self, path: AbsPath, cx: &mut Context<Self>) -> Task<()> {
@@ -181,7 +200,11 @@ impl GlanceView {
     pub(crate) const fn picture(&self) -> Option<&Entity<PictureView>> {
         match &self.shown {
             Shown::Picture(picture) => Some(picture),
-            Shown::Nothing | Shown::Text(_) | Shown::Folder(_) | Shown::Icon { .. } => None,
+            Shown::Nothing
+            | Shown::Text(_)
+            | Shown::Folder(_)
+            | Shown::Bytes(_)
+            | Shown::Icon { .. } => None,
         }
     }
 
@@ -190,29 +213,6 @@ impl GlanceView {
     fn first_side(&self) -> Side {
         let shorter = f32::from(self.room.width.min(self.room.height));
         Side::new(pixels(shorter * self.density * 1.5))
-    }
-
-    fn read_beginning(
-        path: AbsPath,
-        category: Category,
-        cx: &Context<Self>,
-    ) -> (Control, Task<()>) {
-        let icon = icon(&path, category);
-        let job = glance(path, category);
-        let events = job.events;
-        let answer = cx.spawn(async move |view, cx| {
-            let shown = match events.recv().await {
-                Ok(Event::Finished(Glance::Text(beginning))) => Shown::Text(beginning.text.into()),
-                Ok(Event::Finished(Glance::Folder(summary))) => Shown::Folder(summary),
-                Ok(Event::Finished(Glance::Nothing)) => {
-                    icon(Some("Files of this type have no preview.".into()))
-                }
-                Err(_) => icon(None),
-                Ok(Event::Asked(question)) => match question.about {},
-            };
-            let _ = view.update(cx, |view: &mut Self, cx| view.settle(shown, cx));
-        });
-        (job.control, answer)
     }
 
     /// The answer is there.
@@ -235,6 +235,7 @@ fn icon(path: &AbsPath, category: Category) -> impl Fn(Option<SharedString>) -> 
         category,
         name: name.clone(),
         reason,
+        bytes: None,
     }
 }
 
@@ -249,7 +250,7 @@ fn pixels(length: f32) -> u16 {
 }
 
 /// Errors begin in lower case, to be part of a longer sentence.
-fn sentence(error: &str) -> SharedString {
+pub(crate) fn sentence(error: &str) -> SharedString {
     let mut letters = error.chars();
     let first = letters.next().into_iter().flat_map(char::to_uppercase);
     let sentence: String = first.chain(letters).chain(['.']).collect();

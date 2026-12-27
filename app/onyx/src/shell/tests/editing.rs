@@ -30,7 +30,7 @@ fn read(tree: &Tree, name: &str) -> String {
 
 /// Waits until a file has this content.
 #[track_caller]
-fn wait_for_content(tree: &Tree, name: &str, wanted: &str, cx: &mut TestAppContext) {
+pub(super) fn wait_for_content(tree: &Tree, name: &str, wanted: &str, cx: &mut TestAppContext) {
     let start = Instant::now();
     while read(tree, name) != wanted {
         cx.run_until_parked();

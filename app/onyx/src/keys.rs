@@ -32,6 +32,7 @@ pub(crate) fn init(cx: &mut App) {
     crate::unlock::init(cx);
     crate::doubt::init(cx);
     crate::terminal::init(cx);
+    crate::reader::init(cx);
     share_with_the_tree(cx);
     undo_among_changes(cx);
     leave_keys_to_the_shell(cx);
