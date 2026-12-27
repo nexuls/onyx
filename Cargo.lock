@@ -6178,6 +6178,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "onyx-player-ui"
+version = "0.1.0"
+dependencies = [
+ "gpui-kit",
+ "image",
+ "log",
+ "onyx-core",
+ "onyx-player",
+ "onyx-testkit",
+ "onyx-ui",
+]
+
+[[package]]
 name = "onyx-preview"
 version = "0.1.0"
 dependencies = [

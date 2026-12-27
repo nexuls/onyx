@@ -33,6 +33,7 @@ onyx-places = { path = "slices/places/logic" }
 onyx-places-ui = { path = "slices/places/ui" }
 onyx-platform = { path = "foundation/platform" }
 onyx-player = { path = "slices/player/logic" }
+onyx-player-ui = { path = "slices/player/ui" }
 onyx-preview = { path = "slices/preview/logic" }
 onyx-preview-ui = { path = "slices/preview/ui" }
 onyx-properties = { path = "slices/properties/logic" }

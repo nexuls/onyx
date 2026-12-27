@@ -1,0 +1,187 @@
+//! Draws the picture, or what stands for it, with everything that lies over it.
+
+use gpui_kit::assets::IconName;
+use gpui_kit::base::TestSupportExt as _;
+use gpui_kit::component::spinner::Spinner;
+use gpui_kit::component::{Icon, Sizable as _, Size};
+use gpui_kit::prelude::*;
+use gpui_kit::{
+    AnyElement, Bounds, Context, Div, ImageSource, MouseButton, ObjectFit, Pixels, Point, Role,
+    SharedString, Window, black, canvas, div, img, point, px, size, white,
+};
+use onyx_player::{Film, State};
+use onyx_ui::tokens::{space, text};
+
+use super::{Content, PlayerView};
+use crate::actions::CONTEXT;
+
+impl Render for PlayerView {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        self.follow_screen(window, cx);
+        let this = cx.entity();
+        let measure = canvas(
+            move |bounds, window, cx| {
+                this.update(cx, |view, cx| view.measured(bounds, window, cx));
+            },
+            |_, (), _, _| {},
+        );
+        let stage = div()
+            .id("film")
+            .absolute()
+            .inset_0()
+            .on_mouse_down(MouseButton::Left, cx.listener(Self::mouse_down))
+            .on_mouse_up(MouseButton::Left, cx.listener(Self::mouse_up))
+            .on_mouse_up_out(MouseButton::Left, cx.listener(Self::mouse_up))
+            .child(self.stage());
+        let view = div()
+            .id("player")
+            .role(Role::Group)
+            .aria_label(self.label())
+            .key_context(CONTEXT)
+            .track_focus(&self.focus)
+            .test_support()
+            .relative()
+            .size_full()
+            .overflow_hidden()
+            .bg(black())
+            .text_color(white())
+            .on_mouse_move(cx.listener(Self::mouse_moved))
+            .child(measure.absolute().size_full())
+            .child(stage)
+            .children(self.sign(window, cx))
+            .child(self.controls(window, cx))
+            .children(self.hurry_sign());
+        Self::with_commands(view, cx)
+    }
+}
+
+impl PlayerView {
+    /// For people who cannot see it, and for tests.
+    fn label(&self) -> SharedString {
+        let state = match self.player().map(onyx_player::Player::state) {
+            Some(State::Playing) => "playing",
+            Some(State::Waiting) => "waiting",
+            Some(State::Paused) => "paused",
+            Some(State::Ended) => "ended",
+            Some(State::Failed) => "not playable",
+            None => "opening",
+        };
+        format!("{}, {state}", self.title()).into()
+    }
+
+    fn stage(&self) -> AnyElement {
+        if let Some(words) = self.problem() {
+            return Self::message(IconName::Film, words, None).into_any_element();
+        }
+        if let Some(picture) = self.picture() {
+            let place = self.place_of_picture();
+            // Never by its own proportions, which would make a high one higher than its room.
+            let picture = img(ImageSource::Render(picture))
+                .absolute()
+                .left(place.origin.x)
+                .top(place.origin.y)
+                .w(place.size.width)
+                .h(place.size.height)
+                .object_fit(ObjectFit::Fill);
+            return picture.into_any_element();
+        }
+        match &self.content {
+            Content::Playing(player) if player.film().vision.is_none() => {
+                self.song(player.film()).into_any_element()
+            }
+            // Black, and after a moment a sign that something goes on.
+            Content::Playing(_)
+            | Content::Reading { .. }
+            | Content::Known(_)
+            | Content::Failed(_) => middle()
+                .child(Spinner::new().with_size(Size::Large).color(white()))
+                .into_any_element(),
+        }
+    }
+
+    /// In the middle of the room, as large as that allows. The pixels that are there may be of
+    /// another size, while a new one is on its way.
+    pub(super) fn place_of_picture(&self) -> Bounds<Pixels> {
+        let room = self.room.size;
+        let vision = self.player().and_then(|it| it.film().vision.as_ref());
+        let Some(whole) = vision.map(|vision| vision.size) else {
+            return Bounds::new(Point::default(), room);
+        };
+        #[expect(clippy::cast_precision_loss, reason = "no film has millions of pixels")]
+        let (width, height) = (whole.width() as f32, whole.height() as f32);
+        let scale = (f32::from(room.width) / width).min(f32::from(room.height) / height);
+        let taken = size(px(width * scale), px(height * scale));
+        let beside = point(room.width - taken.width, room.height - taken.height);
+        Bounds::new(beside * 0.5, taken)
+    }
+
+    fn song(&self, film: &Film) -> Div {
+        let maker = match (&film.artist, &film.album) {
+            (Some(artist), Some(album)) => Some(format!("{artist} · {album}")),
+            (Some(one), None) | (None, Some(one)) => Some(one.clone()),
+            (None, None) => None,
+        };
+        Self::message(IconName::Music, self.title(), maker.map(SharedString::from))
+    }
+
+    fn message(icon: IconName, words: SharedString, below: Option<SharedString>) -> Div {
+        middle()
+            .child(
+                Icon::new(icon)
+                    .size(px(56.0))
+                    .text_color(white().opacity(0.5)),
+            )
+            .child(
+                div()
+                    .id("player-message")
+                    .role(Role::Status)
+                    .aria_label(words.clone())
+                    .test_support()
+                    .max_w_full()
+                    .text_center()
+                    .child(words),
+            )
+            .children(below.map(|below| {
+                div()
+                    .text_size(text::SMALL)
+                    .text_color(white().opacity(0.7))
+                    .child(below)
+            }))
+    }
+
+    /// Says why it goes so fast.
+    fn hurry_sign(&self) -> Option<Div> {
+        self.is_hurried().then(|| {
+            let words = div()
+                .flex()
+                .items_center()
+                .gap(space::TIGHT)
+                .px(px(12.0))
+                .py(px(5.0))
+                .rounded_full()
+                .bg(black().opacity(0.65))
+                .text_size(text::SMALL)
+                .child("2×")
+                .child(Icon::new(IconName::FastForward).size(px(14.0)));
+            div()
+                .absolute()
+                .top(space::MEDIUM)
+                .left_0()
+                .w_full()
+                .flex()
+                .justify_center()
+                .child(words)
+        })
+    }
+}
+
+fn middle() -> Div {
+    div()
+        .size_full()
+        .p(space::LARGE)
+        .flex()
+        .flex_col()
+        .items_center()
+        .justify_center()
+        .gap(space::SMALL)
+}

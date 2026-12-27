@@ -1,0 +1,89 @@
+//! Presses every key of the player.
+
+use gpui_kit::{KeyUpEvent, Keystroke};
+use onyx_player::{Speed, State, Volume};
+
+use super::*;
+use crate::habits;
+
+impl Cinema {
+    fn release_space(&mut self) {
+        self.hand.simulate_event(KeyUpEvent {
+            keystroke: Keystroke::parse("space").unwrap(),
+        });
+    }
+}
+
+#[gpui_kit::test]
+async fn keys_go_through_a_film(cx: &mut TestAppContext) {
+    let mut film = open(FILM, Start::WhenAsked, cx).await;
+    for (key, seconds) in [
+        ("l", 10.0),
+        ("right", 15.0),
+        ("j", 5.0),
+        ("left", 0.0),
+        ("5", 50.0),
+        ("ctrl-left", 40.0),
+        ("0", 0.0),
+        ("ctrl-right", 40.0),
+        ("9", 90.0),
+        ("home", 0.0),
+    ] {
+        film.press(key);
+        assert!(film.is_near(seconds), "{key} led to {}", film.seconds());
+    }
+    film.wait(|view| !view.player().unwrap().is_moving());
+    film.press(".");
+    film.wait(|view| view.player().unwrap().place() > Duration::ZERO);
+    film.press(",");
+    film.wait(|view| view.player().unwrap().place() < Duration::from_millis(10));
+    film.press("end");
+    film.wait(|view| view.player().unwrap().place() > Duration::from_secs(99));
+}
+
+#[gpui_kit::test]
+async fn keys_change_the_speed_and_the_loudness(cx: &mut TestAppContext) {
+    let mut film = open(FILM, Start::WhenAsked, cx).await;
+    let speed = |film: &Cinema| film.ask(|player| player.look().speed.factor());
+    let mut speeds = Vec::new();
+    for key in [">", ">", "<", "<", "<"] {
+        film.press(key);
+        speeds.push(speed(&film));
+    }
+    assert_eq!(speeds, [1.25, 1.5, 1.25, 1.0, 0.75]);
+    film.hand.dispatch_action(actions::ChooseSpeed(0));
+    assert_eq!(speed(&film), Speed::all().next().unwrap().factor());
+    film.hand.dispatch_action(actions::ChooseTrack(1));
+    assert_eq!(film.ask(Player::track), 1);
+
+    let volume = |film: &Cinema| film.ask(|player| player.look().volume);
+    film.press("m");
+    assert!(volume(&film).is_silent());
+    film.press("m");
+    assert_eq!(volume(&film), Volume::default());
+    film.press("down down up");
+    let quieter = volume(&film);
+    assert!(quieter.hundredths() < Volume::default().hundredths());
+    // The next film is as loud as this one.
+    let next = open(FILM, Start::WhenAsked, cx).await;
+    assert_eq!(volume(&next), quieter);
+    cx.update(|cx| habits::set_volume(Volume::default(), cx));
+}
+
+#[gpui_kit::test]
+async fn space_plays_when_let_go_and_hurries_when_held(cx: &mut TestAppContext) {
+    let mut film = open(FILM, Start::WhenAsked, cx).await;
+    film.press("space");
+    assert!(film.is_state(State::Paused));
+    film.release_space();
+    film.wait(is_playing);
+
+    film.press("space");
+    film.wait(PlayerView::is_hurried);
+    // A held key comes again and again.
+    film.press("space space");
+    assert_eq!(film.ask(Player::speed), Speed::TWICE);
+    film.release_space();
+    assert_eq!(film.ask(Player::speed), Speed::NORMAL);
+    assert!(film.is_state(State::Playing));
+}
