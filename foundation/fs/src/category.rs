@@ -23,9 +23,9 @@ pub fn category_by_name(name: &EntryName) -> Category {
             Category::Video
         }
         "pdf" | "txt" | "md" | "doc" | "docx" | "docm" | "dotx" | "odt" | "ott" | "rtf"
-        | "epub" | "xls" | "xlsx" | "xlsm" | "xltx" | "ods" | "ots" | "csv" | "ppt" | "pptx"
-        | "pptm" | "pps" | "ppsx" | "potx" | "odp" | "otp" | "tex" | "djvu" | "mobi" | "org"
-        | "rst" | "log" => Category::Document,
+        | "epub" | "xls" | "xlsx" | "xlsm" | "xlsb" | "xltx" | "ods" | "ots" | "csv" | "tsv"
+        | "psv" | "ppt" | "pptx" | "pptm" | "pps" | "ppsx" | "potx" | "odp" | "otp" | "tex"
+        | "djvu" | "mobi" | "org" | "rst" | "log" => Category::Document,
         "rs" | "c" | "h" | "cc" | "cpp" | "hpp" | "cs" | "go" | "java" | "kt" | "swift" | "py"
         | "rb" | "php" | "js" | "mjs" | "jsx" | "ts" | "tsx" | "vue" | "svelte" | "html"
         | "css" | "scss" | "json" | "toml" | "yaml" | "yml" | "xml" | "ini" | "conf" | "sh"
