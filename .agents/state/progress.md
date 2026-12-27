@@ -1,12 +1,22 @@
 # Progress
 
-**Now:** Onyx browses files: panes with draggable tabs, list and grid, sidebar with drives, live updates. Files open with the usual app or another one. It copies, moves, links, renames, trashes and deletes them, and takes that back. In a git repository it marks changed files, shows the changes, commits and the history with its graph, stages files, hunks and single lines, commits and amends, discards changes, switches and edits branches, puts changes aside, fetches, pulls, merges and pushes. A status bar in each pane tells about what is in it. Text files are edited in tabs, and shells run in others. Geode turns the window into a workspace for one folder. The properties of files show everything about them, change permissions, compare checksums and choose the usual app. Drives are mounted, unlocked and ejected from the sidebar. A sidebar in each folder tab previews what is chosen and has its properties. Open tabs and pinned folders return at the next start.
+**Now:** Onyx browses files: panes with draggable tabs, list and grid, sidebar with drives, live updates. Files open with the usual app or another one. It copies, moves, links, renames, trashes and deletes them, and takes that back. In a git repository it marks changed files, shows the changes, commits and the history with its graph, stages files, hunks and single lines, commits and amends, discards changes, switches and edits branches, puts changes aside, fetches, pulls, merges and pushes. A status bar in each pane tells about what is in it. Text files are edited in tabs, and shells run in others. Geode turns the window into a workspace for one folder. The properties of files show everything about them, change permissions, compare checksums and choose the usual app. Drives are mounted, unlocked and ejected from the sidebar. A sidebar in each folder tab previews what is chosen and has its properties. Space shows it large on a card, and pictures open in tabs. Open tabs and pinned folders return at the next start.
 **Milestone:** [M6](../plans/m6-properties.md), built, before M5 as the user wished. [M1](../plans/m1-browse.md), [M2](../plans/m2-transfer.md) [M3](../plans/m3-workspace-tools.md) and [M4](../plans/m4-git.md) are built as well; M2 was not yet tried with other file managers. CI from M0 is paused, and not all of it passes, see [bugs](upcoming.md#bugs).
-**Next step:** task 5 of [M7](../plans/m7-preview.md), quick preview and tabs with pictures. Also open: a real USB stick and an encrypted drive, using git in Onyx for a day of real work, or trying M2 with other file managers, see [upcoming](upcoming.md).
+**Next step:** task 6 of [M7](../plans/m7-preview.md), texts, Markdown and bytes. Also open: a real USB stick and an encrypted drive, using git in Onyx for a day of real work, or trying M2 with other file managers, see [upcoming](upcoming.md).
 
 Newest entry first. Each entry says what changed, how it was checked, and what was left open.
 
 ## Log
+
+### 2026-12-27: Quick preview, and pictures in tabs (M7)
+
+- **Space shows what is chosen** on a card over the window (PRV-02): pictures, the beginning of texts, and what is in a folder. The arrows go on to other files, and the choice in the folder goes along. Space or Escape puts the card away, Enter opens the file. While a name is being typed to find it, Space still belongs to the name.
+- **Pictures open in tabs** (PRV-13, so far for pictures; texts did so before). The arrows go through the pictures of the folder, by name, and the tab says which one of how many it is. `+`, `-`, `0`, `1` and `R` zoom and turn the view; the file is never changed. Ctrl+Enter opens files behind, as it does with folders. A file has one tab in a pane. Tabs follow files that are renamed, and return at the next start.
+- **Onyx is one of the apps** in "Open with" and the properties, and the usual one for pictures and texts. Making another app the usual one sends files of that type there. What was chosen is kept in Onyx's own settings.
+- **Geode** shows pictures in its passing tab too.
+- **Left open:** full screen, which comes with presenting. GIFs stand still, and there is no slideshow and no copying of a picture yet. The arrows in a tab go by name, also if the folder is sorted otherwise.
+- **Checked:** `cargo xtask check`, compiling the logic for Windows and macOS, pictures on dark and light, and the running app: the card with a photo of 12 megapixels, turned and zoomed, a text, a PDF and a folder, pictures in a tab also in a small window, and the list of apps.
+- **Not checked:** a pinch and two fingers on a real touchpad, photos from a real camera, a network drive, and running on Windows and macOS.
 
 ### 2026-12-27: A sidebar beside the files, with preview and properties (M7)
 

@@ -140,6 +140,7 @@ Things that surprised us and would cost time again. One short entry each: the fa
 - The shell is zsh with aliases such as `get` and `cat`. Run longer scripts with `bash script.sh`.
 
 - `Input::h` of the Kit is only for fields of many lines and does nothing otherwise. Use `min_h`.
+- What a file is depends on its first bytes, not on its name. A test that wants a picture writes `GIF89a`; "holiday.jpg = small" is a text.
 - Pictures from tests have no root of the Kit, which sets the size of letters in a real window. `testing.rs` does it for them.
 
 ## User preferences

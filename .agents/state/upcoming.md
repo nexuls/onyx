@@ -59,7 +59,8 @@ The user put it before M5. Everything is built. What is left is trying it with r
 - [x] 2. Safe decoding
 - [x] 3. Thumbnails
 - [x] 4. The sidebar
-- [ ] 5. Quick preview and tabs, with pictures
+- [x] 5. Quick preview and tabs, with pictures
+- [ ] 6. Texts, Markdown and bytes
 
 The other tasks are in the plan.
 
