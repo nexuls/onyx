@@ -147,7 +147,7 @@ They take the place of task 10 in the plan of M7, and need tasks 1, 2 and 5 of i
 3. [x] **Music.** The same with cover and tags. The cover is that in the file, or else a picture called `cover`, `folder`, `front` or `album` beside it.
 4. [x] **Bar and tracks.** Chapters, small pictures, subtitles, sound tracks, speed in the menu.
 5. [x] **Theatre and small player.** Changing the size does not interrupt the sound.
-6. **Comfort.** Done: next file and repeat, going on where it was left, no sleep while a film plays, the media controls of the desktop through MPRIS, even volume, HDR. Left: a mark in the folder, stats.
+6. [x] **Comfort.** Next file and repeat, going on where it was left, no sleep while a film plays, the media controls of the desktop through MPRIS, even volume, HDR, a bar on the icons of films that were begun, stats.
 7. **Hard cases.** Pictures at uneven intervals, films filmed upright, no sound, sound only, damaged files, a file that is still being written, headphones pulled out, a drive that is ejected.
 
 ## Measured

@@ -2,11 +2,19 @@
 
 **Now:** Onyx browses files: panes with draggable tabs, list and grid, sidebar with drives, live updates. Files open with the usual app or another one. It copies, moves, links, renames, trashes and deletes them, and takes that back. In a git repository it marks changed files, shows the changes, commits and the history with its graph, stages files, hunks and single lines, commits and amends, discards changes, switches and edits branches, puts changes aside, fetches, pulls, merges and pushes. A status bar in each pane tells about what is in it. Text files are edited in tabs, and shells run in others. Geode turns the window into a workspace for one folder. The properties of files show everything about them, change permissions, compare checksums and choose the usual app. Drives are mounted, unlocked and ejected from the sidebar. Films go on in a small player in the corner. A sidebar in each folder tab previews what is chosen and has its properties. Texts can be changed right there, and Markdown is shown as a page. Space shows it large on a card, and pictures, PDFs, tables, office documents, films and music open in tabs. PDFs and slides are presented. Open tabs and pinned folders return at the next start.
 **Milestone:** [M6](../plans/m6-properties.md), built, before M5 as the user wished. [M1](../plans/m1-browse.md), [M2](../plans/m2-transfer.md) [M3](../plans/m3-workspace-tools.md) and [M4](../plans/m4-git.md) are built as well; M2 was not yet tried with other file managers. CI from M0 is paused, and not all of it passes, see [bugs](upcoming.md#bugs).
-**Next step:** the next parts of the [player](../plans/m7-player.md#tasks) (task 10 of [M7](../plans/m7-preview.md)): stats, and a mark in the folder for films that were begun. Word files and slides without LibreOffice (9b) are on hold; remind the user of them after the player. Also a talk with a PDF on two real screens. Also open: a real USB stick and an encrypted drive, using git in Onyx for a day of real work, or trying M2 with other file managers, see [upcoming](upcoming.md).
+**Next step:** the next parts of the [player](../plans/m7-player.md#tasks) (task 10 of [M7](../plans/m7-preview.md)): the hard cases (its part 7), such as damaged files, and headphones that are pulled out. Word files and slides without LibreOffice (9b) are on hold; remind the user of them after the player. Also a talk with a PDF on two real screens. Also open: a real USB stick and an encrypted drive, using git in Onyx for a day of real work, or trying M2 with other file managers, see [upcoming](upcoming.md).
 
 Newest entry first. Each entry says what changed, how it was checked, and what was left open.
 
 ## Log
+
+### 2026-12-28: Stats, and films that were begun (M7, part 6 of the player)
+
+- **Films that were begun have a bar on their icon** (PLY-08), in the list and the grid. It shows how much was seen, follows while the film plays, and goes when the film is finished. Songs have none.
+- **"Stats for nerds" in the menu** (PLY-10): format, size, size as drawn, pictures in a second, those left out, those decoded ahead, how far the picture is behind the sound, and how often it had to wait. Not in the small player, which has no room.
+- **Checked:** `cargo xtask check`, and the running app in dark and light with films made for it.
+- **Not checked:** real films, Windows and macOS.
+- **Left open:** the tree of Geode shows no bar. A film whose length is not known has none either.
 
 ### 2026-12-28: Even volume and HDR (M7, part 6 of the player)
 

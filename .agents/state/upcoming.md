@@ -72,7 +72,7 @@ The user put it before M5. Everything is built. What is left is trying it with r
   - [x] 3. Music with its cover
   - [x] 4. Small pictures on the bar, subtitles
   - [x] 5. The small player
-  - [ ] 6. Comfort. Next file, repeat, going on where a film was left, the media controls of the desktop, even volume and HDR are done. Left: stats, a mark in the folder for films that were begun
+  - [x] 6. Comfort
   - [ ] 7. Hard cases
 
 The other tasks are in the plan.
