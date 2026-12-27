@@ -60,6 +60,8 @@ env_logger = "0.11.13"
 futures-lite = "2.6"
 imagesize = "0.15.0"
 jiff = "1.1.1"
+landlock = "0.4.8"
+libc = "0.2"
 lofty = { version = "0.26.0", default-features = false, features = ["id3v2_compression_support"] }
 log = "0.4.35"
 lopdf = { version = "0.48.0", default-features = false }
@@ -67,7 +69,8 @@ md-5 = "0.11.0"
 nom-exif = { version = "3.8.2", default-features = false }
 notify = "9.0.1"
 proptest = "1.12.0"
-rustix = { version = "1.1.7", features = ["event", "fs", "process"] }
+rustix = { version = "1.1.7", features = ["event", "fs", "net", "process"] }
+seccompiler = "0.5.0"
 serde_json = "1.0"
 sha2 = "0.11.3"
 syntect = { version = "5.3.0", default-features = false, features = ["parsing"] }

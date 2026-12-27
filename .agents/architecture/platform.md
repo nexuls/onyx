@@ -23,6 +23,7 @@ foundation/platform/src/
 ├── drives.rs           trait DriveService: mount, unlock, eject
 ├── drives/udisks.rs    the same through UDisks2
 ├── accounts.rs         users and groups by their numbers
+├── confined.rs         a process of its own for files that nobody has checked
 ├── clipboard.rs …
 ```
 
@@ -43,6 +44,7 @@ foundation/platform/src/
 | File clipboard | own adapter, see below | pasteboard file URLs | `CF_HDROP` |
 | Themes and icons | GTK, KDE, Qt colour schemes, icon packs, [0006](../decisions/0006-system-themes.md) | planned, APP-15 | planned, APP-15 |
 | Users and groups | `/etc/passwd`, `/etc/group`, and `getent` for others | the same files, which lack most accounts | not done |
+| Reading unknown files | a helper locked in by Landlock, seccomp and limits, [0013](../decisions/0013-decoding-process.md) | a helper with a time limit; its lock is planned for M10 | the same as macOS |
 | Permissions | mode bits, owner, group | mode bits, owner, group | attributes, ACLs |
 
 ## Known limits of GPUI

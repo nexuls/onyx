@@ -113,6 +113,11 @@ Things that surprised us and would cost time again. One short entry each: the fa
 - **Anything that passes by every row runs on each key press** if the selection or the line below the list needs it. `cargo run --release -p onyx-browse-ui --example draw` shows it as slow frames while a band is drawn.
 - **`index.theme` of hicolor lists a thousand folders.** Read it in one pass (`Sections`), not once for each.
 
+## Helper processes
+
+- **A `Command` keeps the socket it gives to its child.** While it lives, the end of the child is not noticed, and the app waits for the whole time limit. Drop it right after `spawn`. (Seen 2026-12-27)
+- **Tests use themselves as the helper:** `Program::this` with `--exact`, the name of an ignored test, `--ignored` and `--test-threads=1`, as in `confined/tests.rs`. The last one matters, since the lock holds only for the thread that sets it.
+
 ## Pictures and films
 
 - **Xvfb says nothing about smooth films.** It shows about 10 to 21 pictures a second at any size, also of a still picture. Measure uploads with `HeadlessAppContext` and `capture_screenshot`, once with the same and once with a new picture. (Seen 2026-12-27)

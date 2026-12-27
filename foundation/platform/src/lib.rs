@@ -7,6 +7,7 @@
 pub mod accounts;
 pub mod apps;
 pub mod clipboard;
+pub mod confined;
 pub mod drives;
 #[cfg(all(unix, not(target_os = "macos")))]
 mod file_types;
