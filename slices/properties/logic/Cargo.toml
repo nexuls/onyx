@@ -12,7 +12,13 @@ workspace = true
 
 [dependencies]
 blake3.workspace = true
+imagesize.workspace = true
+jiff.workspace = true
+lofty.workspace = true
+log.workspace = true
+lopdf.workspace = true
 md-5.workspace = true
+nom-exif.workspace = true
 onyx-core.workspace = true
 onyx-fs.workspace = true
 onyx-jobs.workspace = true
