@@ -4,23 +4,21 @@
 //! are written: shortly after the last change, since dragging the sidebar
 //! changes it many times each second, and at the latest when Onyx is closed.
 
-use std::sync::{Arc, Mutex, PoisonError};
-use std::time::Duration;
-
 use gpui_kit::{App, AppContext as _, Context, Task};
 use onyx_browse::ViewSettings;
 use onyx_core::AbsPath;
-use onyx_fs::{SettingsFile, Stored};
 use onyx_git::{Known, Looks};
 use onyx_places::Pins;
 use onyx_workbench::{Geode, Session, SidePart, Sidebar, TabContent, WindowSize, Workspace};
 
-/// How long nothing has to change before it is written.
-const REST: Duration = Duration::from_millis(500);
+use kept::Kept;
+
+mod kept;
 
 /// The settings that change by using Onyx, without a dialog.
 pub(crate) struct Memory {
     view: Kept<ViewSettings>,
+    preview: Kept<onyx_preview::Settings>,
     git: Kept<Looks>,
     repositories: Kept<Known>,
     sidebar: Kept<Sidebar>,
@@ -28,81 +26,12 @@ pub(crate) struct Memory {
     session: Kept<Session>,
 }
 
-/// Settings and the file they go to.
-struct Kept<S> {
-    now: S,
-    /// The value to write next, taken by whoever writes it. Shared, so that the
-    /// latest value wins even if two writers should ever meet.
-    unsaved: Arc<Mutex<Option<S>>>,
-    /// Missing when the system does not say where settings go.
-    file: Option<Arc<Mutex<SettingsFile<S>>>>,
-    waiting: Task<()>,
-}
-
-impl<S: Stored + Clone + PartialEq + Send + 'static> Kept<S> {
-    /// Blocks while it reads.
-    fn read(folder: Option<&AbsPath>) -> Self {
-        let (file, now) = match folder.map(SettingsFile::open_in) {
-            Some((file, settings, problem)) => {
-                if let Some(problem) = problem {
-                    log::warn!("{problem}");
-                }
-                (Some(Arc::new(Mutex::new(file))), settings)
-            }
-            None => (None, S::default()),
-        };
-        Self {
-            now,
-            unsaved: Arc::default(),
-            file,
-            waiting: Task::ready(()),
-        }
-    }
-
-    fn change(&mut self, settings: S, cx: &App) {
-        if self.now == settings {
-            return;
-        }
-        self.now = settings.clone();
-        *lock(&self.unsaved) = Some(settings);
-        let write = self.writer();
-        let rest = cx.background_executor().timer(REST);
-        // Dropping the last task starts the time again.
-        self.waiting = cx.background_spawn(async move {
-            rest.await;
-            write();
-        });
-    }
-
-    /// Writes what is not written yet. Blocks.
-    fn writer(&self) -> impl FnOnce() + Send + use<S> {
-        let (unsaved, file) = (Arc::clone(&self.unsaved), self.file.clone());
-        move || {
-            let Some(file) = file else {
-                return;
-            };
-            // The file first: whoever waits for it then finds the latest value.
-            let mut file = lock(&file);
-            let Some(settings) = lock(&unsaved).take() else {
-                return;
-            };
-            if let Err(error) = file.save(&settings) {
-                log::warn!("{} could not be saved: {error}", S::TITLE);
-            }
-        }
-    }
-}
-
-/// Nothing is ever half changed here, so a panic elsewhere does no harm.
-fn lock<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
-    mutex.lock().unwrap_or_else(PoisonError::into_inner)
-}
-
 impl Memory {
     /// Reads what was remembered in the settings folder. Blocks.
     pub(crate) fn read(folder: Option<&AbsPath>) -> Self {
         Self {
             view: Kept::read(folder),
+            preview: Kept::read(folder),
             git: Kept::read(folder),
             repositories: Kept::read(folder),
             sidebar: Kept::read(folder),
@@ -127,6 +56,11 @@ impl Memory {
         self.view.now
     }
 
+    /// Which files get a small picture.
+    pub(crate) const fn preview(&self) -> onyx_preview::Settings {
+        self.preview.now
+    }
+
     /// How git is shown.
     pub(crate) const fn git(&self) -> Looks {
         self.git.now
@@ -147,6 +81,15 @@ impl Memory {
 
     pub(crate) fn remember_view(&mut self, settings: ViewSettings, cx: &mut Context<Self>) {
         self.view.change(settings, cx);
+        cx.notify();
+    }
+
+    pub(crate) fn remember_preview(
+        &mut self,
+        settings: onyx_preview::Settings,
+        cx: &mut Context<Self>,
+    ) {
+        self.preview.change(settings, cx);
         cx.notify();
     }
 
@@ -233,10 +176,12 @@ impl Memory {
     /// Writes at once what still waits, because Onyx is about to end.
     pub(crate) fn write_now(&self, cx: &App) -> Task<()> {
         let (view, sidebar) = (self.view.writer(), self.sidebar.writer());
+        let preview = self.preview.writer();
         let (git, repositories) = (self.git.writer(), self.repositories.writer());
         let (pins, session) = (self.pins.writer(), self.session.writer());
         cx.background_spawn(async move {
             view();
+            preview();
             git();
             repositories();
             sidebar();
@@ -252,6 +197,7 @@ mod tests {
     use onyx_browse::Layout;
     use onyx_testkit::Tree;
 
+    use super::kept::REST;
     use super::*;
 
     #[gpui_kit::test]

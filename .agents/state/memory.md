@@ -120,6 +120,9 @@ Things that surprised us and would cost time again. One short entry each: the fa
 
 ## Pictures and films
 
+- **`img` of GPUI grows out of its box** when the picture is higher than wide, even with a size and `ObjectFit::Contain`. Give it the fitted size, as `fitted` in `file_icon.rs` does. (Seen 2026-12-27)
+- **`uniform_list` asks for its first line in every frame** to measure it, also when that is far away. Whoever counts what is in sight sees one line too many.
+
 - **Xvfb says nothing about smooth films.** It shows about 10 to 21 pictures a second at any size, also of a still picture. Measure uploads with `HeadlessAppContext` and `capture_screenshot`, once with the same and once with a new picture. (Seen 2026-12-27)
 - **GPUI takes the NVIDIA card when there are two.** `GPUI_DEVICE_ID` did not change that. `VK_DRIVER_FILES=/usr/share/vulkan/icd.d/radeon_icd.json` does. (Seen 2026-12-27)
 - **`pdftoppm` draws the whole sheet** unless `-cropbox` is given, and then looks different from every viewer.

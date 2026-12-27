@@ -15,6 +15,7 @@ mod shell;
 mod start;
 mod tab;
 mod terminal;
+mod thumbnails;
 mod trust;
 mod unlock;
 mod versions;
@@ -117,6 +118,7 @@ fn open_window(
     };
     gpui_kit::open_window(options, cx, move |window, cx| {
         appearance.update(cx, |model, cx| model.follow(window, cx));
+        thumbnails::init(&memory, cx);
         let home = onyx_platform::home_folder();
         let places = cx.new(|cx| {
             let pins = memory.read(cx).pins().clone();

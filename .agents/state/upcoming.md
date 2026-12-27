@@ -57,7 +57,8 @@ The user put it before M5. Everything is built. What is left is trying it with r
 
 - [x] 1. Prototypes
 - [x] 2. Safe decoding
-- [ ] 3. Thumbnails
+- [x] 3. Thumbnails
+- [ ] 4. The sidebar
 
 The other tasks are in the plan.
 

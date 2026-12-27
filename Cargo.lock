@@ -5450,6 +5450,7 @@ dependencies = [
  "onyx-places-ui",
  "onyx-platform",
  "onyx-preview",
+ "onyx-preview-ui",
  "onyx-properties-ui",
  "onyx-terminal",
  "onyx-terminal-ui",
@@ -5710,6 +5711,17 @@ dependencies = [
  "resvg",
  "serde_json",
  "thiserror 2.0.24",
+]
+
+[[package]]
+name = "onyx-preview-ui"
+version = "0.1.0"
+dependencies = [
+ "gpui-kit",
+ "image",
+ "log",
+ "onyx-core",
+ "onyx-preview",
 ]
 
 [[package]]

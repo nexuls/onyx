@@ -133,6 +133,7 @@ Three choices are costly to reverse. Each gets a record in `decisions/`.
 
 - The cache, then pictures in `EntryTile` and `EntryRow`, and a setting: local drives, everywhere, never.
 - **Done when:** the example `draw` is as fast with thumbnails as without, and Nautilus or Dolphin shows those that Onyx made.
+- **Built** for pictures and drawings. PDFs and films follow with their viewers, and HEIC with the thumbnailers of the system.
 
 ### 4. The sidebar
 

@@ -7,8 +7,11 @@ use gpui_kit::component::switch::Switch;
 use gpui_kit::prelude::*;
 use gpui_kit::{App, Context, Div, Window, div};
 use onyx_browse::{Direction, Layout, SortBy, TileSize, ViewSettings};
+use onyx_preview::{Reach, Settings};
 use onyx_ui::components::{Segments, SettingsGroup, SettingsRow};
 use onyx_ui::tokens::{Density, space};
+
+use crate::thumbnails;
 
 use super::{SettingsEvent, SettingsView};
 
@@ -27,6 +30,11 @@ const COLUMNS: [(SortBy, &str); 3] = [
 const DIRECTIONS: [(Direction, &str); 2] = [
     (Direction::Ascending, "Ascending"),
     (Direction::Descending, "Descending"),
+];
+const THUMBNAILS: [(Option<Reach>, &str); 3] = [
+    (Some(Reach::LocalDrives), "On this computer"),
+    (Some(Reach::Everywhere), "Everywhere"),
+    (None, "Never"),
 ];
 
 impl SettingsView {
@@ -58,7 +66,8 @@ impl SettingsView {
                     settings.order.direction = way;
                 }),
             )
-            .child(hidden);
+            .child(hidden)
+            .child(self.thumbnails(cx));
         let open = self.memory.read(cx).sidebar().is_open();
         let toggle = cx.listener(|_, _: &bool, _, cx| cx.emit(SettingsEvent::SidebarToggled));
         let sidebar = switch("Show the sidebar", open, move |shown, window, cx| {
@@ -81,6 +90,16 @@ impl SettingsView {
         SettingsRow::new(title).child(Segments::new(title, now, options, move |density, _, cx| {
             appearance.update(cx, |model, cx| model.choose_density(density, cx));
         }))
+    }
+
+    fn thumbnails(&self, cx: &Context<Self>) -> SettingsRow {
+        let title = "Pictures instead of icons";
+        let now = self.memory.read(cx).preview().thumbnails;
+        let memory = self.memory.clone();
+        let choose = move |thumbnails, _: &mut Window, cx: &mut App| {
+            thumbnails::choose(Settings { thumbnails }, &memory, cx);
+        };
+        SettingsRow::new(title).child(Segments::new(title, now, THUMBNAILS, choose))
     }
 
     fn choice<T: Copy + PartialEq + 'static, const N: usize>(

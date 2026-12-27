@@ -2,11 +2,21 @@
 
 **Now:** Onyx browses files: panes with draggable tabs, list and grid, sidebar with drives, live updates. Files open with the usual app or another one. It copies, moves, links, renames, trashes and deletes them, and takes that back. In a git repository it marks changed files, shows the changes, commits and the history with its graph, stages files, hunks and single lines, commits and amends, discards changes, switches and edits branches, puts changes aside, fetches, pulls, merges and pushes. A status bar in each pane tells about what is in it. Text files are edited in tabs, and shells run in others. Geode turns the window into a workspace for one folder. The properties of files show everything about them, change permissions, compare checksums and choose the usual app. Drives are mounted, unlocked and ejected from the sidebar. Open tabs and pinned folders return at the next start.
 **Milestone:** [M6](../plans/m6-properties.md), built, before M5 as the user wished. [M1](../plans/m1-browse.md), [M2](../plans/m2-transfer.md) [M3](../plans/m3-workspace-tools.md) and [M4](../plans/m4-git.md) are built as well; M2 was not yet tried with other file managers. CI from M0 is paused, and not all of it passes, see [bugs](upcoming.md#bugs).
-**Next step:** task 3 of [M7](../plans/m7-preview.md), thumbnails. Also open: a real USB stick and an encrypted drive, using git in Onyx for a day of real work, or trying M2 with other file managers, see [upcoming](upcoming.md).
+**Next step:** task 4 of [M7](../plans/m7-preview.md), the sidebar. Also open: a real USB stick and an encrypted drive, using git in Onyx for a day of real work, or trying M2 with other file managers, see [upcoming](upcoming.md).
 
 Newest entry first. Each entry says what changed, how it was checked, and what was left open.
 
 ## Log
+
+### 2026-12-27: Pictures show themselves in place of an icon (M7)
+
+- **Tiles and rows** show small pictures of images (PRV-09), except in the lowest rows. Only what is in sight is read, and given up when it scrolls away.
+- **The store is that of the desktop,** `~/.cache/thumbnails`: Onyx uses what other programs made, and they use its pictures. Nothing is kept there about files on drives that can go or are encrypted, or in memory such as `/tmp`.
+- **Setting** under Files: only on this computer (the usual), everywhere, or never.
+- **Left open:** PDFs, films, HEIC and AVIF. The tree of Geode keeps its icons. While tiles change their size, the icons show for a moment.
+- **Checked:** `cargo xtask check`, the code of GNOME, which found all 22 pictures that Onyx had stored, and the running app: a mixed folder as list and tiles, and 1000 photos with 12 megapixels. Their first screen was full about 2 s after the start, and the app went from 255 to 264 MB while scrolling through 25 pages.
+- **Measured** with `draw` in a release build: rows take as long as before (0.7 ms). Tiles take 1.6 instead of 1.2 ms, and 2.9 instead of 1.8 ms when a page of new pictures comes. A frame at 144 Hz has 6.9 ms.
+- **Not checked:** a network drive, an encrypted drive and a USB stick, Dolphin, and running on Windows and macOS.
 
 ### 2026-12-27: Unknown files are read safely (M7)
 

@@ -7,9 +7,9 @@ use onyx_core::AbsPath;
 use onyx_workbench::{Side, TabContent};
 
 use super::{Files, FilesEvent, Links, Place};
-use crate::menu;
 use crate::tab::{Surroundings, TabView, name_of};
 use crate::versions::Versioned;
+use crate::{menu, thumbnails};
 use gpui_kit::assets::IconName;
 use onyx_browse_ui::{Tool, ToolPlace};
 use onyx_geode_ui::OpenHereInGeode;
@@ -64,6 +64,7 @@ impl Files {
                     view.set_menu(menu::fill(cx.weak_entity(), memory));
                     view.set_cut(cut, cx);
                     view.set_tools(tools());
+                    view.set_pictures(thumbnails::source(cx), cx);
                 });
                 versions = Some(Versioned::files(&view, &self.repositories, cx));
                 cx.subscribe_in(&view, window, Self::on_browse_event)

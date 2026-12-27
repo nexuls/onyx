@@ -103,7 +103,7 @@ Milestones are described in the [roadmap](../plans/roadmap.md).
 | PRV-06 | PDF: pages, zoom, text selection | M7 | planned |
 | PRV-07 | Audio playback with cover art and tags | M7 | planned |
 | PRV-08 | Video playback | M7 | planned |
-| PRV-09 | Thumbnails for images, PDF and video, cached | M7 | planned |
+| PRV-09 | Thumbnails for images, PDF and video, cached | M7 | building |
 | PRV-10 | Folder summaries, hex view for unknown files (M7); archive summaries (M8) | M7 | planned |
 | PRV-11 | CSV as a table | M9 | planned |
 | PRV-12 | Office documents (docx, xlsx, odt), read-only, through LibreOffice | M7 | planned |
