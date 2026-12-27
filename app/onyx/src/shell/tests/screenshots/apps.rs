@@ -16,7 +16,7 @@ fn save_apps(
 ) {
     let service = onyx_apps::service();
     let prepare = |shell: &mut Shell, window: &mut Window, cx: &mut Context<Shell>| {
-        shell.apps = service;
+        shell.apps = OwnApp::new(service, onyx_apps::Elsewhere::default());
         let file = AbsPath::parse(tree.at("notes.md")).unwrap();
         shell.show_apps(
             NonEmpty::one(file),

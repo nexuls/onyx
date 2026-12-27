@@ -29,6 +29,8 @@ pub enum BrowseEvent {
     SettingsChanged,
     /// The user opened a file.
     FileOpened(AbsPath),
+    /// The user wants a file in a new tab, but stays here.
+    FileOpenedBehind(AbsPath),
     /// The user wants a folder in a new tab.
     NewTabWanted(AbsPath),
     /// The user dropped files on a folder.

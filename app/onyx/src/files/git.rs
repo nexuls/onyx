@@ -58,6 +58,7 @@ impl Files {
                 one.or_else(|| view.chosen().is_none().then(around))
             }
             TabView::File { view, .. } => Some(Subject::File(view.read(cx).path().clone())),
+            TabView::Viewer { view, .. } => Some(Subject::File(view.read(cx).path().clone())),
             TabView::Terminal(_)
             | TabView::Start(_)
             | TabView::Repository(_)
@@ -220,6 +221,10 @@ pub(super) fn look_again(tab: &Entity<TabView>, cx: &mut App) {
             let view = view.clone();
             view.update(cx, |view, cx| view.look_again(cx));
         }
-        TabView::Folder(_) | TabView::File { .. } | TabView::Terminal(_) | TabView::Start(_) => {}
+        TabView::Folder(_)
+        | TabView::File { .. }
+        | TabView::Viewer { .. }
+        | TabView::Terminal(_)
+        | TabView::Start(_) => {}
     }
 }

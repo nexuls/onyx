@@ -5,12 +5,10 @@
 
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
-use std::sync::Arc;
 
 use gpui_kit::{
     App, AppContext as _, Context, Entity, EntityId, EventEmitter, Subscription, Task, Window,
 };
-use onyx_apps::AppService;
 use onyx_browse_ui::BrowseView;
 use onyx_core::{AbsPath, NewName};
 use onyx_git_ui::Repositories;
@@ -22,6 +20,7 @@ use onyx_workbench_ui::{Chrome, WorkspaceEvent, WorkspaceView};
 
 use crate::aside::Aside;
 use crate::memory::Memory;
+use crate::own_app::OwnApp;
 use crate::tab::{Surroundings, TabView};
 use crate::versions::Versioned;
 
@@ -31,8 +30,10 @@ mod git;
 mod opening;
 mod peeking;
 mod shells;
+mod viewing;
 
 pub(crate) use editing::losses;
+pub(crate) use viewing::viewer_tools;
 
 /// What the tabs are for.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -57,7 +58,7 @@ pub(crate) struct Files {
     /// Finds out whether a file is text, to show it for a moment.
     peeking: Task<()>,
     repositories: Entity<Repositories>,
-    apps: Arc<dyn AppService>,
+    apps: OwnApp,
     /// What each open view is connected with. An entry goes with its tab.
     links: HashMap<EntityId, Links>,
     /// The tab that was in front when we last looked.
@@ -83,7 +84,7 @@ pub(crate) struct Supplies {
     /// What runs in a terminal.
     pub(crate) shell: Program,
     pub(crate) repositories: Entity<Repositories>,
-    pub(crate) apps: Arc<dyn AppService>,
+    pub(crate) apps: OwnApp,
 }
 
 /// What this part of the app cannot do on its own.

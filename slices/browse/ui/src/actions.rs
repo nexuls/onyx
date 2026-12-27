@@ -39,7 +39,7 @@ actions!(
         ClearSelection,
         /// Opens the file or folder.
         Open,
-        /// Opens the folder in a new tab.
+        /// Opens the file or folder in a new tab, behind this one.
         OpenInNewTab,
         GoBack,
         GoForward,

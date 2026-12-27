@@ -1,0 +1,146 @@
+//! Opens files that are looked at, such as pictures, and finds the view for each file.
+
+use gpui_kit::assets::IconName;
+use gpui_kit::{App, AppContext as _, Context, Entity, Task, Window};
+use onyx_apps_ui::OpenWith;
+use onyx_core::AbsPath;
+use onyx_preview_ui::{ViewerEvent, ViewerTool};
+use onyx_properties_ui::ShowProperties;
+use onyx_workbench::TabContent;
+
+use super::Files;
+use crate::own_app::View;
+use crate::tab::TabView;
+
+impl Files {
+    /// Opens a file as people expect: in Onyx if it has a view for it, unless the user has
+    /// chosen another app, and else with that. Which it is only the disk knows.
+    pub(crate) fn open_file(&mut self, file: AbsPath, window: &Window, cx: &mut Context<Self>) {
+        // The first of two clicks only wanted to look.
+        self.peeking = Task::ready(());
+        self.with_view(
+            file,
+            window,
+            cx,
+            |files, file, view, window, cx| match view {
+                Some(view) => files.open_in(view, file, window, cx),
+                None => cx.open_with_system(file.as_path()),
+            },
+        );
+    }
+
+    /// The same in a new tab, but the one in front stays there.
+    pub(super) fn open_file_behind(
+        &mut self,
+        file: AbsPath,
+        window: &Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.with_view(file, window, cx, |files, file, view, window, cx| {
+            let content = match view {
+                Some(view) if files.tab_in(view, &file, cx).is_some() => return,
+                Some(View::Picture) => TabContent::Viewed(file),
+                Some(View::Text) => TabContent::File(file),
+                None => return cx.open_with_system(file.as_path()),
+            };
+            files.open_content_behind(&content, window, cx);
+        });
+    }
+
+    /// Opens files in Onyx, because the user has picked it among the apps.
+    pub(crate) fn open_here(
+        files: impl IntoIterator<Item = AbsPath>,
+        window: &Window,
+        cx: &mut Context<Self>,
+    ) {
+        let files: Vec<_> = files.into_iter().collect();
+        let looked = cx.background_spawn(async move {
+            let with_view = |file| View::of(&file).map(|view| (view, file));
+            files.into_iter().filter_map(with_view).collect::<Vec<_>>()
+        });
+        cx.spawn_in(window, async move |files, cx| {
+            let found = looked.await;
+            // Fails when the window has closed.
+            let _ = files.update_in(cx, |files, window, cx| {
+                for (view, file) in found {
+                    files.open_in(view, file, window, cx);
+                }
+            });
+        })
+        .detach();
+    }
+
+    /// Finds the usual view of a file and goes on with that.
+    fn with_view(
+        &self,
+        file: AbsPath,
+        window: &Window,
+        cx: &mut Context<Self>,
+        go_on: impl FnOnce(&mut Self, AbsPath, Option<View>, &mut Window, &mut Context<Self>) + 'static,
+    ) {
+        let (apps, looked) = (self.apps.clone(), file.clone());
+        let view = cx.background_spawn(async move { apps.usual_view(&looked) });
+        cx.spawn_in(window, async move |files, cx| {
+            let view = view.await;
+            // Fails when the window has closed.
+            let _ = files.update_in(cx, |files, window, cx| go_on(files, file, view, window, cx));
+        })
+        .detach();
+    }
+
+    /// Shows a file to stay: in the tab that has it, in place of one that only passes by, or
+    /// in a new one.
+    pub(super) fn open_in(
+        &mut self,
+        view: View,
+        file: AbsPath,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        // Two editors for one file would overwrite each other.
+        if let Some(tab) = self.tab_in(view, &file, cx) {
+            Self::keep(&tab, cx);
+            self.show(&tab, window, cx);
+        } else {
+            let mut content = TabView::passing(view, file, window, cx);
+            content.keep();
+            self.replace_passing(content, window, cx);
+        }
+    }
+
+    /// The tab that shows a file in this way.
+    pub(super) fn tab_in(&self, view: View, file: &AbsPath, cx: &App) -> Option<Entity<TabView>> {
+        let has = |tab: &Entity<TabView>| {
+            let tab = tab.read(cx);
+            match view {
+                View::Text => tab.editor().is_some_and(|it| it.read(cx).path() == file),
+                View::Picture => tab.viewer().is_some_and(|it| it.read(cx).path() == file),
+            }
+        };
+        self.tabs(cx).into_iter().find(has)
+    }
+
+    pub(super) fn on_viewer_event(&self, event: ViewerEvent, cx: &mut Context<Self>) {
+        match event {
+            // The tab says something else now, and is remembered with it.
+            ViewerEvent::FileChanged => self.workspace.update(cx, |_, cx| cx.notify()),
+            // Those come from the quick preview, which is in no tab.
+            ViewerEvent::StepWanted(_) | ViewerEvent::OpenWanted | ViewerEvent::Closed => {}
+        }
+    }
+}
+
+/// The buttons of a viewer that belong to other slices.
+pub(crate) fn viewer_tools() -> Vec<ViewerTool> {
+    let with = onyx_apps::CAN_BE_LISTED.then(|| ViewerTool {
+        icon: IconName::AppWindow,
+        words: "Open with…",
+        action: Box::new(OpenWith),
+    });
+    let properties = ViewerTool {
+        icon: IconName::Info,
+        words: "Properties",
+        action: Box::new(ShowProperties),
+    };
+    with.into_iter().chain([properties]).collect()
+}

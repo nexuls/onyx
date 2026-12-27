@@ -36,7 +36,7 @@ impl Shell {
         let files = self.files.read(cx);
         if let Some(geode) = &self.geode {
             let file = match files.current(cx).read(cx).content(cx) {
-                TabContent::File(file) => Some(file),
+                TabContent::File(file) | TabContent::Viewed(file) => Some(file),
                 TabContent::Folder(_)
                 | TabContent::Terminal(_)
                 | TabContent::Start(_)

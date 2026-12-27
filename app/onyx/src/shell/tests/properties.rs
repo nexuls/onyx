@@ -115,7 +115,8 @@ async fn the_choice_of_a_usual_app_comes_back(cx: &mut TestAppContext) {
         cx,
         |shell, cx| matches!(shell.content(), Some(Content::Apps(view)) if ready(view, cx)),
     );
-    press(window, "enter", cx);
+    // Below Onyx itself.
+    press(window, "down enter", cx);
     // The made-up system has no list of choices, which is said, and the file is shown.
     wait(&shell, cx, are_read);
     assert_eq!(cx.update(|cx| about(shell.read(cx), cx)), [file]);

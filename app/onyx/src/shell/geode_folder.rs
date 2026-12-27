@@ -1,7 +1,6 @@
 //! One folder in Geode with its views: the parts of the sidebar, and its tabs.
 
 use std::rc::Rc;
-use std::sync::Arc;
 
 use gpui_kit::prelude::*;
 use gpui_kit::{App, Context, Entity, Subscription, Window};
@@ -63,7 +62,7 @@ impl Shell {
                 memory: self.memory.clone(),
                 shell: self.program.clone(),
                 repositories: self.repositories.clone(),
-                apps: Arc::clone(&self.apps),
+                apps: self.apps.clone(),
             };
             Files::new(
                 Place::Geode(folder.clone()),

@@ -62,9 +62,11 @@ fn is_ready(shell: &Shell, cx: &App) -> bool {
         TabView::Repository(view) => view.read(cx).is_settled(cx),
         TabView::Changes { view, .. } => view.read(cx).is_settled(cx),
         TabView::History(view) => view.read(cx).is_settled(cx),
-        TabView::Folder(_) | TabView::File { .. } | TabView::Terminal(_) | TabView::Start(_) => {
-            true
-        }
+        TabView::Folder(_)
+        | TabView::File { .. }
+        | TabView::Viewer { .. }
+        | TabView::Terminal(_)
+        | TabView::Start(_) => true,
     };
     shown && sidebar.is_none_or(|geode| geode.repository.read(cx).is_settled(cx))
 }

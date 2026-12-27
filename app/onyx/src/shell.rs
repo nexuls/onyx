@@ -25,6 +25,7 @@ use self::passage::Passage;
 use self::status_bar::Bars;
 use crate::files::{Files, Place, Supplies};
 use crate::memory::Memory;
+use crate::own_app::OwnApp;
 use crate::settings::Page;
 use crate::start;
 use crate::terminal::Terminal;
@@ -42,6 +43,7 @@ mod geode_sidebar;
 mod passage;
 mod places;
 mod properties;
+mod quick;
 mod render;
 mod repositories;
 mod shrunk;
@@ -86,7 +88,7 @@ pub(crate) struct Shell {
     transfers: Entity<TransferModel>,
     trash: Source,
     terminal: Terminal,
-    apps: Arc<dyn AppService>,
+    apps: OwnApp,
     /// Those that a tab or a tree shows something of.
     repositories: Entity<Repositories>,
     home: Option<AbsPath>,
@@ -127,6 +129,7 @@ impl Shell {
             apps,
             repositories,
         } = models;
+        let apps = OwnApp::new(apps, memory.read(cx).apps().clone());
         let questions = cx.new(|cx| TransferView::new(transfers.clone(), window, cx));
         // Whatever had the keys before the question may be gone.
         let settled = cx.subscribe_in(&questions, window, |shell, _, _: &Settled, window, cx| {
@@ -144,7 +147,7 @@ impl Shell {
                 memory: memory.clone(),
                 shell: program.clone(),
                 repositories: repositories.clone(),
-                apps: Arc::clone(&apps),
+                apps: apps.clone(),
             };
             Files::new(Place::Explorer, tabs, supplies, chrome, window, cx)
         });

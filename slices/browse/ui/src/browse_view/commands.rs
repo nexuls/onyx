@@ -136,9 +136,9 @@ impl BrowseView {
             .is_some_and(|(row, cursor)| row.name == cursor.name)
     }
 
-    /// Opens the row under the cursor. Never the whole selection: Enter after
+    /// Opens the file or folder under the cursor. Never the whole selection: Enter after
     /// "select all" must not start a thousand programs.
-    pub(super) fn open_cursor(&mut self, cx: &mut Context<Self>) {
+    pub fn open_cursor(&mut self, cx: &mut Context<Self>) {
         let Some(row) = self.selection.cursor() else {
             return;
         };
@@ -151,12 +151,13 @@ impl BrowseView {
     }
 
     pub(super) fn open_cursor_in_new_tab(&self, cx: &mut Context<Self>) {
-        if let Some(row) = self
-            .selection
-            .cursor()
-            .filter(|row| row.kind.opens_as_folder())
-        {
-            cx.emit(BrowseEvent::NewTabWanted(self.folder().join(&row.name)));
+        if let Some(row) = self.selection.cursor() {
+            let path = self.folder().join(&row.name);
+            cx.emit(if row.kind.opens_as_folder() {
+                BrowseEvent::NewTabWanted(path)
+            } else {
+                BrowseEvent::FileOpenedBehind(path)
+            });
         }
     }
 

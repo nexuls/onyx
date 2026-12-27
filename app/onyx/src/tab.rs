@@ -12,6 +12,7 @@ use onyx_core::AbsPath;
 use onyx_editor_ui::EditorView;
 use onyx_git::{CommitId, DiffOf, RepoPath};
 use onyx_git_ui::{ChangesView, Layout, PathHistory, Repositories, RepositoryPage, Subject};
+use onyx_preview_ui::ViewerView;
 use onyx_terminal::Program;
 use onyx_terminal_ui::TerminalView;
 use onyx_workbench::TabContent;
@@ -22,6 +23,8 @@ mod start;
 
 pub(crate) use self::label::name as name_of;
 use self::start::StartView;
+use crate::own_app::View;
+use crate::thumbnails;
 
 /// The view in one tab.
 pub(crate) enum TabView {
@@ -31,6 +34,12 @@ pub(crate) enum TabView {
     File {
         view: Entity<EditorView>,
         /// Otherwise the next file that is only looked at takes its place.
+        kept: bool,
+    },
+    /// A file that is only looked at.
+    Viewer {
+        view: Entity<ViewerView>,
+        /// As for a text.
         kept: bool,
     },
     /// A shell.
@@ -119,6 +128,7 @@ impl TabView {
                     kept: true,
                 }
             }
+            TabContent::Viewed(file) => Self::new_viewer(file.clone(), true, cx),
             TabContent::Terminal(folder) => {
                 let folder = folder.clone();
                 Self::Terminal(cx.new(|cx| TerminalView::new(shell, folder, cx)))
@@ -139,6 +149,7 @@ impl TabView {
         match self {
             Self::Folder(view) => Some(view),
             Self::File { .. }
+            | Self::Viewer { .. }
             | Self::Terminal(_)
             | Self::Start(_)
             | Self::Repository(_)
@@ -152,6 +163,21 @@ impl TabView {
         match self {
             Self::File { view, .. } => Some(view),
             Self::Folder(_)
+            | Self::Viewer { .. }
+            | Self::Terminal(_)
+            | Self::Start(_)
+            | Self::Repository(_)
+            | Self::History(_)
+            | Self::Changes { .. } => None,
+        }
+    }
+
+    /// The viewer, if this is one.
+    pub(crate) const fn viewer(&self) -> Option<&Entity<ViewerView>> {
+        match self {
+            Self::Viewer { view, .. } => Some(view),
+            Self::Folder(_)
+            | Self::File { .. }
             | Self::Terminal(_)
             | Self::Start(_)
             | Self::Repository(_)
@@ -161,18 +187,27 @@ impl TabView {
     }
 
     /// A file to look at, until the next one takes its place.
-    pub(crate) fn passing(file: AbsPath, window: &mut Window, cx: &mut App) -> Self {
-        Self::File {
-            view: cx.new(|cx| EditorView::new(file, window, cx)),
-            kept: false,
+    pub(crate) fn passing(view: View, file: AbsPath, window: &mut Window, cx: &mut App) -> Self {
+        match view {
+            View::Picture => Self::new_viewer(file, false, cx),
+            View::Text => Self::File {
+                view: cx.new(|cx| EditorView::new(file, window, cx)),
+                kept: false,
+            },
         }
+    }
+
+    fn new_viewer(file: AbsPath, kept: bool, cx: &mut App) -> Self {
+        let pictures = thumbnails::model(cx);
+        let view = cx.new(|cx| ViewerView::tab(file, pictures, cx));
+        Self::Viewer { view, kept }
     }
 
     /// Whether something else may take its place. Never if something would be lost.
     pub(crate) fn is_passing(&self, cx: &App) -> bool {
         match self {
             Self::File { view, kept } => !kept && !view.read(cx).is_unsaved(cx),
-            Self::Changes { kept, .. } => !kept,
+            Self::Viewer { kept, .. } | Self::Changes { kept, .. } => !kept,
             Self::Folder(_)
             | Self::Terminal(_)
             | Self::Start(_)
@@ -183,7 +218,9 @@ impl TabView {
 
     /// The same, but only until the next one takes its place.
     pub(crate) const fn for_now(mut self) -> Self {
-        if let Self::File { kept, .. } | Self::Changes { kept, .. } = &mut self {
+        if let Self::File { kept, .. } | Self::Viewer { kept, .. } | Self::Changes { kept, .. } =
+            &mut self
+        {
             *kept = false;
         }
         self
@@ -191,7 +228,9 @@ impl TabView {
 
     /// From now on it stays until it is closed.
     pub(crate) const fn keep(&mut self) {
-        if let Self::File { kept, .. } | Self::Changes { kept, .. } = self {
+        if let Self::File { kept, .. } | Self::Viewer { kept, .. } | Self::Changes { kept, .. } =
+            self
+        {
             *kept = true;
         }
     }
@@ -203,6 +242,7 @@ impl TabView {
             Self::Terminal(view) => Some(view),
             Self::Folder(_)
             | Self::File { .. }
+            | Self::Viewer { .. }
             | Self::Start(_)
             | Self::Repository(_)
             | Self::History(_)
@@ -221,6 +261,7 @@ impl Focusable for TabView {
         match self {
             Self::Folder(view) => view.focus_handle(cx),
             Self::File { view, .. } => view.focus_handle(cx),
+            Self::Viewer { view, .. } => view.focus_handle(cx),
             Self::Terminal(view) => view.focus_handle(cx),
             Self::Start(view) => view.focus_handle(cx),
             Self::Repository(view) => view.focus_handle(cx),
@@ -235,6 +276,7 @@ impl Render for TabView {
         match self {
             Self::Folder(view) => view.clone().into_any_element(),
             Self::File { view, .. } => view.clone().into_any_element(),
+            Self::Viewer { view, .. } => view.clone().into_any_element(),
             Self::Terminal(view) => view.clone().into_any_element(),
             Self::Start(view) => view.clone().into_any_element(),
             Self::Repository(view) => view.clone().into_any_element(),

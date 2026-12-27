@@ -14,6 +14,8 @@ pub enum TabContent {
     Folder(AbsPath),
     /// The text of a file.
     File(AbsPath),
+    /// A file that is only looked at, such as a picture.
+    Viewed(AbsPath),
     /// A shell that starts in a folder.
     Terminal(AbsPath),
     /// What Geode shows of a folder before anything is open in it.
@@ -43,6 +45,7 @@ pub enum TabContent {
 }
 
 const FILE: &str = "file";
+const VIEWED: &str = "viewed";
 const TERMINAL: &str = "terminal";
 const START: &str = "start";
 const REPOSITORY: &str = "repository";
@@ -71,7 +74,7 @@ impl TabContent {
                 repository: path, ..
             } => path.clone(),
             // Only the root of a drive has none, and that is no file.
-            Self::File(path) | Self::FileHistory(path) => {
+            Self::File(path) | Self::Viewed(path) | Self::FileHistory(path) => {
                 path.parent().unwrap_or_else(|| path.clone())
             }
         }
@@ -83,6 +86,7 @@ impl TabContent {
         match self {
             Self::Folder(path) => path_to_text(path).into(),
             Self::File(path) => json!({ FILE: path_to_text(path) }),
+            Self::Viewed(path) => json!({ VIEWED: path_to_text(path) }),
             Self::Terminal(path) => json!({ TERMINAL: path_to_text(path) }),
             Self::Start(path) => json!({ START: path_to_text(path) }),
             Self::Repository(path) => json!({ REPOSITORY: path_to_text(path) }),
@@ -116,6 +120,7 @@ impl TabContent {
         path(json)
             .map(Self::Folder)
             .or_else(|| path(json.get(FILE)?).map(Self::File))
+            .or_else(|| path(json.get(VIEWED)?).map(Self::Viewed))
             .or_else(|| path(json.get(TERMINAL)?).map(Self::Terminal))
             .or_else(|| path(json.get(START)?).map(Self::Start))
             .or_else(|| path(json.get(REPOSITORY)?).map(Self::Repository))
@@ -135,6 +140,7 @@ mod tests {
         for content in [
             TabContent::Folder(path.clone()),
             TabContent::File(path.clone()),
+            TabContent::Viewed(path.clone()),
             TabContent::Terminal(path.clone()),
             TabContent::Start(path.clone()),
             TabContent::Repository(path.clone()),

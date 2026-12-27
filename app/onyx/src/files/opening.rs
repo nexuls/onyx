@@ -1,13 +1,12 @@
 //! Opens tabs and panes.
 
 use std::rc::Rc;
-use std::sync::Arc;
 
 use gpui_kit::{App, AppContext as _, Context, Entity, Window};
 use onyx_core::AbsPath;
 use onyx_workbench::{Side, TabContent};
 
-use super::{Files, FilesEvent, Links, Place};
+use super::{Files, FilesEvent, Links, Place, viewer_tools};
 use crate::aside::{Aside, AsideEvent};
 use crate::tab::{Surroundings, TabView, name_of};
 use crate::versions::Versioned;
@@ -70,7 +69,7 @@ impl Files {
                     view.set_pictures(thumbnails::source(cx), cx);
                 });
                 versions = Some(Versioned::files(&view, &self.repositories, cx));
-                let (memory, apps) = (self.memory.clone(), Arc::clone(&self.apps));
+                let (memory, apps) = (self.memory.clone(), self.apps.service());
                 let beside = cx.new(|cx| Aside::new(&view, memory, apps, window, cx));
                 cx.subscribe(&beside, |_, _, AsideEvent(wanted), cx| {
                     cx.emit(FilesEvent::PropertiesWanted(wanted.clone()));
@@ -89,6 +88,13 @@ impl Files {
                     view.update(cx, |view, _| view.start_way_at(folder, name));
                 }
                 cx.subscribe_in(&view, window, Self::on_editor_event)
+            }
+            TabView::Viewer { view, .. } => {
+                let view = view.clone();
+                view.update(cx, |view, _| view.set_tools(viewer_tools()));
+                cx.subscribe(&view, |files, _, event, cx| {
+                    files.on_viewer_event(*event, cx);
+                })
             }
             TabView::Terminal(view) => {
                 let view = view.clone();
@@ -132,7 +138,7 @@ impl Files {
         self.open_content_behind(&TabContent::Folder(folder), window, cx);
     }
 
-    fn open_content_behind(
+    pub(super) fn open_content_behind(
         &mut self,
         content: &TabContent,
         window: &mut Window,

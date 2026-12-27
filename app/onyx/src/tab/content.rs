@@ -15,6 +15,7 @@ impl TabView {
         match self {
             Self::Folder(view) => TabContent::Folder(view.read(cx).folder().clone()),
             Self::File { view, .. } => TabContent::File(view.read(cx).path().clone()),
+            Self::Viewer { view, .. } => TabContent::Viewed(view.read(cx).path().clone()),
             Self::Terminal(view) => TabContent::Terminal(view.read(cx).folder().clone()),
             Self::Start(view) => TabContent::Start(view.read(cx).folder().clone()),
             Self::Repository(view) => TabContent::Repository(repository_of(view, cx).clone()),
@@ -56,6 +57,7 @@ impl TabView {
                 };
                 label::of_file(view.read(cx).path(), state)
             }
+            Self::Viewer { view, kept } => label::of_picture(view.read(cx).path(), passing(*kept)),
             Self::Terminal(view) => {
                 let view = view.read(cx);
                 label::of_terminal(view.folder(), home, view.running())
@@ -65,14 +67,17 @@ impl TabView {
             Self::History(view) => label::of_history(view.read(cx).subject().path()),
             Self::Changes { view, kept } => {
                 let view = view.read(cx);
-                let state = if *kept {
-                    TabState::Idle
-                } else {
-                    TabState::Passing
-                };
-                label::of_changes(view.title(), view.of(), state)
+                label::of_changes(view.title(), view.of(), passing(*kept))
             }
         }
+    }
+}
+
+const fn passing(kept: bool) -> TabState {
+    if kept {
+        TabState::Idle
+    } else {
+        TabState::Passing
     }
 }
 

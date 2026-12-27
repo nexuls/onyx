@@ -10,6 +10,7 @@ mod files;
 mod keys;
 mod memory;
 mod menu;
+mod own_app;
 mod question;
 mod settings;
 mod shell;

@@ -21,7 +21,7 @@ fn save_page(
         .map(|name| AbsPath::parse(tree.at(name)).unwrap());
     let items = NonEmpty::from_items(items).unwrap();
     let prepare = |shell: &mut Shell, window: &mut Window, cx: &mut Context<Shell>| {
-        shell.apps = onyx_apps::service();
+        shell.apps = OwnApp::new(onyx_apps::service(), onyx_apps::Elsewhere::default());
         shell.show_properties(items, page, window, cx);
     };
     let act = |window: &mut Window, cx: &mut App| {

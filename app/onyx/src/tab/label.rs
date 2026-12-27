@@ -33,6 +33,14 @@ pub(super) fn of_file(file: &AbsPath, state: TabState) -> TabLabel {
     }
 }
 
+/// The name of a picture.
+pub(super) fn of_picture(file: &AbsPath, state: TabState) -> TabLabel {
+    TabLabel {
+        icon: IconName::Image.into(),
+        ..of_file(file, state)
+    }
+}
+
 /// The name of the program that runs, or else of the folder. Closing would end
 /// the program.
 pub(super) fn of_terminal(

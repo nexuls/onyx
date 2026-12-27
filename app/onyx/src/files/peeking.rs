@@ -6,34 +6,40 @@
 
 use gpui_kit::{App, AppContext as _, Context, Entity, Window};
 use onyx_core::AbsPath;
-use onyx_editor::opens_as_text;
 
 use super::Files;
+use crate::own_app::View;
 use crate::tab::TabView;
 
 impl Files {
-    /// Shows a text in a tab for the moment. Nothing happens for other files, since
+    /// Shows a text or a picture in a tab for the moment. Nothing happens for other files, since
     /// one click must not start an app.
     pub(crate) fn peek(&mut self, file: AbsPath, window: &Window, cx: &mut Context<Self>) {
         let looked = file.clone();
-        let is_text = cx.background_spawn(async move { opens_as_text(&looked) });
+        let view = cx.background_spawn(async move { View::of(&looked) });
         // Only the last file counts when the user clicks through many.
         self.peeking = cx.spawn_in(window, async move |files, cx| {
-            if is_text.await {
+            if let Some(view) = view.await {
                 // Fails when the window has closed.
                 let _ = files.update_in(cx, |files, window, cx| {
-                    files.show_passing(file, window, cx);
+                    files.show_passing(view, file, window, cx);
                 });
             }
         });
     }
 
-    fn show_passing(&mut self, file: AbsPath, window: &mut Window, cx: &mut Context<Self>) {
+    fn show_passing(
+        &mut self,
+        view: View,
+        file: AbsPath,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         // The keys stay where they are, usually in the tree.
         let keys = window.focused(cx);
-        match self.tab_of(&file, cx) {
+        match self.tab_in(view, &file, cx) {
             Some(tab) => self.show(&tab, window, cx),
-            None => self.replace_passing(TabView::passing(file, window, cx), window, cx),
+            None => self.replace_passing(TabView::passing(view, file, window, cx), window, cx),
         }
         if let Some(keys) = keys {
             window.focus(&keys, cx);

@@ -1,60 +1,21 @@
-//! Opens files as text, and knows what would be lost with a tab.
+//! Opens files as text, follows those that move, and knows what would be lost with a tab.
 
-use gpui_kit::{App, AppContext as _, Context, Entity, Task, Window};
+use gpui_kit::{App, Context, Entity, Window};
 use onyx_browse_ui::BrowseView;
 use onyx_core::AbsPath;
-use onyx_editor::opens_as_text;
 use onyx_editor_ui::{EditorEvent, EditorView};
 use onyx_workbench::TabContent;
 use onyx_workbench_ui::TabState;
 
 use super::{Files, FilesEvent, Place};
 use crate::closing::Losses;
+use crate::own_app::View;
 use crate::tab::TabView;
 
 impl Files {
-    /// Opens a file as people expect: a text here, and anything else with its
-    /// usual app. Which of them it is only the disk knows.
-    pub(crate) fn open_file(&mut self, file: AbsPath, window: &Window, cx: &mut Context<Self>) {
-        // The first of two clicks only wanted to look.
-        self.peeking = Task::ready(());
-        let looked = file.clone();
-        let is_text = cx.background_spawn(async move { opens_as_text(&looked) });
-        cx.spawn_in(window, async move |files, cx| {
-            let is_text = is_text.await;
-            // Fails when the window has closed.
-            let _ = files.update_in(cx, |files, window, cx| {
-                if is_text {
-                    files.edit(file, window, cx);
-                } else {
-                    cx.open_with_system(file.as_path());
-                }
-            });
-        })
-        .detach();
-    }
-
-    /// Shows a file in the editor to stay: in the tab that has it, in place of one
-    /// that only passes by, or in a new one.
+    /// Shows a file in the editor to stay, whatever it is.
     pub(crate) fn edit(&mut self, file: AbsPath, window: &mut Window, cx: &mut Context<Self>) {
-        // Two editors for one file would overwrite each other.
-        if let Some(tab) = self.tab_of(&file, cx) {
-            Self::keep(&tab, cx);
-            self.show(&tab, window, cx);
-        } else {
-            let mut content = TabView::passing(file, window, cx);
-            content.keep();
-            self.replace_passing(content, window, cx);
-        }
-    }
-
-    /// The tab that has a file.
-    pub(super) fn tab_of(&self, file: &AbsPath, cx: &App) -> Option<Entity<TabView>> {
-        let has = |tab: &Entity<TabView>| {
-            let editor = tab.read(cx).editor();
-            editor.is_some_and(|editor| editor.read(cx).path() == file)
-        };
-        self.tabs(cx).into_iter().find(has)
+        self.open_in(View::Text, file, window, cx);
     }
 
     /// Shows the chosen file in the editor. Nothing happens for a folder.
@@ -66,23 +27,31 @@ impl Files {
         }
     }
 
-    /// Texts go along with files that were moved or renamed.
+    /// Texts and pictures go along with files that were moved or renamed.
     pub(crate) fn follow_moves(
         &self,
         moves: &[(AbsPath, AbsPath)],
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        for tab in self.tabs(cx) {
-            let Some(editor) = tab.read(cx).editor().cloned() else {
-                continue;
-            };
-            let old = editor.read(cx).path().clone();
+        let new_place = |old: &AbsPath| {
             let new = moves.iter().fold(old.clone(), |path, (from, to)| {
                 path.moved_along(from, to).unwrap_or(path)
             });
-            if new != old {
+            (new != *old).then_some(new)
+        };
+        for tab in self.tabs(cx) {
+            let tab = tab.read(cx);
+            let (editor, viewer) = (tab.editor().cloned(), tab.viewer().cloned());
+            if let Some(editor) = editor
+                && let Some(new) = new_place(editor.read(cx).path())
+            {
                 editor.update(cx, |editor, cx| editor.follow_to(new, window, cx));
+            }
+            if let Some(viewer) = viewer
+                && let Some(new) = new_place(viewer.read(cx).path())
+            {
+                viewer.update(cx, |viewer, cx| viewer.follow_to(new, cx));
             }
         }
     }

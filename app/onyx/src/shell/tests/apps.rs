@@ -81,7 +81,8 @@ async fn files_open_with_the_chosen_app(cx: &mut TestAppContext) {
     press(window, main_key!("a"), cx);
     press(window, "shift-enter", cx);
     wait_for_apps(&shell, cx);
-    press(window, "down enter", cx);
+    // Onyx itself is on top, and then the usual app of the system.
+    press(window, "down down enter", cx);
     cx.run_until_parked();
     assert!(tree.at("Notes 2").exists());
     // The files have the keys again.
@@ -90,7 +91,7 @@ async fn files_open_with_the_chosen_app(cx: &mut TestAppContext) {
 
     press(window, "home shift-enter", cx);
     wait_for_apps(&shell, cx);
-    press(window, "down down enter", cx);
+    press(window, "down down down enter", cx);
     cx.run_until_parked();
     cx.update_window(window, |_, window, cx| {
         window.draw(cx).clear(cx);
@@ -98,4 +99,22 @@ async fn files_open_with_the_chosen_app(cx: &mut TestAppContext) {
         assert!(window.try_find_by_label(title).is_some());
     })
     .unwrap();
+}
+
+#[gpui_kit::test]
+async fn onyx_can_be_picked_like_any_other_app(cx: &mut TestAppContext) {
+    let tree = Tree::new(&["a.txt = 1", "b.gif = GIF89a"]);
+    let (window, shell) = open(tree.path(), cx).await;
+    wait_for_status(&shell, "2 items", cx);
+    press(window, main_key!("a"), cx);
+    press(window, "shift-enter", cx);
+    wait_for_apps(&shell, cx);
+    press(window, "enter", cx);
+    let start = Instant::now();
+    while tabs(&shell, cx).0.len() < 3 {
+        assert!(start.elapsed() < Duration::from_secs(10), "no tabs");
+        cx.run_until_parked();
+        std::thread::sleep(Duration::from_millis(2));
+    }
+    assert_eq!(tabs(&shell, cx).0[1..], ["a.txt", "b.gif"]);
 }

@@ -5,7 +5,7 @@
 
 use gpui_kit::prelude::*;
 use gpui_kit::{Context, Window};
-use onyx_apps::{App, make_usual};
+use onyx_apps::{App, AppService as _};
 use onyx_apps_ui::{AppsEvent, AppsView, OpenWith, Purpose};
 use onyx_core::{AbsPath, NonEmpty};
 
@@ -14,11 +14,17 @@ use onyx_properties_ui::Page as PropertyPage;
 use super::Shell;
 use super::dialog::Content;
 use super::properties::Back;
+use crate::files::Files;
+use crate::own_app::OwnApp;
 
 impl Shell {
     /// Asks which app shall open the chosen files.
     pub(super) fn choose_app(&mut self, _: &OpenWith, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(files) = self.chosen(cx).filter(|_| !self.questions.read(cx).asks()) else {
+        let Some(files) = self
+            .looked_at(window, cx)
+            .or_else(|| self.chosen(cx))
+            .filter(|_| !self.questions.read(cx).asks())
+        else {
             return;
         };
         self.show_apps(files, Purpose::Open, Back::ToTheFiles, window, cx);
@@ -32,12 +38,22 @@ impl Shell {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let service = self.apps.clone();
+        let service = self.apps.service();
         let view = cx.new(|cx| AppsView::new(service, files, purpose, window, cx));
         view.update(cx, |view, cx| view.focus(window, cx));
         let events = cx.subscribe_in(&view, window, move |shell, _, event, window, cx| {
             shell.close_dialog(window, cx);
             match event {
+                AppsEvent::Chosen {
+                    purpose: Purpose::Open,
+                    app,
+                    files,
+                } if OwnApp::is_own(app) => {
+                    let here = files.clone();
+                    shell.with_files(window, cx, |_, window, cx| {
+                        Files::open_here(here.iter().cloned(), window, cx);
+                    });
+                }
                 AppsEvent::Chosen {
                     purpose: Purpose::Open,
                     app,
@@ -64,13 +80,16 @@ impl Shell {
         cx: &mut Context<Self>,
     ) {
         let title = format!("{} did not become the usual app", app.title);
-        let service = self.apps.clone();
-        let about = files.clone();
-        let made = cx.background_spawn(async move { make_usual(&*service, &app, &about) });
+        let (apps, about) = (self.apps.clone(), files.clone());
+        let made = cx.background_spawn(async move { apps.make_usual(&app, &about) });
         cx.spawn_in(window, async move |shell, cx| {
             let made = made.await;
             // Fails when the window has closed.
             let _ = shell.update_in(cx, |shell, window, cx| {
+                let elsewhere = shell.apps.elsewhere();
+                shell
+                    .memory
+                    .update(cx, |memory, cx| memory.remember_apps(elsewhere, cx));
                 if let Err(error) = made {
                     shell.transfers.update(cx, |model, cx| {
                         model.report(title, format!("{error}."), cx);

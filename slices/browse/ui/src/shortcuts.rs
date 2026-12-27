@@ -16,7 +16,7 @@ use crate::actions::{
 pub fn shortcuts() -> Vec<ShortcutGroup> {
     let folders = vec![
         Shortcut::new("Open the file or folder", Open),
-        Shortcut::new("Open the folder in a new tab", OpenInNewTab),
+        Shortcut::new("Open it in a new tab, behind this one", OpenInNewTab),
         Shortcut::new("Back", GoBack),
         Shortcut::new("Forward", GoForward),
         Shortcut::new("Up to the parent folder", GoUp),

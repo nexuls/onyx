@@ -30,7 +30,7 @@ impl Shell {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let items = self.chosen(cx);
+        let items = self.looked_at(window, cx).or_else(|| self.chosen(cx));
         let items = items.or_else(|| self.target(cx).map(NonEmpty::one));
         if let Some(items) = items.filter(|_| !self.questions.read(cx).asks()) {
             self.show_properties(items, Page::General, window, cx);
@@ -44,7 +44,7 @@ impl Shell {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let apps = self.apps.clone();
+        let apps = self.apps.service();
         let view = cx.new(|cx| PropertiesView::new(items, page, apps, window, cx));
         view.update(cx, |view, cx| view.focus(window, cx));
         let events = cx.subscribe_in(&view, window, |shell, _, event, window, cx| {

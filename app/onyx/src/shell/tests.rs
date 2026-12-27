@@ -35,6 +35,7 @@ mod passage;
 mod pins;
 #[cfg(unix)]
 mod properties;
+mod quick;
 mod rewriting;
 mod screenshots;
 mod servers;

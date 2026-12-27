@@ -5,6 +5,7 @@
 //! changes it many times each second, and at the latest when Onyx is closed.
 
 use gpui_kit::{App, AppContext as _, Context, Task};
+use onyx_apps::Elsewhere;
 use onyx_browse::ViewSettings;
 use onyx_core::AbsPath;
 use onyx_git::{Known, Looks};
@@ -19,6 +20,7 @@ mod kept;
 pub(crate) struct Memory {
     view: Kept<ViewSettings>,
     preview: Kept<onyx_preview::Settings>,
+    apps: Kept<Elsewhere>,
     git: Kept<Looks>,
     repositories: Kept<Known>,
     sidebar: Kept<Sidebar>,
@@ -32,6 +34,7 @@ impl Memory {
         Self {
             view: Kept::read(folder),
             preview: Kept::read(folder),
+            apps: Kept::read(folder),
             git: Kept::read(folder),
             repositories: Kept::read(folder),
             sidebar: Kept::read(folder),
@@ -59,6 +62,11 @@ impl Memory {
     /// Which files get a small picture, and the preview beside them.
     pub(crate) const fn preview(&self) -> onyx_preview::Settings {
         self.preview.now
+    }
+
+    /// What other apps open, although Onyx could.
+    pub(crate) const fn apps(&self) -> &Elsewhere {
+        &self.apps.now
     }
 
     /// How git is shown.
@@ -91,6 +99,10 @@ impl Memory {
     ) {
         self.preview.change(settings, cx);
         cx.notify();
+    }
+
+    pub(crate) fn remember_apps(&mut self, elsewhere: Elsewhere, cx: &App) {
+        self.apps.change(elsewhere, cx);
     }
 
     /// The views have told each other already.
@@ -176,12 +188,13 @@ impl Memory {
     /// Writes at once what still waits, because Onyx is about to end.
     pub(crate) fn write_now(&self, cx: &App) -> Task<()> {
         let (view, sidebar) = (self.view.writer(), self.sidebar.writer());
-        let preview = self.preview.writer();
+        let (preview, apps) = (self.preview.writer(), self.apps.writer());
         let (git, repositories) = (self.git.writer(), self.repositories.writer());
         let (pins, session) = (self.pins.writer(), self.session.writer());
         cx.background_spawn(async move {
             view();
             preview();
+            apps();
             git();
             repositories();
             sidebar();
