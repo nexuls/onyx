@@ -3,8 +3,7 @@
 use std::fmt::Write as _;
 use std::io::Write as _;
 
-use onyx_core::NonEmpty;
-use onyx_jobs::Event;
+use onyx_core::{AbsPath, NonEmpty};
 use onyx_platform::apps::NoApps;
 use onyx_testkit::Tree;
 
@@ -17,11 +16,12 @@ fn found(name: &str, bytes: &[u8]) -> Vec<Detail> {
     file.write_all(bytes).unwrap();
     let path = AbsPath::parse(tree.at(name)).unwrap();
     let facts = Facts::read(&NonEmpty::one(path.clone()), &NoApps).unwrap();
-    let job = metadata(path, facts.content().unwrap());
-    match job.events.recv_blocking().unwrap() {
-        Event::Finished(found) => found.unwrap(),
-        Event::Asked(question) => match question.about {},
-    }
+    let file = File::open(path.as_path()).unwrap();
+    let found = read(&file, facts.content().unwrap());
+    // What reaches the app has gone this way.
+    let told = wire::parse(&wire::text(&found)).unwrap();
+    assert_eq!(told, found);
+    told
 }
 
 /// A table of EXIF in the order of small machines: numbers of 16 bits, and texts.

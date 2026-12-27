@@ -1,27 +1,26 @@
 //! Music and films: what they are called, and how long they play.
 
-use std::path::Path;
+use std::fs::File;
+use std::io::BufReader;
 use std::time::Duration;
 
 use lofty::config::ParseOptions;
 use lofty::file::{AudioFile as _, TaggedFile, TaggedFileExt as _};
 use lofty::probe::Probe;
 use lofty::tag::Accessor;
-use nom_exif::{TrackInfo, TrackInfoTag};
+use nom_exif::{MediaParser, MediaSource, TrackInfo, TrackInfoTag};
 
-use super::{Detail, line, picture};
+use super::{Detail, again, line, picture};
 
-pub(super) fn audio(path: &Path) -> Vec<Detail> {
+pub(super) fn audio(file: &File) -> Vec<Detail> {
     // A cover can be many megabytes, and nobody looks at it here.
     let options = ParseOptions::new().read_cover_art(false);
-    let probe = Probe::open(path).map(|probe| probe.options(options));
-    let file = probe
-        .ok()
-        .and_then(|probe| probe.guess_file_type().ok()?.read().ok());
-    match file {
-        Some(file) => tags(&file).chain(sound(&file)).collect(),
+    let probe = Probe::new(BufReader::new(file)).options(options);
+    let known = probe.guess_file_type().ok();
+    match known.and_then(|probe| probe.read().ok()) {
+        Some(song) => tags(&song).chain(sound(&song)).collect(),
         // Matroska holds sound as well, and only the other library knows it.
-        None => video(path),
+        None => video(file),
     }
 }
 
@@ -56,8 +55,10 @@ fn sound(file: &TaggedFile) -> impl Iterator<Item = Detail> {
     .flatten()
 }
 
-pub(super) fn video(path: &Path) -> Vec<Detail> {
-    let Ok(track) = nom_exif::read_track(path) else {
+pub(super) fn video(file: &File) -> Vec<Detail> {
+    let source = again(file).ok().map(MediaSource::seekable);
+    let track = source.and_then(|source| MediaParser::new().parse_track(source.ok()?).ok());
+    let Some(track) = track else {
         return Vec::new();
     };
     let words = |tag| line(track.get(tag)?.as_str()?);

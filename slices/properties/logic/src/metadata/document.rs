@@ -1,7 +1,7 @@
 //! Pages and plain text.
 
-use std::fs;
-use std::path::Path;
+use std::fs::File;
+use std::io::Read as _;
 
 use lopdf::Document;
 
@@ -12,15 +12,15 @@ const LARGEST_PDF: u64 = 256 * 1024 * 1024;
 /// Nobody asks for the number of words in a larger one, and it is mostly a log.
 const LARGEST_TEXT: u64 = 64 * 1024 * 1024;
 
-fn is_within(path: &Path, limit: u64) -> bool {
-    fs::metadata(path).is_ok_and(|file| file.len() <= limit)
+fn is_within(file: &File, limit: u64) -> bool {
+    file.metadata().is_ok_and(|file| file.len() <= limit)
 }
 
-pub(super) fn pdf(path: &Path) -> Vec<Detail> {
-    if !is_within(path, LARGEST_PDF) {
+pub(super) fn pdf(file: &File) -> Vec<Detail> {
+    if !is_within(file, LARGEST_PDF) {
         return Vec::new();
     }
-    let found = match Document::load_metadata(path) {
+    let found = match Document::load_metadata_from(file) {
         Ok(found) => found,
         Err(error) => {
             log::debug!("a document says nothing about itself: {error}");
@@ -42,15 +42,14 @@ pub(super) fn pdf(path: &Path) -> Vec<Detail> {
     .collect()
 }
 
-pub(super) fn text(path: &Path) -> Vec<Detail> {
-    if !is_within(path, LARGEST_TEXT) {
+pub(super) fn text(file: &File) -> Vec<Detail> {
+    if !is_within(file, LARGEST_TEXT) {
         return Vec::new();
     }
     // Everything that is no text in UTF-8 ends here, such as a table or an old encoding.
-    let Ok(text) = fs::read_to_string(path) else {
-        return Vec::new();
-    };
-    if text.contains('\0') {
+    let mut text = String::new();
+    let mut file = file;
+    if file.read_to_string(&mut text).is_err() || text.contains('\0') {
         return Vec::new();
     }
     vec![

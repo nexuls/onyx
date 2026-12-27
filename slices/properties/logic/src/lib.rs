@@ -18,7 +18,8 @@ pub use draft::{Draft, Warning};
 pub use facts::{Editable, Facts, Kinds};
 pub use grid::{Grid, Mark};
 pub use measure::{MeasureJob, measure};
-pub use metadata::{Content, Detail, MetadataJob, metadata};
+pub use metadata::helper::{MetadataError, MetadataJob, is_helper, metadata, serve};
+pub use metadata::{Content, Detail};
 /// What the interface needs to know of files and jobs.
 pub use onyx_fs::{Details, Inode, Measured};
 pub use onyx_jobs::{Control, Event};

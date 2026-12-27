@@ -31,6 +31,6 @@ In the app, with the program as it is: a helper starts in 4 ms and uses 15 MB. 1
 
 ## Alternatives
 
-- **Threads:** the details in the properties (PRP-10) do that, and should move here.
+- **Threads:** the details in the properties (PRP-10) did that at first. They are read by a helper of their own now.
 - **`glycin` of GNOME:** does the same for pictures, but needs its loaders installed and is under MPL or LGPL.
 - **`bwrap`:** is not installed everywhere, and slower to start.

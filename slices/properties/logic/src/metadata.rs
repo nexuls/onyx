@@ -1,23 +1,24 @@
 //! What a file says about its own content: the camera of a photo, the artist of a song,
 //! the pages of a document (PRP-10).
 //!
-//! The files may come from anywhere, so a library may stumble over one. The work has a
-//! thread of its own, which such a file can end without harm to the rest. What cannot be
-//! understood is left out, since most files say nothing at all.
+//! The files may come from anywhere, so a library may stumble over one, or worse. The
+//! work is done by a [`helper`], a process that such a file can end without harm to the
+//! app. What cannot be understood is left out, since most files say nothing at all.
 
-use std::convert::Infallible;
-use std::io;
+use std::fs::File;
+use std::io::{self, Seek as _};
 use std::time::{Duration, SystemTime};
 
 use jiff::civil::DateTime;
-use onyx_core::{AbsPath, Category, EntryKind, LinkTarget};
-use onyx_jobs::Job;
+use onyx_core::{Category, EntryKind, LinkTarget};
 
 use crate::Facts;
 
 mod document;
+pub(crate) mod helper;
 mod media;
 mod picture;
+mod wire;
 
 /// Longer texts are cut. Some programs keep whole histories in a field.
 const LONGEST: usize = 300;
@@ -147,30 +148,20 @@ fn of_type(kind: &str) -> Option<Content> {
     }
 }
 
-/// Tells everything at the end. Fails only if the file cannot be read at all.
-pub type MetadataJob = Job<Infallible, Infallible, Infallible, io::Result<Vec<Detail>>>;
-
-/// Begins to read what a file says about itself. A link is followed.
-#[must_use]
-pub fn metadata(file: AbsPath, content: Content) -> MetadataJob {
-    Job::start("onyx-metadata", move |_| read(&file, content))
+fn read(file: &File, content: Content) -> Vec<Detail> {
+    match content {
+        Content::Picture => picture::read(file),
+        Content::Audio => media::audio(file),
+        Content::Video => media::video(file),
+        Content::Pdf => document::pdf(file),
+        Content::Text => document::text(file),
+    }
 }
 
-fn read(file: &AbsPath, content: Content) -> io::Result<Vec<Detail>> {
-    let path = file.as_path();
-    // Opening a pipe would wait until somebody writes into it.
-    if !std::fs::metadata(path)?.is_file() {
-        return Err(io::Error::other("it is not an ordinary file"));
-    }
-    // The libraries say in many ways that there is nothing. This one is for the user.
-    drop(std::fs::File::open(path)?);
-    Ok(match content {
-        Content::Picture => picture::read(path),
-        Content::Audio => media::audio(path),
-        Content::Video => media::video(path),
-        Content::Pdf => document::pdf(path),
-        Content::Text => document::text(path),
-    })
+/// The file from its beginning, for the next library.
+fn again(mut file: &File) -> io::Result<&File> {
+    file.rewind()?;
+    Ok(file)
 }
 
 /// A text from a file, fit for one line. `None` if nothing is left.

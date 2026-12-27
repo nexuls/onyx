@@ -36,6 +36,7 @@ onyx-places-ui.workspace = true
 onyx-platform.workspace = true
 onyx-preview.workspace = true
 onyx-preview-ui.workspace = true
+onyx-properties.workspace = true
 onyx-properties-ui.workspace = true
 onyx-terminal.workspace = true
 onyx-terminal-ui.workspace = true

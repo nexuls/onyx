@@ -5451,6 +5451,7 @@ dependencies = [
  "onyx-platform",
  "onyx-preview",
  "onyx-preview-ui",
+ "onyx-properties",
  "onyx-properties-ui",
  "onyx-terminal",
  "onyx-terminal-ui",
@@ -5742,7 +5743,9 @@ dependencies = [
  "onyx-platform",
  "onyx-testkit",
  "proptest",
+ "serde_json",
  "sha2",
+ "thiserror 2.0.24",
 ]
 
 [[package]]

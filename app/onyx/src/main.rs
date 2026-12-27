@@ -51,6 +51,9 @@ fn main() {
     if onyx_preview::is_helper() {
         return onyx_preview::serve();
     }
+    if onyx_properties::is_helper() {
+        return onyx_properties::serve();
+    }
 
     // `ONYX_LOG=debug` shows more. Warnings are always worth seeing.
     env_logger::init_from_env(env_logger::Env::new().filter_or("ONYX_LOG", "warn"));

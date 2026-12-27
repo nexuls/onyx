@@ -2,30 +2,30 @@
 
 use std::fs::File;
 use std::io::BufReader;
-use std::path::Path;
 
 use imagesize::ImageType;
 use jiff::civil::DateTime;
-use nom_exif::{EntryValue, Exif, ExifTag, GPSInfo, IfdIndex};
+use nom_exif::{EntryValue, Exif, ExifTag, GPSInfo, IfdIndex, MediaParser, MediaSource};
 
-use super::{Detail, line};
+use super::{Detail, again, line};
 
 /// The library has no name for this one.
 const ARTIST: u16 = 0x013B;
 
-pub(super) fn read(path: &Path) -> Vec<Detail> {
-    let exif = nom_exif::read_exif(path).ok();
-    let mut found: Vec<_> = dimensions(path, exif.as_ref()).into_iter().collect();
+pub(super) fn read(file: &File) -> Vec<Detail> {
+    let source = MediaSource::seekable(file).ok();
+    let exif = source.and_then(|source| MediaParser::new().parse_exif(source).ok());
+    let exif = exif.map(Exif::from);
+    let mut found: Vec<_> = dimensions(file, exif.as_ref()).into_iter().collect();
     if let Some(exif) = exif {
         found.extend(from_camera(&exif));
     }
     found
 }
 
-fn dimensions(path: &Path, exif: Option<&Exif>) -> Option<Detail> {
-    let mut file = BufReader::new(File::open(path).ok()?);
-    let kind = imagesize::reader_type(&mut file).ok()?;
-    let size = imagesize::size(path).ok()?;
+fn dimensions(file: &File, exif: Option<&Exif>) -> Option<Detail> {
+    let kind = imagesize::reader_type(BufReader::new(again(file).ok()?)).ok()?;
+    let size = imagesize::reader_size(BufReader::new(again(file).ok()?)).ok()?;
     let (width, height) = (size.width as u64, size.height as u64);
     // Cameras store a photo as the sensor lies, and note how to turn it. The other
     // formats turn it in a way of their own.
