@@ -21,6 +21,12 @@ pub fn date_in_words(time: SystemTime, now: &ZonedDateTime) -> String {
     }
 }
 
+/// The time of the day: `14:05`.
+#[must_use]
+pub fn time_of_day(now: &ZonedDateTime) -> String {
+    now.strftime("%H:%M").to_string()
+}
+
 /// The whole date with the time: `December 26, 2026 at 11:59 AM`.
 #[must_use]
 pub fn moment_in_full(time: SystemTime, now: &ZonedDateTime) -> String {
