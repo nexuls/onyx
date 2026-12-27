@@ -4,6 +4,7 @@
 //! sight is asked for, and given up when it scrolls away.
 
 use std::collections::HashMap;
+use std::path::Path;
 use std::rc::Rc;
 use std::sync::Arc;
 use std::time::SystemTime;
@@ -157,5 +158,9 @@ fn may_have_picture(row: &Row) -> bool {
             false
         }
     };
-    file && row.category == Category::Image
+    let is_pdf = || {
+        let ending = Path::new(row.name.as_os_str()).extension();
+        ending.is_some_and(|ending| ending.eq_ignore_ascii_case("pdf"))
+    };
+    file && (row.category == Category::Image || is_pdf())
 }

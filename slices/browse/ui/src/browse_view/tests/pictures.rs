@@ -50,7 +50,7 @@ impl Asked {
 async fn pictures_that_scroll_away_are_given_up(cx: &mut TestAppContext) {
     let names: Vec<_> = (100..900).map(|number| format!("{number}.png")).collect();
     let mut names: Vec<_> = names.iter().map(String::as_str).collect();
-    names.extend(["000.txt", "folder.png/"]);
+    names.extend(["000.txt", "001.pdf", "folder.png/"]);
     let tree = Tree::new(&names);
     let mut screen = Screen::open(tree.path(), cx).await;
     let asked = Asked::default();
@@ -67,7 +67,11 @@ async fn pictures_that_scroll_away_are_given_up(cx: &mut TestAppContext) {
     });
     screen.wait("the folder", BrowseView::is_settled);
     let first = asked.names();
-    assert!(first.contains(&"100.png".to_owned()));
+    assert!(
+        ["001.pdf", "100.png"]
+            .iter()
+            .all(|it| first.contains(&(*it).to_owned()))
+    );
     assert!(!first.contains(&"000.txt".to_owned()) && !first.contains(&"folder.png".to_owned()));
     assert!(first.len() < 300, "only what is in sight: {}", first.len());
     // Drawing again does not ask again.

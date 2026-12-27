@@ -7,7 +7,7 @@ use std::time::SystemTime;
 use async_channel::Receiver;
 use gpui_kit::{AppContext as _, Context, RenderImage, Task};
 use onyx_core::AbsPath;
-use onyx_preview::{Answer, Origin, Reach, Side, Urgency};
+use onyx_preview::{Answer, Origin, Reach, Side, Urgency, has_thumbnail};
 
 use crate::maker::{Maker, to_image};
 
@@ -88,6 +88,9 @@ impl ThumbnailModel {
         let Some(reach) = self.reach else {
             return Found::Nothing;
         };
+        if !has_thumbnail(&wanted.path) {
+            return Found::Nothing;
+        }
         self.now += 1;
         if let Some(kept) = self.kept.get_mut(wanted) {
             kept.used = self.now;
@@ -176,7 +179,7 @@ mod tests {
     use super::*;
 
     fn wanted(name: usize) -> Wanted {
-        let path = std::env::temp_dir().join(name.to_string());
+        let path = std::env::temp_dir().join(format!("{name}.png"));
         Wanted {
             path: AbsPath::parse(path).unwrap(),
             modified: None,
