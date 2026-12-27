@@ -71,8 +71,8 @@ The user put it before M5. Everything is built. What is left is trying it with r
   - [x] 2. The player with its keys. To be watched on a real screen, with real films
   - [x] 3. Music with its cover
   - [x] 4. Small pictures on the bar, subtitles
-  - [ ] 5. The small player
-  - [ ] 6. Next file, going on where it was left, even volume, HDR, media keys
+  - [x] 5. The small player
+  - [ ] 6. Next file, a mark in the folder for films that were begun (going on where they were left is done), even volume, HDR, media keys
   - [ ] 7. Hard cases
 
 The other tasks are in the plan.
@@ -104,6 +104,7 @@ The other tasks are in the plan.
 
 - The test `changes_go_to_the_trash_and_come_back` fails in about one of twenty runs while the computer is busy (seen 2026-12-26). After `git reset`, "Discard all changes" does nothing, and the changes are still there 20 seconds later. Not looked into yet; perhaps the click comes before Onyx has noticed the reset.
 - The test `every_area_is_named_for_screen_readers` fails in about one of a hundred runs while the computer is busy (seen 2026-12-26). It looks for the status before the folder was read, and should wait for it.
+- Onyx can crash in the NVIDIA driver while it closes, after everything was saved (seen once on 2026-12-28, with a film playing). A thread of GPUI, `WgpuAtlas::schedule_reclaim_poll_with`, lets the last hold on the graphics card go while the program already ends. To be reported to GPUI, or avoided by keeping the device until the end.
 
 From CI on 2026-12-24, not looked into yet:
 

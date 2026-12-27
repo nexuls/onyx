@@ -120,9 +120,9 @@ Milestones are described in the [roadmap](../plans/roadmap.md).
 | PLY-03 | Bar with chapters and small pictures | M7 | done |
 | PLY-04 | Speed from 0.25 to 2 with the right pitch | M7 | done |
 | PLY-05 | Subtitles from the film or a file beside it; several sound tracks | M7 | done |
-| PLY-06 | Theatre, full screen, small player in the corner of the window | M7 | building (no small player yet) |
+| PLY-06 | Theatre, full screen, small player in the corner of the window | M7 | done |
 | PLY-07 | Next film or song of the folder, repeat | M7 | planned |
-| PLY-08 | Go on where a film was left | M7 | planned |
+| PLY-08 | Go on where a film was left | M7 | building (no mark in the folder yet) |
 | PLY-09 | Even volume, HDR on ordinary screens, single pictures | M7 | building (single pictures) |
 | PLY-10 | Stats for nerds | M7 | planned |
 

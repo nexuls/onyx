@@ -168,6 +168,7 @@ Things that surprised us and would cost time again. One short entry each: the fa
 - **How smooth a film is** cannot be measured in `Xvfb`: a window of 640x480 shows 60 pictures in a second, one of 1200x800 only 20, since the processor draws. The numbers are in the log with `ONYX_LOG=debug` when a film is closed.
 - **`ffmpeg -ss` leaves out subtitles that began before the place.** Those made of pictures are missing until the next ones. Text is therefore read as a whole, once.
 - **`ObjectFit::Contain` does not hold an image** that is higher than its room, because the box gets the proportions of the image. The player calculates the place itself.
+- **The last frame holds what it drew.** Listeners in it keep their entities alive until the next frame is done, so a `WeakEntity` whose owner has just gone can still be upgraded while that frame is drawn. The small player therefore looks whether the film still has a tab. (Seen 2026-12-28)
 - **Times of pictures are rounded** in Matroska. `-ss` to exactly the time of a picture gives the next one.
 
 ## User preferences

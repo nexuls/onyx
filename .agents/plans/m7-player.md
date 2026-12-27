@@ -3,7 +3,7 @@
 **Goal:** films and music play in Onyx as comfortably as on YouTube, with the same keys, whatever format they have.
 **Features:** PRV-07, PRV-08, PLY-01 to PLY-10
 
-**Status:** tasks 1 to 4 are built (2026-12-27), and theatre from 5. Part of [M7](m7-preview.md), which decodes with FFmpeg as the user [decided](m7-preview.md#decided-by-the-user). The user asked for a player of our own, with the features and keys of YouTube.
+**Status:** tasks 1 to 5 are built (2026-12-28). Part of [M7](m7-preview.md), which decodes with FFmpeg as the user [decided](m7-preview.md#decided-by-the-user). The user asked for a player of our own, with the features and keys of YouTube.
 
 ## Exit criteria
 
@@ -90,7 +90,7 @@ Left out, because they need a server: quality steps, likes, comments, casting.
 | `+`, `-` | larger, smaller subtitles |
 | `O`, `W` | how strong letters and ground of the subtitles are |
 | `T`, `F`, `I` | theatre, full screen, small player |
-| Escape | leaves the larger size, then closes the quick preview |
+| Escape | leaves the larger size, then closes the quick preview; in the small player it gives the keys back to the files |
 
 With the mouse: one click plays and pauses, two clicks switch full screen, and the wheel over the loudspeaker changes the volume.
 
@@ -117,6 +117,10 @@ ffmpeg ─► sound ────► queue ─► stretched for the speed ─► 
 - **A film goes on in the background,** for example behind another tab. It is only drawn when a new picture is due. Films with more than 40 pictures in a second look for theirs at each refresh of the screen.
 - **The stage** in the app shows the same view over the whole window or screen. Its tab, card or sidebar stays empty meanwhile, so nothing is interrupted.
 
+- **The small player** shows the same view once more, in a card that is pulled anywhere in the window by its title. The film keeps a tab, which says where it is, and one from the sidebar or the card gets a tab behind the others. So there is always a way back, and closing the tab or the card ends both. Opening the file again brings the film back too.
+
+- **Where films were left** is in `seen.rs`: noted every 5 s while one plays, whenever it stands still, and when Onyx is closed. A player that nobody has touched notes nothing, since the same film may have gone on elsewhere.
+
 - **The sound is the clock,** smoothed, because the sound card tells its position unevenly ([0015](../decisions/0015-ffmpeg.md)). A picture that comes too late is dropped, one that comes too early waits. Without sound the clock of the system takes its place.
 - **Pictures come at the size they are shown,** so 4K in a small tab costs little. After a change of size the stream starts anew, once the size rests.
 - **Memory is bounded:** a queue of about eight pictures. A full queue makes `ffmpeg` wait by itself. Pictures are given back to the graphics card with `drop_image`.
@@ -135,7 +139,7 @@ They take the place of task 10 in the plan of M7, and need tasks 1, 2 and 5 of i
 2. [x] **The player.** Picture, bar, controls, all keys, signs, full screen. In the tab and in the quick preview. *Done when* a test presses every key of the table.
 3. [x] **Music.** The same with cover and tags. The cover is that in the file, or else a picture called `cover`, `folder`, `front` or `album` beside it.
 4. [x] **Bar and tracks.** Chapters, small pictures, subtitles, sound tracks, speed in the menu.
-5. **Theatre and small player.** Changing the size does not interrupt the sound.
+5. [x] **Theatre and small player.** Changing the size does not interrupt the sound.
 6. **Comfort.** Next file, going on where it was left, even volume, HDR, stats. No sleep while a film plays, and the media keys of the keyboard through MPRIS.
 7. **Hard cases.** Pictures at uneven intervals, films filmed upright, no sound, sound only, damaged files, a file that is still being written, headphones pulled out, a drive that is ejected.
 
