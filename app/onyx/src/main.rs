@@ -120,6 +120,10 @@ fn open_window(
         window_bounds: Some(start::bounds(memory.read(cx).session().window, cx)),
         window_min_size: Some(size(px(WindowSize::LEAST.0), px(WindowSize::LEAST.1))),
         app_id: Some("onyx".into()),
+        // Otherwise a film stutters while the user works in another window, or saves energy.
+        // The rest of Onyx draws only when something changes.
+        inactive_frame_interval: None,
+        low_power_frame_interval: None,
         ..TitleBar::window_options()
     };
     gpui_kit::open_window(options, cx, move |window, cx| {
