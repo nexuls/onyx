@@ -50,8 +50,25 @@ pub fn thumbnail_folder() -> Option<AbsPath> {
     if !cfg!(target_os = "linux") {
         return None;
     }
-    let cache = from_env("XDG_CACHE_HOME").or_else(|| below(&home_folder()?, &[".cache"]))?;
-    below(&cache, &["thumbnails"])
+    below(&user_cache()?, &["thumbnails"])
+}
+
+/// Where Onyx keeps what it can make again at any time (PRV-12).
+#[must_use]
+pub fn cache_folder() -> Option<AbsPath> {
+    let base = if cfg!(target_os = "windows") {
+        from_env("LOCALAPPDATA")?
+    } else if cfg!(target_os = "macos") {
+        below(&home_folder()?, &["Library", "Caches"])?
+    } else {
+        user_cache()?
+    };
+    below(&base, &["onyx"])
+}
+
+/// `$XDG_CACHE_HOME`, or its default.
+fn user_cache() -> Option<AbsPath> {
+    from_env("XDG_CACHE_HOME").or_else(|| below(&home_folder()?, &[".cache"]))
 }
 
 /// The value of a variable as a path. The XDG specification says to ignore

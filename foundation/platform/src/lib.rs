@@ -14,11 +14,12 @@ pub mod drives;
 mod file_types;
 mod folders;
 mod launch;
+pub mod office;
 mod terminal;
 pub mod themes;
 mod user_folders;
 pub mod volumes;
 
-pub use folders::{home_folder, settings_folder, thumbnail_folder, trash_folder};
+pub use folders::{cache_folder, home_folder, settings_folder, thumbnail_folder, trash_folder};
 pub use terminal::{TerminalError, open_terminal};
 pub use user_folders::user_folders;
