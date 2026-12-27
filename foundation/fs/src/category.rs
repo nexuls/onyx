@@ -18,10 +18,11 @@ pub fn category_by_name(name: &EntryName) -> Category {
         | "bmp" | "tif" | "tiff" | "ico" | "xcf" | "psd" | "kra" | "raw" | "cr2" | "nef"
         | "dng" => Category::Image,
         "mp3" | "flac" | "ogg" | "oga" | "opus" | "wav" | "m4a" | "aac" | "wma" | "aiff"
-        | "mid" | "midi" => Category::Audio,
-        "mp4" | "mkv" | "webm" | "mov" | "avi" | "m4v" | "mpg" | "mpeg" | "ogv" | "wmv" | "flv" => {
-            Category::Video
-        }
+        | "aif" | "mid" | "midi" | "m4b" | "ape" | "wv" | "mka" | "ac3" | "eac3" | "dts"
+        | "amr" | "au" | "tta" | "mpc" | "caf" | "weba" | "dsf" | "dff" | "spx" => Category::Audio,
+        "mp4" | "mkv" | "webm" | "mov" | "avi" | "m4v" | "mpg" | "mpeg" | "ogv" | "wmv" | "flv"
+        | "3gp" | "3g2" | "m2ts" | "vob" | "asf" | "divx" | "f4v" | "mxf" | "rm" | "rmvb"
+        | "ogm" | "m2v" | "mpe" => Category::Video,
         "pdf" | "txt" | "md" | "doc" | "docx" | "docm" | "dotx" | "odt" | "ott" | "rtf"
         | "epub" | "xls" | "xlsx" | "xlsm" | "xlsb" | "xltx" | "ods" | "ots" | "csv" | "tsv"
         | "psv" | "ppt" | "pptx" | "pptm" | "pps" | "ppsx" | "potx" | "odp" | "otp" | "tex"
