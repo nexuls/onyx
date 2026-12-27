@@ -11,7 +11,8 @@ The UI thread draws and reacts. Everything that can wait on a disk, network or l
 | What is in its folders | one more thread for each `Feed`, the `Counter` | count entries, which may wait for another drive |
 | An open repository | its own thread, a `Feed` of `onyx-git` | run git to read the state, watch files and the data of git |
 | Looking for the repository around a folder | its own short thread, a `Look` of `onyx-git` | look for `.git`, run git once |
-| Blocking I/O, short | shared I/O pool (not built yet, planned with M3) | read properties, load a preview |
+| Pictures of files | three threads of `Previews` in `onyx-preview`, each with a helper process ([0013](../decisions/0013-decoding-process.md)); one serves only files that were opened | thumbnails, previews |
+| Blocking I/O, short | shared I/O pool (not built yet, planned with M3) | read properties |
 | Blocking I/O, long | a job from `onyx-jobs`, with its own thread | copy, delete, checksum, extract, search |
 
 Blocking calls stay off GPUI's background executor. A few calls stuck on a dead network mount would otherwise starve every other task. For the same reason the I/O pool limits concurrent work per volume, so one bad mount cannot use every thread.
@@ -28,7 +29,7 @@ There is no Tokio runtime. File I/O is blocking underneath anyway, and one execu
 ## Cancelling
 
 - Every long function takes a `CancelToken` and checks it between items and between copy chunks.
-- Leaving a folder drops its feed, which ends the listing. Selecting another file cancels the previous preview.
+- Leaving a folder drops its feed, which ends the listing. Selecting another file cancels the previous preview: its answer is dropped, which `Previews` notices.
 - In GPUI, dropping a `Task` cancels it. Store the task in the entity that needs the result, and use `detach` only for work that should outlive its view.
 - A blocked system call cannot be interrupted. After cancelling, the UI moves on and ignores the late result.
 

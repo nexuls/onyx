@@ -34,6 +34,7 @@ onyx-git-ui.workspace = true
 onyx-places.workspace = true
 onyx-places-ui.workspace = true
 onyx-platform.workspace = true
+onyx-preview.workspace = true
 onyx-properties-ui.workspace = true
 onyx-terminal.workspace = true
 onyx-terminal-ui.workspace = true

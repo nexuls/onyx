@@ -32,6 +32,7 @@ onyx-jobs = { path = "foundation/jobs" }
 onyx-places = { path = "slices/places/logic" }
 onyx-places-ui = { path = "slices/places/ui" }
 onyx-platform = { path = "foundation/platform" }
+onyx-preview = { path = "slices/preview/logic" }
 onyx-properties = { path = "slices/properties/logic" }
 onyx-properties-ui = { path = "slices/properties/ui" }
 onyx-terminal = { path = "slices/terminal/logic" }
@@ -58,8 +59,10 @@ blake3 = { version = "1.8.9", features = ["pure"] }
 cargo_metadata = "0.23.1"
 env_logger = "0.11.13"
 futures-lite = "2.6"
+image = { version = "0.25.10", default-features = false, features = ["bmp", "gif", "ico", "jpeg", "png", "tiff", "webp"] }
 imagesize = "0.15.0"
 jiff = "1.1.1"
+jpeg-decoder = { version = "0.3.2", default-features = false }
 landlock = "0.4.8"
 libc = "0.2"
 lofty = { version = "0.26.0", default-features = false, features = ["id3v2_compression_support"] }
@@ -69,6 +72,7 @@ md-5 = "0.11.0"
 nom-exif = { version = "3.8.2", default-features = false }
 notify = "9.0.1"
 proptest = "1.12.0"
+resvg = { version = "0.49.0", default-features = false, features = ["memmap-fonts", "raster-images", "svgz", "system-fonts", "text"] }
 rustix = { version = "1.1.7", features = ["event", "fs", "net", "process"] }
 seccompiler = "0.5.0"
 serde_json = "1.0"

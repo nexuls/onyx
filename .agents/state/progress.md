@@ -2,11 +2,20 @@
 
 **Now:** Onyx browses files: panes with draggable tabs, list and grid, sidebar with drives, live updates. Files open with the usual app or another one. It copies, moves, links, renames, trashes and deletes them, and takes that back. In a git repository it marks changed files, shows the changes, commits and the history with its graph, stages files, hunks and single lines, commits and amends, discards changes, switches and edits branches, puts changes aside, fetches, pulls, merges and pushes. A status bar in each pane tells about what is in it. Text files are edited in tabs, and shells run in others. Geode turns the window into a workspace for one folder. The properties of files show everything about them, change permissions, compare checksums and choose the usual app. Drives are mounted, unlocked and ejected from the sidebar. Open tabs and pinned folders return at the next start.
 **Milestone:** [M6](../plans/m6-properties.md), built, before M5 as the user wished. [M1](../plans/m1-browse.md), [M2](../plans/m2-transfer.md) [M3](../plans/m3-workspace-tools.md) and [M4](../plans/m4-git.md) are built as well; M2 was not yet tried with other file managers. CI from M0 is paused, and not all of it passes, see [bugs](upcoming.md#bugs).
-**Next step:** task 2 of [M7](../plans/m7-preview.md), safe decoding. Also open: a real USB stick and an encrypted drive, using git in Onyx for a day of real work, or trying M2 with other file managers, see [upcoming](upcoming.md).
+**Next step:** task 3 of [M7](../plans/m7-preview.md), thumbnails. Also open: a real USB stick and an encrypted drive, using git in Onyx for a day of real work, or trying M2 with other file managers, see [upcoming](upcoming.md).
 
 Newest entry first. Each entry says what changed, how it was checked, and what was left open.
 
 ## Log
+
+### 2026-12-27: Unknown files are read safely (M7)
+
+- **A helper process** reads pictures for the app: PNG, JPEG, GIF, WebP, BMP, TIFF, ICO and SVG. It has a limit of memory and time, and on Linux no files, network or programs ([0013](../decisions/0013-decoding-process.md)). Nothing in the app shows its pictures yet.
+- **`Previews`** is the queue: files that were opened first, then what can be seen, then the rest. One helper is kept free for opened files. Dropping an answer cancels it. A file that failed is not tried again until it changes or is opened. Helpers without work end after 10 seconds.
+- **Pictures** are turned as the camera says. Drawings load nothing from outside, and their text is drawn with the installed fonts.
+- **Left open:** AVIF, colour profiles, and pictures with more than 512 MB of pixels. The details in the properties (PRP-10) still read in the app and should move here.
+- **Checked:** `cargo xtask check`, 18 280 pictures and drawings of this computer without a failure, a few of them by eye, and 13 files made to do harm.
+- **Not checked:** photos from a real camera, photos for printing (CMYK), and running on Windows and macOS, for which it only compiles.
 
 ### 2026-12-27: Prototypes for the preview (M7)
 

@@ -4265,6 +4265,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "jpeg-decoder"
+version = "0.3.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "00810f1d8b74be64b13dbf3db89ac67740615d6c891f0e7b6179326533011a07"
+
+[[package]]
 name = "js-sys"
 version = "0.3.107"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5443,6 +5449,7 @@ dependencies = [
  "onyx-places",
  "onyx-places-ui",
  "onyx-platform",
+ "onyx-preview",
  "onyx-properties-ui",
  "onyx-terminal",
  "onyx-terminal-ui",
@@ -5683,6 +5690,22 @@ dependencies = [
  "thiserror 2.0.24",
  "wl-clipboard-rs",
  "zbus 6.8.0",
+]
+
+[[package]]
+name = "onyx-preview"
+version = "0.1.0"
+dependencies = [
+ "async-channel",
+ "image",
+ "jpeg-decoder",
+ "log",
+ "onyx-core",
+ "onyx-fs",
+ "onyx-platform",
+ "onyx-testkit",
+ "resvg",
+ "thiserror 2.0.24",
 ]
 
 [[package]]

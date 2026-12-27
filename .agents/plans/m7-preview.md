@@ -126,6 +126,7 @@ Three choices are costly to reverse. Each gets a record in `decisions/`.
 
 - The helper, its limits, the queue with priorities, and cancelling.
 - Pictures: PNG, JPEG, GIF, WebP, BMP, TIFF, ICO, AVIF if it can be had without a C library, and SVG without loading anything from outside. Large ones are made smaller while decoding, and turned as the camera says.
+- **Built,** except for two things. AVIF needs a C library with the crate `image`, so it goes the way of HEIC or through FFmpeg. Only JPEGs get smaller *while* they are decoded. Other pictures are read whole, up to 512 MB of pixels, and larger ones are refused.
 - **Done when:** a set of broken and hostile files (a picture of 60 000 × 60 000, an endless GIF, an SVG that includes itself, a named pipe) leaves the app running and its memory where it was.
 
 ### 3. Thumbnails

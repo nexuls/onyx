@@ -46,6 +46,11 @@ use start::Start;
 compile_error!("the `driver` feature is only for debug builds");
 
 fn main() {
+    // Before all else, since a helper must have no other threads and needs no window.
+    if onyx_preview::is_helper() {
+        return onyx_preview::serve();
+    }
+
     // `ONYX_LOG=debug` shows more. Warnings are always worth seeing.
     env_logger::init_from_env(env_logger::Env::new().filter_or("ONYX_LOG", "warn"));
 

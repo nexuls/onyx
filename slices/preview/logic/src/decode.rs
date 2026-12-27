@@ -1,0 +1,82 @@
+//! Reads pictures. This runs in the helper only, as the files may be broken or hostile.
+//!
+//! What a file is, its first bytes say. Its name plays no part.
+
+use std::fs::File;
+use std::io::{BufReader, Read as _, Seek as _};
+
+use image::metadata::Orientation;
+use image::{DynamicImage, ImageDecoder as _, ImageError, ImageFormat, ImageReader, Limits};
+
+use crate::picture::{Decoded, Side, Size, Unreadable};
+
+mod jpeg;
+mod shrink;
+mod svg;
+#[cfg(test)]
+mod tests;
+
+/// The most memory for the pixels of one picture. Enough for 170 megapixels.
+const MOST: u64 = 512 << 20;
+
+/// How much of a file tells what it is. Drawings may begin with a long comment.
+const START: u64 = 4 << 10;
+
+/// A picture as it came out of a file, perhaps lying on its side.
+struct Raw {
+    image: DynamicImage,
+    original: Size,
+    turn: Orientation,
+}
+
+pub(crate) fn decode(mut file: File, side: Side) -> Result<Decoded, Unreadable> {
+    let mut start = Vec::new();
+    let read = (&file).take(START).read_to_end(&mut start);
+    if read.is_err() || file.rewind().is_err() {
+        return Err(Unreadable::Broken);
+    }
+    let raw = match image::guess_format(&start) {
+        Ok(ImageFormat::Jpeg) => match jpeg::read(&file, side) {
+            Some(raw) => raw,
+            // The other decoder is slower, but forgives more.
+            None => read_all(file, ImageFormat::Jpeg)?,
+        },
+        Ok(format) => read_all(file, format)?,
+        Err(_) if svg::is_drawing(&start) => return svg::read(file, side),
+        Err(_) => return Err(Unreadable::Unknown),
+    };
+    Ok(shrink::finish(raw, side))
+}
+
+/// Reads the first picture of a file in full size.
+fn read_all(mut file: File, format: ImageFormat) -> Result<Raw, Unreadable> {
+    file.rewind().map_err(|_| Unreadable::Broken)?;
+    let mut reader = ImageReader::with_format(BufReader::new(file), format);
+    let mut limits = Limits::default();
+    limits.max_alloc = Some(MOST);
+    reader.limits(limits);
+    let mut decoder = reader.into_decoder().map_err(|error| reason(&error))?;
+    let (width, height) = decoder.dimensions();
+    if decoder.total_bytes() > MOST {
+        return Err(Unreadable::TooLarge);
+    }
+    // A picture is fine without it.
+    let turn = decoder.orientation().unwrap_or(Orientation::NoTransforms);
+    let image = DynamicImage::from_decoder(decoder).map_err(|error| reason(&error))?;
+    Ok(Raw {
+        image,
+        original: Size { width, height },
+        turn,
+    })
+}
+
+fn reason(error: &ImageError) -> Unreadable {
+    match error {
+        ImageError::Limits(_) => Unreadable::TooLarge,
+        ImageError::Unsupported(_) => Unreadable::Unknown,
+        ImageError::Decoding(_)
+        | ImageError::Encoding(_)
+        | ImageError::Parameter(_)
+        | ImageError::IoError(_) => Unreadable::Broken,
+    }
+}

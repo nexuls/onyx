@@ -56,7 +56,7 @@ The user put it before M5. Everything is built. What is left is trying it with r
 ## Next: [M7 preview](../plans/m7-preview.md)
 
 - [x] 1. Prototypes
-- [ ] 2. Safe decoding
+- [x] 2. Safe decoding
 - [ ] 3. Thumbnails
 
 The other tasks are in the plan.
