@@ -8,27 +8,32 @@ use gpui_kit::{
     App, Context, Entity, EventEmitter, FocusHandle, Focusable, ScrollHandle, SharedString,
     Subscription, Task, Window,
 };
-use onyx_core::{AbsPath, AccessEdit, EntryKind, LinkTarget, NonEmpty};
+use onyx_core::{AbsPath, AccessEdit, EntryKind, LinkTarget, NonEmpty, Permissions};
 use onyx_properties::{AppService, Draft, Facts};
 
 use self::checksums::Checksums;
+use self::details::ContentDetails;
 use self::fields::{Numbers, Target};
 use self::folder_size::FolderSize;
 
+mod buttons;
 mod checksums;
+mod details;
 mod fields;
 mod folder_size;
 mod general;
 mod grid;
+mod line;
 mod permissions;
 mod render;
+mod tabs;
 #[cfg(test)]
 mod tests;
 
 /// What the user wants. The app does it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum PropertiesEvent {
-    /// Change who may use these files. Call [`PropertiesView::refresh`] afterwards.
+    /// Change who may use these files. The dialog closes.
     AccessWanted {
         /// The files.
         items: NonEmpty<AbsPath>,
@@ -51,6 +56,8 @@ pub enum Page {
     Permissions,
     /// Whether the content is what it should be.
     Checksums,
+    /// What a file says about its content.
+    Details,
 }
 
 /// What there is to show.
@@ -69,11 +76,10 @@ pub struct PropertiesView {
     state: State,
     page: Page,
     draft: Draft,
-    /// A change was handed over, and is not done yet.
-    applying: bool,
     numbers: Numbers,
     size: Option<Entity<FolderSize>>,
     checksums: Option<Entity<Checksums>>,
+    details: Option<Entity<ContentDetails>>,
     scroll: ScrollHandle,
     /// All of the dialog, which keeps the keys from what lies behind it.
     focus: FocusHandle,
@@ -105,7 +111,7 @@ impl PropertiesView {
             let field = numbers.field(target);
             cx.subscribe(field, move |view, field, event, cx| match event {
                 InputEvent::Change => view.type_number(target, &field, cx),
-                InputEvent::PressEnter { .. } => view.apply(cx),
+                InputEvent::PressEnter { .. } => view.finish(cx),
                 InputEvent::Focus | InputEvent::Blur => {}
             })
         });
@@ -116,10 +122,10 @@ impl PropertiesView {
             state: State::Asked,
             page,
             draft: Draft::default(),
-            applying: false,
             numbers,
             size: None,
             checksums: None,
+            details: None,
             scroll: ScrollHandle::new(),
             focus: cx.focus_handle(),
             _typing: typing.into(),
@@ -155,7 +161,6 @@ impl PropertiesView {
 
     fn show(&mut self, state: State, window: &mut Window, cx: &mut Context<Self>) {
         self.state = state;
-        self.applying = false;
         if let State::There(facts) = &self.state {
             self.draft = Draft::new(facts);
             if facts.kinds().folders > 0 && self.size.is_none() {
@@ -175,7 +180,7 @@ impl PropertiesView {
     /// Reads everything again, because files were changed. What the user has set up and
     /// not applied stays, and then nothing is read.
     pub fn refresh(&mut self, window: &Window, cx: &mut Context<Self>) {
-        if self.applying || self.draft.edit().is_none() {
+        if self.draft.edit().is_none() {
             let (items, apps) = (self.items.clone(), self.apps.clone());
             self.reading = Self::read(items, apps, window, cx);
         }
@@ -187,10 +192,12 @@ impl PropertiesView {
         &self.items
     }
 
-    /// Whether the drive has answered.
+    /// Whether the drive has answered, and the file as well if its page is open.
     #[must_use]
-    pub const fn is_ready(&self) -> bool {
+    pub fn is_ready(&self, cx: &App) -> bool {
+        let details = self.details.as_ref();
         !matches!(self.state, State::Asked)
+            && details.is_none_or(|details| details.read(cx).is_done())
     }
 
     fn facts(&self) -> Option<&Facts> {
@@ -217,6 +224,13 @@ impl PropertiesView {
             let file = self.file().cloned();
             self.checksums = file.map(|file| cx.new(|cx| Checksums::new(file, window, cx)));
         }
+        if page == Page::Details && self.details.is_none() {
+            let content = self.facts().and_then(Facts::content);
+            let file = self.file().cloned();
+            self.details = file
+                .zip(content)
+                .map(|(file, content)| cx.new(|cx| ContentDetails::new(file, content, cx)));
+        }
         cx.notify();
     }
 
@@ -241,13 +255,24 @@ impl PropertiesView {
         cx.notify();
     }
 
-    fn apply(&mut self, cx: &mut Context<Self>) {
-        let edit = self.draft.edit().filter(|_| !self.applying);
-        let items = self.facts().and_then(Facts::changeable);
-        if let (Some(edit), Some(items)) = (edit, items) {
-            self.applying = true;
-            cx.emit(PropertiesEvent::AccessWanted { items, edit });
-            cx.notify();
+    /// Whether a number is not whole yet, so that nobody knows what it means.
+    fn is_typing(&self, cx: &App) -> bool {
+        Target::ALL.into_iter().any(|target| {
+            let text = self.numbers.field(target).read(cx).value();
+            let is_shown = target.of(&self.draft).is_some();
+            is_shown && !text.is_empty() && Permissions::parse_octal(&text).is_err()
+        })
+    }
+
+    /// Hands over what was changed, and leaves. The app shows how the change goes.
+    fn finish(&mut self, cx: &mut Context<Self>) {
+        if self.is_typing(cx) {
+            return;
         }
+        let items = self.facts().and_then(Facts::changeable);
+        if let (Some(edit), Some(items)) = (self.draft.edit(), items) {
+            cx.emit(PropertiesEvent::AccessWanted { items, edit });
+        }
+        cx.emit(PropertiesEvent::Closed);
     }
 }

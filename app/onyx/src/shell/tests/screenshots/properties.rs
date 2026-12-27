@@ -84,6 +84,13 @@ fn save_screenshots_of_properties() {
         &["notes.md"],
         Page::Checksums,
     );
+    save("properties-details", dark, &["notes.md"], Page::Details);
+    save(
+        "properties-details-folder",
+        light,
+        &["project"],
+        Page::Details,
+    );
 }
 
 #[test]

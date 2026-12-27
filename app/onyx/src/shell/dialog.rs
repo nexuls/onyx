@@ -71,7 +71,7 @@ impl Content {
         match self {
             Self::Settings(_) | Self::Trash(_) => (px(800.0), Some(px(640.0))),
             Self::Apps(_) => (px(440.0), Some(px(520.0))),
-            Self::Properties(_) => (px(500.0), Some(px(620.0))),
+            Self::Properties(_) => (px(480.0), Some(px(540.0))),
             Self::Closing(_) | Self::Trust(_) | Self::Doubt(_) => (px(480.0), None),
             Self::Unlock(_) => (px(400.0), None),
         }

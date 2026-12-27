@@ -4,6 +4,7 @@
 //! no file: the app hears a [`PropertiesEvent`] and starts a job, which can be undone.
 
 mod actions;
+mod detail_words;
 mod properties_view;
 mod words;
 

@@ -12,7 +12,7 @@ use super::*;
 /// Waits until everything is read.
 pub(super) fn are_read(shell: &Shell, cx: &App) -> bool {
     match shell.content() {
-        Some(Content::Properties(view)) => view.read(cx).is_ready(),
+        Some(Content::Properties(view)) => view.read(cx).is_ready(cx),
         Some(
             Content::Settings(_)
             | Content::Trash(_)
@@ -78,14 +78,12 @@ async fn permissions_are_changed_and_put_back(cx: &mut TestAppContext) {
     assert_eq!(cx.update(|cx| about(shell.read(cx), cx).len()), 2);
     click(window, "Permissions", cx);
     click(window, "Files: Everyone else can read", cx);
-    click(window, "Apply", cx);
+    click(window, "OK", cx);
     let changed = |shell: &Shell, cx: &App| !shell.transfers.read(cx).is_busy();
     wait(&shell, cx, changed);
     assert_eq!([mode("a"), mode("b")], [0o644, 0o604]);
 
-    // The dialog has read them again, so there is nothing more to apply.
-    wait(&shell, cx, are_read);
-    press(window, "escape", cx);
+    assert!(cx.update(|cx| shell.read(cx).content().is_none()));
     press(window, main_key!("z"), cx);
     wait(&shell, cx, changed);
     assert_eq!([mode("a"), mode("b")], [0o640, 0o600]);

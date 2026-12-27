@@ -1,17 +1,24 @@
-//! The page with kind, size, dates and place.
+//! The page with name, kind, size, dates and place.
 
 use gpui_kit::assets::IconName;
 use gpui_kit::component::button::Button;
+use gpui_kit::component::{Icon, Sizable as _};
 use gpui_kit::prelude::*;
-use gpui_kit::{AnyElement, App, ClipboardItem, Context, Div, SharedString, div, px};
+use gpui_kit::{
+    AnyElement, App, ClipboardItem, Context, Div, FontWeight, Pixels, SharedString, div, img, px,
+};
 use jiff::ZonedDateTime;
 use onyx_properties::{Facts, Shared};
-use onyx_ui::components::{Room, icon_button, word_button};
-use onyx_ui::tokens::{Palette, space, text};
+use onyx_ui::components::{FileIcon, Room, icon_button, word_button};
+use onyx_ui::tokens::{Palette, space};
 use onyx_ui::{ActiveStrata as _, ToHsla as _, moment_in_full};
 
+use super::line::{LABELS, line, quiet, value};
 use super::{PropertiesEvent, PropertiesView};
 use crate::words;
+
+const ICON: Pixels = px(48.0);
+const APP_ICON: Pixels = px(16.0);
 
 /// A button that puts a text on the clipboard.
 pub(super) fn copy_button(label: SharedString, text: SharedString) -> Button {
@@ -23,33 +30,48 @@ pub(super) fn copy_button(label: SharedString, text: SharedString) -> Button {
         })
 }
 
-/// One line: what it is about, and what is known.
-pub(super) fn line(label: &'static str, palette: &Palette) -> Div {
-    let label = div()
-        .flex_none()
-        .w(px(112.0))
-        .text_color(palette.muted.hsla())
-        .child(label);
-    div()
-        .min_h(px(28.0))
-        .py(space::TIGHT)
-        .flex()
-        .items_start()
-        .gap(space::SMALL)
-        .text_sm()
-        .child(label)
-}
-
-fn value(text: impl Into<SharedString>) -> Div {
-    div().flex_1().min_w_0().child(text.into())
-}
-
-fn quiet(text: String, palette: &Palette) -> Div {
-    let text = div().child(text);
-    text.text_size(text::SMALL).text_color(palette.muted.hsla())
-}
-
 impl PropertiesView {
+    /// What it is about: the icon above the labels, and the name above the values.
+    fn name(facts: &Facts, palette: &Palette) -> Div {
+        let single = facts.single();
+        let icon = match single {
+            Some(item) => {
+                let name = SharedString::from(item.entry.name.display().to_string());
+                let icon = FileIcon::new(item.entry.category).named(name);
+                icon.size(ICON).into_any_element()
+            }
+            None => Icon::new(IconName::Files)
+                .with_size(ICON)
+                .text_color(palette.muted.hsla())
+                .into_any_element(),
+        };
+        let heading = div()
+            .font_weight(FontWeight::SEMIBOLD)
+            .child(words::heading(facts));
+        // The type of a single one has a line of its own.
+        let kinds = single.is_none().then(|| {
+            let kinds = div().text_sm().child(words::kind(facts));
+            kinds.text_color(palette.muted.hsla())
+        });
+        div()
+            .mb(space::SMALL)
+            .pb(space::MEDIUM)
+            .border_b_1()
+            .border_color(palette.hairline.hsla())
+            .flex()
+            .items_center()
+            .gap(space::MEDIUM)
+            .child(
+                div()
+                    .flex_none()
+                    .w(LABELS)
+                    .flex()
+                    .justify_center()
+                    .child(icon),
+            )
+            .child(div().flex_1().min_w_0().child(heading).children(kinds))
+    }
+
     pub(super) fn general(&self, facts: &Facts, cx: &Context<Self>) -> Div {
         let palette = cx.strata().palette();
         let line = |label| line(label, &palette);
@@ -62,27 +84,24 @@ impl PropertiesView {
                 Some(title) => title.clone(),
                 None => words::kind(facts),
             };
-            // For whoever has to tell it to a program.
-            let name = kind.filter(|_| title.is_some());
-            let name = name.map(|kind| quiet(kind.name.clone(), &palette));
-            line("Type").child(value(words).children(name))
+            line("Type").child(value(words))
         });
-        let page = div().flex().flex_col();
+        let page = div().flex().flex_col().child(Self::name(facts, &palette));
         let page = page
             .children(kind_line)
-            .children(self.sizes(facts, &palette, cx))
+            .children(Self::usual_app(facts, &palette, cx))
             .children(match facts.folder() {
                 Shared::Same(folder) => {
                     let path = single.map_or(folder.as_path(), |item| item.path.as_path());
                     let copy = SharedString::from(path.to_string_lossy().into_owned());
                     let shown = folder.as_path().display().to_string();
                     Some(
-                        line("Folder")
+                        line("Location")
                             .child(value(shown))
                             .child(copy_button("Copy the whole path".into(), copy)),
                     )
                 }
-                Shared::Mixed => Some(line("Folder").child(value("Different folders"))),
+                Shared::Mixed => Some(line("Location").child(value("Different folders"))),
                 // The root of a drive is in none.
                 Shared::Nothing => None,
             })
@@ -91,18 +110,18 @@ impl PropertiesView {
                     .and_then(|item| item.target.as_ref())
                     .map(|target| line("Leads to").child(value(target.display().to_string()))),
             )
-            .children(Self::usual_app(facts, &palette, cx));
+            .children(self.sizes(facts, &palette, cx));
 
         let now = ZonedDateTime::now();
         let modified = Shared::of(facts.items().iter().map(|item| item.entry.modified));
         let dates = [
-            ("Modified", modified),
             (
                 "Created",
                 Shared::of([single.and_then(|item| item.created)]),
             ),
+            ("Modified", modified),
             (
-                "Last opened",
+                "Accessed",
                 Shared::of([single.and_then(|item| item.accessed)]),
             ),
         ];
@@ -128,7 +147,7 @@ impl PropertiesView {
             let on_disk = facts.single().and_then(|item| item.on_disk);
             let lines = [
                 Some(line("Size").child(value(words::size(size)))),
-                on_disk.map(|size| line("On the drive").child(value(size.to_string()))),
+                on_disk.map(|size| line("Size on disk").child(value(size.to_string()))),
             ];
             return lines
                 .into_iter()
@@ -151,7 +170,7 @@ impl PropertiesView {
         let sizes = value(words).children(left_out.map(|words| quiet(words, palette)));
         [
             Some(line("Size").child(sizes)),
-            on_disk.map(|size| line("On the drive").child(value(size.to_string()))),
+            on_disk.map(|size| line("Size on disk").child(value(size.to_string()))),
             Some(line("Contents").child(value(words::contents(sum)))),
         ]
         .into_iter()
@@ -164,6 +183,7 @@ impl PropertiesView {
         if !facts.has_choices {
             return None;
         }
+        let icon = facts.usual.as_ref().and_then(|app| app.icon.clone());
         let title = match &facts.usual {
             Some(app) => app.title.clone(),
             None => "Not chosen yet".into(),
@@ -177,8 +197,18 @@ impl PropertiesView {
             }))
             .into_any_element();
         Some(
-            line("Opens with", palette)
-                .child(value(title))
+            line("Open with", palette)
+                .items_center()
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .flex()
+                        .items_center()
+                        .gap(space::SMALL)
+                        .children(icon.map(|icon| img(icon).size(APP_ICON).flex_none()))
+                        .child(value(title).truncate()),
+                )
                 .child(change),
         )
     }

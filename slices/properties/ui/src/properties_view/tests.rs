@@ -48,16 +48,11 @@ async fn open(tree: &Tree, names: &[&str], page: Page, cx: &mut TestAppContext) 
         view,
         events,
     };
-    open.wait_for(PropertiesView::is_ready, cx);
+    open.wait(PropertiesView::is_ready, cx);
     open
 }
 
 impl Open {
-    #[track_caller]
-    fn wait_for(&self, ready: impl Fn(&PropertiesView) -> bool, cx: &mut TestAppContext) {
-        self.wait(|view, _| ready(view), cx);
-    }
-
     #[track_caller]
     fn wait(&self, ready: impl Fn(&PropertiesView, &App) -> bool, cx: &mut TestAppContext) {
         let start = Instant::now();
@@ -147,23 +142,25 @@ async fn a_switch_is_applied_with_the_button(cx: &mut TestAppContext) {
     assert!(open.events.is_empty(), "nothing happens before Apply");
     open.click("Files: Group can read", cx);
     assert_eq!(number(cx), "644");
-    open.click("Apply", cx);
+    open.click("OK", cx);
     let edit = open.wanted().unwrap();
     assert_eq!(edit.chosen.files.wanted(OTHERS_READ), Some(true));
     assert_eq!(edit.inside, None);
-    // Not twice.
-    assert!(open.shows("Applying…", cx));
-    open.click("Applying…", cx);
-    assert_eq!(open.wanted(), None);
+    assert_eq!(open.events.try_recv(), Ok(PropertiesEvent::Closed));
+}
 
-    // As after the job: everything is read again, and nothing is left to do.
-    tree.chmod("b", 0o644);
-    cx.update_window(open.window, |_, window, cx| {
-        open.view.update(cx, |view, cx| view.refresh(window, cx));
-    })
-    .unwrap();
-    open.wait_for(|view| !view.applying, cx);
-    assert!(cx.update(|cx| open.view.read(cx).draft.edit().is_none()));
+#[cfg(unix)]
+#[gpui_kit::test]
+async fn cancel_changes_nothing(cx: &mut TestAppContext) {
+    let tree = Tree::new(&["a = 1"]);
+    let open = open(&tree, &["a"], Page::Permissions, cx).await;
+    open.click("Files: Everyone else can change", cx);
+    // The change is applied from every page, so the warning is on every page.
+    open.click("General", cx);
+    assert!(cx.update(|cx| !open.view.read(cx).draft.warnings().is_empty()));
+    open.click("Cancel", cx);
+    assert_eq!(open.events.try_recv(), Ok(PropertiesEvent::Closed));
+    assert!(open.events.is_empty());
 }
 
 #[cfg(unix)]
@@ -183,6 +180,15 @@ async fn a_number_moves_the_switches(cx: &mut TestAppContext) {
     cx.simulate_input(open.window, "64");
     let edit = |cx: &mut TestAppContext| cx.update(|cx| open.view.read(cx).draft.edit());
     assert_eq!(edit(cx), None, "it is not a whole number yet");
+    cx.simulate_keystrokes(open.window, "enter");
+    open.click("OK", cx);
+    assert!(open.events.is_empty(), "nobody knows what 64 means");
+    cx.update_window(open.window, |_, window, cx| {
+        let field = open.view.read(cx).numbers.field(Target::FilesInside);
+        let field = field.clone();
+        field.update(cx, |field, cx| field.focus(window, cx));
+    })
+    .unwrap();
     cx.simulate_input(open.window, "0");
     cx.simulate_keystrokes(open.window, "enter");
     let edit = open.wanted().unwrap();
@@ -204,8 +210,6 @@ async fn unapplied_changes_survive_other_jobs(cx: &mut TestAppContext) {
     .unwrap();
     cx.run_until_parked();
     assert!(cx.update(|cx| open.view.read(cx).draft.edit().is_some()));
-    open.click("Reset", cx);
-    assert!(cx.update(|cx| open.view.read(cx).draft.edit().is_none()));
 }
 
 #[gpui_kit::test]
@@ -232,4 +236,20 @@ async fn a_checksum_is_compared(cx: &mut TestAppContext) {
     assert!(open.shows("The MD5 is the same.", cx));
     write("900150983cd24fb0d6963f7d28e17f73", cx);
     assert!(open.shows("It is different. The file is another one, or damaged.", cx));
+}
+
+#[gpui_kit::test]
+async fn a_file_tells_about_its_content(cx: &mut TestAppContext) {
+    let tree = Tree::new(&["a.rs = fn main", "folder/"]);
+    let open_file = open(&tree, &["a.rs"], Page::General, cx).await;
+    assert!(cx.update(|cx| open_file.view.read(cx).details.is_none()));
+    open_file.click("Details", cx);
+    let done = |view: &PropertiesView, cx: &App| view.details.is_some() && view.is_ready(cx);
+    open_file.wait(done, cx);
+
+    // A folder has no content that could speak, and many files have no page for it.
+    let folder = open(&tree, &["folder"], Page::Details, cx).await;
+    assert!(cx.update(|cx| folder.view.read(cx).details.is_none()));
+    let both = open(&tree, &["a.rs", "folder"], Page::General, cx).await;
+    assert!(!both.shows("Details", cx));
 }

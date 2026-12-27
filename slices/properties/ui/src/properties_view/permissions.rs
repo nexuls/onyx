@@ -1,20 +1,19 @@
-//! The page with who may use the files, and the buttons that apply a change.
+//! The page with who may use the files.
 
 use gpui_kit::assets::IconName;
-use gpui_kit::component::button::ButtonVariants as _;
 use gpui_kit::component::menu::DropdownMenu as _;
 use gpui_kit::component::switch::Switch;
 use gpui_kit::component::{Icon, Sizable as _};
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, Context, Div, SharedString, div, px};
 use onyx_properties::{Draft, Editable, Facts, Shared};
-use onyx_ui::components::{Available as _, Room, word_button};
+use onyx_ui::components::{Room, word_button};
 use onyx_ui::tokens::{space, text};
 use onyx_ui::{ActiveStrata as _, MenuCommands, ToHsla as _, menu_row};
 
 use super::PropertiesView;
 use super::fields::Target;
-use super::general::line;
+use super::line::line;
 use crate::words;
 
 /// Who a file may be given to, by name, and what to do then.
@@ -31,7 +30,7 @@ impl PropertiesView {
     pub(super) fn permissions(&self, facts: &Facts, cx: &Context<Self>) -> Div {
         let palette = cx.strata().palette();
         let editable = facts.editable();
-        let enabled = may_edit(editable) && !self.applying;
+        let enabled = may_edit(editable);
         let accounts = &facts.accounts;
         let note = words::editable(editable).map(|words| {
             let icon = Icon::new(IconName::Info).with_size(px(16.0));
@@ -159,63 +158,5 @@ impl PropertiesView {
                 )
             }))
             .child(switch)
-    }
-
-    /// What to know before applying, and the buttons. Only where there is something to
-    /// change.
-    pub(super) fn permission_buttons(&self, cx: &Context<Self>) -> Option<Div> {
-        let facts = self.facts()?;
-        if !may_edit(facts.editable()) {
-            return None;
-        }
-        let palette = cx.strata().palette();
-        let changed = self.draft.edit().is_some();
-        let warnings = self.draft.warnings().into_iter().map(|warning| {
-            let icon = Icon::new(IconName::TriangleAlert).with_size(px(16.0));
-            div()
-                .flex()
-                .items_center()
-                .gap(space::SMALL)
-                .text_sm()
-                .child(icon.flex_none().text_color(palette.danger.hsla()))
-                .child(words::warning(warning))
-        });
-        let ready = changed && !self.applying;
-        let reset = word_button("reset", "Reset", Room::Open)
-            .available(ready)
-            .on_click(cx.listener(|view, _, window, cx| {
-                if let Some(facts) = view.facts() {
-                    let draft = Draft::new(facts);
-                    view.edit(window, cx, |old| *old = draft);
-                }
-            }));
-        let label = if self.applying {
-            "Applying…"
-        } else {
-            "Apply"
-        };
-        let apply = word_button("apply", label, Room::Open)
-            .primary()
-            .available(ready)
-            .on_click(cx.listener(|view, _, _, cx| view.apply(cx)));
-        Some(
-            div()
-                .flex_none()
-                .p(space::MEDIUM)
-                .border_t_1()
-                .border_color(palette.hairline.hsla())
-                .flex()
-                .flex_col()
-                .gap(space::SMALL)
-                .children(warnings)
-                .child(
-                    div()
-                        .flex()
-                        .justify_end()
-                        .gap(space::SMALL)
-                        .child(reset)
-                        .child(apply),
-                ),
-        )
     }
 }

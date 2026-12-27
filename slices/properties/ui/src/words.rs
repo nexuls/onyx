@@ -57,7 +57,7 @@ fn count(number: u64, what: &str) -> String {
 }
 
 /// `1,204`.
-fn grouped(number: u64) -> String {
+pub(crate) fn grouped(number: u64) -> String {
     let digits = number.to_string();
     let mut text = String::new();
     for (position, digit) in digits.chars().enumerate() {
