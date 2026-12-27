@@ -17,9 +17,9 @@ use std::time::{Duration, Instant};
 
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    App, Context, Entity, HeadlessAppContext, MouseButton, MouseDownEvent, MouseMoveEvent,
-    MouseUpEvent, Pixels, PlatformInput, Point, RenderImage, Result, ScrollDelta, ScrollEvent,
-    Window, WindowHandle, div, point, px, size,
+    App, Context, Entity, HeadlessAppContext, Keystroke, MouseButton, MouseDownEvent,
+    MouseMoveEvent, MouseUpEvent, Pixels, PlatformInput, Point, RenderImage, Result, ScrollDelta,
+    ScrollEvent, Window, WindowHandle, div, point, px, size,
 };
 use image::{Frame, Rgba, RgbaImage};
 use onyx_browse::{Layout, ViewSettings};
@@ -55,6 +55,8 @@ enum Change {
     Drag {
         chosen: bool,
     },
+    /// An arrow key is held.
+    Step,
 }
 
 fn main() -> Result<()> {
@@ -125,6 +127,7 @@ fn main() -> Result<()> {
             ("scrolling by pages", Change::Scroll(px(900.0))),
             ("drawing a band", Change::Drag { chosen: false }),
             ("carrying a file", Change::Drag { chosen: true }),
+            ("holding an arrow key", Change::Step),
         ] {
             let times = measure(&mut cx, window, change)?;
             let at = |share: usize| times[(times.len() - 1) * share / 100];
@@ -169,6 +172,7 @@ fn measure(
             press(cx, window, from)?;
         }
     }
+    let down = Keystroke::parse("down")?;
     let mut times = Vec::new();
     for frame in 0..FRAMES {
         window.update(cx, |pane, _, cx| {
@@ -197,6 +201,9 @@ fn measure(
                 };
                 window.dispatch_event(PlatformInput::MouseMove(moved), cx);
             }
+            if matches!(change, Change::Step) {
+                window.dispatch_keystroke(down.clone(), cx);
+            }
             window.draw(cx).clear(cx);
             start.elapsed()
         })?;
@@ -204,6 +211,12 @@ fn measure(
     }
     if matches!(change, Change::Drag { .. }) {
         release(cx, window, from)?;
+    }
+    if matches!(change, Change::Step) {
+        // Without the focus the keys would go nowhere, and that is fast.
+        let chosen = window.read_with(cx, |pane, cx| pane.view.read(cx).chosen())?;
+        let last = chosen.as_ref().map(onyx_core::NonEmpty::first);
+        println!("the arrow came to {last:?}");
     }
     times.sort_unstable();
     Ok(times)
