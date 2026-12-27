@@ -201,6 +201,21 @@ Built on 2026-12-27, see [0017](../decisions/0017-libreoffice.md) for how LibreO
 - The quick preview makes the pages by itself, like a tab. Only the sidebar waits for a button.
 - `.ppt` has no notes in Onyx, and documents with a password cannot be shown.
 
+### 9a. Tables
+
+The user wished on 2026-12-27 that office documents work without LibreOffice too, tables first, and that texts with values look the same. Built on the same day, see [0018](../decisions/0018-tables.md).
+
+- The Kit's table draws only what is in sight. The app holds a sheet as one text with the ends of its cells, so a million cells take little.
+- Sorting, finding and reading happen off the UI thread. The rows of the file never change, only the order in which they are shown.
+- Spreadsheets can still be shown as pages by LibreOffice.
+
+### 9b. Word files and slides without LibreOffice
+
+On hold: on 2026-12-27 the user put the player before it, and wants to be reminded.
+
+- `.docx` and `.odt` as a plain page, like Markdown: headings, lists, tables, pictures.
+- `.pptx` and `.odp` with their texts, pictures and notes, only where LibreOffice is missing.
+
 ### 10. The player for films and music
 
 It has a [plan of its own](m7-player.md), with the features and keys of YouTube, as the user wished on 2026-12-27. What concerns the rest of the preview:
@@ -252,6 +267,5 @@ On 2026-12-27, on the development machine with FFmpeg 9.1 and made-up noisy H.26
 ## Not included
 
 - Changing anything: cropping, writing on PDFs, tags. Rotating turns only the view.
-- Tables from CSV files (PRV-11, [M9](roadmap.md#m9-find-and-customise)).
 - What is inside of archives. It needs the readers of [M8](roadmap.md#m8-archives), so this half of PRV-10 moves there.
 - Movements in slides, saving what was drawn on them, and presenting to another computer.

@@ -24,7 +24,7 @@ Slides, texts and tables of office programs shall be looked at in Onyx (PRV-12, 
 - Animations, and films in slides, are lost. Documents look as LibreOffice shows them, which differs from Microsoft Office when fonts are missing.
 - Documents with a password cannot be shown. LibreOffice says only that it could not read them.
 - A copy of what was in a document stays in the cache after the document was deleted, until room is needed or 30 days are over. Thumbnails do the same.
-- LibreOffice as a snap cannot read the folder that it gets, and counts as not installed. The one from Flatpak is not found.
+- LibreOffice as a snap cannot read the folder that it gets, and counts as not installed. The one from Flatpak is used if there is no other. By itself it may read everything, so it is started with `--sandbox`, which leaves it one folder and no network. `bwrap` is not needed then.
 
 ## Alternatives
 

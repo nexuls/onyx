@@ -64,6 +64,9 @@ The user put it before M5. Everything is built. What is left is trying it with r
 - [x] 7. PDF
 - [x] 8. Presenting. A talk on two real screens is still to be tried
 - [x] 9. Slides and office documents
+- [x] 9a. Tables
+- [ ] 9b. Word files, then slides, in a simple form without LibreOffice. On hold since 2026-12-27; the user wants to be reminded of it later, at the latest after the player
+- [ ] 10. The player
 
 The other tasks are in the plan.
 

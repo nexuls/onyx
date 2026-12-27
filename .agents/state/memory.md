@@ -161,6 +161,8 @@ Things that surprised us and would cost time again. One short entry each: the fa
 
 - **An image that is made narrower by `max_w`** keeps the height of its pixels. Give its box the `aspect_ratio`, and the image `size_full`.
 - **LibreOffice** takes what it does not know for a text and says that all went well, so Onyx looks at the first bytes before. In a PDF it makes long tables smaller by 2, 3, 4 and so on, and says nothing.
+- **LibreOffice from Flatpak** ends at once with `--sandbox` and says nothing, unless `LIBO_FLATPAK` is unset: it wants a name on the desktop's bus. (Seen 2026-12-27)
+- **An input reports a change on Enter** as well, with the same words. Whoever searches has to compare them.
 - **Tests of views with office documents** call `testing::set_office` for their folder, or the installed LibreOffice and the real cache are used.
 
 ## User preferences
