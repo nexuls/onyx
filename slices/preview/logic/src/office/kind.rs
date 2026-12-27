@@ -71,6 +71,11 @@ impl Kind {
         self.ending
     }
 
+    /// Whether it is a text that Onyx can read itself. Older ones are not archives.
+    pub(crate) fn is_prose(self, start: &[u8]) -> bool {
+        self.family == Family::Text && start.starts_with(PACKAGE)
+    }
+
     /// Whether somebody presents it.
     pub(crate) fn has_notes(self) -> bool {
         self.family == Family::Slides

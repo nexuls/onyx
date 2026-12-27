@@ -43,7 +43,11 @@ impl GlanceView {
                 Ok(Event::Finished(Glance::Text(beginning))) => Shown::Text(beginning.text.into()),
                 Ok(Event::Finished(Glance::Folder(summary))) => Shown::Folder(summary),
                 Ok(Event::Finished(
-                    Glance::Picture | Glance::Document | Glance::Office(_) | Glance::Table(_),
+                    Glance::Picture
+                    | Glance::Document
+                    | Glance::Office(_)
+                    | Glance::Table(_)
+                    | Glance::Prose(_),
                 ))
                 | Err(_) => icon(None),
                 Ok(Event::Finished(Glance::Nothing)) => {
@@ -66,10 +70,13 @@ impl GlanceView {
     fn read_found(&mut self, found: &Glance, file: &AbsPath, cx: &mut Context<Self>) -> bool {
         let file = file.clone();
         let answer = match found {
-            Glance::Table(TableSource::Book(pages)) if self.as_pages.as_ref() == Some(&file) => {
+            Glance::Table(TableSource::Book(pages)) | Glance::Prose(pages)
+                if self.is_wanted_as_pages(&file) =>
+            {
                 return self.read_found(&Glance::Office(*pages), &file, cx);
             }
             Glance::Table(source) => Self::read_table(file, *source, cx),
+            Glance::Prose(pages) => Self::read_prose(file, *pages, cx),
             Glance::Picture => self.read_picture(file, cx),
             Glance::Document => self.read_document(file, cx),
             Glance::Office(pages) if self.has_pages_of(&file, *pages, cx) => {

@@ -51,6 +51,12 @@ pub(crate) const TABLE: &str = "Cells";
 /// The same while somebody types in its field.
 pub(crate) const TYPING_IN_TABLE: &str = "CellsText";
 
+/// Set on every text of an office program, wherever it is.
+pub(crate) const PROSE: &str = "Prose";
+
+/// The same while somebody types in its field.
+pub(crate) const TYPING_IN_PROSE: &str = "ProseText";
+
 actions!(
     document,
     [
@@ -116,6 +122,7 @@ pub fn init(folders: &'static str, cx: &mut App) {
     ]);
     bind_document(cx);
     bind_table(cx);
+    bind_prose(cx);
     commands::bind_keys(cx);
 }
 
@@ -167,6 +174,28 @@ fn bind_table(cx: &mut App) {
         KeyBinding::new(main_key!("c"), CopyChosen, table),
         KeyBinding::new("alt-pagedown", NextSheet, table),
         KeyBinding::new("alt-pageup", PreviousSheet, table),
+    ]);
+}
+
+/// The same keys as in other documents, as far as they mean something without pages.
+fn bind_prose(cx: &mut App) {
+    let prose = Some(PROSE);
+    let not_on_card = Some("Prose && !QuickPreview");
+    cx.bind_keys([
+        KeyBinding::new("down", ScrollDown, prose),
+        KeyBinding::new("up", ScrollUp, prose),
+        KeyBinding::new("pagedown", ScreenDown, prose),
+        KeyBinding::new("pageup", ScreenUp, prose),
+        KeyBinding::new("space", ScreenDown, not_on_card),
+        KeyBinding::new("shift-space", ScreenUp, not_on_card),
+        KeyBinding::new("home", FirstPage, prose),
+        KeyBinding::new("end", LastPage, prose),
+        KeyBinding::new(main_key!("f"), FindInDocument, prose),
+        KeyBinding::new("n", FindNext, prose),
+        KeyBinding::new("shift-n", FindPrevious, prose),
+        KeyBinding::new("escape", CloseField, Some(TYPING_IN_PROSE)),
+        KeyBinding::new(main_key!("c"), CopyChosen, prose),
+        KeyBinding::new(main_key!("a"), ChooseAll, prose),
     ]);
 }
 

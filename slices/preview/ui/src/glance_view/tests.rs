@@ -76,22 +76,22 @@ async fn the_old_preview_stays_until_the_new_one_is_there(cx: &mut TestAppContex
 #[gpui_kit::test]
 async fn an_office_document_gets_its_pages_when_they_are_wanted(cx: &mut TestAppContext) {
     read_here();
-    let tree = Tree::new(&["a.docx = PK\u{3}\u{4}"]);
+    let tree = Tree::new(&["a.pptx = PK\u{3}\u{4}"]);
     let folder = tree.path();
     let (_, view) = open(cx).await;
     // Beside the files nothing starts by itself.
     set_office(folder.as_path(), FakeOffice::Makes(pdf(2)));
-    show(&view, &tree, "a.docx", Category::Document, cx);
+    show(&view, &tree, "a.pptx", Category::Document, cx);
     assert_eq!(settle(&view, cx), "Office document");
     assert!(view.read_with(cx, GlanceView::is_drawn));
 
     set_office(folder.as_path(), FakeOffice::Missing);
     view.update(cx, |view, _| view.make_pages_at_once());
-    show(&view, &tree, "a.docx", Category::Document, cx);
+    show(&view, &tree, "a.pptx", Category::Document, cx);
     assert_eq!(settle(&view, cx), "Office document");
 
     set_office(folder.as_path(), FakeOffice::Makes(pdf(2)));
-    show(&view, &tree, "a.docx", Category::Document, cx);
+    show(&view, &tree, "a.pptx", Category::Document, cx);
     let start = Instant::now();
     while settle(&view, cx) != "Preview of the document" {
         assert!(start.elapsed() < Duration::from_secs(10), "no pages");
@@ -111,6 +111,10 @@ async fn a_spreadsheet_that_cannot_be_read_is_shown_as_pages(cx: &mut TestAppCon
     set_office(tree.path().as_path(), FakeOffice::Missing);
     show(&view, &tree, "a.xlsx", Category::Document, cx);
     assert_eq!(settle(&view, cx), "Icon of the file");
+    // The same goes for texts.
+    tree.write("a.docx", "PK\u{3}\u{4}");
+    show(&view, &tree, "a.docx", Category::Document, cx);
+    assert_eq!(settle(&view, cx), "Icon of the file");
     show(&view, &tree, "a.csv", Category::Document, cx);
     assert_eq!(settle(&view, cx), "Table");
 }
@@ -125,12 +129,12 @@ async fn there_is_a_way_back_from_pages_to_the_table(cx: &mut TestAppContext) {
     set_office(tree.path().as_path(), FakeOffice::Makes(pdf(2)));
     show(&view, &tree, "a.xlsx", Category::Document, cx);
     assert_eq!(settle(&view, cx), "Table");
-    view.update(cx, |view, cx| view.show_as_pages(path, cx));
+    view.update(cx, |view, cx| view.show_table_as_pages(path, cx));
     assert_eq!(settle(&view, cx), "Office document");
     // It stays so when the file changes.
     show(&view, &tree, "a.xlsx", Category::Document, cx);
     assert_eq!(settle(&view, cx), "Office document");
-    view.update(cx, GlanceView::show_as_table);
+    view.update(cx, GlanceView::show_itself);
     assert_eq!(settle(&view, cx), "Table");
 }
 

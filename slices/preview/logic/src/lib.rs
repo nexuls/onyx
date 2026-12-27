@@ -6,8 +6,9 @@
 //! This crate does not decide what is
 //! shown where. Small pictures are kept on the disk as the desktop wants it. [`Sight`] says
 //! which part of a picture is seen, and how large. `LibreOffice` makes the pages of
-//! office documents. A [`Table`] has the cells of spreadsheets and of texts with values. [`opens`] tells which files have a view of
-//! their own.
+//! office documents. A [`Table`] has the cells of spreadsheets and of texts with values, and
+//! [`Prose`] the text of Word and Writer. [`opens`] tells which files have a view of their
+//! own.
 
 mod beginning;
 mod bytes;
@@ -23,6 +24,7 @@ mod office;
 mod panel;
 mod pdf;
 mod picture;
+mod prose;
 mod queue;
 mod recognise;
 mod settings;
@@ -55,6 +57,7 @@ pub use onyx_jobs::{Control, Event};
 pub use onyx_platform::awake::{Awake, keep_awake};
 pub use panel::Panel;
 pub use picture::{Decoded, Picture, Side, Size, Unreadable};
+pub use prose::Prose;
 pub use queue::{Answer, Origin, PreviewError, Previews, Urgency};
 pub use recognise::{Look, has_thumbnail, look_of, opens, seems};
 pub use settings::{Reach, Settings};

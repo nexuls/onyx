@@ -3,7 +3,7 @@
 //! The PDF does not have them, so they are read from the document itself. Hidden slides are
 //! left out, as they are in the PDF. The older `.ppt` keeps its notes to itself.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 use std::fs::File;
 
 use roxmltree::{Document, Node};
@@ -50,59 +50,27 @@ pub(crate) fn notes(file: File) -> Result<Vec<String>, Unreadable> {
 
 fn of_powerpoint(package: &mut Package, list: &str) -> Option<Vec<String>> {
     let list = Document::parse(list).ok()?;
-    let files = links(package, "ppt/presentation.xml");
+    let files = package.links("ppt/presentation.xml");
     let slides = list.descendants().filter(|it| it.has_tag_name("sldId"));
     let slides = slides.filter_map(|slide| slide.attribute((LINKS, "id")));
     let mut notes = Vec::new();
     for slide in slides {
-        let (_, slide) = files.get(slide)?;
+        let slide = &files.get(slide)?.target;
         let content = package.text(slide)?;
         let content = Document::parse(&content).ok()?;
         let shown = content.root_element().attribute("show");
         if shown.is_some_and(|it| matches!(it, "0" | "false")) {
             continue;
         }
-        let links = links(package, slide);
+        let links = package.links(slide);
         let page = links
             .values()
-            .find(|(kind, _)| kind.ends_with("/notesSlide"));
-        let page = page.and_then(|(_, page)| package.text(page));
+            .find(|link| link.kind.ends_with("/notesSlide"));
+        let page = page.and_then(|page| package.text(&page.target));
         let page = page.as_deref().and_then(|page| Document::parse(page).ok());
         notes.push(page.map_or_else(String::new, |page| written(page.root())));
     }
     Some(notes)
-}
-
-/// The files that a part of the document names, with what they are to it.
-fn links(package: &mut Package, part: &str) -> HashMap<String, (String, String)> {
-    let (folder, name) = part.rsplit_once('/').unwrap_or(("", part));
-    let list = package.text(&format!("{folder}/_rels/{name}.rels"));
-    let list = list.as_deref().and_then(|list| Document::parse(list).ok());
-    let links = list
-        .iter()
-        .flat_map(Document::descendants)
-        .filter_map(|it| {
-            let target = beside(folder, it.attribute("Target")?);
-            let kind = it.attribute("Type")?.to_owned();
-            Some((it.attribute("Id")?.to_owned(), (kind, target)))
-        });
-    links.collect()
-}
-
-/// `../notesSlides/a.xml`, seen from `ppt/slides`.
-fn beside(folder: &str, target: &str) -> String {
-    if let Some(target) = target.strip_prefix('/') {
-        return target.to_owned();
-    }
-    let mut parts: Vec<_> = folder.split('/').collect();
-    for part in target.split('/') {
-        match part {
-            ".." => drop(parts.pop()),
-            "." => {}
-            part => parts.push(part),
-        }
-    }
-    parts.join("/")
 }
 
 fn of_impress(content: &str) -> Option<Vec<String>> {

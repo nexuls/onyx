@@ -20,6 +20,7 @@ impl GlanceView {
             | Shown::Locked(_)
             | Shown::Office(_)
             | Shown::Table(_)
+            | Shown::Prose(_)
             | Shown::Text(_)
             | Shown::Folder(_)
             | Shown::Bytes(_)
@@ -36,6 +37,7 @@ impl GlanceView {
             | Shown::Locked(_)
             | Shown::Office(_)
             | Shown::Table(_)
+            | Shown::Prose(_)
             | Shown::Text(_)
             | Shown::Folder(_)
             | Shown::Bytes(_)
@@ -46,7 +48,7 @@ impl GlanceView {
     /// Whether what is shown goes up to the edges, and needs no space around it.
     #[must_use]
     pub const fn fills_all(&self) -> bool {
-        self.document().is_some() || self.table().is_some()
+        self.document().is_some() || self.table().is_some() || self.prose().is_some()
     }
 
     /// Who takes the keys here, if anything does.
@@ -54,6 +56,7 @@ impl GlanceView {
         match &self.shown {
             Shown::Document(document) => Some(document.focus_handle(cx)),
             Shown::Locked(locked) => locked.read(cx).focus(cx),
+            Shown::Prose(prose) => Some(prose.focus_handle(cx)),
             Shown::Table(table) => {
                 let table = table.read(cx);
                 table.is_drawn().then(|| table.focus_handle(cx))
@@ -74,6 +77,7 @@ impl GlanceView {
         match &self.shown {
             Shown::Document(document) => document.read(cx).is_typing(window, cx),
             Shown::Table(table) => table.read(cx).is_typing(window, cx),
+            Shown::Prose(prose) => prose.read(cx).is_typing(window, cx),
             Shown::Locked(locked) => {
                 let focus = locked.read(cx).focus(cx);
                 focus.is_some_and(|focus| focus.is_focused(window))

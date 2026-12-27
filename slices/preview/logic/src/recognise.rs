@@ -25,6 +25,9 @@ pub enum Look {
     Office(Pages),
     /// Cells in rows and columns.
     Table(TableSource),
+    /// A text with headings, lists and pictures. It can also be shown as pages, if
+    /// `LibreOffice` makes them.
+    Prose(Pages),
 }
 
 /// Whether there is a view for this file. Blocks.
@@ -37,6 +40,7 @@ pub fn opens(path: &AbsPath) -> bool {
             Look::Picture
             | Look::Document
             | Look::Table(_)
+            | Look::Prose(_)
             | Look::Office(Pages::Kept | Pages::ToMake),
         ) => true,
     }
@@ -61,6 +65,8 @@ pub fn look_of(path: &AbsPath) -> Option<Look> {
         let pages = office::pages(path, &file);
         return Some(if kind.is_table() {
             Look::Table(TableSource::Book(pages))
+        } else if kind.is_prose(&start) {
+            Look::Prose(pages)
         } else {
             Look::Office(pages)
         });

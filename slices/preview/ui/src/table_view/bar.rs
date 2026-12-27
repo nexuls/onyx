@@ -43,7 +43,7 @@ impl TableView {
             TableSource::Book(Pages::Kept | Pages::ToMake) => Some(self.leave_button(
                 "Show as pages",
                 IconName::FileText,
-                GlanceView::show_as_pages,
+                GlanceView::show_table_as_pages,
             )),
             TableSource::Book(Pages::NoProgram) => None,
         };

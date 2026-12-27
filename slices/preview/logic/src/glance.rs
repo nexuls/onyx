@@ -26,6 +26,8 @@ pub enum Glance {
     Office(Pages),
     /// It has cells in rows and columns.
     Table(TableSource),
+    /// It is a text of an office program, which can also be shown as pages.
+    Prose(Pages),
     /// What is in it.
     Folder(Summary),
     /// It has nothing to show here, or cannot be read.
@@ -57,6 +59,7 @@ fn look(path: &AbsPath, category: Category, goes_on: impl Fn() -> bool) -> Glanc
                 Some(Look::Document) => return Glance::Document,
                 Some(Look::Office(pages)) => return Glance::Office(pages),
                 Some(Look::Table(source)) => return Glance::Table(source),
+                Some(Look::Prose(pages)) => return Glance::Prose(pages),
                 None => {}
             }
             let file = open_file(path).ok();

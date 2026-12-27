@@ -42,7 +42,7 @@ impl Desk {
         Ok(Self::Helper(helper::start(helper::program()?)))
     }
 
-    fn rest(&mut self) {
+    pub(crate) fn rest(&mut self) {
         match self {
             Self::Helper(helper) => helper.rest(),
             #[cfg(feature = "test-support")]

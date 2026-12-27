@@ -15,6 +15,7 @@ mod maker;
 mod office_view;
 mod picture_view;
 mod presenting;
+mod prose_view;
 mod sheets;
 mod table_view;
 mod thumbnails;

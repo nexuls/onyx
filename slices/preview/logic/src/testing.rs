@@ -100,6 +100,22 @@ pub fn book(words: &[&str]) -> Vec<u8> {
     ])
 }
 
+/// A `.docx` with these paragraphs, as they are written in the file. The picture `picture` is damaged.
+#[must_use]
+pub fn letter(paragraphs: &str) -> Vec<u8> {
+    const OFFICE: &str = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+    let main = format!("<document><body>{paragraphs}</body></document>");
+    let links = format!(
+        "<Relationships>
+           <Relationship Id='picture' Type='{OFFICE}/image' Target='a.gif'/></Relationships>"
+    );
+    package(&[
+        ("word/document.xml", &main),
+        ("word/_rels/document.xml.rels", &links),
+        ("word/a.gif", "GIF89a and no more"),
+    ])
+}
+
 fn package(files: &[(&str, &str)]) -> Vec<u8> {
     let mut archive = zip::ZipWriter::new(io::Cursor::new(Vec::new()));
     for (name, content) in files {

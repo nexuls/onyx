@@ -101,6 +101,9 @@ impl ViewerView {
             if let Some(table) = view.glance.read(cx).table().cloned() {
                 table.update(cx, |table, cx| table.open_find(window, cx));
             }
+            if let Some(prose) = view.glance.read(cx).prose().cloned() {
+                prose.update(cx, |prose, cx| prose.open_find(window, cx));
+            }
         }));
         let view = view.on_action(cx.listener(|view, _: &Present, window, cx| {
             if let Some(document) = view.glance.read(cx).document().cloned() {

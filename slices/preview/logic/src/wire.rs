@@ -25,6 +25,10 @@ pub(crate) enum Request {
     Words(DocumentKey, usize),
     /// All sheets of a spreadsheet.
     Table,
+    /// The text of an office program, as one long page.
+    Prose,
+    /// The picture with this name in an office document, to fit into a square.
+    Inside(String, u16),
     /// What the speaker wrote below each slide of an office document.
     Notes,
     /// A part of a page.

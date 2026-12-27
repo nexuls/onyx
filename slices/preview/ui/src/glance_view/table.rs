@@ -1,17 +1,13 @@
-//! Spreadsheets and texts with values, which have cells. A spreadsheet can also be shown as
-//! the pages that `LibreOffice` makes of it.
+//! Spreadsheets and texts with values, which have cells.
 
 use std::time::Duration;
 
-use gpui_kit::component::button::ButtonVariants as _;
 use gpui_kit::prelude::*;
-use gpui_kit::{AnyElement, Context, Div, Entity, EventEmitter, Task, div};
+use gpui_kit::{Context, Entity, EventEmitter, Task};
 use onyx_core::{AbsPath, Category};
-use onyx_preview::{Pages, PreviewError, Table, TableSource, Unreadable};
-use onyx_ui::components::{Room, word_button};
-use onyx_ui::tokens::{bar, space, text};
-use onyx_ui::{ActiveStrata as _, ToHsla as _};
+use onyx_preview::{Pages, Table, TableSource};
 
+use super::prose::is_locked;
 use super::{GlanceView, Shown, icon, sentence};
 use crate::table_view::TableView;
 
@@ -37,62 +33,11 @@ impl GlanceView {
             | Shown::Document(_)
             | Shown::Locked(_)
             | Shown::Office(_)
+            | Shown::Prose(_)
             | Shown::Text(_)
             | Shown::Folder(_)
             | Shown::Bytes(_)
             | Shown::Icon { .. } => None,
-        }
-    }
-
-    pub(crate) fn show_as_pages(&mut self, path: AbsPath, cx: &mut Context<Self>) {
-        self.as_pages = Some(path.clone());
-        self.show(path, Category::Document, cx);
-    }
-
-    pub(super) fn show_as_table(&mut self, cx: &mut Context<Self>) {
-        if let Some(path) = self.as_pages.take() {
-            self.show(path, Category::Document, cx);
-        }
-    }
-
-    /// Stands above the pages of a spreadsheet, as a way back.
-    pub(super) fn way_back(&self, cx: &Context<Self>) -> Option<Div> {
-        let is_page = matches!(self.shown, Shown::Document(_) | Shown::Office(_));
-        if !is_page || self.as_pages.is_none() {
-            return None;
-        }
-        let palette = cx.strata().palette();
-        let back = word_button("as-table", "Show as a table", Room::Row)
-            .ghost()
-            .on_click(cx.listener(|view, _, _, cx| view.show_as_table(cx)));
-        Some(
-            div()
-                .flex_none()
-                .h(bar::HEADER)
-                .px(space::SMALL)
-                .flex()
-                .items_center()
-                .justify_between()
-                .border_b_1()
-                .border_color(palette.hairline.hsla())
-                .text_size(text::SMALL)
-                .text_color(palette.muted.hsla())
-                .child("As it would be printed")
-                .child(back),
-        )
-    }
-
-    /// Below the way back, if there is one.
-    pub(super) fn with_way_back(&self, content: AnyElement, cx: &Context<Self>) -> AnyElement {
-        match self.way_back(cx) {
-            Some(back) => div()
-                .size_full()
-                .flex()
-                .flex_col()
-                .child(back)
-                .child(div().flex_1().min_h_0().child(content))
-                .into_any_element(),
-            None => content,
         }
     }
 
@@ -149,8 +94,4 @@ impl GlanceView {
         let view = cx.new(|cx| TableView::new(path, source, table, glance, cx));
         self.settle(Shown::Table(view), cx);
     }
-}
-
-const fn is_locked(error: &PreviewError) -> bool {
-    matches!(error, PreviewError::Unreadable(Unreadable::Locked))
 }

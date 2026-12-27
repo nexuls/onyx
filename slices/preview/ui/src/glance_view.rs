@@ -8,8 +8,8 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use gpui_kit::{
-    App, AppContext as _, Context, Entity, Pixels, ScrollHandle, SharedString, Size, Task, point,
-    px, size,
+    AppContext as _, Context, Entity, Pixels, ScrollHandle, SharedString, Size, Task, point, px,
+    size,
 };
 use onyx_core::{AbsPath, Category};
 use onyx_preview::{Control, Side, Summary};
@@ -19,15 +19,20 @@ use crate::document_view::DocumentView;
 use crate::locked_view::LockedView;
 use crate::office_view::{Making, OfficeView};
 use crate::picture_view::{How, PictureView, Source};
+use crate::prose_view::ProseView;
 use crate::table_view::TableView;
 use crate::{ThumbnailModel, ViewerTool};
 
+use self::printed::Printed;
 pub use self::table::GlanceEvent;
 
 mod beginning;
 mod office;
+mod printed;
+mod prose;
 mod reading;
 mod render;
+mod settled;
 mod table;
 #[cfg(test)]
 mod tests;
@@ -42,8 +47,8 @@ pub struct GlanceView {
     /// For office documents, which take a while.
     making: Making,
     elsewhere: Option<Rc<ViewerTool>>,
-    /// The spreadsheet that the user wants to see as pages.
-    as_pages: Option<AbsPath>,
+    /// What the user wants to see as pages.
+    as_pages: Option<Printed>,
     /// The room it had last, and pixels of the screen for each of ours.
     room: Size<Pixels>,
     density: f32,
@@ -66,6 +71,7 @@ enum Shown {
     /// An office document without its pages.
     Office(Entity<OfficeView>),
     Table(Entity<TableView>),
+    Prose(Entity<ProseView>),
     Text(SharedString),
     Folder(Summary),
     Bytes(Entity<BytesView>),
@@ -121,7 +127,7 @@ impl GlanceView {
         let same = self.subject.as_ref() == Some(&path);
         if !same {
             self.scroll.set_offset(point(px(0.0), px(0.0)));
-            self.as_pages.take_if(|it| *it != path);
+            self.as_pages.take_if(|it| it.path != path);
         }
         self.subject = Some(path.clone());
         let icon = icon(&path, category);
@@ -156,43 +162,6 @@ impl GlanceView {
     pub fn forget(&mut self, cx: &mut Context<Self>) {
         (self.subject, self.coming) = (None, None);
         self.replace(Shown::Nothing, cx);
-    }
-
-    /// Whether everything that was asked for is on screen.
-    #[must_use]
-    pub fn is_settled(&self, cx: &App) -> bool {
-        let is_there = match &self.shown {
-            Shown::Bytes(bytes) => bytes.read(cx).is_settled(),
-            Shown::Nothing
-            // It draws its pages by itself, and has to be on screen for that.
-            | Shown::Document(_)
-            | Shown::Locked(_)
-            | Shown::Office(_)
-            | Shown::Table(_)
-            | Shown::Picture(_)
-            | Shown::Text(_)
-            | Shown::Folder(_)
-            | Shown::Icon { .. } => true,
-        };
-        is_there && self.coming.is_none()
-    }
-
-    /// The same, and also the pages of a document that are in sight are drawn.
-    #[must_use]
-    pub fn is_drawn(&self, cx: &App) -> bool {
-        let is_there = match &self.shown {
-            Shown::Document(document) => document.read(cx).is_settled(),
-            Shown::Office(office) => !office.read(cx).is_busy(),
-            Shown::Nothing
-            | Shown::Locked(_)
-            | Shown::Table(_)
-            | Shown::Picture(_)
-            | Shown::Text(_)
-            | Shown::Folder(_)
-            | Shown::Bytes(_)
-            | Shown::Icon { .. } => true,
-        };
-        is_there && self.is_settled(cx)
     }
 
     /// Shows the numbers that a file is made of.

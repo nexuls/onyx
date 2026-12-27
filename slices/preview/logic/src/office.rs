@@ -18,7 +18,7 @@ use onyx_platform::office::{Conversion, Converting, Office};
 pub(crate) use self::kept::Kept;
 pub(crate) use self::kind::{Kind, PACKAGE, is_named_office};
 pub(crate) use self::notes::notes;
-pub(crate) use self::package::{is_package, thumbnail};
+pub(crate) use self::package::{Link, Package, is_package, thumbnail};
 use crate::picture::Unreadable;
 use crate::queue::PreviewError;
 #[cfg(feature = "test-support")]
