@@ -59,6 +59,7 @@ impl Files {
             }
             TabView::File { view, .. } => Some(Subject::File(view.read(cx).path().clone())),
             TabView::Viewer { view, .. } => Some(Subject::File(view.read(cx).path().clone())),
+            TabView::Player { view, .. } => Some(Subject::File(view.read(cx).path().clone())),
             TabView::Terminal(_)
             | TabView::Start(_)
             | TabView::Repository(_)
@@ -224,6 +225,7 @@ pub(super) fn look_again(tab: &Entity<TabView>, cx: &mut App) {
         TabView::Folder(_)
         | TabView::File { .. }
         | TabView::Viewer { .. }
+        | TabView::Player { .. }
         | TabView::Terminal(_)
         | TabView::Start(_) => {}
     }

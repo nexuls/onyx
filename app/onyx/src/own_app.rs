@@ -21,6 +21,8 @@ const FEW: usize = 50;
 pub(crate) enum View {
     /// One to look at.
     Picture,
+    /// The player for films and music.
+    Film,
     /// The editor.
     Text,
 }
@@ -28,7 +30,9 @@ pub(crate) enum View {
 impl View {
     /// `None` if Onyx has none for this file. Blocks.
     pub(crate) fn of(file: &AbsPath) -> Option<Self> {
-        if onyx_preview::opens(file) {
+        if onyx_player::plays(file) {
+            Some(Self::Film)
+        } else if onyx_preview::opens(file) {
             Some(Self::Picture)
         } else {
             onyx_editor::opens_as_text(file).then_some(Self::Text)

@@ -5,19 +5,23 @@
 //! is where the kinds come together.
 
 use gpui_kit::prelude::*;
-use gpui_kit::{App, Context, Entity, FocusHandle, Focusable, Render, Window};
+use gpui_kit::{
+    AnyElement, App, Context, Entity, FocusHandle, Focusable, Render, Window, black, div,
+};
 use onyx_browse::ViewSettings;
 use onyx_browse_ui::BrowseView;
 use onyx_core::AbsPath;
 use onyx_editor_ui::EditorView;
 use onyx_git::{CommitId, DiffOf, RepoPath};
 use onyx_git_ui::{ChangesView, Layout, PathHistory, Repositories, RepositoryPage, Subject};
+use onyx_player_ui::{Extent, PlayerView, Start};
 use onyx_preview_ui::ViewerView;
 use onyx_terminal::Program;
 use onyx_terminal_ui::TerminalView;
 use onyx_workbench::TabContent;
 
 mod content;
+mod kinds;
 mod label;
 mod start;
 
@@ -40,6 +44,12 @@ pub(crate) enum TabView {
     /// A file that is only looked at.
     Viewer {
         view: Entity<ViewerView>,
+        /// As for a text.
+        kept: bool,
+    },
+    /// A film or a song.
+    Player {
+        view: Entity<PlayerView>,
         /// As for a text.
         kept: bool,
     },
@@ -130,6 +140,8 @@ impl TabView {
                 }
             }
             TabContent::Viewed(file) => Self::new_viewer(file.clone(), true, cx),
+            // Nobody wants noise from a tab of yesterday.
+            TabContent::Played(file) => Self::new_player(file.clone(), true, cx),
             TabContent::Terminal(folder) => {
                 let folder = folder.clone();
                 Self::Terminal(cx.new(|cx| TerminalView::new(shell, folder, cx)))
@@ -145,52 +157,11 @@ impl TabView {
         }
     }
 
-    /// The files, if this shows any.
-    pub(crate) const fn files(&self) -> Option<&Entity<BrowseView>> {
-        match self {
-            Self::Folder(view) => Some(view),
-            Self::File { .. }
-            | Self::Viewer { .. }
-            | Self::Terminal(_)
-            | Self::Start(_)
-            | Self::Repository(_)
-            | Self::History(_)
-            | Self::Changes { .. } => None,
-        }
-    }
-
-    /// The editor, if this is one.
-    pub(crate) const fn editor(&self) -> Option<&Entity<EditorView>> {
-        match self {
-            Self::File { view, .. } => Some(view),
-            Self::Folder(_)
-            | Self::Viewer { .. }
-            | Self::Terminal(_)
-            | Self::Start(_)
-            | Self::Repository(_)
-            | Self::History(_)
-            | Self::Changes { .. } => None,
-        }
-    }
-
-    /// The viewer, if this is one.
-    pub(crate) const fn viewer(&self) -> Option<&Entity<ViewerView>> {
-        match self {
-            Self::Viewer { view, .. } => Some(view),
-            Self::Folder(_)
-            | Self::File { .. }
-            | Self::Terminal(_)
-            | Self::Start(_)
-            | Self::Repository(_)
-            | Self::History(_)
-            | Self::Changes { .. } => None,
-        }
-    }
-
     /// A file to look at, until the next one takes its place.
     pub(crate) fn passing(view: View, file: AbsPath, window: &mut Window, cx: &mut App) -> Self {
         match view {
             View::Picture => Self::new_viewer(file, false, cx),
+            View::Film => Self::new_player(file, false, cx),
             View::Text => Self::File {
                 view: open_text(file, window, cx),
                 kept: false,
@@ -204,11 +175,18 @@ impl TabView {
         Self::Viewer { view, kept }
     }
 
+    fn new_player(file: AbsPath, kept: bool, cx: &mut App) -> Self {
+        let view = cx.new(|cx| PlayerView::new(file, Start::WhenAsked, cx));
+        Self::Player { view, kept }
+    }
+
     /// Whether something else may take its place. Never if something would be lost.
     pub(crate) fn is_passing(&self, cx: &App) -> bool {
         match self {
             Self::File { view, kept } => !kept && !view.read(cx).is_unsaved(cx),
-            Self::Viewer { kept, .. } | Self::Changes { kept, .. } => !kept,
+            Self::Viewer { kept, .. } | Self::Player { kept, .. } | Self::Changes { kept, .. } => {
+                !kept
+            }
             Self::Folder(_)
             | Self::Terminal(_)
             | Self::Start(_)
@@ -219,8 +197,10 @@ impl TabView {
 
     /// The same, but only until the next one takes its place.
     pub(crate) const fn for_now(mut self) -> Self {
-        if let Self::File { kept, .. } | Self::Viewer { kept, .. } | Self::Changes { kept, .. } =
-            &mut self
+        if let Self::File { kept, .. }
+        | Self::Viewer { kept, .. }
+        | Self::Player { kept, .. }
+        | Self::Changes { kept, .. } = &mut self
         {
             *kept = false;
         }
@@ -229,25 +209,12 @@ impl TabView {
 
     /// From now on it stays until it is closed.
     pub(crate) const fn keep(&mut self) {
-        if let Self::File { kept, .. } | Self::Viewer { kept, .. } | Self::Changes { kept, .. } =
-            self
+        if let Self::File { kept, .. }
+        | Self::Viewer { kept, .. }
+        | Self::Player { kept, .. }
+        | Self::Changes { kept, .. } = self
         {
             *kept = true;
-        }
-    }
-
-    /// The terminal, if this is one.
-    #[cfg(test)]
-    pub(crate) const fn shell(&self) -> Option<&Entity<TerminalView>> {
-        match self {
-            Self::Terminal(view) => Some(view),
-            Self::Folder(_)
-            | Self::File { .. }
-            | Self::Viewer { .. }
-            | Self::Start(_)
-            | Self::Repository(_)
-            | Self::History(_)
-            | Self::Changes { .. } => None,
         }
     }
 
@@ -263,6 +230,7 @@ impl Focusable for TabView {
             Self::Folder(view) => view.focus_handle(cx),
             Self::File { view, .. } => view.focus_handle(cx),
             Self::Viewer { view, .. } => view.focus_handle(cx),
+            Self::Player { view, .. } => view.focus_handle(cx),
             Self::Terminal(view) => view.focus_handle(cx),
             Self::Start(view) => view.focus_handle(cx),
             Self::Repository(view) => view.focus_handle(cx),
@@ -273,16 +241,25 @@ impl Focusable for TabView {
 }
 
 impl Render for TabView {
-    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         match self {
             Self::Folder(view) => view.clone().into_any_element(),
             Self::File { view, .. } => view.clone().into_any_element(),
             Self::Viewer { view, .. } => view.clone().into_any_element(),
+            Self::Player { view, .. } => player(view, cx),
             Self::Terminal(view) => view.clone().into_any_element(),
             Self::Start(view) => view.clone().into_any_element(),
             Self::Repository(view) => view.clone().into_any_element(),
             Self::History(view) => view.clone().into_any_element(),
             Self::Changes { view, .. } => view.clone().into_any_element(),
         }
+    }
+}
+
+/// A film, unless it is on the stage, since nothing can be drawn in two places.
+pub(crate) fn player(view: &Entity<PlayerView>, cx: &App) -> AnyElement {
+    match view.read(cx).extent() {
+        Extent::Inside => view.clone().into_any_element(),
+        Extent::Theatre | Extent::Full => div().size_full().bg(black()).into_any_element(),
     }
 }

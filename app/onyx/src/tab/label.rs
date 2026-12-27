@@ -45,6 +45,19 @@ pub(super) fn of_viewed(file: &AbsPath, category: Category, state: TabState) -> 
     }
 }
 
+/// The name of a film or a song.
+pub(super) fn of_film(file: &AbsPath, is_song: bool, state: TabState) -> TabLabel {
+    let icon = if is_song {
+        IconName::Music
+    } else {
+        IconName::Film
+    };
+    TabLabel {
+        icon: icon.into(),
+        ..of_file(file, state)
+    }
+}
+
 /// The name of the program that runs, or else of the folder. Closing would end
 /// the program.
 pub(super) fn of_terminal(

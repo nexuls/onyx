@@ -52,6 +52,7 @@ impl Render for Shell {
                     .child(content),
             )
             .children(self.dialog(window, cx))
+            .children(self.stage())
             .child(self.questions.clone())
     }
 }

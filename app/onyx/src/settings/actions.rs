@@ -46,6 +46,7 @@ pub(crate) fn init(cx: &mut App) {
 pub(super) fn all_shortcuts() -> Vec<ShortcutGroup> {
     let mut groups = onyx_browse_ui::shortcuts();
     groups.extend(onyx_preview_ui::shortcuts());
+    groups.push(onyx_player_ui::shortcuts());
     groups.extend(onyx_transfer_ui::shortcuts());
     groups.extend(onyx_workbench_ui::shortcuts());
     groups.extend(onyx_places_ui::shortcuts());

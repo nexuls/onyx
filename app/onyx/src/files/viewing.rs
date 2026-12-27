@@ -4,6 +4,7 @@ use gpui_kit::assets::IconName;
 use gpui_kit::{App, AppContext as _, Context, Entity, Task, Window};
 use onyx_apps_ui::OpenWith;
 use onyx_core::AbsPath;
+use onyx_player_ui::{PlayerTool, PlayerView};
 use onyx_preview_ui::{ViewerEvent, ViewerTool, ViewerView};
 use onyx_properties_ui::ShowProperties;
 
@@ -108,7 +109,12 @@ impl Files {
         } else {
             let mut content = self.view_of(view, file, window, cx);
             content.keep();
+            let player = content.player().cloned();
             self.replace_passing(content, window, cx);
+            // One that is only looked at waits to be asked.
+            if let Some(player) = player {
+                player.update(cx, PlayerView::start);
+            }
         }
     }
 
@@ -119,6 +125,7 @@ impl Files {
             match view {
                 View::Text => tab.editor().is_some_and(|it| it.read(cx).path() == file),
                 View::Picture => tab.viewer().is_some_and(|it| it.read(cx).path() == file),
+                View::Film => tab.player().is_some_and(|it| it.read(cx).path() == file),
             }
         };
         self.tabs(cx).into_iter().find(has)
@@ -151,6 +158,16 @@ pub(crate) fn open_with() -> Option<ViewerTool> {
         words: "Open with…",
         action: Box::new(OpenWith),
     })
+}
+
+/// The same buttons for the player.
+pub(crate) fn player_tools() -> Vec<PlayerTool> {
+    let tools = viewer_tools().into_iter().map(|tool| PlayerTool {
+        icon: tool.icon,
+        words: tool.words,
+        action: tool.action,
+    });
+    tools.collect()
 }
 
 /// The buttons of a viewer that belong to other slices.

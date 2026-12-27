@@ -42,6 +42,10 @@ impl Reader {
         if let Some(text) = self.take_changed(window, cx) {
             self.give_to_tab(text, Spot::Behind, window, cx);
         }
+        // Nobody would know where the sound comes from.
+        if let Some(film) = self.film() {
+            film.clone().update(cx, onyx_player_ui::PlayerView::pause);
+        }
     }
 
     pub(super) fn on_text_event(
@@ -111,7 +115,7 @@ impl Reader {
     }
 
     /// Later, since the tabs may be what has just called this.
-    fn tell_files(
+    pub(super) fn tell_files(
         &self,
         window: &mut Window,
         cx: &mut Context<Self>,

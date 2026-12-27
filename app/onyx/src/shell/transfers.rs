@@ -145,6 +145,9 @@ impl Shell {
             FilesEvent::PropertiesWanted(wanted) => {
                 self.change_properties(wanted, Back::ToTheFiles, window, cx);
             }
+            FilesEvent::StageWanted(film, extent) => {
+                self.show_on_stage(film, *extent, window, cx);
+            }
             FilesEvent::CloseWanted => match &self.geode {
                 Some(geode) => self.close_geode(&geode.folder.clone(), window, cx),
                 None => self.close(window, cx),

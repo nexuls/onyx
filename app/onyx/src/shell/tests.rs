@@ -27,6 +27,7 @@ mod discarding;
 mod dragging;
 mod drives;
 mod editing;
+mod films;
 mod geode;
 mod geodes;
 mod git;

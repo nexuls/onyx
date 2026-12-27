@@ -49,7 +49,10 @@ impl Content {
             Self::Trash(view) => view.update(cx, |view, cx| view.focus(window, cx)),
             Self::Apps(view) => view.update(cx, |view, cx| view.focus(window, cx)),
             Self::Properties(view) => view.update(cx, |view, cx| view.focus(window, cx)),
-            Self::QuickPreview(view, _) => view.update(cx, |view, cx| view.focus(window, cx)),
+            Self::QuickPreview(view, reader) => match reader.read(cx).film().cloned() {
+                Some(film) => film.update(cx, |film, cx| film.focus(window, cx)),
+                None => view.update(cx, |view, cx| view.focus(window, cx)),
+            },
             Self::Closing(view) => view.update(cx, |view, cx| view.focus(window, cx)),
             Self::Trust(view) => view.update(cx, |view, cx| view.focus(window, cx)),
             Self::Doubt(view) => view.update(cx, |view, cx| view.focus(window, cx)),
@@ -162,6 +165,7 @@ impl Shell {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        self.leave_stage(window, cx);
         self.note_settings_page(cx);
         self.keep_text_of_card(window, cx);
         self.dialog = Some(Dialog {
@@ -206,6 +210,7 @@ impl Shell {
     }
 
     pub(super) fn close_dialog(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.leave_stage(window, cx);
         if self.has_dialog() {
             self.note_settings_page(cx);
             self.keep_text_of_card(window, cx);

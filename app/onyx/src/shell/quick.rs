@@ -48,9 +48,10 @@ impl Shell {
         let leaving = cx.subscribe_in(&reader, window, {
             let card = card.clone();
             move |shell, _, event, window, cx| match event {
-                ReaderEvent::KeysLeft => {
+                ReaderEvent::KeysLeft | ReaderEvent::FilmGone => {
                     let _ = card.update(cx, |card, cx| card.focus(window, cx));
                 }
+                ReaderEvent::FilmCame => shell.focus_top(window, cx),
                 ReaderEvent::ShownInTab => shell.close_dialog(window, cx),
             }
         });
@@ -122,12 +123,14 @@ impl Shell {
             _ => None,
         };
         let in_tab = || {
-            let viewer = self.files.read(cx).current(cx).read(cx).viewer()?;
-            let has_keys = viewer.focus_handle(cx).contains_focused(window, cx);
-            has_keys.then_some(viewer)
+            let tab = self.files.read(cx).current(cx).read(cx);
+            let has_keys = tab.focus_handle(cx).contains_focused(window, cx);
+            let viewed = tab.viewer().map(|viewer| viewer.read(cx).path());
+            let path = viewed.or_else(|| Some(tab.player()?.read(cx).path()));
+            path.filter(|_| has_keys)
         };
-        let viewer = on_card.or_else(in_tab)?;
-        Some(NonEmpty::one(viewer.read(cx).path().clone()))
+        let path = on_card.map(|card| card.read(cx).path()).or_else(in_tab)?;
+        Some(NonEmpty::one(path.clone()))
     }
 }
 

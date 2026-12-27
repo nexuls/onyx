@@ -6,17 +6,14 @@ use gpui_kit::{App, AppContext as _, Context, Entity, Window};
 use onyx_core::AbsPath;
 use onyx_workbench::{Side, TabContent};
 
-use super::{Files, FilesEvent, Links, Place, viewer_tools};
+use super::{Files, FilesEvent, Links, Place, player_tools, viewer_tools};
 use crate::aside::{Aside, AsideEvent};
 use crate::tab::{Surroundings, TabView, name_of};
 use crate::versions::Versioned;
 use crate::{menu, thumbnails};
-use gpui_kit::assets::IconName;
-use onyx_browse_ui::{BrowseView, Tool, ToolPlace};
-use onyx_geode_ui::OpenHereInGeode;
-use onyx_git_ui::OpenRepository;
-use onyx_preview_ui::TogglePreview;
-use onyx_ui::Logo;
+
+use super::tools::folder_tools;
+use onyx_player_ui::PlayerEvent;
 
 impl Files {
     /// Makes the view for a tab. It looks like the one in front, which may not be
@@ -65,7 +62,7 @@ impl Files {
                 view.update(cx, |view, cx| {
                     view.set_menu(menu::fill(cx.weak_entity(), memory));
                     view.set_cut(cut, cx);
-                    view.set_tools(tools());
+                    view.set_tools(folder_tools());
                     view.set_pictures(thumbnails::source(cx), cx);
                 });
                 versions = Some(Versioned::files(&view, &self.repositories, cx));
@@ -96,6 +93,14 @@ impl Files {
                 view.update(cx, |view, _| view.set_tools(viewer_tools()));
                 cx.subscribe_in(&view, window, |files, view, event, window, cx| {
                     files.on_viewer_event(view, *event, window, cx);
+                })
+            }
+            TabView::Player { view, .. } => {
+                let view = view.clone();
+                view.update(cx, |view, _| view.set_tools(player_tools()));
+                cx.subscribe_in(&view, window, |_, view, event, _, cx| {
+                    let PlayerEvent::ExtentWanted(extent) = *event;
+                    cx.emit(FilesEvent::StageWanted(view.clone(), extent));
                 })
             }
             TabView::Terminal(view) => {
@@ -256,31 +261,4 @@ impl Files {
             workspace.close(spot, window, cx);
         });
     }
-}
-
-/// The buttons beside the path of a folder that belong to other slices.
-fn tools() -> Vec<Tool> {
-    vec![
-        Tool {
-            icon: IconName::GitBranch.into(),
-            words: "Open Git view".into(),
-            action: Box::new(OpenRepository),
-            place: ToolPlace::Versioned,
-            is_on: |_| false,
-        },
-        Tool {
-            icon: Logo::Geode.into(),
-            words: "Open in Geode".into(),
-            action: Box::new(OpenHereInGeode),
-            place: ToolPlace::Everywhere,
-            is_on: |_| false,
-        },
-        Tool {
-            icon: IconName::PanelRight.into(),
-            words: "Preview sidebar".into(),
-            action: Box::new(TogglePreview),
-            place: ToolPlace::Everywhere,
-            is_on: BrowseView::shares_room,
-        },
-    ]
 }

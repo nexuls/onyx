@@ -5911,6 +5911,8 @@ dependencies = [
  "onyx-places",
  "onyx-places-ui",
  "onyx-platform",
+ "onyx-player",
+ "onyx-player-ui",
  "onyx-preview",
  "onyx-preview-ui",
  "onyx-properties",

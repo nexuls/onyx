@@ -12,6 +12,7 @@ use gpui_kit::{
 use onyx_browse_ui::BrowseView;
 use onyx_core::{AbsPath, NewName};
 use onyx_git_ui::Repositories;
+use onyx_player_ui::{Extent, PlayerView};
 use onyx_properties_ui::PropertiesEvent;
 use onyx_terminal::Program;
 use onyx_ui::FileDrop;
@@ -31,11 +32,12 @@ mod opening;
 mod peeking;
 mod reading;
 mod shells;
+mod tools;
 mod viewing;
 
 pub(crate) use editing::losses;
 pub(crate) use reading::Spot;
-pub(crate) use viewing::{open_with, viewer_tools};
+pub(crate) use viewing::{open_with, player_tools, viewer_tools};
 
 /// What the tabs are for.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -104,6 +106,8 @@ pub(crate) enum FilesEvent {
     FolderWanted(AbsPath),
     /// The user changed something in the sidebar beside the files.
     PropertiesWanted(PropertiesEvent),
+    /// A film shall have more room than its tab or sidebar, or less again.
+    StageWanted(Entity<PlayerView>, Extent),
     /// The user closed the last tab.
     CloseWanted,
 }

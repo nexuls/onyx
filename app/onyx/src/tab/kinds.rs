@@ -1,0 +1,89 @@
+//! Asks a tab for the view in it, for whoever can only do something with one kind.
+
+use gpui_kit::Entity;
+use onyx_browse_ui::BrowseView;
+use onyx_editor_ui::EditorView;
+use onyx_player_ui::PlayerView;
+use onyx_preview_ui::ViewerView;
+#[cfg(test)]
+use onyx_terminal_ui::TerminalView;
+
+use super::TabView;
+
+impl TabView {
+    /// The files, if this shows any.
+    pub(crate) const fn files(&self) -> Option<&Entity<BrowseView>> {
+        match self {
+            Self::Folder(view) => Some(view),
+            Self::File { .. }
+            | Self::Viewer { .. }
+            | Self::Player { .. }
+            | Self::Terminal(_)
+            | Self::Start(_)
+            | Self::Repository(_)
+            | Self::History(_)
+            | Self::Changes { .. } => None,
+        }
+    }
+
+    /// The editor, if this is one.
+    pub(crate) const fn editor(&self) -> Option<&Entity<EditorView>> {
+        match self {
+            Self::File { view, .. } => Some(view),
+            Self::Folder(_)
+            | Self::Viewer { .. }
+            | Self::Player { .. }
+            | Self::Terminal(_)
+            | Self::Start(_)
+            | Self::Repository(_)
+            | Self::History(_)
+            | Self::Changes { .. } => None,
+        }
+    }
+
+    /// The viewer, if this is one.
+    pub(crate) const fn viewer(&self) -> Option<&Entity<ViewerView>> {
+        match self {
+            Self::Viewer { view, .. } => Some(view),
+            Self::Folder(_)
+            | Self::File { .. }
+            | Self::Player { .. }
+            | Self::Terminal(_)
+            | Self::Start(_)
+            | Self::Repository(_)
+            | Self::History(_)
+            | Self::Changes { .. } => None,
+        }
+    }
+
+    /// The player, if this is one.
+    pub(crate) const fn player(&self) -> Option<&Entity<PlayerView>> {
+        match self {
+            Self::Player { view, .. } => Some(view),
+            Self::Folder(_)
+            | Self::File { .. }
+            | Self::Viewer { .. }
+            | Self::Terminal(_)
+            | Self::Start(_)
+            | Self::Repository(_)
+            | Self::History(_)
+            | Self::Changes { .. } => None,
+        }
+    }
+
+    /// The terminal, if this is one.
+    #[cfg(test)]
+    pub(crate) const fn shell(&self) -> Option<&Entity<TerminalView>> {
+        match self {
+            Self::Terminal(view) => Some(view),
+            Self::Folder(_)
+            | Self::File { .. }
+            | Self::Viewer { .. }
+            | Self::Player { .. }
+            | Self::Start(_)
+            | Self::Repository(_)
+            | Self::History(_)
+            | Self::Changes { .. } => None,
+        }
+    }
+}

@@ -34,6 +34,8 @@ onyx-git-ui.workspace = true
 onyx-places.workspace = true
 onyx-places-ui.workspace = true
 onyx-platform.workspace = true
+onyx-player.workspace = true
+onyx-player-ui.workspace = true
 onyx-preview.workspace = true
 onyx-preview-ui.workspace = true
 onyx-properties.workspace = true
@@ -53,5 +55,6 @@ gpui-kit = { workspace = true, features = ["test-support"] }
 onyx-appearance.workspace = true
 onyx-testkit.workspace = true
 onyx-theme.workspace = true
+onyx-player = { workspace = true, features = ["test-support"] }
 onyx-preview = { workspace = true, features = ["test-support"] }
 onyx-ui = { workspace = true, features = ["test-support"] }

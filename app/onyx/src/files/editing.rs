@@ -53,6 +53,7 @@ impl Files {
         for tab in self.tabs(cx) {
             let tab = tab.read(cx);
             let (editor, viewer) = (tab.editor().cloned(), tab.viewer().cloned());
+            let player = tab.player().cloned();
             if let Some(editor) = editor
                 && let Some(new) = new_place(editor.read(cx).path())
             {
@@ -62,6 +63,11 @@ impl Files {
                 && let Some(new) = new_place(viewer.read(cx).path())
             {
                 viewer.update(cx, |viewer, cx| viewer.follow_to(new, cx));
+            }
+            if let Some(player) = player
+                && let Some(new) = new_place(player.read(cx).path())
+            {
+                player.update(cx, |player, cx| player.follow_to(new, cx));
             }
         }
     }

@@ -96,8 +96,8 @@ impl Aside {
                     aside.hear(event, window, cx);
                 }),
                 cx.subscribe_in(&reader, window, |aside, _, event, window, cx| match event {
-                    ReaderEvent::KeysLeft => aside.leave(window, cx),
-                    ReaderEvent::ShownInTab => {}
+                    ReaderEvent::KeysLeft | ReaderEvent::FilmGone => aside.leave(window, cx),
+                    ReaderEvent::ShownInTab | ReaderEvent::FilmCame => {}
                 }),
                 cx.observe_in(&memory, window, |aside, memory, window, cx| {
                     let panel = memory.read(cx).preview().panel;

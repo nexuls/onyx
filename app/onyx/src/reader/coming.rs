@@ -6,6 +6,7 @@ use gpui_kit::{Context, Entity, Subscription, Task, Window};
 use onyx_editor_ui::EditorView;
 use onyx_preview_ui::GlanceView;
 
+use super::playing::Film;
 use super::{Reader, Text};
 use crate::files::Spot;
 
@@ -14,7 +15,7 @@ const PATIENCE: Duration = Duration::from_millis(300);
 
 /// What was on screen stays until this is ready, so that nothing flashes.
 pub(super) struct Coming {
-    next: Next,
+    pub(super) next: Next,
     _patience: Task<()>,
 }
 
@@ -25,6 +26,10 @@ pub(super) enum Next {
     },
     Text {
         view: Entity<EditorView>,
+        _seen: Subscription,
+    },
+    Film {
+        film: Film,
         _seen: Subscription,
     },
     Glance {
@@ -41,6 +46,7 @@ impl Reader {
                 if reader.coming.as_ref().is_some_and(is_unknown) {
                     reader.glance.update(cx, GlanceView::forget);
                     reader.put(None, window, cx);
+                    reader.put_film(None, window, cx);
                 } else {
                     reader.arrive(window, cx);
                 }
@@ -59,7 +65,15 @@ impl Reader {
         };
         match coming.next {
             Next::Unknown { .. } => self.coming = Some(coming),
-            Next::Glance { .. } => self.put(None, window, cx),
+            Next::Glance { .. } => {
+                self.put(None, window, cx);
+                self.put_film(None, window, cx);
+            }
+            Next::Film { film, .. } => {
+                self.glance.update(cx, GlanceView::forget);
+                self.put(None, window, cx);
+                self.put_film(Some(film), window, cx);
+            }
             Next::Text { view, .. } => {
                 let has_failed = view.read(cx).has_failed();
                 let failed = self.file.clone().filter(|_| has_failed);
@@ -69,6 +83,7 @@ impl Reader {
                 } else {
                     self.glance.update(cx, GlanceView::forget);
                     self.put(Some(view), window, cx);
+                    self.put_film(None, window, cx);
                 }
             }
         }

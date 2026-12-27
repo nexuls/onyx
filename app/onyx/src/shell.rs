@@ -22,6 +22,7 @@ use onyx_workbench::{Sidebar, TabContent, Workspace};
 use self::dialog::Dialog;
 use self::geode_folder::Geode;
 use self::passage::Passage;
+use self::stage::Stage;
 use self::status_bar::Bars;
 use crate::files::{Files, Place, Supplies};
 use crate::memory::Memory;
@@ -49,6 +50,7 @@ mod repositories;
 mod shrunk;
 mod side_menu;
 mod sidebar;
+mod stage;
 mod status_bar;
 mod switcher;
 mod transfers;
@@ -102,6 +104,8 @@ pub(crate) struct Shell {
     sidebar_shown: f32,
     /// Lies over everything else.
     dialog: Option<Dialog>,
+    /// A film that has all of the window or the screen.
+    stage: Option<Stage>,
     /// Where the settings were left.
     settings_page: Page,
     #[allow(dead_code, reason = "kept because dropping them ends them")]
@@ -166,10 +170,12 @@ impl Shell {
                 focus_lost,
                 settled,
                 cx.observe_window_bounds(window, |shell, window, cx| {
-                    let size = start::size_of(window);
-                    shell
-                        .memory
-                        .update(cx, |memory, cx| memory.remember_window(size, cx));
+                    if !shell.note_full_screen(window, cx) {
+                        let size = start::size_of(window);
+                        shell
+                            .memory
+                            .update(cx, |memory, cx| memory.remember_window(size, cx));
+                    }
                 }),
                 cx.observe(&transfers, |shell, transfers, cx| {
                     let cut = Rc::clone(transfers.read(cx).cut());
@@ -210,6 +216,7 @@ impl Shell {
             sidebar,
             memory,
             dialog: None,
+            stage: None,
             settings_page: Page::default(),
         };
         shell.go_on(window, cx);
@@ -232,7 +239,7 @@ impl Shell {
     fn focus_top(&self, window: &mut Window, cx: &mut Context<Self>) {
         if self.questions.read(cx).asks() {
             window.focus(&self.questions.focus_handle(cx), cx);
-        } else if !self.focus_dialog(window, cx) {
+        } else if !self.focus_stage(window, cx) && !self.focus_dialog(window, cx) {
             self.files.update(cx, |files, cx| files.focus(window, cx));
         }
     }

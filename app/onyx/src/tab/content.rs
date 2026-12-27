@@ -16,6 +16,7 @@ impl TabView {
             Self::Folder(view) => TabContent::Folder(view.read(cx).folder().clone()),
             Self::File { view, .. } => TabContent::File(view.read(cx).path().clone()),
             Self::Viewer { view, .. } => TabContent::Viewed(view.read(cx).path().clone()),
+            Self::Player { view, .. } => TabContent::Played(view.read(cx).path().clone()),
             Self::Terminal(view) => TabContent::Terminal(view.read(cx).folder().clone()),
             Self::Start(view) => TabContent::Start(view.read(cx).folder().clone()),
             Self::Repository(view) => TabContent::Repository(repository_of(view, cx).clone()),
@@ -60,6 +61,10 @@ impl TabView {
             Self::Viewer { view, kept } => {
                 let view = view.read(cx);
                 label::of_viewed(view.path(), view.category(), passing(*kept))
+            }
+            Self::Player { view, kept } => {
+                let view = view.read(cx);
+                label::of_film(view.path(), view.is_song(), passing(*kept))
             }
             Self::Terminal(view) => {
                 let view = view.read(cx);

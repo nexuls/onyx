@@ -2,12 +2,15 @@
 
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::prelude::*;
-use gpui_kit::{Context, Role, Window, div};
+use gpui_kit::{Context, Div, Role, Window, div};
 use onyx_ui::components::{Room, word_button};
 use onyx_ui::tokens::space;
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
 
-use super::{CONTEXT, LeaveText, Reader, ReaderEvent};
+use crate::tab;
+
+use super::coming::Next;
+use super::{Around, CONTEXT, LeaveText, Reader, ReaderEvent};
 
 impl Render for Reader {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
@@ -17,7 +20,20 @@ impl Render for Reader {
             .size_full()
             .flex()
             .flex_col()
-            .on_action(cx.listener(|_, _: &LeaveText, _, cx| cx.emit(ReaderEvent::KeysLeft)));
+            .relative()
+            // The card with a film goes at once.
+            .when(
+                self.text().is_some() || self.around == Around::Files,
+                |it| {
+                    it.on_action(
+                        cx.listener(|_, _: &LeaveText, _, cx| cx.emit(ReaderEvent::KeysLeft)),
+                    )
+                },
+            )
+            .children(self.coming_film());
+        if let Some(film) = self.film() {
+            return reader.child(tab::player(film, cx));
+        }
         match self.text() {
             // Only a text takes the keys. A click on a picture leaves them with the files.
             Some(text) => reader.track_focus(&self.keys).child(text.clone()),
@@ -35,6 +51,15 @@ impl Render for Reader {
 }
 
 impl Reader {
+    /// It has to know its room before it can begin, but is not to be seen yet.
+    fn coming_film(&self) -> Option<Div> {
+        let Next::Film { film, .. } = &self.coming.as_ref()?.next else {
+            return None;
+        };
+        let unseen = div().absolute().inset_0().opacity(0.0);
+        Some(unseen.child(film.view.clone()))
+    }
+
     fn elsewhere(cx: &Context<Self>) -> impl IntoElement + use<> {
         let palette = cx.strata().palette();
         let show = word_button("show-tab", "Show the tab", Room::Bar);

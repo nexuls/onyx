@@ -65,6 +65,7 @@ fn is_ready(shell: &Shell, cx: &App) -> bool {
         TabView::Folder(_)
         | TabView::File { .. }
         | TabView::Viewer { .. }
+        | TabView::Player { .. }
         | TabView::Terminal(_)
         | TabView::Start(_) => true,
     };
