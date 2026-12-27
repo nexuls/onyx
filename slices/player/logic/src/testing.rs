@@ -5,6 +5,7 @@
 //! picture 64 36
 //! sound
 //! chapter 10 The harbour
+//! cover
 //! ```
 //!
 //! It has 30 pictures in a second. The first two bytes of each tell its number.
@@ -18,7 +19,7 @@ use onyx_core::AbsPath;
 use onyx_fs::open_file;
 
 use crate::decoder::{Decoder, Opened, PlayError, Request};
-use crate::film::{Chapter, Film, Rate, Size, SoundTrack, Vision};
+use crate::film::{Chapter, Cover, Film, Rate, Size, SoundTrack, Vision};
 
 /// Pictures in a second.
 pub const PICTURES: u32 = 30;
@@ -65,6 +66,19 @@ impl Decoder for MadeUp {
                     now: Cursor::default(),
                 })
             }
+            Request::Still { at, size } => {
+                let number = whole(at * f64::from(PICTURES));
+                Box::new(Pictures {
+                    size,
+                    numbers: number..number + 1,
+                    now: Cursor::default(),
+                })
+            }
+            Request::Cover { size } => Box::new(Pictures {
+                size,
+                numbers: 0..1,
+                now: Cursor::default(),
+            }),
             Request::Sound { from, .. } => {
                 Box::new(io::repeat(0).take(u64::from(whole((end - from).max(0.0) * 48_000.0)) * 8))
             }
@@ -105,6 +119,10 @@ pub fn film(text: &str) -> Film {
                 language: None,
                 title: None,
             }),
+            Some("cover") => {
+                let size = Size::new(8, 8);
+                film.cover = size.map(|size| Cover { index: 3, size });
+            }
             Some("chapter") => film.chapters.push(Chapter {
                 start: Duration::from_secs(number(1).unwrap_or_default().into()),
                 title: Some(words[2..].join(" ")),

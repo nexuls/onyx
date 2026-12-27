@@ -10,12 +10,11 @@ use onyx_core::{AbsPath, Category};
 use onyx_fs::{ChangeError, category_by_name, open_file};
 use onyx_platform::ffmpeg::Ffmpeg;
 
-use crate::film::{Film, Rate, Size, Vision};
+use self::arguments::arguments;
+use crate::film::{Film, Size};
 use crate::probe;
-use crate::stretch::RATE;
 
-/// Recordings of the television have a whole picture at least so often, in seconds.
-const EARLY: f64 = 1.0;
+mod arguments;
 
 /// Reads films and songs. All calls may block.
 pub trait Decoder: Send + Sync {
@@ -42,6 +41,18 @@ pub enum Request {
         /// The place of the first one, in seconds.
         from: f64,
         /// How large they shall be.
+        size: Size,
+    },
+    /// Only one picture near a place, in the same form.
+    Still {
+        /// The place, in seconds.
+        at: f64,
+        /// How large it shall be.
+        size: Size,
+    },
+    /// The cover of a song, in the same form.
+    Cover {
+        /// How large it shall be.
         size: Size,
     },
     /// Two samples of 32 bits for each moment, 48000 moments in a second.
@@ -191,54 +202,6 @@ fn can_decode(list: &str, codec: &str) -> bool {
         Some((words.next()?, words.next()?))
     });
     lines.any(|(signs, name)| name == codec && signs.starts_with('D'))
-}
-
-fn arguments(film: &Film, request: Request) -> Option<(Vec<String>, Vec<String>)> {
-    let (from, after): (_, Vec<_>) = match request {
-        Request::Pictures { from, size } => {
-            let vision = film.vision.as_ref()?;
-            // Many files round the time of a picture, and exactly there it could be missed.
-            let from = (from - vision.rate.time() / 3.0).max(0.0);
-            (from, pictures(vision, size))
-        }
-        Request::Sound { from, track } => {
-            let index = film.sounds.get(track)?.index;
-            // Fills gaps, so that the count of samples always tells the time.
-            let filter = format!("aresample={RATE}:async=1:first_pts=0");
-            let all = ["-map", &format!("0:{index}"), "-af", &filter, "-ac", "2"];
-            let form = ["-f", "f32le", "pipe:1"];
-            (
-                from,
-                all.into_iter().chain(form).map(String::from).collect(),
-            )
-        }
-    };
-    // What comes before is decoded and thrown away, which costs a little time.
-    let early = if film.jumps_loosely {
-        EARLY.min(from)
-    } else {
-        0.0
-    };
-    let jump = |to: f64| ["-ss".to_owned(), format!("{to:.6}")];
-    let before = jump(from - early).into();
-    let rest = (early > 0.0).then(|| jump(early)).into_iter().flatten();
-    Some((before, rest.chain(after).collect()))
-}
-
-fn pictures(vision: &Vision, size: Size) -> Vec<String> {
-    let Rate { pictures, seconds } = vision.rate;
-    let mut filter = format!(
-        "fps=fps={pictures}/{seconds}:start_time=0,scale={}:{}:flags=bicubic",
-        size.width(),
-        size.height()
-    );
-    if vision.guess_colours {
-        filter.push_str(":in_color_matrix=bt709");
-    }
-    let stream = format!("0:{}", vision.index);
-    let all = ["-map", &stream, "-vf", &filter, "-pix_fmt", "bgra"];
-    let form = ["-f", "rawvideo", "pipe:1"];
-    all.into_iter().chain(form).map(String::from).collect()
 }
 
 #[cfg(test)]

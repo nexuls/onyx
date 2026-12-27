@@ -121,16 +121,23 @@ impl PlayerView {
             (Some(one), None) | (None, Some(one)) => Some(one.clone()),
             (None, None) => None,
         };
-        Self::message(IconName::Music, self.title(), maker.map(SharedString::from))
+        let maker = maker.map(SharedString::from);
+        match self.cover() {
+            // Higher than the middle, or the controls would lie on the words.
+            Some(cover) => Self::told(cover, self.title(), maker).pb(px(96.0)),
+            None => Self::message(IconName::Music, self.title(), maker),
+        }
     }
 
     fn message(icon: IconName, words: SharedString, below: Option<SharedString>) -> Div {
+        let icon = Icon::new(icon).size(px(56.0));
+        Self::told(icon.text_color(white().opacity(0.5)), words, below)
+    }
+
+    /// Something to see, with words below it.
+    fn told(seen: impl IntoElement, words: SharedString, below: Option<SharedString>) -> Div {
         middle()
-            .child(
-                Icon::new(icon)
-                    .size(px(56.0))
-                    .text_color(white().opacity(0.5)),
-            )
+            .child(seen)
             .child(
                 div()
                     .id("player-message")

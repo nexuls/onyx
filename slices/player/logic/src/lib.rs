@@ -15,16 +15,18 @@ mod probe;
 mod queue;
 mod settings;
 mod speaker;
+mod still;
 mod stream;
 mod stretch;
 #[cfg(any(test, feature = "test-support"))]
 pub mod testing;
 
 pub use decoder::{Decoder, Opened, PlayError, Request, decoder, is_called_music, plays};
-pub use film::{Chapter, Film, Rate, Size, SoundTrack, Turned, Vision};
+pub use film::{Chapter, Cover, Film, Rate, Size, SoundTrack, Turned, Vision};
 pub use player::{Look, Make, Player, State, Stats};
 pub use settings::{Speed, Volume};
 pub use speaker::Output;
+pub use still::{Still, cover_of};
 
 /// Keeps the screen on, for whoever shows a film.
 pub use onyx_platform::awake;

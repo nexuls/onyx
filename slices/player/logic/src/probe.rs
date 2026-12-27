@@ -6,7 +6,7 @@ use std::time::Duration;
 
 use serde::Deserialize;
 
-use crate::film::{Chapter, Film, Rate, Size, SoundTrack, Turned, Vision};
+use crate::film::{Chapter, Cover, Film, Rate, Size, SoundTrack, Turned, Vision};
 
 /// What has to be asked for.
 pub(crate) const QUESTION: [&str; 5] = [
@@ -117,6 +117,13 @@ pub(crate) fn read(told: &[u8]) -> Option<Film> {
         let times = told.streams.iter().map(|it| time(it.duration.as_deref()));
         times.max().flatten()
     };
+    let mut covers = of_type("video").filter(|stream| stream.disposition.attached_pic != 0);
+    let cover = covers.find_map(|stream| {
+        Some(Cover {
+            index: stream.index,
+            size: Size::new(stream.width?, stream.height?)?,
+        })
+    });
     let duration = time(told.format.duration.as_deref()).or_else(of_streams);
     let format = told.format.names.unwrap_or_default();
     let tags = told.format.tags;
@@ -125,6 +132,7 @@ pub(crate) fn read(told: &[u8]) -> Option<Film> {
         duration: duration.filter(|duration| !duration.is_zero()),
         vision,
         sounds,
+        cover,
         jumps_loosely: format.starts_with("mpeg"),
         title: worth(tags.title),
         artist: worth(tags.artist),

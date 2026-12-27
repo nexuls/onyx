@@ -123,6 +123,15 @@ pub struct SoundTrack {
     pub title: Option<String>,
 }
 
+/// The picture of a song that lies in its file.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Cover {
+    /// Its number in the file.
+    pub(crate) index: u32,
+    /// As it is stored.
+    pub size: Size,
+}
+
 /// A part of a film with a name.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Chapter {
@@ -141,6 +150,8 @@ pub struct Film {
     pub vision: Option<Vision>,
     /// The first one is played unless the user wants another one.
     pub sounds: Vec<SoundTrack>,
+    /// The picture of a song.
+    pub cover: Option<Cover>,
     /// In their order. Empty for most files.
     pub chapters: Vec<Chapter>,
     /// It has no list of its pictures, so a jump may land after its place.

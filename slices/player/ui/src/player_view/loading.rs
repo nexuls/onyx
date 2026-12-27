@@ -10,6 +10,7 @@ use onyx_core::AbsPath;
 use onyx_player::awake::keep_awake;
 use onyx_player::{Film, Look, Make, Output, PlayError, Player, Size, State, decoder};
 
+use super::cover::Cover;
 use super::{Content, MOST, PlayerView, Start};
 use crate::habits;
 
@@ -96,6 +97,7 @@ impl PlayerView {
         };
         let source = (decoder, self.path.clone(), Arc::clone(film));
         let make: Make<Arc<RenderImage>> = Arc::new(to_image);
+        self.cover = Cover::read(self, film, cx);
         let player = Player::new(source, make, look, Output::usual(), Duration::ZERO);
         self.content = Content::Playing(Box::new(player));
         match self.start {
@@ -147,7 +149,7 @@ impl PlayerView {
     }
 }
 
-fn to_image(size: Size, pixels: Vec<u8>) -> Option<Arc<RenderImage>> {
+pub(super) fn to_image(size: Size, pixels: Vec<u8>) -> Option<Arc<RenderImage>> {
     let pixels = RgbaImage::from_raw(size.width(), size.height(), pixels)?;
     // GPUI wants blue first, which is how they come.
     Some(Arc::new(RenderImage::new(vec![Frame::new(pixels)])))

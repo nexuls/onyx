@@ -16,11 +16,13 @@ use onyx_player::{Film, Player, State};
 pub use self::types::{Extent, PlayerEvent, PlayerTool, Start};
 
 use self::controls::Controls;
+use self::cover::Cover;
 use self::sign::Shown;
 
 mod bar;
 mod commands;
 mod controls;
+mod cover;
 mod driving;
 mod loading;
 mod menu;
@@ -54,6 +56,8 @@ pub struct PlayerView {
     drawn: Option<Instant>,
     refreshed: Option<Instant>,
     waits_for_screen: bool,
+    /// What a song shows.
+    cover: Cover,
     /// Waits until the size rests.
     resizing: Option<Task<()>>,
     /// Keeps the screen on while a film plays.
@@ -88,7 +92,7 @@ impl PlayerView {
             if let Some(player) = view.player() {
                 log::debug!("the film is over: {:?}", player.stats());
             }
-            view.forget_picture(cx);
+            view.forget_pictures(cx);
         })
         .detach();
         Self {
@@ -107,6 +111,7 @@ impl PlayerView {
             drawn: None,
             refreshed: None,
             waits_for_screen: false,
+            cover: Cover::default(),
             resizing: None,
             awake: None,
         }
@@ -245,8 +250,9 @@ impl PlayerView {
         cx.notify();
     }
 
-    fn forget_picture(&self, cx: &mut App) {
-        if let Some(picture) = self.picture() {
+    fn forget_pictures(&self, cx: &mut App) {
+        let all = [self.picture(), self.cover.picture().cloned()];
+        for picture in all.into_iter().flatten() {
             cx.drop_image(picture, None);
         }
     }

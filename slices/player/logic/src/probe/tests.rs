@@ -41,6 +41,7 @@ fn a_song_with_a_cover_is_no_film() {
         "disposition": { "attached_pic": 1 } }"#;
     let song = film(&format!("{cover}, {SOUND}"), "").unwrap();
     assert_eq!((song.vision, song.sounds.len()), (None, 1));
+    assert_eq!(song.cover.map(|it| it.size), Size::new(500, 500));
     assert_eq!(film(cover, ""), None);
     assert_eq!(read(b"no film at all"), None);
 }
