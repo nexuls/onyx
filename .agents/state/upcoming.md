@@ -60,7 +60,8 @@ The user put it before M5. Everything is built. What is left is trying it with r
 - [x] 3. Thumbnails
 - [x] 4. The sidebar
 - [x] 5. Quick preview and tabs, with pictures
-- [ ] 6. Texts, Markdown and bytes
+- [x] 6. Texts, Markdown and bytes
+- [ ] 7. PDF
 
 The other tasks are in the plan.
 

@@ -142,6 +142,13 @@ Things that surprised us and would cost time again. One short entry each: the fa
 - `Input::h` of the Kit is only for fields of many lines and does nothing otherwise. Use `min_h`.
 - What a file is depends on its first bytes, not on its name. A test that wants a picture writes `GIF89a`; "holiday.jpg = small" is a text.
 - Pictures from tests have no root of the Kit, which sets the size of letters in a real window. `testing.rs` does it for them.
+- `replace` and `set_value` of the Kit's editor send no `Change` event. Whoever calls them has to note the change itself.
+- The driver only answers in a build with `--features driver`. Without it the app runs and says nothing about the commands. Labels with spaces need quotes around all of it: `click "label:Load images"`.
+- Off-screen pictures have no bold or italic letters. The running app does.
+- An entity that notifies while a window is drawn is not heard by its observers. The Kit reads Markdown there, so the page looks for the result itself and uses `cx.defer`.
+- The Kit has no colour for italics and no space at the end of a page. A plugin of ours sees every block and does both, see `editor_view/page/marks.rs`.
+- The driver's `appearance light` changes only the Kit's half of the colours. Look at light themes in the pictures from tests.
+- What a view in the sidebar does may be called from `Files`, so it must not update `Files` directly. `Reader::tell_files` does it a moment later.
 
 ## User preferences
 

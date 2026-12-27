@@ -98,8 +98,8 @@ Milestones are described in the [roadmap](../plans/roadmap.md).
 | PRV-01 | Sidebar inside a folder tab with preview and properties of what is chosen; switched, resized, only for looking | M7 | done |
 | PRV-02 | Quick preview in a dialog on Space | M7 | done |
 | PRV-03 | Images, including SVG and animated GIF: zoom, pan, rotate view | M7 | building |
-| PRV-04 | Text and code with syntax highlighting | M7 | planned |
-| PRV-05 | Markdown, rendered | M7 | planned |
+| PRV-04 | Text and code with syntax highlighting, changed right in the sidebar and the quick preview | M7 | done |
+| PRV-05 | Markdown (GFM) as a page, with a button to its source. Images from the web only after a click, for each file, until Onyx ends | M7 | done |
 | PRV-06 | PDF: pages, zoom, text selection | M7 | planned |
 | PRV-07 | Audio playback with cover art and tags | M7 | planned |
 | PRV-08 | Video playback | M7 | planned |

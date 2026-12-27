@@ -1,12 +1,25 @@
 # Progress
 
-**Now:** Onyx browses files: panes with draggable tabs, list and grid, sidebar with drives, live updates. Files open with the usual app or another one. It copies, moves, links, renames, trashes and deletes them, and takes that back. In a git repository it marks changed files, shows the changes, commits and the history with its graph, stages files, hunks and single lines, commits and amends, discards changes, switches and edits branches, puts changes aside, fetches, pulls, merges and pushes. A status bar in each pane tells about what is in it. Text files are edited in tabs, and shells run in others. Geode turns the window into a workspace for one folder. The properties of files show everything about them, change permissions, compare checksums and choose the usual app. Drives are mounted, unlocked and ejected from the sidebar. A sidebar in each folder tab previews what is chosen and has its properties. Space shows it large on a card, and pictures open in tabs. Open tabs and pinned folders return at the next start.
+**Now:** Onyx browses files: panes with draggable tabs, list and grid, sidebar with drives, live updates. Files open with the usual app or another one. It copies, moves, links, renames, trashes and deletes them, and takes that back. In a git repository it marks changed files, shows the changes, commits and the history with its graph, stages files, hunks and single lines, commits and amends, discards changes, switches and edits branches, puts changes aside, fetches, pulls, merges and pushes. A status bar in each pane tells about what is in it. Text files are edited in tabs, and shells run in others. Geode turns the window into a workspace for one folder. The properties of files show everything about them, change permissions, compare checksums and choose the usual app. Drives are mounted, unlocked and ejected from the sidebar. A sidebar in each folder tab previews what is chosen and has its properties. Texts can be changed right there, and Markdown is shown as a page. Space shows it large on a card, and pictures open in tabs. Open tabs and pinned folders return at the next start.
 **Milestone:** [M6](../plans/m6-properties.md), built, before M5 as the user wished. [M1](../plans/m1-browse.md), [M2](../plans/m2-transfer.md) [M3](../plans/m3-workspace-tools.md) and [M4](../plans/m4-git.md) are built as well; M2 was not yet tried with other file managers. CI from M0 is paused, and not all of it passes, see [bugs](upcoming.md#bugs).
-**Next step:** task 6 of [M7](../plans/m7-preview.md), texts, Markdown and bytes. Also open: a real USB stick and an encrypted drive, using git in Onyx for a day of real work, or trying M2 with other file managers, see [upcoming](upcoming.md).
+**Next step:** task 7 of [M7](../plans/m7-preview.md), PDFs. Also open: a real USB stick and an encrypted drive, using git in Onyx for a day of real work, or trying M2 with other file managers, see [upcoming](upcoming.md).
 
 Newest entry first. Each entry says what changed, how it was checked, and what was left open.
 
 ## Log
+
+### 2026-12-27: Texts, Markdown and bytes in the preview (M7)
+
+- **Texts are changed where they are shown** (PRV-04): in the sidebar and on the card of the quick preview, with buttons for undo, save, find and a tab. Escape gives the keys back to the files, or to the card.
+- **Nothing typed gets lost:** when another file is chosen, or the sidebar, card or folder is closed, a text with changes moves into a tab behind, with everything that can be undone. Opening the file in a tab takes the text over from the sidebar. A file that is open in a tab is only looked at in the sidebar, with a button to that tab.
+- **Markdown is a page** (PRV-05, GFM) in the sidebar, on the card and in tabs. A button or Ctrl+Shift+V turns it to its source and back. Tasks can be ticked. "Edit as text" goes right to the source.
+- **A page is quiet to read:** its text is dim, and headings, bold, italics, code and links stand out. Links tell their address under the pointer. The whole area scrolls, with the scrollbar at its side, fades at its edges, and half a screen of space at the end, as in the editor.
+- **Images on this computer are shown at once.** Those from the web wait until "Load images" is pressed, for each file, until Onyx ends. They come through the installed `curl` ([0016](../decisions/0016-curl.md)).
+- **Links** open web pages in the browser, folders and files that Onyx can show in tabs, and of anything else only its folder. They never start a program.
+- **Bytes** (part of PRV-10) are shown of files that nothing else can show, and of others on a click.
+- **Left open:** no outline of a page. Two sidebars, or the sidebar and Geode, can have an editor for the same file; then the notice about changes from outside protects it. Of bytes only the first 16 MB are shown.
+- **Checked:** `cargo xtask check`, compiling the logic for Windows and macOS, pictures on dark and light, and the running app: a page with an image beside it and one from the web, changing its source in the sidebar and choosing another file, the card, and the bytes of a program.
+- **Not checked:** very large texts and pages, a slow server, and running on Windows and macOS.
 
 ### 2026-12-27: Quick preview, and pictures in tabs (M7)
 

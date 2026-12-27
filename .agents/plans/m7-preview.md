@@ -57,7 +57,7 @@ It lies inside the card of a folder tab, to the right of the files and below the
 - **Size:** its edge is dragged, two clicks on the edge go back to the usual width, and pulling it far in switches it off, as with the left sidebar. The width is remembered.
 - **Narrow panes:** if the files would get too little room, it stays away. Space still works.
 - **Tabs,** wished by the user on 2026-12-27 after a first version that was only for looking: Preview, and then the pages of the properties dialog, which can be used here as well. The tab stays from file to file. A folder has no preview; what is in it is on top of General.
-- **The preview fits the type.** Pictures start as a whole and can be zoomed and moved. A text shows its beginning. Each of the later tasks brings the view for its types here too: music, films, PDFs, slides.
+- **The preview fits the type.** Pictures start as a whole and can be zoomed and moved. A text is in the editor and can be changed; Markdown is a page with a button to its source. Each of the later tasks brings the view for its types here too: music, films, PDFs, slides.
 - **Geode** has no folder tabs, and therefore no such sidebar. One click in its tree shows pictures, PDFs and the rest in the passing tab, as it does with texts today.
 
 ### What each viewer can do
@@ -68,8 +68,8 @@ It lies inside the card of a folder tab, to the right of the files and below the
 | Picture | zoom to the pointer, fit or real size, pan, rotate the view, play GIFs, slideshow, copy |
 | PDF | continuous pages, zoom, fit to width, strip of pages, outline, go to a page, find, choose and copy text, password, **present** |
 | Slides | the same as a PDF, with the notes of each slide, **present** |
-| Markdown | rendered, with an outline. In a tab, the editor gets a button that opens it rendered beside the text |
-| Text and code | the quick preview has colours, wrapping, find and "Edit". A tab is the editor, as today |
+| Markdown | a page, and a button that turns it to its source and back, in tabs too |
+| Text and code | the editor, everywhere |
 | Music | the [player](m7-player.md) with cover and tags |
 | Film | the [player](m7-player.md): chapters, subtitles, speed, theatre, small player |
 | Anything else | bytes and letters side by side |
@@ -153,8 +153,10 @@ Three choices are costly to reverse. Each gets a record in `decisions/`.
 
 ### 6. Texts, Markdown and bytes
 
-- Texts use the colours of the editor, only for reading, and only the part in sight of a large one.
-- Markdown is drawn by the Kit. Pictures from the web are not loaded, because that would tell somebody that the file was opened. Links open only on a click.
+Built on 2026-12-27.
+
+- **Texts are in the editor,** also in the sidebar and on the card, as the user wished. Whatever is changed there and not saved moves into a tab of its own before anything else takes its place, so it cannot be overlooked or lost. A file that is open in a tab is only looked at elsewhere.
+- **Markdown** (GFM) is drawn by the Kit, and belongs to the `editor` slice since it is the same text. Its images on this computer are shown at once, those from the web after a click, see [0016](../decisions/0016-curl.md). Links open only on a click and never start a program.
 - Bytes of any file, read where the user scrolls.
 
 ### 7. PDF
@@ -195,7 +197,8 @@ On 2026-12-27:
 1. **Enter and two clicks open supported files in a tab of Onyx.** Onyx is the default app for them, and is changed like any other: "Open with" and the properties list Onyx among the apps. If another one is made the usual app for a type, files of that type open there. That Onyx is the choice is noted in its own settings, for each type, because `mimeapps.list` speaks for the whole desktop and may name another app. Making another app the usual one changes both, as today. Texts follow the same rule.
 2. **LibreOffice** draws slides and office documents, if it is installed. Movements, and films inside of slides, are lost.
 3. **FFmpeg instead of GStreamer**, which was the first proposal. As a program it needs no library to link, so its license (LGPL or GPL, depending on the build) does not reach Onyx, a crash stays outside, and the same code can serve Windows and macOS. The price is that keeping sound and picture together, and jumping, are ours to build. Linking its libraries is out: they change with each major version, and distributions differ.
-4. **Thumbnails go into the shared cache**, with the exceptions above.
+4. **Texts can be changed in the sidebar,** with the basic buttons. Markdown is GFM, with a button to its source. Its images from the web are not loaded until a button is pressed, which is no setting: it counts for one file, until Onyx ends. Images on this computer are simply shown.
+5. **Thumbnails go into the shared cache**, with the exceptions above.
 
 ## Measured
 
