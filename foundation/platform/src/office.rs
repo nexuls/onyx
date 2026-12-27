@@ -10,9 +10,9 @@ use std::ffi::OsString;
 use std::io::{self, Write as _};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, ExitStatus, Stdio};
-use std::sync::OnceLock;
 
 use crate::confined::font_folders;
+use crate::lock_in::{SEEN, can_lock_in, in_path, world};
 
 mod flatpak;
 #[cfg(test)]
@@ -35,19 +35,6 @@ const INSIDE: &str = "/work";
 
 /// Where it lives there, so that it finds the fonts of the user.
 const HOME: &str = "/home/user";
-
-/// Programs and their settings. Not all of these exist everywhere.
-const SEEN: [&str; 9] = [
-    "/usr",
-    "/etc",
-    "/opt",
-    "/nix",
-    "/bin",
-    "/lib",
-    "/lib32",
-    "/lib64",
-    "/var/cache/fontconfig",
-];
 
 /// The installed `LibreOffice`.
 #[derive(Clone, Debug)]
@@ -143,10 +130,8 @@ fn locked_in(program: &Path, room: &Path) -> Option<Command> {
     if !can_lock_in() || !SEEN.iter().any(|seen| real.starts_with(seen)) {
         return None;
     }
-    let mut command = Command::new("bwrap");
+    let mut command = world();
     command
-        .args(["--unshare-all", "--die-with-parent", "--new-session"])
-        .args(["--clearenv", "--setenv", "PATH", "/usr/bin:/bin"])
         .args(["--setenv", "HOME", HOME])
         .args(["--setenv", "SAL_USE_VCLPLUGIN", "svp"]);
     // Tells how numbers and dates are written.
@@ -155,10 +140,6 @@ fn locked_in(program: &Path, room: &Path) -> Option<Command> {
             command.args(["--setenv", name]).arg(value);
         }
     }
-    for seen in SEEN {
-        command.args(["--ro-bind-try", seen, seen]);
-    }
-    command.args(["--dev", "/dev", "--proc", "/proc", "--tmpfs", "/tmp"]);
     command.args(["--dir", HOME]);
     let home = std::env::home_dir();
     for folder in font_folders() {
@@ -228,33 +209,6 @@ fn usual_places() -> Vec<PathBuf> {
         .into_iter()
         .flat_map(in_path)
         .collect()
-}
-
-/// Where a program with this name could be.
-fn in_path(name: &str) -> Vec<PathBuf> {
-    let path = std::env::var_os("PATH").unwrap_or_default();
-    // Others in the path of a user may be relative.
-    let folders = std::env::split_paths(&path).filter(|folder| folder.is_absolute());
-    folders.map(|folder| folder.join(name)).collect()
-}
-
-/// Some systems have `bwrap`, but do not let it work.
-fn can_lock_in() -> bool {
-    static CAN: OnceLock<bool> = OnceLock::new();
-    *CAN.get_or_init(|| {
-        if !cfg!(target_os = "linux") {
-            return false;
-        }
-        let mut trial = Command::new("bwrap");
-        trial.args(["--unshare-all", "--ro-bind", "/", "/", "--", "true"]);
-        trial.stdin(Stdio::null()).stdout(Stdio::null());
-        let ended = trial.stderr(Stdio::null()).status();
-        let can = ended.is_ok_and(|status| status.success());
-        if !can {
-            log::info!("without bwrap, LibreOffice runs with the rights of the user");
-        }
-        can
-    })
 }
 
 fn write_settings(room: &Path) -> io::Result<()> {

@@ -10,10 +10,12 @@ pub mod awake;
 pub mod clipboard;
 pub mod confined;
 pub mod drives;
+pub mod ffmpeg;
 #[cfg(all(unix, not(target_os = "macos")))]
 mod file_types;
 mod folders;
 mod launch;
+mod lock_in;
 pub mod office;
 mod terminal;
 pub mod themes;
