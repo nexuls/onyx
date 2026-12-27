@@ -68,6 +68,7 @@ Music has the same controls, with its cover instead of the picture.
 | PLY-08 | Go on where a film was left, and mark in the folder how far it was seen |
 | PLY-09 | Even volume, HDR shown rightly on ordinary screens, one picture back and forward |
 | PLY-10 | "Stats for nerds": codec, size, dropped pictures, distance of sound and picture |
+| PLY-11 | The desktop shows what plays, with title, cover and place, and its media controls and media keys work |
 
 Left out, because they need a server: quality steps, likes, comments, casting.
 
@@ -119,6 +120,11 @@ ffmpeg ─► sound ────► queue ─► stretched for the speed ─► 
 
 - **The small player** shows the same view once more, in a card that is pulled anywhere in the window by its title. The film keeps a tab, which says where it is, and one from the sidebar or the card gets a tab behind the others. So there is always a way back, and closing the tab or the card ends both. Opening the file again brings the film back too.
 
+- **The other files of the folder** (`beside.rs`) are in the order of their names. A song is followed by songs and a film by films. The view stays the same and only changes its file, so the size, the speed and the small player stay too. That happens in tabs. In the quick preview the folder chooses the file, so there the keys choose the next one in it, and in the sidebar they do nothing.
+- **At the end** it stops, repeats, or goes on with the next file. That is chosen in the menu, holds for all films, and lasts until Onyx is closed.
+- **The desktop** is told by `now_playing.rs` in `onyx-platform`, which on Linux is MPRIS over D-Bus. Only the film that is heard, or was last, is told. The view may tell it often: only what nobody could calculate goes on, so a film that just plays sends nothing. What the desktop wants comes back as a `Wish`, and does the same as a key. When the film is closed, its controls go.
+- **The picture for the desktop** has to be a file. It is a temporary one in `$XDG_RUNTIME_DIR`, which nobody else can read, and goes with the film. It is the cover, or the film at a tenth of its length.
+
 - **Where films were left** is in `seen.rs`: noted every 5 s while one plays, whenever it stands still, and when Onyx is closed. A player that nobody has touched notes nothing, since the same film may have gone on elsewhere.
 
 - **The sound is the clock,** smoothed, because the sound card tells its position unevenly ([0015](../decisions/0015-ffmpeg.md)). A picture that comes too late is dropped, one that comes too early waits. Without sound the clock of the system takes its place.
@@ -140,7 +146,7 @@ They take the place of task 10 in the plan of M7, and need tasks 1, 2 and 5 of i
 3. [x] **Music.** The same with cover and tags. The cover is that in the file, or else a picture called `cover`, `folder`, `front` or `album` beside it.
 4. [x] **Bar and tracks.** Chapters, small pictures, subtitles, sound tracks, speed in the menu.
 5. [x] **Theatre and small player.** Changing the size does not interrupt the sound.
-6. **Comfort.** Next file, going on where it was left, even volume, HDR, stats. No sleep while a film plays, and the media keys of the keyboard through MPRIS.
+6. **Comfort.** Done: next file and repeat, going on where it was left, no sleep while a film plays, the media controls of the desktop through MPRIS. Left: a mark in the folder, even volume, HDR, stats.
 7. **Hard cases.** Pictures at uneven intervals, films filmed upright, no sound, sound only, damaged files, a file that is still being written, headphones pulled out, a drive that is ejected.
 
 ## Measured

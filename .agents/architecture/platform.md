@@ -27,6 +27,7 @@ foundation/platform/src/
 ├── ffmpeg.rs           runs ffmpeg and ffprobe on a file that is open
 ├── lock_in.rs          bwrap around programs that read foreign files
 ├── awake.rs            keeps the screen on
+├── now_playing.rs      shows what plays, and hears the media controls
 ├── clipboard.rs …
 ```
 
@@ -52,6 +53,7 @@ foundation/platform/src/
 | Films and music | `ffmpeg` and `ffprobe` from the `PATH`, locked in with `bwrap` if there is one, [0015](../decisions/0015-ffmpeg.md); sound through ALSA, which PipeWire and PulseAudio answer | the same programs, not locked in; sound through CoreAudio | the same programs, not locked in; sound through WASAPI |
 | Thumbnails | `~/.cache/thumbnails`, shared with all programs; nothing is kept about drives that can go or are encrypted | in memory only | in memory only |
 | Keeping the screen on | `org.freedesktop.ScreenSaver`, or the portal | planned for M10 | planned for M10 |
+| Media controls | MPRIS over D-Bus | planned for M10: `MPNowPlayingInfoCenter` | planned for M10: `SystemMediaTransportControls` |
 | Permissions | mode bits, owner, group | mode bits, owner, group | attributes, ACLs |
 
 ## Known limits of GPUI

@@ -1,7 +1,7 @@
 # M7: Preview
 
 **Goal:** know what a file is without opening another program, and present slides straight from the file manager.
-**Features:** PRV-01 to PRV-10, PRV-12 to PRV-15, and PLY-01 to PLY-10 in the [plan of the player](m7-player.md)
+**Features:** PRV-01 to PRV-10, PRV-12 to PRV-15, and PLY-01 to PLY-11 in the [plan of the player](m7-player.md)
 
 **Status:** started on 2026-12-27 with the [prototypes](#1-prototypes-thrown-away-afterwards). The user has [decided](#decided-by-the-user) what was open.
 

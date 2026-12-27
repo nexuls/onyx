@@ -169,6 +169,9 @@ Things that surprised us and would cost time again. One short entry each: the fa
 - **`ffmpeg -ss` leaves out subtitles that began before the place.** Those made of pictures are missing until the next ones. Text is therefore read as a whole, once.
 - **`ObjectFit::Contain` does not hold an image** that is higher than its room, because the box gets the proportions of the image. The player calculates the place itself.
 - **The last frame holds what it drew.** Listeners in it keep their entities alive until the next frame is done, so a `WeakEntity` whose owner has just gone can still be upgraded while that frame is drawn. The small player therefore looks whether the film still has a tab. (Seen 2026-12-28)
+- **`zbus::block_on` also serves the connection.** Whoever blocks inside of it, for example with `recv` of a channel of the standard library, stops all answers. Channels there have to be asynchronous. (Seen 2026-12-28)
+- **`testing::make_up` holds for the whole process.** Tests of `onyx-player` itself also use the real `ffmpeg`, so they must not call it.
+- **Trying the app with D-Bus:** `dbus-run-session` with the usual configuration starts portals and `gvfs`, which reach for the mounts of the real session. Use a configuration without service folders.
 - **Times of pictures are rounded** in Matroska. `-ss` to exactly the time of a picture gives the next one.
 
 ## User preferences

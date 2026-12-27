@@ -2,11 +2,20 @@
 
 **Now:** Onyx browses files: panes with draggable tabs, list and grid, sidebar with drives, live updates. Files open with the usual app or another one. It copies, moves, links, renames, trashes and deletes them, and takes that back. In a git repository it marks changed files, shows the changes, commits and the history with its graph, stages files, hunks and single lines, commits and amends, discards changes, switches and edits branches, puts changes aside, fetches, pulls, merges and pushes. A status bar in each pane tells about what is in it. Text files are edited in tabs, and shells run in others. Geode turns the window into a workspace for one folder. The properties of files show everything about them, change permissions, compare checksums and choose the usual app. Drives are mounted, unlocked and ejected from the sidebar. Films go on in a small player in the corner. A sidebar in each folder tab previews what is chosen and has its properties. Texts can be changed right there, and Markdown is shown as a page. Space shows it large on a card, and pictures, PDFs, tables, office documents, films and music open in tabs. PDFs and slides are presented. Open tabs and pinned folders return at the next start.
 **Milestone:** [M6](../plans/m6-properties.md), built, before M5 as the user wished. [M1](../plans/m1-browse.md), [M2](../plans/m2-transfer.md) [M3](../plans/m3-workspace-tools.md) and [M4](../plans/m4-git.md) are built as well; M2 was not yet tried with other file managers. CI from M0 is paused, and not all of it passes, see [bugs](upcoming.md#bugs).
-**Next step:** the next parts of the [player](../plans/m7-player.md#tasks) (task 10 of [M7](../plans/m7-preview.md)): the next file, a mark in the folder for films that were begun, even volume, HDR and media keys. Word files and slides without LibreOffice (9b) are on hold; remind the user of them after the player. Also a talk with a PDF on two real screens. Also open: a real USB stick and an encrypted drive, using git in Onyx for a day of real work, or trying M2 with other file managers, see [upcoming](upcoming.md).
+**Next step:** the next parts of the [player](../plans/m7-player.md#tasks) (task 10 of [M7](../plans/m7-preview.md)): even volume, HDR, stats, and a mark in the folder for films that were begun. Word files and slides without LibreOffice (9b) are on hold; remind the user of them after the player. Also a talk with a PDF on two real screens. Also open: a real USB stick and an encrypted drive, using git in Onyx for a day of real work, or trying M2 with other file managers, see [upcoming](upcoming.md).
 
 Newest entry first. Each entry says what changed, how it was checked, and what was left open.
 
 ## Log
+
+### 2026-12-28: The desktop knows what plays, and the next file (M7, part 6 of the player)
+
+- **The desktop shows what plays** (PLY-11): title, artist, album, cover or a picture of the film, length and place. Its media controls, media keys, headphones and `playerctl` play, pause, jump, go to the next file and the one before, and change volume, speed and repeat. A click on them brings the film to the front. They go when the film is closed. Linux only so far, through MPRIS.
+- **`Shift+N` and `Shift+P`, or two buttons, go to the next file and the one before** (PLY-07), in the order of the names, songs to songs and films to films. The buttons are in the small player too. In the quick preview the keys choose the next file of the folder.
+- **The menu has "Repeat" and "Go on with the next file".** Without them a film stops at its end, as before.
+- **Checked:** `cargo xtask check`; tests that talk to it over D-Bus as a desktop does; and the running app with `playerctl` on a bus of its own, in dark and light, with files made for it: every command, the cover, repeat, going on in a tab and in the small player, and that nothing is left after closing.
+- **Not checked:** the panels of real desktops, real media keys and headphones, films and songs of the user. Windows and macOS have no such controls yet, planned for M10.
+- **Left open:** a compositor without a panel needs `playerctl` bound to its media keys, as for every player.
 
 ### 2026-12-28: The small player (M7, part 5 of the player)
 
