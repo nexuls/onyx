@@ -1,6 +1,6 @@
 //! Reads pictures. [`decode`] runs in the helper only, as the files may be broken or hostile.
 //!
-//! What a file is, its first bytes say. Its name plays no part.
+//! Of a PDF, the first page is the picture. What a file is, its first bytes say. Its name plays no part.
 
 use std::fs::File;
 use std::io::{BufReader, Read as _, Seek as _};
@@ -8,6 +8,7 @@ use std::io::{BufReader, Read as _, Seek as _};
 use image::metadata::Orientation;
 use image::{DynamicImage, ImageDecoder as _, ImageError, ImageFormat, ImageReader, Limits};
 
+use crate::pdf;
 use crate::picture::{Decoded, Side, Size, Unreadable};
 
 mod jpeg;
@@ -37,6 +38,9 @@ pub(crate) fn decode(mut file: File, side: Side) -> Result<Decoded, Unreadable> 
     let read = (&file).take(START).read_to_end(&mut start);
     if read.is_err() || file.rewind().is_err() {
         return Err(Unreadable::Broken);
+    }
+    if pdf::is_pdf(&start) {
+        return pdf::cover(file, side);
     }
     let raw = match image::guess_format(&start) {
         Ok(ImageFormat::Jpeg) => match jpeg::read(&file, side) {

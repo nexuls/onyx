@@ -1,4 +1,4 @@
-//! [`opens`]: which files Onyx shows itself, in a tab.
+//! [`look_of`]: which files Onyx shows itself, in a tab, and how.
 //!
 //! The first bytes decide, since a name may promise too much: there are pictures that only
 //! other apps can read. Nothing is decoded here, so this needs no helper.
@@ -7,41 +7,72 @@ use std::io::Read as _;
 
 use image::ImageFormat;
 use onyx_core::{AbsPath, Category};
-use onyx_fs::{open_file, read_entry};
+use onyx_fs::{category_by_name, open_file, read_entry};
 
 use crate::decode::{START, is_drawing};
+use crate::pdf::is_pdf;
+
+/// How a file can be looked at.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Look {
+    /// One picture.
+    Picture,
+    /// Pages.
+    Document,
+}
 
 /// Whether there is a view for this file. Blocks.
 #[must_use]
 pub fn opens(path: &AbsPath) -> bool {
-    let (Some(folder), Some(name)) = (path.parent(), path.name()) else {
-        return false;
-    };
-    let category = read_entry(&folder, &name).map(|entry| entry.category);
-    let is_named = match category {
-        Some(Category::Image) => true,
-        // Without an ending, only the content tells.
-        Some(Category::Other) => false,
-        Some(
-            Category::Folder
-            | Category::Audio
-            | Category::Video
-            | Category::Document
-            | Category::Code
-            | Category::Archive,
-        )
-        | None => return false,
-    };
+    look_of(path).is_some()
+}
+
+/// The view for a file, if there is one. Blocks.
+#[must_use]
+pub fn look_of(path: &AbsPath) -> Option<Look> {
+    let category = read_entry(&path.parent()?, &path.name()?)?.category;
+    match category {
+        Category::Image | Category::Document | Category::Other => {}
+        Category::Folder
+        | Category::Audio
+        | Category::Video
+        | Category::Code
+        | Category::Archive => return None,
+    }
     let mut start = Vec::new();
-    let read = open_file(path).map(|file| file.take(START).read_to_end(&mut start));
-    if !matches!(read, Ok(Ok(_))) {
-        return false;
+    let file = open_file(path).ok()?;
+    file.take(START).read_to_end(&mut start).ok()?;
+    if category != Category::Document {
+        let is_picture = match image::guess_format(&start) {
+            Ok(format) => ImageFormat::reading_enabled(&format),
+            // Web pages have drawings in them as well, and any archive may be compressed.
+            Err(_) => category == Category::Image && is_drawing(&start),
+        };
+        if is_picture {
+            return Some(Look::Picture);
+        }
     }
-    match image::guess_format(&start) {
-        Ok(format) => ImageFormat::reading_enabled(&format),
-        // Web pages have drawings in them as well, and any archive may be compressed.
-        Err(_) => is_named && is_drawing(&start),
-    }
+    // Texts may speak of PDFs in their first lines.
+    let is_document = start.starts_with(b"%PDF-") || (is_named_pdf(path) && is_pdf(&start));
+    (is_document && category != Category::Image).then_some(Look::Document)
+}
+
+/// What the name of a file promises.
+#[must_use]
+pub fn seems(path: &AbsPath) -> Category {
+    path.name()
+        .map_or(Category::Folder, |name| category_by_name(&name))
+}
+
+/// Whether a file with this name may have a small picture. Cheap enough for every frame.
+#[must_use]
+pub fn has_thumbnail(path: &AbsPath) -> bool {
+    seems(path) == Category::Image || is_named_pdf(path)
+}
+
+fn is_named_pdf(path: &AbsPath) -> bool {
+    let ending = path.as_path().extension();
+    ending.is_some_and(|ending| ending.eq_ignore_ascii_case("pdf"))
 }
 
 #[cfg(test)]
@@ -49,6 +80,19 @@ mod tests {
     use onyx_testkit::Tree;
 
     use super::*;
+
+    #[test]
+    fn only_names_of_pictures_and_pdfs_promise_a_small_picture() {
+        for (name, wanted) in [
+            ("a.jpg", true),
+            ("a.Pdf", true),
+            ("a.md", false),
+            ("pdf", false),
+        ] {
+            let path = AbsPath::parse(std::env::temp_dir().join(name)).unwrap();
+            assert_eq!(has_thumbnail(&path), wanted, "{name}");
+        }
+    }
 
     #[test]
     fn the_content_decides() {
@@ -64,6 +108,10 @@ mod tests {
             ("photo.heic", "....ftypheic", false),
             ("empty.png", "", false),
             ("wrong.png", png, false),
+            ("paper.PDF", "\n%PDF-1.7", true),
+            ("paper", "%PDF-1.7", true),
+            ("about.md", "It begins with %PDF-1.7", false),
+            ("paper.png", "%PDF-1.7", false),
         ] {
             tree.write(name, content);
             let path = AbsPath::parse(tree.at(name)).unwrap();

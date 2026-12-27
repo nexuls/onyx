@@ -12,22 +12,30 @@ mod beginning;
 mod bytes;
 mod cache;
 mod decode;
+mod document;
 mod glance;
 mod helper;
 mod nearby;
 mod panel;
+mod pdf;
 mod picture;
 mod queue;
 mod recognise;
 mod settings;
 mod sight;
 mod summary;
+#[cfg(feature = "test-support")]
+pub mod testing;
 mod turn;
 mod web;
 mod wire;
 
 pub use beginning::Beginning;
 pub use bytes::{BytesPart, letter};
+pub use document::{
+    Area, Contents, Document, Heading, Layout, Nearer, PageLink, PageSize, Place, Shelf, Target,
+    Words, Zoom, find_in,
+};
 pub use glance::{Glance, GlanceJob, glance};
 pub use helper::{is_helper, serve};
 pub use nearby::{Nearby, Way};
@@ -38,8 +46,9 @@ pub use onyx_jobs::{Control, Event};
 pub use panel::Panel;
 pub use picture::{Decoded, Picture, Side, Size, Unreadable};
 pub use queue::{Answer, Origin, PreviewError, Previews, Urgency};
-pub use recognise::opens;
+pub use recognise::{Look, has_thumbnail, look_of, opens, seems};
 pub use settings::{Reach, Settings};
 pub use sight::{Frame, Sight};
 pub use summary::Summary;
 pub use turn::Turn;
+pub use wire::PagePart;

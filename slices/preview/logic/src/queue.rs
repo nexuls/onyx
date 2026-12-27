@@ -24,7 +24,7 @@ use crate::helper;
 use crate::picture::{Decoded, Picture, Side, Unreadable};
 use crate::settings::Reach;
 
-mod asking;
+pub(crate) mod asking;
 mod given;
 mod reading;
 #[cfg(test)]

@@ -3,6 +3,8 @@
 //! The app does not trust the answer: a hostile file may have taken over the helper.
 
 use onyx_platform::confined::Reply;
+use serde::de::DeserializeOwned;
+use serde::{Deserialize, Serialize};
 
 use crate::picture::{Decoded, Picture, Side, Size, Unreadable};
 
@@ -12,12 +14,96 @@ pub(crate) const MOST: u64 = {
     side * side * 4
 };
 
-pub(crate) fn request(side: Side) -> [u8; 2] {
-    side.get().to_le_bytes()
+/// What a helper is asked for, about the file that comes along.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub(crate) enum Request {
+    /// The picture of any file that has one, to fit into a square.
+    Picture(u16),
+    /// What is known of a document as a whole.
+    Contents(DocumentKey),
+    /// The text on a page.
+    Words(DocumentKey, usize),
+    /// A part of a page.
+    Part(DocumentKey, usize, PagePart),
 }
 
-pub(crate) fn parse_request(bytes: &[u8]) -> Option<Side> {
-    bytes.try_into().ok().map(u16::from_le_bytes).map(Side::new)
+/// Tells one document from another, so that a helper need not open it again.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub(crate) struct DocumentKey {
+    /// Different for every document that the app opens.
+    pub(crate) number: u64,
+    pub(crate) password: String,
+}
+
+impl std::fmt::Debug for DocumentKey {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        // The password has no place in a log.
+        write!(f, "document {}", self.number)
+    }
+}
+
+/// A rectangle of a page that was drawn in some scale, in pixels.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct PagePart {
+    /// Pixels for each point of the page.
+    pub scale: f32,
+    /// How far it begins from the left edge of the page.
+    pub left: u32,
+    /// How far it begins below the upper edge.
+    pub top: u32,
+    /// How wide it is.
+    pub width: u16,
+    /// How high it is.
+    pub height: u16,
+}
+
+impl Request {
+    pub(crate) fn picture(side: Side) -> Self {
+        Self::Picture(side.get())
+    }
+
+    pub(crate) fn to_bytes(&self) -> Vec<u8> {
+        // Fails only for types that this has none of.
+        serde_json::to_vec(self).unwrap_or_default()
+    }
+
+    pub(crate) fn parse(bytes: &[u8]) -> Option<Self> {
+        serde_json::from_slice(bytes).ok()
+    }
+}
+
+/// Says that the body is a [`Contents`](crate::Contents) or [`Words`](crate::Words).
+const WRITTEN: u8 = 9;
+
+pub(crate) fn reply_written(result: Result<impl Serialize, Unreadable>) -> Reply {
+    let written = result.map(|it| serde_json::to_vec(&it));
+    match written {
+        Ok(Ok(body)) => Reply {
+            head: vec![WRITTEN],
+            body,
+        },
+        Ok(Err(_)) => reply(Err(Unreadable::Broken)),
+        Err(reason) => reply(Err(reason)),
+    }
+}
+
+/// The content still has to be checked.
+pub(crate) fn parse_written<T: DeserializeOwned>(reply: &Reply) -> Result<T, Unreadable> {
+    match *reply.head {
+        [WRITTEN] => serde_json::from_slice(&reply.body).map_err(|_| Unreadable::Harmful),
+        [code] => Err(reason(code)),
+        _ => Err(Unreadable::Harmful),
+    }
+}
+
+const fn reason(code: u8) -> Unreadable {
+    match code {
+        0 => Unreadable::Unknown,
+        1 => Unreadable::Broken,
+        2 => Unreadable::TooLarge,
+        3 => Unreadable::Locked,
+        _ => Unreadable::Harmful,
+    }
 }
 
 pub(crate) fn reply(result: Result<Decoded, Unreadable>) -> Reply {
@@ -37,6 +123,7 @@ pub(crate) fn reply(result: Result<Decoded, Unreadable>) -> Reply {
         }
         Err(Unreadable::Unknown) => failed(0),
         Err(Unreadable::TooLarge) => failed(2),
+        Err(Unreadable::Locked) => failed(3),
         // The last two are for the app to find out.
         Err(Unreadable::Broken | Unreadable::Harmful | Unreadable::TooSlow) => failed(1),
     }
@@ -44,9 +131,7 @@ pub(crate) fn reply(result: Result<Decoded, Unreadable>) -> Reply {
 
 pub(crate) fn parse_reply(reply: Reply, side: Side) -> Result<Decoded, Unreadable> {
     match *reply.head {
-        [0] => Err(Unreadable::Unknown),
-        [1] => Err(Unreadable::Broken),
-        [2] => Err(Unreadable::TooLarge),
+        [code] => Err(reason(code)),
         _ => parse_picture(reply, side).ok_or(Unreadable::Harmful),
     }
 }
@@ -95,16 +180,15 @@ mod tests {
 
     #[test]
     fn requests_and_answers_survive_the_way() {
-        assert_eq!(
-            parse_request(&request(Side::new(300))),
-            Some(Side::new(300))
-        );
-        assert_eq!(parse_request(b"abc"), None);
+        let request = Request::picture(Side::new(300));
+        assert_eq!(Request::parse(&request.to_bytes()), Some(request));
+        assert_eq!(Request::parse(b"abc"), None);
         for result in [
             Ok(decoded()),
             Err(Unreadable::Unknown),
             Err(Unreadable::Broken),
             Err(Unreadable::TooLarge),
+            Err(Unreadable::Locked),
         ] {
             assert_eq!(parse_reply(reply(result.clone()), SIDE), result);
         }
@@ -128,6 +212,7 @@ mod tests {
             body: Vec::new(),
         };
         for bad in [long, strange, huge, empty] {
+            assert_eq!(parse_written::<u8>(&bad), Err(Unreadable::Harmful));
             assert_eq!(parse_reply(bad, SIDE), Err(Unreadable::Harmful));
         }
     }

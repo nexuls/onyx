@@ -98,6 +98,9 @@ pub enum Unreadable {
     /// It would take too much memory.
     #[error("the picture is too large to be shown")]
     TooLarge,
+    /// Nobody can read it without its password.
+    #[error("the file is protected with a password")]
+    Locked,
     /// It ended the helper.
     #[error("the file could not be read safely")]
     Harmful,
