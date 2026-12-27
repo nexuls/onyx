@@ -1,16 +1,17 @@
 //! What keys and clicks do in a folder view.
 
+use std::sync::Arc;
 use std::time::Instant;
 
 use gpui_kit::{Context, KeyDownEvent, Modifiers, ScrollStrategy, Window};
-use onyx_browse::{Click, SortBy, Step, Visit};
+use onyx_browse::{Click, Row, SortBy, Step, Visit};
 use onyx_core::{AbsPath, EntryName, NonEmpty, Permissions};
 use onyx_ui::let_go_of_files;
 
 use super::BrowseView;
 use super::band::how;
-use crate::BrowseEvent;
 use crate::typing::Find;
+use crate::{BrowseEvent, Means};
 
 impl BrowseView {
     /// Moves the cursor and keeps it in sight.
@@ -19,7 +20,7 @@ impl BrowseView {
         if self.naming.is_some() {
             return;
         }
-        self.with_rows(cx, |view, rows| {
+        self.with_rows(Means::Keys, cx, |view, rows| {
             if let Some(position) = view.selection.step(rows, step, click) {
                 view.reveal(position, ScrollStrategy::Top);
             }
@@ -40,11 +41,11 @@ impl BrowseView {
     }
 
     pub(super) fn select_all(&mut self, cx: &mut Context<Self>) {
-        self.with_rows(cx, |view, rows| view.selection.all(rows));
+        self.with_rows(Means::Keys, cx, |view, rows| view.selection.all(rows));
     }
 
-    pub(crate) fn clear_selection(&mut self, cx: &mut Context<Self>) {
-        self.with_rows(cx, |view, _| view.selection.clear());
+    pub(crate) fn clear_selection(&mut self, means: Means, cx: &mut Context<Self>) {
+        self.with_rows(means, cx, |view, _| view.selection.clear());
     }
 
     /// Escape: first leaves dragged files or a new name as they were, then gives
@@ -56,13 +57,13 @@ impl BrowseView {
         if self.selection.count() == 0 {
             self.close_filter(cx);
         }
-        self.clear_selection(cx);
+        self.clear_selection(Means::Keys, cx);
     }
 
     /// Chooses entries of this folder, also those that are still to appear.
     pub fn choose(&mut self, names: impl IntoIterator<Item = EntryName>, cx: &mut Context<Self>) {
         self.selection.expect(names);
-        self.with_rows(cx, |view, rows| {
+        self.with_rows(Means::Keys, cx, |view, rows| {
             if let Some(position) = view.selection.follow(rows) {
                 view.reveal(position, ScrollStrategy::Center);
             }
@@ -70,10 +71,16 @@ impl BrowseView {
         self.rename_awaited(cx);
     }
 
+    /// What is known of the chosen files and folders, in the order on screen.
+    #[must_use]
+    pub fn chosen_rows(&self) -> Option<NonEmpty<Arc<Row>>> {
+        self.selection.rows(self.rows()?)
+    }
+
     /// The chosen files and folders, in the order on screen.
     #[must_use]
     pub fn chosen(&self) -> Option<NonEmpty<AbsPath>> {
-        let rows = self.selection.rows(self.rows()?)?;
+        let rows = self.chosen_rows()?;
         let paths = rows.iter().map(|row| self.folder().join(&row.name));
         NonEmpty::from_items(paths)
     }
@@ -111,10 +118,22 @@ impl BrowseView {
         cx: &mut Context<Self>,
     ) {
         let click = how(held, cx);
-        self.with_rows(cx, |view, rows| view.selection.click(rows, position, click));
-        if count == 2 && click == Click::Only {
+        // The files may have moved between two clicks. Then the second one is on another
+        // file, which nobody wants to open.
+        let same = self.is_cursor_at(position);
+        self.with_rows(Means::Mouse, cx, |view, rows| {
+            view.selection.click(rows, position, click);
+        });
+        if count == 2 && click == Click::Only && same {
             self.open_cursor(cx);
         }
+    }
+
+    fn is_cursor_at(&self, position: usize) -> bool {
+        let row = self.rows().and_then(|rows| rows.get(position));
+        let cursor = self.selection.cursor();
+        row.zip(cursor)
+            .is_some_and(|(row, cursor)| row.name == cursor.name)
     }
 
     /// Opens the row under the cursor. Never the whole selection: Enter after
@@ -234,6 +253,7 @@ impl BrowseView {
             selection.click(rows, position, Click::Only);
             self.reveal(position, ScrollStrategy::Center);
             self.update_status();
+            cx.emit(BrowseEvent::Chosen(Means::Keys));
             cx.notify();
         }
         cx.stop_propagation();
@@ -242,6 +262,7 @@ impl BrowseView {
     /// Changes the selection, which needs the rows of the same view.
     pub(super) fn with_rows(
         &mut self,
+        means: Means,
         cx: &mut Context<Self>,
         change: impl FnOnce(&mut Self, &onyx_browse::Rows),
     ) {
@@ -254,6 +275,7 @@ impl BrowseView {
         };
         change(self, &rows);
         self.update_status();
+        cx.emit(BrowseEvent::Chosen(means));
         cx.notify();
     }
 }

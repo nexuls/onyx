@@ -24,7 +24,7 @@ mod words;
 pub use actions::{LIST as LIST_KEYS, VIEW as VIEW_KEYS};
 pub use actions::{Open, OpenInNewTab, Refresh, Rename, SelectAll, init};
 pub use browse_view::BrowseView;
-pub use event::BrowseEvent;
+pub use event::{BrowseEvent, Means};
 pub use pictures::{PictureFound, PictureWanted, Pictures};
 pub use shortcuts::shortcuts;
 pub use toolbar::{Tool, ToolPlace};

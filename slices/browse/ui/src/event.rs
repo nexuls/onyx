@@ -3,11 +3,26 @@
 use onyx_core::{AbsPath, NewName};
 use onyx_ui::FileDrop;
 
+/// How something was chosen.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Means {
+    /// By a click, and a second one on the same place may follow.
+    Mouse,
+    /// By keys, or by a command.
+    Keys,
+}
+
 /// Something happened that the view does not handle itself.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum BrowseEvent {
     /// The view shows another folder now.
     FolderChanged,
+    /// Other files are chosen, or the same again.
+    Chosen(Means),
+    /// The files in the folder have changed, and with them perhaps what is chosen.
+    FilesChanged,
+    /// The files and what is beside them have more or less room than before.
+    Resized,
     /// The user asked to look again. The view has done so for the files.
     Refreshed,
     /// The user changed how folders are shown.

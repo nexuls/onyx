@@ -119,11 +119,16 @@ impl<'a> Screen<'a> {
         self.cx.update(|cx| read(self.view.read(cx)))
     }
 
+    /// What the user wants. Not what is chosen, or how the view looks.
     fn events(&mut self) -> async_channel::Receiver<BrowseEvent> {
         let (sender, events) = async_channel::unbounded();
         self.cx.update(|cx| {
             cx.subscribe(&self.view, move |_, event: &BrowseEvent, _| {
-                sender.try_send(event.clone()).unwrap();
+                // These come all the time.
+                let often = [BrowseEvent::FilesChanged, BrowseEvent::Resized];
+                if !matches!(event, BrowseEvent::Chosen(_)) && !often.contains(event) {
+                    sender.try_send(event.clone()).unwrap();
+                }
             })
             .detach();
         });

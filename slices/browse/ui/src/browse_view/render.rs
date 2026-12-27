@@ -30,7 +30,7 @@ impl Render for BrowseView {
         };
         let versioned = self.is_versioned();
         // In narrow panes they would push the others out. The menu has them as well.
-        let tools: &[_] = if self.width < ROOM_FOR_TOOLS {
+        let tools: &[_] = if self.whole_width < ROOM_FOR_TOOLS {
             &[]
         } else {
             &self.tools
@@ -98,10 +98,11 @@ impl Render for BrowseView {
                 &toolbar,
                 self.path_bar.clone(),
                 &tools,
+                self,
                 cx,
             ))
             .children(field)
-            .child(list)
+            .child(self.with_beside(list, cx))
             .children(self.problem_line(cx))
     }
 }

@@ -17,6 +17,7 @@ use onyx_browse::{Click, PagePoint, Rows, Selection};
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
 
 use super::BrowseView;
+use crate::Means;
 
 /// A hand is never quite still while it clicks. Below this it is no band.
 pub(super) const LEAST: Pixels = px(6.0);
@@ -98,7 +99,7 @@ impl BrowseView {
         self.strayed = false;
         let on_entry = self.lattice(cx).at(self.on_page(event.position)).is_some();
         if !on_entry && how(event.modifiers, cx) == Click::Only {
-            self.clear_selection(cx);
+            self.clear_selection(Means::Mouse, cx);
         }
     }
 
@@ -144,7 +145,7 @@ impl BrowseView {
             let touched = self.lattice(cx).touched(band.start, end);
             // Most movements stay on the same entries.
             if band.touched.as_ref() != Some(&touched) {
-                self.with_rows(cx, |view, rows| {
+                self.with_rows(Means::Mouse, cx, |view, rows| {
                     view.selection
                         .enclose(rows, &band.before, &touched, band.click);
                 });

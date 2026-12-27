@@ -46,6 +46,8 @@ impl Files {
                 name: name.clone(),
             }),
             BrowseEvent::FilesDropped { files, into } => Self::pass_on(files, into, cx),
+            // Nothing stands beside the files yet.
+            BrowseEvent::Chosen(_) | BrowseEvent::FilesChanged | BrowseEvent::Resized => {}
             BrowseEvent::NewTabWanted(folder) => self.open_behind(folder.clone(), window, cx),
         }
     }

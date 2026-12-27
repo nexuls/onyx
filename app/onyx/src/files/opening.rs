@@ -247,12 +247,14 @@ fn tools() -> Vec<Tool> {
             words: "Open Git view".into(),
             action: Box::new(OpenRepository),
             place: ToolPlace::Versioned,
+            is_on: |_| false,
         },
         Tool {
             icon: Logo::Geode.into(),
             words: "Open in Geode".into(),
             action: Box::new(OpenHereInGeode),
             place: ToolPlace::Everywhere,
+            is_on: |_| false,
         },
     ]
 }

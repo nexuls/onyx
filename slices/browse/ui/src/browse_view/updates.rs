@@ -7,6 +7,7 @@ use onyx_browse::{Feed, FolderError, Listing, Options, Snapshot, Visit};
 use onyx_core::AbsPath;
 
 use super::{BrowseView, Screen};
+use crate::BrowseEvent;
 
 /// Quicker folders never show that they are loading, which would only flicker.
 const PATIENCE: Duration = Duration::from_millis(150);
@@ -82,6 +83,7 @@ impl BrowseView {
         self.screen = Screen::Showing(snapshot);
         self.rename_awaited(cx);
         self.update_status();
+        cx.emit(BrowseEvent::FilesChanged);
         cx.notify();
     }
 }

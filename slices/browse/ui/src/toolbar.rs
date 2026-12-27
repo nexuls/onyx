@@ -33,6 +33,8 @@ pub struct Tool {
     pub action: Box<dyn Action>,
     /// Where it is of use.
     pub place: ToolPlace,
+    /// Whether what it switches is on. Never for those that switch nothing.
+    pub is_on: fn(&BrowseView) -> bool,
 }
 
 /// Where a button of the app is shown.
@@ -48,6 +50,7 @@ pub(crate) fn toolbar(
     toolbar: &Toolbar,
     path_bar: Entity<PathBar>,
     tools: &[&Tool],
+    view: &BrowseView,
     cx: &mut Context<BrowseView>,
 ) -> impl IntoElement + use<> {
     let button = |id: &'static str, icon, tooltip: &'static str| {
@@ -58,6 +61,7 @@ pub(crate) fn toolbar(
         icon_button(("app-tool", position), tool.icon, Room::Bar)
             .accessibility_label(tool.words.clone())
             .tooltip_with_action(tool.words.clone(), &*tool.action, None)
+            .selected((tool.is_on)(view))
             .on_click(cx.listener(move |view, _, window, cx| {
                 window.focus(&view.focus, cx);
                 window.dispatch_action(action.boxed_clone(), cx);

@@ -11,6 +11,7 @@ use gpui_kit::{Context, MouseButton, Window};
 use onyx_browse::Click;
 
 use super::BrowseView;
+use crate::Means;
 
 /// Fills the menu. The files it is about are chosen by then.
 pub(super) type FillMenu = Rc<dyn Fn(PopupMenu, &mut Window, &mut Context<PopupMenu>) -> PopupMenu>;
@@ -36,7 +37,7 @@ impl BrowseView {
                 // An entry below the pointer has taken the press already.
                 if !window.default_prevented() {
                     window.focus(&view.focus, cx);
-                    view.clear_selection(cx);
+                    view.clear_selection(Means::Mouse, cx);
                 }
             }),
         )
@@ -57,7 +58,7 @@ impl BrowseView {
     ) {
         window.focus(&self.focus, cx);
         window.prevent_default();
-        self.with_rows(cx, |view, rows| {
+        self.with_rows(Means::Mouse, cx, |view, rows| {
             let chosen = rows
                 .get(position)
                 .is_some_and(|row| view.selection.contains(&row.name));

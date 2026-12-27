@@ -16,6 +16,7 @@ use onyx_core::{AbsPath, EntryName, Marks};
 
 pub(crate) use self::arrangement::{Arrangement, icon_side};
 use self::band::Band;
+use self::beside::Beside;
 use self::dropping::Aim;
 use self::filter::FilterField;
 use self::menu::FillMenu;
@@ -28,6 +29,7 @@ use crate::{BrowseEvent, words};
 
 mod arrangement;
 mod band;
+mod beside;
 mod commands;
 mod dropping;
 mod edge;
@@ -70,6 +72,9 @@ pub struct BrowseView {
     column_widths: ColumnWidths,
     /// The width of the list at the last layout.
     width: Pixels,
+    /// The same with what is beside the list.
+    whole_width: Pixels,
+    beside: Option<Beside>,
     pub(crate) scroll: UniformListScrollHandle,
     pub(crate) focus: FocusHandle,
     path_bar: Entity<PathBar>,
@@ -158,6 +163,8 @@ impl BrowseView {
             column_widths: settings.columns,
             // Until the first layout, as in a usual window.
             width: px(800.0),
+            whole_width: px(0.0),
+            beside: None,
             scroll: UniformListScrollHandle::new(),
             focus: cx.focus_handle().tab_stop(true),
             path_bar,
