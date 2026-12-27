@@ -5719,11 +5719,14 @@ dependencies = [
 name = "onyx-preview-ui"
 version = "0.1.0"
 dependencies = [
+ "async-channel",
  "gpui-kit",
  "image",
  "log",
  "onyx-core",
  "onyx-preview",
+ "onyx-testkit",
+ "onyx-ui",
 ]
 
 [[package]]

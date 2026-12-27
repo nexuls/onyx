@@ -11,11 +11,14 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+async-channel.workspace = true
 gpui-kit.workspace = true
 image.workspace = true
 log.workspace = true
 onyx-core.workspace = true
 onyx-preview.workspace = true
+onyx-ui.workspace = true
 
 [dev-dependencies]
 gpui-kit = { workspace = true, features = ["test-support"] }
+onyx-testkit.workspace = true

@@ -4,10 +4,12 @@ use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::SystemTime;
 
+use async_channel::Receiver;
 use gpui_kit::{Context, RenderImage, Task};
-use image::{Frame, RgbaImage};
 use onyx_core::AbsPath;
-use onyx_preview::{Picture, Previews, Reach, Side};
+use onyx_preview::{Answer, Reach, Side, Urgency};
+
+use crate::maker::{Maker, to_image};
 
 /// Bytes of pixels to keep. Enough for several screens of large tiles.
 const ROOM: usize = 96 << 20;
@@ -44,35 +46,6 @@ pub struct ThumbnailModel {
     bytes: usize,
     /// Counts questions, to know which pictures were not asked for lately.
     now: u64,
-}
-
-/// Who makes pictures.
-#[derive(Default)]
-enum Maker {
-    /// Nobody has asked for a picture yet.
-    #[default]
-    Asleep,
-    Awake(Previews),
-    /// It could not be started, and would not start the next time.
-    Missing,
-}
-
-impl Maker {
-    fn awake(&mut self) -> Option<&Previews> {
-        if matches!(self, Self::Asleep) {
-            *self = Previews::start().map_or_else(
-                |error| {
-                    log::warn!("there are no previews: {error}");
-                    Self::Missing
-                },
-                Self::Awake,
-            );
-        }
-        match self {
-            Self::Awake(previews) => Some(previews),
-            Self::Asleep | Self::Missing => None,
-        }
-    }
 }
 
 struct Kept {
@@ -120,6 +93,13 @@ impl ThumbnailModel {
         self.make(wanted.clone(), reach, cx)
     }
 
+    /// Reads a single file that the user looks at, whatever was chosen for the small
+    /// pictures. `None` if nobody can. Dropping the receiver gives it up.
+    pub(crate) fn read(&mut self, path: AbsPath, side: Side) -> Option<Receiver<Answer>> {
+        let previews = self.maker.awake()?;
+        Some(previews.read(path, side, Urgency::Opened))
+    }
+
     fn make(&mut self, wanted: Wanted, reach: Reach, cx: &mut Context<Self>) -> Found {
         let Some(previews) = self.maker.awake() else {
             return Found::Nothing;
@@ -163,17 +143,10 @@ impl ThumbnailModel {
     }
 }
 
-fn to_image(picture: Picture) -> Option<Arc<RenderImage>> {
-    let size = picture.size();
-    let pixels = RgbaImage::from_raw(size.width, size.height, picture.into_pixels())?;
-    // GPUI wants blue first, which is how they come.
-    Some(Arc::new(RenderImage::new(vec![Frame::new(pixels)])))
-}
-
 #[cfg(test)]
 mod tests {
     use gpui_kit::{AppContext as _, TestAppContext};
-    use onyx_preview::Size;
+    use onyx_preview::{Picture, Size};
 
     use super::*;
 
