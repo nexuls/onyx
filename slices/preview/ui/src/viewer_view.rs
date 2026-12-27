@@ -16,7 +16,7 @@ use onyx_preview::{FolderWatch, Nearby, Way, seems};
 
 pub use self::card::{CardBody, IsTyping};
 pub use self::types::{Looked, Step, ViewerEvent, ViewerTool};
-use crate::{GlanceView, ThumbnailModel};
+use crate::{GlanceEvent, GlanceView, ThumbnailModel};
 
 #[cfg(test)]
 use crate::document_view::DocumentView;
@@ -73,6 +73,11 @@ impl ViewerView {
             glance.make_pages_at_once();
             glance
         });
+        // On a card, whoever has the preview hears it.
+        cx.subscribe(&glance, |_, _, event, cx| match event {
+            GlanceEvent::TextWanted(_) => cx.emit(ViewerEvent::TextWanted),
+        })
+        .detach();
         Self::new(looked(path), place, glance, cx)
     }
 
@@ -125,6 +130,11 @@ impl ViewerView {
     #[cfg(test)]
     pub(crate) fn document<'a>(&self, cx: &'a App) -> Option<&'a Entity<DocumentView>> {
         self.glance.read(cx).document()
+    }
+
+    #[cfg(test)]
+    pub(crate) const fn glance(&self) -> &Entity<GlanceView> {
+        &self.glance
     }
 
     /// Gives the keys to the viewer.

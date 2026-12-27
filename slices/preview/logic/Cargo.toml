@@ -16,6 +16,8 @@ test-support = []
 
 [dependencies]
 async-channel.workspace = true
+calamine.workspace = true
+csv.workspace = true
 hayro.workspace = true
 image.workspace = true
 jpeg-decoder.workspace = true

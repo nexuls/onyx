@@ -2,7 +2,7 @@
 
 use gpui_kit::{Context, Task};
 use onyx_core::{AbsPath, Category};
-use onyx_preview::{Control, Event, Glance, glance};
+use onyx_preview::{Control, Event, Glance, TableSource, glance};
 
 use super::{GlanceView, Shown, icon};
 
@@ -42,7 +42,9 @@ impl GlanceView {
             let shown = match found {
                 Ok(Event::Finished(Glance::Text(beginning))) => Shown::Text(beginning.text.into()),
                 Ok(Event::Finished(Glance::Folder(summary))) => Shown::Folder(summary),
-                Ok(Event::Finished(Glance::Picture | Glance::Document | Glance::Office(_)))
+                Ok(Event::Finished(
+                    Glance::Picture | Glance::Document | Glance::Office(_) | Glance::Table(_),
+                ))
                 | Err(_) => icon(None),
                 Ok(Event::Finished(Glance::Nothing)) => {
                     let mut shown = icon(Some("Files of this type have no preview.".into()));
@@ -64,6 +66,10 @@ impl GlanceView {
     fn read_found(&mut self, found: &Glance, file: &AbsPath, cx: &mut Context<Self>) -> bool {
         let file = file.clone();
         let answer = match found {
+            Glance::Table(TableSource::Book(pages)) if self.as_pages.as_ref() == Some(&file) => {
+                return self.read_found(&Glance::Office(*pages), &file, cx);
+            }
+            Glance::Table(source) => Self::read_table(file, *source, cx),
             Glance::Picture => self.read_picture(file, cx),
             Glance::Document => self.read_document(file, cx),
             Glance::Office(pages) if self.has_pages_of(&file, *pages, cx) => {

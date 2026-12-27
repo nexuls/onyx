@@ -94,8 +94,8 @@ impl Files {
             TabView::Viewer { view, .. } => {
                 let view = view.clone();
                 view.update(cx, |view, _| view.set_tools(viewer_tools()));
-                cx.subscribe(&view, |files, _, event, cx| {
-                    files.on_viewer_event(*event, cx);
+                cx.subscribe_in(&view, window, |files, view, event, window, cx| {
+                    files.on_viewer_event(view, *event, window, cx);
                 })
             }
             TabView::Terminal(view) => {

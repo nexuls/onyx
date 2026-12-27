@@ -24,7 +24,7 @@ impl Shell {
             return;
         };
         let tabs = self.files.downgrade();
-        let reader = cx.new(|cx| Reader::new(Around::Card, tabs, cx));
+        let reader = cx.new(|cx| Reader::new(Around::Card, tabs, window, cx));
         read(&reader, &looked, window, cx);
         let typing = reader.downgrade();
         let body = CardBody {
@@ -104,8 +104,8 @@ impl Shell {
                 files.update(cx, BrowseView::open_cursor);
             }
             ViewerEvent::Closed => self.close_dialog(window, cx),
-            // Only a tab goes on by itself.
-            ViewerEvent::FileChanged => {}
+            // Only a tab goes on by itself. The reader on the card opens texts.
+            ViewerEvent::FileChanged | ViewerEvent::TextWanted => {}
         }
     }
 }

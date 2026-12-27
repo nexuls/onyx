@@ -27,9 +27,12 @@ impl Render for GlanceView {
         let content = match &self.shown {
             Shown::Nothing => return div().into_any_element(),
             Shown::Picture(picture) => picture.clone().into_any_element(),
-            Shown::Document(document) => document.clone().into_any_element(),
+            Shown::Document(document) => {
+                self.with_way_back(document.clone().into_any_element(), cx)
+            }
+            Shown::Table(table) => table.clone().into_any_element(),
             Shown::Locked(locked) => locked.clone().into_any_element(),
-            Shown::Office(office) => office.clone().into_any_element(),
+            Shown::Office(office) => self.with_way_back(office.clone().into_any_element(), cx),
             Shown::Text(beginning) => page(beginning, &self.scroll, cx).into_any_element(),
             Shown::Folder(summary) => folder(summary, cx),
             Shown::Bytes(bytes) => {
@@ -79,6 +82,7 @@ impl GlanceView {
             Shown::Document(_) => "Preview of the document",
             Shown::Locked(_) => "Locked document",
             Shown::Office(_) => "Office document",
+            Shown::Table(_) => "Table",
             Shown::Text(_) => "Beginning of the text",
             Shown::Folder(_) => "What is in the folder",
             Shown::Bytes(_) => "Bytes of the file",

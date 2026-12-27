@@ -4,7 +4,7 @@ use gpui_kit::assets::IconName;
 use gpui_kit::{App, AppContext as _, Context, Entity, Task, Window};
 use onyx_apps_ui::OpenWith;
 use onyx_core::AbsPath;
-use onyx_preview_ui::{ViewerEvent, ViewerTool};
+use onyx_preview_ui::{ViewerEvent, ViewerTool, ViewerView};
 use onyx_properties_ui::ShowProperties;
 
 use super::Files;
@@ -94,7 +94,7 @@ impl Files {
 
     /// Shows a file to stay: in the tab that has it, in place of one that only passes by, or
     /// in a new one.
-    pub(super) fn open_in(
+    pub(crate) fn open_in(
         &mut self,
         view: View,
         file: AbsPath,
@@ -124,8 +124,18 @@ impl Files {
         self.tabs(cx).into_iter().find(has)
     }
 
-    pub(super) fn on_viewer_event(&self, event: ViewerEvent, cx: &mut Context<Self>) {
+    pub(super) fn on_viewer_event(
+        &mut self,
+        viewer: &Entity<ViewerView>,
+        event: ViewerEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         match event {
+            ViewerEvent::TextWanted => {
+                let file = viewer.read(cx).path().clone();
+                self.open_in(View::Text, file, window, cx);
+            }
             // The tab says something else now, and is remembered with it.
             ViewerEvent::FileChanged => self.workspace.update(cx, |_, cx| cx.notify()),
             // Those come from the quick preview, which is in no tab.

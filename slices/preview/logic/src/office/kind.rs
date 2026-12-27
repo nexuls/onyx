@@ -15,7 +15,7 @@ const ENDINGS: [(Family, &[&str]); 3] = [
     ),
     (
         Family::Tables,
-        &["xlsx", "xls", "ods", "xlsm", "xltx", "xltm", "ots"],
+        &["xlsx", "xls", "ods", "xlsm", "xlsb", "xltx", "xltm", "ots"],
     ),
     (
         Family::Text,
@@ -24,7 +24,7 @@ const ENDINGS: [(Family, &[&str]); 3] = [
 ];
 
 /// Of the newer formats, which are ZIP archives.
-pub(super) const PACKAGE: &[u8] = b"PK\x03\x04";
+pub(crate) const PACKAGE: &[u8] = b"PK\x03\x04";
 
 /// Of the older ones.
 const COMPOUND: &[u8] = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1";
@@ -74,6 +74,11 @@ impl Kind {
     /// Whether somebody presents it.
     pub(crate) fn has_notes(self) -> bool {
         self.family == Family::Slides
+    }
+
+    /// Whether it has cells instead of pages.
+    pub(crate) fn is_table(self) -> bool {
+        matches!(self.family, Family::Tables | Family::LongTables)
     }
 
     /// The same for a table that is too long for one page, if it is a table.

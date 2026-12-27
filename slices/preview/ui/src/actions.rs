@@ -45,6 +45,12 @@ actions!(
     ]
 );
 
+/// Set on every table, wherever it is.
+pub(crate) const TABLE: &str = "Cells";
+
+/// The same while somebody types in its field.
+pub(crate) const TYPING_IN_TABLE: &str = "CellsText";
+
 actions!(
     document,
     [
@@ -73,7 +79,10 @@ actions!(
         /// Puts the field for finding or for the page away.
         CloseField,
         CopyChosen,
-        ChooseAll
+        ChooseAll,
+        /// Of a spreadsheet.
+        NextSheet,
+        PreviousSheet
     ]
 );
 
@@ -106,6 +115,7 @@ pub fn init(folders: &'static str, cx: &mut App) {
         KeyBinding::new(main_key!("f"), FindInDocument, viewer),
     ]);
     bind_document(cx);
+    bind_table(cx);
     commands::bind_keys(cx);
 }
 
@@ -147,10 +157,23 @@ fn bind_document(cx: &mut App) {
     ]);
 }
 
+fn bind_table(cx: &mut App) {
+    let table = Some(TABLE);
+    cx.bind_keys([
+        KeyBinding::new(main_key!("f"), FindInDocument, table),
+        KeyBinding::new("n", FindNext, table),
+        KeyBinding::new("shift-n", FindPrevious, table),
+        KeyBinding::new("escape", CloseField, Some(TYPING_IN_TABLE)),
+        KeyBinding::new(main_key!("c"), CopyChosen, table),
+        KeyBinding::new("alt-pagedown", NextSheet, table),
+        KeyBinding::new("alt-pageup", PreviousSheet, table),
+    ]);
+}
+
 /// The commands of this slice, in words.
 #[must_use]
 pub fn shortcuts() -> Vec<ShortcutGroup> {
-    vec![preview(), documents(), commands::shortcuts()]
+    vec![preview(), documents(), tables(), commands::shortcuts()]
 }
 
 fn documents() -> ShortcutGroup {
@@ -171,6 +194,18 @@ fn documents() -> ShortcutGroup {
             Shortcut::new("Close the field", CloseField),
             Shortcut::new("Choose all text", ChooseAll),
             Shortcut::new("Copy the chosen text", CopyChosen),
+        ],
+    }
+}
+
+fn tables() -> ShortcutGroup {
+    ShortcutGroup {
+        title: "Tables",
+        shortcuts: vec![
+            Shortcut::new("Find in the table", FindInDocument),
+            Shortcut::new("Previous or next place", FindPrevious).and(FindNext),
+            Shortcut::new("Copy the chosen cell", CopyChosen),
+            Shortcut::new("Previous or next sheet", PreviousSheet).and(NextSheet),
         ],
     }
 }

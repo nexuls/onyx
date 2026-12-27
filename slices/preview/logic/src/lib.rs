@@ -6,7 +6,7 @@
 //! This crate does not decide what is
 //! shown where. Small pictures are kept on the disk as the desktop wants it. [`Sight`] says
 //! which part of a picture is seen, and how large. `LibreOffice` makes the pages of
-//! office documents. [`opens`] tells which files have a view of
+//! office documents. A [`Table`] has the cells of spreadsheets and of texts with values. [`opens`] tells which files have a view of
 //! their own.
 
 mod beginning;
@@ -29,6 +29,7 @@ mod settings;
 mod show;
 mod sight;
 mod summary;
+mod table;
 #[cfg(feature = "test-support")]
 pub mod testing;
 mod turn;
@@ -60,5 +61,6 @@ pub use settings::{Reach, Settings};
 pub use show::{Leaving, Move, Scene, Shade, Show, Stopwatch};
 pub use sight::{Frame, Sight};
 pub use summary::Summary;
+pub use table::{Cell, Direction, Sheet, Table, TableSource, find_cells, letters, number, order};
 pub use turn::Turn;
 pub use wire::PagePart;

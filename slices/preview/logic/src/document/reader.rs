@@ -25,7 +25,7 @@ const TIME: Duration = Duration::from_secs(20);
 const LONGEST: usize = 10_000;
 
 /// Who reads the files.
-pub(super) enum Desk {
+pub(crate) enum Desk {
     /// A process that may do nothing else.
     Helper(Confined),
     /// This process, for tests with files that they have written themselves.
@@ -34,7 +34,7 @@ pub(super) enum Desk {
 }
 
 impl Desk {
-    pub(super) fn new() -> io::Result<Self> {
+    pub(crate) fn new() -> io::Result<Self> {
         #[cfg(feature = "test-support")]
         if crate::testing::is_read_here() {
             return Ok(Self::Here(crate::pdf::Desk::default()));
@@ -50,7 +50,7 @@ impl Desk {
         }
     }
 
-    fn ask(
+    pub(crate) fn ask(
         &mut self,
         file: &File,
         request: &Request,

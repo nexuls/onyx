@@ -93,6 +93,7 @@ pub(crate) struct Reader {
     /// A tab has the file, so it is only looked at here.
     in_tab: bool,
     keys: FocusHandle,
+    _wishes: Subscription,
 }
 
 struct Text {
@@ -104,7 +105,12 @@ impl EventEmitter<ReaderEvent> for Reader {}
 
 impl Reader {
     /// Shows nothing yet.
-    pub(crate) fn new(around: Around, files: WeakEntity<Files>, cx: &mut Context<Self>) -> Self {
+    pub(crate) fn new(
+        around: Around,
+        files: WeakEntity<Files>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
         let mut glance = GlanceView::new(thumbnails::model(cx));
         match (around, open_with()) {
             (Around::Card, _) => glance.make_pages_at_once(),
@@ -113,6 +119,7 @@ impl Reader {
             (Around::Files, None) => {}
         }
         let glance = cx.new(|_| glance);
+        let wishes = cx.subscribe_in(&glance, window, Self::on_glance_event);
         Self {
             files,
             around,
@@ -122,6 +129,7 @@ impl Reader {
             coming: None,
             in_tab: false,
             keys: cx.focus_handle(),
+            _wishes: wishes,
         }
     }
 

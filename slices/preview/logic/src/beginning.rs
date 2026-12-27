@@ -34,11 +34,7 @@ impl Beginning {
             return None;
         }
         let text = decode(bytes);
-        let strange = |letter: char| {
-            // Tabs, new pages, and the colours in the output of programs are fine.
-            matches!(letter, '\0'..='\x08' | '\x0e'..='\x1a' | '\x1c'..='\x1f')
-        };
-        if text.contains(strange) {
+        if has_strange_letters(&text) {
             return None;
         }
         let lines = text.lines().take(LINES).map(|line| {
@@ -51,9 +47,19 @@ impl Beginning {
     }
 }
 
+/// Whether nothing speaks against a text in these first bytes.
+pub(crate) fn is_text(start: &[u8]) -> bool {
+    !has_strange_letters(&decode(start))
+}
+
+/// Tabs, new pages, and the colours in the output of programs are fine.
+fn has_strange_letters(text: &str) -> bool {
+    text.contains(|letter| matches!(letter, '\0'..='\x08' | '\x0e'..='\x1a' | '\x1c'..='\x1f'))
+}
+
 /// UTF-16 only with the mark that belongs in front of it. What is not UTF-8 is most likely
 /// an old text of Western Europe, and is good enough to look at when it is another one.
-fn decode(bytes: &[u8]) -> String {
+pub(crate) fn decode(bytes: &[u8]) -> String {
     for (mark, unit) in [
         (b"\xff\xfe", u16::from_le_bytes as fn([u8; 2]) -> u16),
         (b"\xfe\xff", u16::from_be_bytes),

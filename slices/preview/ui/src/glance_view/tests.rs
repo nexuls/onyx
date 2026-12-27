@@ -3,7 +3,7 @@
 use std::time::Instant;
 
 use gpui_kit::{AnyWindowHandle, TestAppContext, WindowOptions};
-use onyx_preview::testing::{FakeOffice, pdf, read_here, set_office};
+use onyx_preview::testing::{FakeOffice, book, pdf, read_here, set_office};
 use onyx_testkit::Tree;
 
 use super::*;
@@ -97,6 +97,41 @@ async fn an_office_document_gets_its_pages_when_they_are_wanted(cx: &mut TestApp
         assert!(start.elapsed() < Duration::from_secs(10), "no pages");
         std::thread::sleep(Duration::from_millis(2));
     }
+}
+
+#[gpui_kit::test]
+async fn a_spreadsheet_that_cannot_be_read_is_shown_as_pages(cx: &mut TestAppContext) {
+    read_here();
+    // It has the right beginning, and nothing else.
+    let tree = Tree::new(&["a.xlsx = PK\u{3}\u{4}", "a.csv = x,y"]);
+    let (_, view) = open(cx).await;
+    set_office(tree.path().as_path(), FakeOffice::Makes(pdf(2)));
+    show(&view, &tree, "a.xlsx", Category::Document, cx);
+    assert_eq!(settle(&view, cx), "Office document");
+    set_office(tree.path().as_path(), FakeOffice::Missing);
+    show(&view, &tree, "a.xlsx", Category::Document, cx);
+    assert_eq!(settle(&view, cx), "Icon of the file");
+    show(&view, &tree, "a.csv", Category::Document, cx);
+    assert_eq!(settle(&view, cx), "Table");
+}
+
+#[gpui_kit::test]
+async fn there_is_a_way_back_from_pages_to_the_table(cx: &mut TestAppContext) {
+    read_here();
+    let tree = Tree::new(&[]);
+    tree.write_bytes("a.xlsx", &book(&["Name", "1"]));
+    let path = AbsPath::parse(tree.at("a.xlsx")).unwrap();
+    let (_, view) = open(cx).await;
+    set_office(tree.path().as_path(), FakeOffice::Makes(pdf(2)));
+    show(&view, &tree, "a.xlsx", Category::Document, cx);
+    assert_eq!(settle(&view, cx), "Table");
+    view.update(cx, |view, cx| view.show_as_pages(path, cx));
+    assert_eq!(settle(&view, cx), "Office document");
+    // It stays so when the file changes.
+    show(&view, &tree, "a.xlsx", Category::Document, cx);
+    assert_eq!(settle(&view, cx), "Office document");
+    view.update(cx, GlanceView::show_as_table);
+    assert_eq!(settle(&view, cx), "Table");
 }
 
 #[test]

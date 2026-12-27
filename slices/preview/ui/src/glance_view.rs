@@ -19,12 +19,16 @@ use crate::document_view::DocumentView;
 use crate::locked_view::LockedView;
 use crate::office_view::{Making, OfficeView};
 use crate::picture_view::{How, PictureView, Source};
+use crate::table_view::TableView;
 use crate::{ThumbnailModel, ViewerTool};
+
+pub use self::table::GlanceEvent;
 
 mod beginning;
 mod office;
 mod reading;
 mod render;
+mod table;
 #[cfg(test)]
 mod tests;
 
@@ -38,6 +42,8 @@ pub struct GlanceView {
     /// For office documents, which take a while.
     making: Making,
     elsewhere: Option<Rc<ViewerTool>>,
+    /// The spreadsheet that the user wants to see as pages.
+    as_pages: Option<AbsPath>,
     /// The room it had last, and pixels of the screen for each of ours.
     room: Size<Pixels>,
     density: f32,
@@ -59,6 +65,7 @@ enum Shown {
     Locked(Entity<LockedView>),
     /// An office document without its pages.
     Office(Entity<OfficeView>),
+    Table(Entity<TableView>),
     Text(SharedString),
     Folder(Summary),
     Bytes(Entity<BytesView>),
@@ -98,6 +105,7 @@ impl GlanceView {
             pictures,
             making: Making::default(),
             elsewhere: None,
+            as_pages: None,
             room: size(px(300.0), px(400.0)),
             density: 1.0,
             shown: Shown::Nothing,
@@ -113,6 +121,7 @@ impl GlanceView {
         let same = self.subject.as_ref() == Some(&path);
         if !same {
             self.scroll.set_offset(point(px(0.0), px(0.0)));
+            self.as_pages.take_if(|it| *it != path);
         }
         self.subject = Some(path.clone());
         let icon = icon(&path, category);
@@ -159,6 +168,7 @@ impl GlanceView {
             | Shown::Document(_)
             | Shown::Locked(_)
             | Shown::Office(_)
+            | Shown::Table(_)
             | Shown::Picture(_)
             | Shown::Text(_)
             | Shown::Folder(_)
@@ -175,6 +185,7 @@ impl GlanceView {
             Shown::Office(office) => !office.read(cx).is_busy(),
             Shown::Nothing
             | Shown::Locked(_)
+            | Shown::Table(_)
             | Shown::Picture(_)
             | Shown::Text(_)
             | Shown::Folder(_)

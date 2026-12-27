@@ -98,6 +98,9 @@ impl ViewerView {
             if let Some(document) = view.glance.read(cx).document().cloned() {
                 document.update(cx, |document, cx| document.open_find(window, cx));
             }
+            if let Some(table) = view.glance.read(cx).table().cloned() {
+                table.update(cx, |table, cx| table.open_find(window, cx));
+            }
         }));
         let view = view.on_action(cx.listener(|view, _: &Present, window, cx| {
             if let Some(document) = view.glance.read(cx).document().cloned() {
@@ -146,7 +149,8 @@ impl ViewerView {
         let has_picture = self.glance.read(cx).picture().is_some();
         // In a tab, only pictures have neighbours.
         let glance = self.glance.read(cx);
-        let has_document = glance.is_office() || glance.keys(cx).is_some();
+        let has_document =
+            glance.is_office() || glance.table().is_some() || glance.keys(cx).is_some();
         let turn = has_picture.then(|| {
             Self::button(
                 "turn",

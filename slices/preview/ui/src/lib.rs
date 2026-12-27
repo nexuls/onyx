@@ -2,8 +2,8 @@
 //!
 //! [`ThumbnailModel`] keeps the small pictures that were shown last. It does not know which
 //! views there are: the app hands its pictures to them. [`GlanceView`] shows what is
-//! chosen, beside the files: a picture to look at closely, the pages of a document, or the
-//! beginning of a text.
+//! chosen, beside the files: a picture to look at closely, the pages of a document, the cells of
+//! a table, or the beginning of a text.
 //! [`ViewerView`] puts a frame around that, for a tab and for the quick preview.
 
 mod actions;
@@ -16,11 +16,12 @@ mod office_view;
 mod picture_view;
 mod presenting;
 mod sheets;
+mod table_view;
 mod thumbnails;
 mod turning;
 mod viewer_view;
 
 pub use actions::{TogglePreview, init, shortcuts};
-pub use glance_view::GlanceView;
+pub use glance_view::{GlanceEvent, GlanceView};
 pub use thumbnails::{Found, ThumbnailModel, Wanted};
 pub use viewer_view::{CardBody, IsTyping, Looked, Step, ViewerEvent, ViewerTool, ViewerView};

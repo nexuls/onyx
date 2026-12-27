@@ -39,6 +39,8 @@ pub enum ViewerEvent {
     StepWanted(Step),
     /// The user wants to open what the card shows.
     OpenWanted,
+    /// The user wants to change the file of the tab as a text.
+    TextWanted,
     /// The user has seen enough of the card.
     Closed,
 }

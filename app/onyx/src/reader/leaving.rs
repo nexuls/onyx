@@ -2,9 +2,11 @@
 
 use gpui_kit::{App, Context, Entity, Window};
 use onyx_editor_ui::{EditorEvent, EditorView};
+use onyx_preview_ui::{GlanceEvent, GlanceView};
 
 use super::{Reader, ReaderEvent};
 use crate::files::{Files, Spot};
+use crate::own_app::View;
 
 impl Reader {
     pub(super) fn has_changes(&self, cx: &App) -> bool {
@@ -64,6 +66,24 @@ impl Reader {
                 self.tell_files(window, cx, move |files, window, cx| {
                     files.on_editor_event(&view, &event, window, cx);
                 });
+            }
+        }
+    }
+
+    pub(super) fn on_glance_event(
+        &mut self,
+        _: &Entity<GlanceView>,
+        event: &GlanceEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        match event {
+            GlanceEvent::TextWanted(file) => {
+                let file = file.clone();
+                self.tell_files(window, cx, move |files, window, cx| {
+                    files.open_in(View::Text, file, window, cx);
+                });
+                cx.emit(ReaderEvent::ShownInTab);
             }
         }
     }

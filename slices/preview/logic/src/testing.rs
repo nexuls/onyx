@@ -60,11 +60,53 @@ pub fn slides(notes: &[&str]) -> Vec<u8> {
            xmlns:p='{NAMES}:presentation:1.0' xmlns:t='{NAMES}:text:1.0'>{}</o:document>",
         pages.collect::<String>(),
     );
+    package(&[("content.xml", &content)])
+}
+
+/// A `.xlsx` with one sheet, which has these words in its first row.
+#[must_use]
+pub fn book(words: &[&str]) -> Vec<u8> {
+    const MAIN: &str = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+    const OFFICE: &str = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+    const PACKAGE: &str = "http://schemas.openxmlformats.org/package/2006/relationships";
+    let relation = |kind: &str, target: &str| {
+        format!(
+            "<Relationships xmlns='{PACKAGE}'>
+               <Relationship Id='r1' Type='{OFFICE}/{kind}' Target='{target}'/></Relationships>"
+        )
+    };
+    let book = format!(
+        "<workbook xmlns='{MAIN}' xmlns:r='{OFFICE}'>
+           <sheets><sheet name='One' sheetId='1' r:id='r1'/></sheets></workbook>"
+    );
+    let cells = words
+        .iter()
+        .map(|word| format!("<c t='inlineStr'><is><t>{word}</t></is></c>"));
+    let cells: String = cells.collect();
+    let sheet = format!(
+        "<worksheet xmlns='{MAIN}'><sheetData><row r='1'>{cells}</row></sheetData></worksheet>"
+    );
+    package(&[
+        (
+            "_rels/.rels",
+            &relation("officeDocument", "xl/workbook.xml"),
+        ),
+        ("xl/workbook.xml", &book),
+        (
+            "xl/_rels/workbook.xml.rels",
+            &relation("worksheet", "worksheets/sheet1.xml"),
+        ),
+        ("xl/worksheets/sheet1.xml", &sheet),
+    ])
+}
+
+fn package(files: &[(&str, &str)]) -> Vec<u8> {
     let mut archive = zip::ZipWriter::new(io::Cursor::new(Vec::new()));
-    let options = zip::write::SimpleFileOptions::default();
-    // Writing into the memory cannot fail.
-    let _ = archive.start_file("content.xml", options);
-    let _ = archive.write_all(content.as_bytes());
+    for (name, content) in files {
+        // Writing into the memory cannot fail.
+        let _ = archive.start_file(*name, zip::write::SimpleFileOptions::default());
+        let _ = archive.write_all(content.as_bytes());
+    }
     archive.finish().map_or_default(io::Cursor::into_inner)
 }
 

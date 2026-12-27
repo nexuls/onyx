@@ -14,7 +14,8 @@ use onyx_core::AbsPath;
 
 pub use self::contents::{Contents, Heading, PageSize, Place};
 use self::line::{Drawn, Line, Question, Read};
-use self::reader::{Desk, Reader};
+pub(crate) use self::reader::Desk;
+use self::reader::Reader;
 pub use self::shelf::{Layout, Nearer, Shelf, Zoom};
 pub use self::words::{Area, PageLink, Target, Words, find_in};
 use crate::queue::PreviewError;

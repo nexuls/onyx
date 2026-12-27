@@ -57,7 +57,9 @@ anyhow = "1.0.105"
 arboard = { version = "3.7.0", default-features = false }
 async-channel = "2.5.0"
 blake3 = { version = "1.8.9", features = ["pure"] }
+calamine = "0.41.0"
 cargo_metadata = "0.23.1"
+csv = "1.4.0"
 data-url = "0.3.2"
 env_logger = "0.11.13"
 futures-lite = "2.6"

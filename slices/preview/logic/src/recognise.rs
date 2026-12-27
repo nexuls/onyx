@@ -12,6 +12,7 @@ use onyx_fs::{category_by_name, open_file, read_entry};
 use crate::decode::{START, is_drawing};
 use crate::office::{self, Kind, Pages, is_named_office};
 use crate::pdf::is_pdf;
+use crate::table::{TableSource, is_separated};
 
 /// How a file can be looked at.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -22,6 +23,8 @@ pub enum Look {
     Document,
     /// Pages that another program has to make first.
     Office(Pages),
+    /// Cells in rows and columns.
+    Table(TableSource),
 }
 
 /// Whether there is a view for this file. Blocks.
@@ -30,7 +33,12 @@ pub fn opens(path: &AbsPath) -> bool {
     match look_of(path) {
         // The usual app has more to show of it.
         None | Some(Look::Office(Pages::NoProgram)) => false,
-        Some(Look::Picture | Look::Document | Look::Office(Pages::Kept | Pages::ToMake)) => true,
+        Some(
+            Look::Picture
+            | Look::Document
+            | Look::Table(_)
+            | Look::Office(Pages::Kept | Pages::ToMake),
+        ) => true,
     }
 }
 
@@ -49,8 +57,16 @@ pub fn look_of(path: &AbsPath) -> Option<Look> {
     let mut start = Vec::new();
     let file = open_file(path).ok()?;
     (&file).take(START).read_to_end(&mut start).ok()?;
-    if Kind::of(path, &start).is_some() {
-        return Some(Look::Office(office::pages(path, &file)));
+    if let Some(kind) = Kind::of(path, &start) {
+        let pages = office::pages(path, &file);
+        return Some(if kind.is_table() {
+            Look::Table(TableSource::Book(pages))
+        } else {
+            Look::Office(pages)
+        });
+    }
+    if is_separated(path, &start) {
+        return Some(Look::Table(TableSource::Text));
     }
     if category != Category::Document {
         let is_picture = match image::guess_format(&start) {
@@ -121,6 +137,8 @@ mod tests {
             ("wrong.png", png, false),
             ("paper.PDF", "\n%PDF-1.7", true),
             ("paper", "%PDF-1.7", true),
+            ("list.csv", "a,b", true),
+            ("empty.csv", "", false),
             ("about.md", "It begins with %PDF-1.7", false),
             ("paper.png", "%PDF-1.7", false),
         ] {

@@ -23,6 +23,8 @@ pub(crate) enum Request {
     Contents(DocumentKey),
     /// The text on a page.
     Words(DocumentKey, usize),
+    /// All sheets of a spreadsheet.
+    Table,
     /// What the speaker wrote below each slide of an office document.
     Notes,
     /// A part of a page.

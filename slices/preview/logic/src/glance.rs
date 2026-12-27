@@ -11,6 +11,7 @@ use crate::beginning::Beginning;
 use crate::office::Pages;
 use crate::recognise::{Look, look_of};
 use crate::summary::Summary;
+use crate::table::TableSource;
 
 /// What the eye catches of a file.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -23,6 +24,8 @@ pub enum Glance {
     Document,
     /// It has pages that another program has to make first.
     Office(Pages),
+    /// It has cells in rows and columns.
+    Table(TableSource),
     /// What is in it.
     Folder(Summary),
     /// It has nothing to show here, or cannot be read.
@@ -53,6 +56,7 @@ fn look(path: &AbsPath, category: Category, goes_on: impl Fn() -> bool) -> Glanc
                 Some(Look::Picture) => return Glance::Picture,
                 Some(Look::Document) => return Glance::Document,
                 Some(Look::Office(pages)) => return Glance::Office(pages),
+                Some(Look::Table(source)) => return Glance::Table(source),
                 None => {}
             }
             let file = open_file(path).ok();

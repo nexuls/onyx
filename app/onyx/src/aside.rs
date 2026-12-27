@@ -88,7 +88,7 @@ impl Aside {
     ) -> Self {
         let this = cx.entity();
         files.update(cx, |files, cx| files.set_beside(this.into(), cx));
-        let reader = cx.new(|cx| Reader::new(Around::Files, tabs, cx));
+        let reader = cx.new(|cx| Reader::new(Around::Files, tabs, window, cx));
         let panel = memory.read(cx).preview().panel;
         Self {
             _subscriptions: [
