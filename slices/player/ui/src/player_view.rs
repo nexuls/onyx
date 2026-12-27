@@ -23,6 +23,7 @@ use self::controls::Controls;
 use self::cover::Cover;
 use self::sign::Shown;
 use self::small::Small;
+use self::stats::Panel;
 use self::walking::Walk;
 use self::words::Words;
 
@@ -40,6 +41,7 @@ mod pressing;
 mod render;
 mod sign;
 mod small;
+mod stats;
 #[cfg(test)]
 mod tests;
 mod title;
@@ -82,6 +84,8 @@ pub struct PlayerView {
     cover: Cover,
     small: Small,
     words: Words,
+    /// What the film costs, for the curious.
+    stats: Option<Panel>,
     /// Waits until the size rests.
     resizing: Option<Task<()>>,
     /// Keeps the screen on while a film plays.
@@ -145,6 +149,7 @@ impl PlayerView {
             cover: Cover::default(),
             small: Small::default(),
             words: Words::default(),
+            stats: None,
             resizing: None,
             awake: None,
         }

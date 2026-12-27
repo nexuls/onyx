@@ -103,3 +103,39 @@ async fn even_volume_does_not_interrupt_and_holds_for_the_next_film(cx: &mut Tes
     next.hand.dispatch_action(actions::ToggleEven);
     assert_eq!(next.ask(Player::look).loudness, Loudness::AsMade);
 }
+
+#[gpui_kit::test]
+async fn stats_tell_what_the_film_costs(cx: &mut TestAppContext) {
+    let mut film = open(FILM, Start::AtOnce, cx).await;
+    film.hand.dispatch_action(actions::ToggleStats);
+    let told = |view: &PlayerView, name: &str| {
+        let lines = view.stats.as_ref()?.lines().iter();
+        lines
+            .clone()
+            .find(|(it, _)| *it == name)
+            .map(|(_, words)| words.clone())
+    };
+    film.wait(|view| {
+        is_playing(view)
+            && told(view, "Shown")
+                .is_some_and(|it| it != "0 pictures a second" && !it.starts_with('…'))
+    });
+    film.view.read_with(&film.hand, |view, _| {
+        assert_eq!(told(view, "Size").unwrap(), "64 × 36");
+        assert!(
+            told(view, "Picture")
+                .unwrap()
+                .ends_with("ms behind the sound")
+        );
+    });
+    // A click on them is none on the film.
+    let panel = film.bounds_of("Stats for nerds").center();
+    film.click(panel, 1);
+    assert!(film.view.read_with(&film.hand, |view, _| is_playing(view)));
+    let close = film.bounds_of("Close the stats").center();
+    film.click(close, 1);
+    assert!(
+        film.view
+            .read_with(&film.hand, |view, _| view.stats.is_none())
+    );
+}

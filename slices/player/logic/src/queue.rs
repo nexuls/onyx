@@ -92,9 +92,14 @@ impl<T> Queue<T> {
         state.items.len() >= count.min(self.room) || state.phase != Phase::Filling
     }
 
+    /// What waits to be taken.
+    pub(crate) fn len(&self) -> usize {
+        self.lock().items.len()
+    }
+
     #[cfg(test)]
     fn is_full(&self) -> bool {
-        self.lock().items.len() >= self.room
+        self.len() >= self.room
     }
 
     /// Nothing is ever half changed here, so a panic elsewhere does no harm.

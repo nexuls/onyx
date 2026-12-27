@@ -175,6 +175,8 @@ impl<P: Clone + Send + 'static> Player<P> {
             }
         }
         if let Some(due) = due {
+            let late = Duration::try_from_secs_f64(time - due.at);
+            self.stats.late = late.unwrap_or_default();
             self.current = Some(due);
             self.stats.shown += 1;
         }

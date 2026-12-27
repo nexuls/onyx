@@ -12,7 +12,7 @@ use crate::actions::{
     LargerSubtitles, LeaveLarge, LongBack, LongOn, Louder, NextChapter, NextFile, NextPicture,
     PreviousChapter, PreviousFile, PreviousPicture, Quieter, ShortBack, ShortOn, Slower,
     SmallerSubtitles, ToggleEven, ToggleFullScreen, ToggleNext, TogglePlay, ToggleRepeat,
-    ToggleSmall, ToggleSound, ToggleSubtitles, ToggleTheatre, TurnGround, TurnLetters,
+    ToggleSmall, ToggleSound, ToggleStats, ToggleSubtitles, ToggleTheatre, TurnGround, TurnLetters,
 };
 use crate::habits::{self, Captions};
 
@@ -51,6 +51,7 @@ impl PlayerView {
             NextFile => |view, cx| view.step(Way::On, cx);
             ToggleRepeat => |view, cx| view.turn_end(AtEnd::Repeat, cx);
             ToggleEven => Self::toggle_even;
+            ToggleStats => Self::toggle_stats;
             ToggleNext => |view, cx| view.turn_end(AtEnd::Next, cx);
             ToggleSubtitles => Self::toggle_words;
             LargerSubtitles => |view, cx| view.turn_words(Captions::grow, size_sign, cx);

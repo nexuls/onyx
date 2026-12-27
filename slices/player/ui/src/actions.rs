@@ -38,6 +38,8 @@ actions!(
         ToggleNext,
         /// Brings quiet and loud parts closer together.
         ToggleEven,
+        /// Shows what the film costs.
+        ToggleStats,
         ToggleSubtitles,
         LargerSubtitles,
         SmallerSubtitles,

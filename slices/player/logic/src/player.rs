@@ -19,11 +19,14 @@ use crate::settings::{Loudness, Speed, Volume};
 use crate::speaker::{Output, Speaker};
 use crate::stream::Stream;
 
+mod measuring;
 mod moving;
 mod opening;
 #[cfg(test)]
 mod tests;
 mod ticking;
+
+pub use self::measuring::Stats;
 
 /// Turns bytes into a picture that the view can show, on another thread. There are four for
 /// each pixel, blue first.
@@ -58,17 +61,6 @@ pub enum State {
     Ended,
     /// See [`Player::error`].
     Failed,
-}
-
-/// What a film has cost so far.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct Stats {
-    /// Pictures that were on screen.
-    pub shown: u64,
-    /// Those that came too late.
-    pub dropped: u64,
-    /// How often it had to wait for the decoder.
-    pub stalls: u64,
 }
 
 /// A picture with its place in the film.
@@ -247,12 +239,6 @@ impl<P: Clone + Send + 'static> Player<P> {
     #[must_use]
     pub const fn track(&self) -> usize {
         self.track
-    }
-
-    /// What it has cost so far.
-    #[must_use]
-    pub const fn stats(&self) -> Stats {
-        self.stats
     }
 
     /// How loud it is, from now on.

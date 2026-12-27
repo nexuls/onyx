@@ -51,6 +51,7 @@ impl Render for PlayerView {
             .child(stage)
             .children(self.words(window, cx))
             .children(self.sign(window, cx))
+            .children(self.stats_panel(cx))
             .child(self.controls(window, cx))
             .children(self.hurry_sign());
         Self::with_commands(view, cx)

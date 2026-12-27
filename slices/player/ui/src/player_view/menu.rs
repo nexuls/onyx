@@ -1,5 +1,5 @@
 //! The menu with the speeds, what happens at the end, the sounds of films that have several,
-//! and the subtitles.
+//! the subtitles, and what the film costs.
 
 use gpui_kit::assets::IconName;
 use gpui_kit::component::button::ButtonVariants as _;
@@ -11,11 +11,11 @@ use onyx_player::{Loudness, SoundTrack, Speed};
 use onyx_ui::components::{Room, icon_button};
 use onyx_ui::{MenuCommands as _, menu_row};
 
-use super::PlayerView;
 use super::controls::light;
 use super::sign::speed_words;
+use super::{Extent, PlayerView};
 use crate::actions::{
-    ChooseSpeed, ChooseSubtitles, ChooseTrack, ToggleEven, ToggleNext, ToggleRepeat,
+    ChooseSpeed, ChooseSubtitles, ChooseTrack, ToggleEven, ToggleNext, ToggleRepeat, ToggleStats,
 };
 use crate::habits;
 use crate::languages::track_name;
@@ -33,6 +33,7 @@ impl PlayerView {
         let words: Vec<_> = choices.into_iter().map(|choice| choice.name).collect();
         let (loudness, has_sound) = (habits::loudness(cx), !sounds.is_empty());
         let (at_end, walks) = (habits::at_end(cx), self.walks());
+        let (is_small, has_stats) = (self.extent == Extent::Small, self.stats.is_some());
         let focus = self.focus.clone();
         icon_button("player-settings", IconName::Settings, Room::Open)
             .custom(light(cx))
@@ -75,16 +76,26 @@ impl PlayerView {
                         menu.row(row.action(Box::new(ChooseTrack(at))))
                     })
                 };
-                if words.is_empty() {
+                let menu = if words.is_empty() {
+                    menu
+                } else {
+                    let none =
+                        menu_row("No subtitles", IconName::CaptionsOff).checked(shown.is_none());
+                    let menu = menu.separator();
+                    let menu = menu.row(none.action(Box::new(ChooseSubtitles(None))));
+                    words.iter().enumerate().fold(menu, |menu, (at, name)| {
+                        let row =
+                            menu_row(name.clone(), IconName::Captions).checked(shown == Some(at));
+                        menu.row(row.action(Box::new(ChooseSubtitles(Some(at)))))
+                    })
+                };
+                if is_small {
+                    // There is no room for them.
                     return menu;
                 }
-                let none = menu_row("No subtitles", IconName::CaptionsOff).checked(shown.is_none());
-                let menu = menu.separator();
-                let menu = menu.row(none.action(Box::new(ChooseSubtitles(None))));
-                words.iter().enumerate().fold(menu, |menu, (at, name)| {
-                    let row = menu_row(name.clone(), IconName::Captions).checked(shown == Some(at));
-                    menu.row(row.action(Box::new(ChooseSubtitles(Some(at)))))
-                })
+                let stats = menu_row("Stats for nerds", IconName::ChartNoAxesColumn);
+                let stats = stats.checked(has_stats);
+                menu.separator().row(stats.action(Box::new(ToggleStats)))
             })
     }
 }
