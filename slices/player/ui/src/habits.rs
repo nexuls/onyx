@@ -3,13 +3,14 @@
 
 use gpui_kit::{App, Entity, EntityId, Global, Task, WeakEntity};
 use onyx_player::now_playing::{Announcer, AtEnd, Now};
-use onyx_player::{Output, Volume};
+use onyx_player::{Loudness, Output, Volume};
 
 use crate::PlayerView;
 
 #[derive(Default)]
 struct Habits {
     volume: Volume,
+    loudness: Loudness,
     captions: Captions,
     at_end: AtEnd,
     /// Nobody is told before something is played.
@@ -97,6 +98,15 @@ pub(crate) fn volume(cx: &App) -> Volume {
 
 pub(crate) fn set_volume(volume: Volume, cx: &mut App) {
     cx.default_global::<Habits>().volume = volume;
+}
+
+pub(crate) fn loudness(cx: &App) -> Loudness {
+    cx.try_global::<Habits>()
+        .map_or_else(Loudness::default, |habits| habits.loudness)
+}
+
+pub(crate) fn set_loudness(loudness: Loudness, cx: &mut App) {
+    cx.default_global::<Habits>().loudness = loudness;
 }
 
 pub(crate) fn captions(cx: &App) -> Captions {

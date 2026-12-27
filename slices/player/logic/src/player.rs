@@ -15,7 +15,7 @@ use crate::deck::Deck;
 use crate::decoder::{Decoder, PlayError};
 use crate::film::{Film, Size};
 use crate::mixer::Chunk;
-use crate::settings::{Speed, Volume};
+use crate::settings::{Loudness, Speed, Volume};
 use crate::speaker::{Output, Speaker};
 use crate::stream::Stream;
 
@@ -41,6 +41,8 @@ pub struct Look {
     pub speed: Speed,
     /// How loud it is.
     pub volume: Volume,
+    /// How far quiet and loud parts are apart.
+    pub loudness: Loudness,
 }
 
 /// What it does at the moment.

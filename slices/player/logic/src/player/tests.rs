@@ -31,6 +31,7 @@ fn trial(text: &str, from: u64) -> Trial {
         size: Size::new(16, 16).unwrap(),
         speed: Speed::NORMAL,
         volume: Volume::default(),
+        loudness: Loudness::AsMade,
     };
     let decoder = Arc::new(MadeUp);
     let from = Duration::from_secs(from);
@@ -262,7 +263,15 @@ fn both_decoders_begin_at_the_same_place() {
                 size,
                 burnt: None,
             });
-            let sound = read(Request::Sound { from, track: 0 });
+            let [sound, even] = [Loudness::AsMade, Loudness::Even].map(|loudness| {
+                read(Request::Sound {
+                    from,
+                    track: 0,
+                    loudness,
+                })
+            });
+            // The count tells the time.
+            assert_eq!(sound.len(), even.len(), "{name} {from}");
             // Where the first second after the start begins.
             let after = |place: f64| place > 0.4 || from > 0.0;
             let mut seen = (0_u32..).zip(pictures.as_chunks::<16>().0);

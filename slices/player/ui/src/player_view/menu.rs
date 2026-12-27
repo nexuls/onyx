@@ -7,14 +7,16 @@ use gpui_kit::component::menu::DropdownMenu as _;
 use gpui_kit::prelude::*;
 use gpui_kit::{Anchor, Context};
 use onyx_player::now_playing::AtEnd;
-use onyx_player::{SoundTrack, Speed};
+use onyx_player::{Loudness, SoundTrack, Speed};
 use onyx_ui::components::{Room, icon_button};
 use onyx_ui::{MenuCommands as _, menu_row};
 
 use super::PlayerView;
 use super::controls::light;
 use super::sign::speed_words;
-use crate::actions::{ChooseSpeed, ChooseSubtitles, ChooseTrack, ToggleNext, ToggleRepeat};
+use crate::actions::{
+    ChooseSpeed, ChooseSubtitles, ChooseTrack, ToggleEven, ToggleNext, ToggleRepeat,
+};
 use crate::habits;
 use crate::languages::track_name;
 
@@ -29,6 +31,7 @@ impl PlayerView {
         let shown = self.words.chosen.as_ref();
         let shown = shown.and_then(|it| choices.iter().position(|choice| choice.source == *it));
         let words: Vec<_> = choices.into_iter().map(|choice| choice.name).collect();
+        let (loudness, has_sound) = (habits::loudness(cx), !sounds.is_empty());
         let (at_end, walks) = (habits::at_end(cx), self.walks());
         let focus = self.focus.clone();
         icon_button("player-settings", IconName::Settings, Room::Open)
@@ -56,11 +59,18 @@ impl PlayerView {
                 } else {
                     menu
                 };
+                let even = menu_row("Even volume", IconName::AudioLines);
+                let even = even.checked(loudness == Loudness::Even);
+                let menu = if has_sound {
+                    menu.separator().row(even.action(Box::new(ToggleEven)))
+                } else {
+                    menu
+                };
                 let menu = if sounds.len() < 2 {
                     menu
                 } else {
                     let sounds = sounds.iter().enumerate();
-                    sounds.fold(menu.separator(), |menu, (at, name)| {
+                    sounds.fold(menu, |menu, (at, name)| {
                         let row = menu_row(name.clone(), IconName::AudioLines).checked(at == track);
                         menu.row(row.action(Box::new(ChooseTrack(at))))
                     })

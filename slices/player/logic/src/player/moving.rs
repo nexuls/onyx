@@ -4,6 +4,7 @@ use std::time::Duration;
 
 use super::{Phase, Player, State};
 use crate::film::Size;
+use crate::settings::Loudness;
 
 /// So much is left when somebody jumps to the end, so that it ends by itself with the last
 /// picture.
@@ -177,6 +178,19 @@ impl<P: Clone + Send + 'static> Player<P> {
             return;
         }
         self.track = track;
+        self.exchange_sound();
+    }
+
+    /// Brings quiet and loud parts closer together, or not any more.
+    pub fn set_loudness(&mut self, loudness: Loudness) {
+        if self.look.loudness != loudness {
+            self.look.loudness = loudness;
+            self.exchange_sound();
+        }
+    }
+
+    /// Lets another sound take over at this place. After a jump it is opened anyway.
+    fn exchange_sound(&mut self) {
         if self.jump.is_none() && self.sound.is_some() {
             let place = self.place().as_secs_f64();
             self.sound = self.open_sound(place);

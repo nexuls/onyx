@@ -7,10 +7,15 @@ use chardetng::{EncodingDetector, Iso2022JpDetection, Utf8Detection};
 
 use super::Request;
 use crate::film::{Colours, Film, Rate, Script, Size, Vision};
+use crate::settings::Loudness;
 use crate::stretch::RATE;
 
 /// Recordings of the television have a whole picture at least so often, in seconds.
 const EARLY: f64 = 1.0;
+
+/// Makes quiet parts louder and loud ones quieter, but lets silence be silent. It looks two
+/// seconds ahead, which decoding takes no time for, and keeps the number of samples.
+const EVEN: &str = ",aformat=channel_layouts=stereo,dynaudnorm=f=250:g=15:m=8:r=0.12:t=0.003";
 
 /// So much of a file with subtitles tells its encoding.
 const ENOUGH: u64 = 1 << 20;
@@ -52,10 +57,18 @@ pub(super) fn arguments(film: &Film, request: Request) -> Option<(Vec<String>, V
             let is_words = track.script == Script::Words;
             return is_words.then(|| (Vec::new(), words(&format!("0:{}", track.index))));
         }
-        Request::Sound { from, track } => {
+        Request::Sound {
+            from,
+            track,
+            loudness,
+        } => {
             let index = film.sounds.get(track)?.index;
             // Fills gaps, so that the count of samples always tells the time.
-            let filter = format!("aresample={RATE}:async=1:first_pts=0");
+            let mut filter = format!("aresample={RATE}:async=1:first_pts=0");
+            match loudness {
+                Loudness::AsMade => {}
+                Loudness::Even => filter.push_str(EVEN),
+            }
             let all = ["-map", &format!("0:{index}"), "-af", &filter, "-ac", "2"];
             (
                 from,

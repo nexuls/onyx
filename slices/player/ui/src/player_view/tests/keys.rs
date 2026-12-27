@@ -1,7 +1,7 @@
 //! Presses every key of the player.
 
 use gpui_kit::{KeyUpEvent, Keystroke};
-use onyx_player::{Speed, State, Volume};
+use onyx_player::{Loudness, Speed, State, Volume};
 
 use super::*;
 use crate::habits;
@@ -86,4 +86,20 @@ async fn space_plays_when_let_go_and_hurries_when_held(cx: &mut TestAppContext) 
     film.release_space();
     assert_eq!(film.ask(Player::speed), Speed::NORMAL);
     assert!(film.is_state(State::Playing));
+}
+
+#[gpui_kit::test]
+async fn even_volume_does_not_interrupt_and_holds_for_the_next_film(cx: &mut TestAppContext) {
+    let mut film = open(FILM, Start::AtOnce, cx).await;
+    film.wait(is_playing);
+    film.press("4");
+    film.wait(|view| is_playing(view) && view.player().unwrap().place().as_secs() >= 40);
+    film.hand.dispatch_action(actions::ToggleEven);
+    assert_eq!(film.ask(Player::look).loudness, Loudness::Even);
+    assert!(film.is_state(State::Playing) && film.is_near(40.0));
+
+    let mut next = open(FILM, Start::WhenAsked, cx).await;
+    assert_eq!(next.ask(Player::look).loudness, Loudness::Even);
+    next.hand.dispatch_action(actions::ToggleEven);
+    assert_eq!(next.ask(Player::look).loudness, Loudness::AsMade);
 }

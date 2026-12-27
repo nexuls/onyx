@@ -36,6 +36,8 @@ actions!(
         /// What happens at the end.
         ToggleRepeat,
         ToggleNext,
+        /// Brings quiet and loud parts closer together.
+        ToggleEven,
         ToggleSubtitles,
         LargerSubtitles,
         SmallerSubtitles,

@@ -32,7 +32,7 @@ pub use film::{
 };
 pub use player::{Look, Make, Player, State, Stats};
 pub use seen::Seen;
-pub use settings::{Speed, Volume};
+pub use settings::{Loudness, Speed, Volume};
 pub use speaker::Output;
 pub use still::{Still, Stills, cover_of, still_at};
 pub use subtitles::{Cue, Run, Side, Source, SubtitleFile, Subtitles, subtitles_beside};

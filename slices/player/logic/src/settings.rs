@@ -1,4 +1,4 @@
-//! What the user can turn: [`Speed`] and [`Volume`].
+//! What the user can turn: [`Speed`], [`Volume`] and [`Loudness`].
 
 /// How fast a film goes, in steps of a quarter from a quarter to twice.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -46,6 +46,27 @@ impl Speed {
 impl Default for Speed {
     fn default() -> Self {
         Self::NORMAL
+    }
+}
+
+/// How far quiet and loud parts of a film are apart.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Loudness {
+    /// As it was made.
+    #[default]
+    AsMade,
+    /// Closer together, so that nobody has to turn the volume all the time.
+    Even,
+}
+
+impl Loudness {
+    /// The other one.
+    #[must_use]
+    pub const fn toggled(self) -> Self {
+        match self {
+            Self::AsMade => Self::Even,
+            Self::Even => Self::AsMade,
+        }
     }
 }
 

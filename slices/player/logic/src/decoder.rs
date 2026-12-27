@@ -13,6 +13,7 @@ use onyx_platform::ffmpeg::Ffmpeg;
 use self::arguments::arguments;
 use crate::film::{Film, Size};
 use crate::probe;
+use crate::settings::Loudness;
 
 mod arguments;
 
@@ -78,6 +79,8 @@ pub enum Request {
         from: f64,
         /// Which one of [`Film::sounds`].
         track: usize,
+        /// Whether quiet parts are made louder.
+        loudness: Loudness,
     },
 }
 

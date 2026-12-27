@@ -39,11 +39,15 @@ impl<P: Clone + Send + 'static> Player<P> {
     }
 
     pub(super) fn open_sound(&self, from: f64) -> Option<Stream<Chunk>> {
-        let track = self.track;
+        let (track, loudness) = (self.track, self.look.loudness);
         self.film.sounds.get(track)?;
         Some(Stream::start(
             CHUNKS,
-            self.opener(Request::Sound { from, track }),
+            self.opener(Request::Sound {
+                from,
+                track,
+                loudness,
+            }),
             |output| {
                 let mut bytes = [0; CHUNK * 8];
                 fill(output, &mut bytes).then(|| {

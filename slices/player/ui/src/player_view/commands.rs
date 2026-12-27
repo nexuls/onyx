@@ -11,8 +11,8 @@ use crate::actions::{
     ChooseSpeed, ChooseSubtitles, ChooseTrack, Faster, GoToBeginning, GoToEnd, GoToTenth,
     LargerSubtitles, LeaveLarge, LongBack, LongOn, Louder, NextChapter, NextFile, NextPicture,
     PreviousChapter, PreviousFile, PreviousPicture, Quieter, ShortBack, ShortOn, Slower,
-    SmallerSubtitles, ToggleFullScreen, ToggleNext, TogglePlay, ToggleRepeat, ToggleSmall,
-    ToggleSound, ToggleSubtitles, ToggleTheatre, TurnGround, TurnLetters,
+    SmallerSubtitles, ToggleEven, ToggleFullScreen, ToggleNext, TogglePlay, ToggleRepeat,
+    ToggleSmall, ToggleSound, ToggleSubtitles, ToggleTheatre, TurnGround, TurnLetters,
 };
 use crate::habits::{self, Captions};
 
@@ -50,6 +50,7 @@ impl PlayerView {
             PreviousFile => |view, cx| view.step(Way::Back, cx);
             NextFile => |view, cx| view.step(Way::On, cx);
             ToggleRepeat => |view, cx| view.turn_end(AtEnd::Repeat, cx);
+            ToggleEven => Self::toggle_even;
             ToggleNext => |view, cx| view.turn_end(AtEnd::Next, cx);
             ToggleSubtitles => Self::toggle_words;
             LargerSubtitles => |view, cx| view.turn_words(Captions::grow, size_sign, cx);
@@ -131,6 +132,13 @@ impl PlayerView {
     pub(super) fn set_volume(&mut self, volume: Volume, cx: &mut Context<Self>) {
         habits::set_volume(volume, cx);
         self.act(cx, |player| player.set_volume(volume));
+    }
+
+    fn toggle_even(&mut self, cx: &mut Context<Self>) {
+        let loudness = habits::loudness(cx).toggled();
+        habits::set_loudness(loudness, cx);
+        self.act(cx, |player| player.set_loudness(loudness));
+        self.show_sign(Sign::Loudness(loudness), cx);
     }
 
     fn change_speed(&mut self, change: impl FnOnce(Speed) -> Speed, cx: &mut Context<Self>) {
