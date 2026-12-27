@@ -3,7 +3,7 @@
 
 use std::time::Duration;
 
-use onyx_core::AbsPath;
+use onyx_core::{AbsPath, SeenPart};
 use onyx_fs::{Stored, path_from_text, path_to_text};
 use serde_json::{Value, json};
 
@@ -46,6 +46,13 @@ impl Seen {
             (Some(_), None) | (None, Some(_)) => false,
         };
         left.filter(is_same).map_or(Duration::ZERO, |left| left.at)
+    }
+
+    /// How much was seen of each, where it is known how long it is.
+    pub fn parts(&self) -> impl Iterator<Item = (&AbsPath, SeenPart)> {
+        let part = |left: &Left| SeenPart::new(left.at, left.whole?);
+        let films = self.0.iter();
+        films.filter_map(move |left| Some((&left.path, part(left)?)))
     }
 
     /// Notes where a film was left. One that was hardly begun, or seen to its end, is
@@ -147,6 +154,11 @@ mod tests {
         seen.note(&film, seconds(200), whole);
         seen.note(&path("b.ts"), seconds(7), None);
         assert_eq!(seen.at(&film, whole), seconds(200));
+        let parts: Vec<_> = seen
+            .parts()
+            .map(|(path, it)| (path, it.hundredths()))
+            .collect();
+        assert_eq!(parts, [(&film, 5)]);
         // Another one with the same name.
         assert_eq!(seen.at(&film, Some(seconds(300))), Duration::ZERO);
         assert_eq!(seen.at(&film, None), Duration::ZERO);

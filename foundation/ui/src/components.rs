@@ -14,6 +14,7 @@ mod key_caps;
 mod mark_letter;
 mod page_tabs;
 mod resize_handle;
+mod seen_bar;
 mod segments;
 mod settings_group;
 mod vein_band;

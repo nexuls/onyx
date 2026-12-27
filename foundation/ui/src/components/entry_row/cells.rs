@@ -12,9 +12,10 @@ use gpui_kit::{
     ShapedLine, SharedString, TextAlign, TransformationMatrix, TruncateFrom, Window, canvas, div,
     point, size,
 };
+use onyx_core::SeenPart;
 
 use crate::components::file_icon::{ROUNDING, fitted};
-use crate::components::{EntryRow, FileIcon, MarkLetter};
+use crate::components::{EntryRow, FileIcon, MarkLetter, seen_bar};
 use crate::tokens::{RowSizes as _, space};
 use crate::{ActiveStrata as _, ToHsla as _, figures, fitted_line, shaped_line};
 
@@ -27,11 +28,15 @@ pub(super) struct Cells {
     pub(super) modified: Option<(Pixels, SharedString)>,
     /// A letter between the name and the columns.
     pub(super) mark: Option<onyx_core::Mark>,
+    /// A bar on the icon.
+    pub(super) seen: Option<SeenPart>,
 }
 
 /// Where everything goes, and what it looks like.
 struct Placed {
     icon: Mark,
+    /// The bar, and the icon that it lies on.
+    seen: Option<(Bounds<Pixels>, SeenPart)>,
     lines: Vec<(Pixels, ShapedLine)>,
     line_height: Pixels,
 }
@@ -97,6 +102,7 @@ impl Cells {
         let square = Bounds::new(point(bounds.left(), top), size(icon, icon));
         Placed {
             icon: mark(self.icon, square, window, cx),
+            seen: self.seen.map(|seen| (square, seen)),
             lines,
             line_height: style.line_height_in_pixels(window.rem_size()),
         }
@@ -122,6 +128,9 @@ impl Placed {
                 }
             }
             Mark::Picture(mut picture) => picture.paint(window, cx),
+        }
+        if let Some((square, seen)) = self.seen {
+            seen_bar::paint(square, seen, window, cx);
         }
         let top = bounds.top() + (bounds.size.height - self.line_height) / 2.0;
         for (left, line) in self.lines {

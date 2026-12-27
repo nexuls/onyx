@@ -22,6 +22,7 @@ mod non_empty;
 mod percent;
 mod permissions;
 mod place;
+mod seen_part;
 
 pub use abs_path::{AbsPath, AbsPathError};
 pub use access::{Access, AccessEdit, AccessRules, GroupId, PermissionsEdit, UserId};
@@ -40,3 +41,4 @@ pub use non_empty::NonEmpty;
 pub use percent::{percent_decode, percent_encode};
 pub use permissions::{PermissionBit, Permissions, PermissionsError, Right, Who};
 pub use place::{StandardFolder, Volume, VolumeKind};
+pub use seen_part::SeenPart;

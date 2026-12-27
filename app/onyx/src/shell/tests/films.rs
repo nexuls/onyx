@@ -171,3 +171,26 @@ async fn the_card_goes_on_to_the_next_file(cx: &mut TestAppContext) {
         (now != film && now.read(cx).path().as_path().ends_with("a.mp4")).then_some(())
     });
 }
+
+#[gpui_kit::test]
+async fn the_folder_shows_how_far_a_film_was_seen(cx: &mut TestAppContext) {
+    let tree = Tree::new(FILES);
+    let (window, shell) = open_cinema(&tree, cx).await;
+    let told = |cx: &mut TestAppContext| {
+        cx.run_until_parked();
+        cx.update_window(window, |_, window, cx| {
+            window.draw(cx).clear(cx);
+            window
+                .find_by_label("a.mp4")
+                .description()
+                .map(str::to_owned)
+        })
+        .unwrap()
+    };
+    press(window, "home", cx);
+    assert_eq!(told(cx), None);
+    press(window, "enter", cx);
+    wait_for(window, cx, |cx| in_tab(&shell, cx));
+    press(window, "k 5 ctrl-w", cx);
+    assert_eq!(told(cx).as_deref(), Some("seen to 50 %"));
+}

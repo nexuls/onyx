@@ -4,6 +4,7 @@
 //! each other. Rules about files belong in the slices, not here.
 
 mod aside;
+mod begun;
 mod closing;
 mod doubt;
 mod files;

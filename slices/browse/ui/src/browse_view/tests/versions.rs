@@ -1,8 +1,10 @@
-//! Tests of what version control says about the files.
+//! Tests of what is told about single files: by version control, and by the player.
 
 use std::path::Path;
+use std::rc::Rc;
+use std::time::Duration;
 
-use onyx_core::{Mark, MarkedPaths, Marks};
+use onyx_core::{Mark, MarkedPaths, Marks, SeenPart};
 
 use super::*;
 
@@ -54,4 +56,27 @@ async fn looking_again_is_told_to_the_app(cx: &mut TestAppContext) {
     let events = screen.events();
     screen.keys("f5");
     assert_eq!(events.try_recv(), Ok(BrowseEvent::Refreshed));
+}
+
+#[gpui_kit::test]
+async fn begun_films_say_how_far_they_were_seen(cx: &mut TestAppContext) {
+    let tree = Tree::new(&["a.mkv = 1", "b.mkv = 1", "c.mp3 = 1"]);
+    let mut screen = Screen::open(tree.path(), cx).await;
+    screen.wait_for_names(&["a.mkv", "b.mkv", "c.mp3"]);
+    let half = SeenPart::new(Duration::from_secs(50), Duration::from_secs(100)).unwrap();
+    let begun = ["a.mkv", "c.mp3"].map(|name| (AbsPath::parse(tree.at(name)).unwrap(), half));
+    let view = screen.view.clone();
+    let begun = Rc::new(begun.into_iter().collect());
+    let set = |cx: &mut gpui_kit::App| view.update(cx, |view, cx| view.set_begun(begun, cx));
+    screen.cx.update(set);
+    for keys in ["alt-1", "alt-2"] {
+        screen.keys(keys);
+        screen.cx.run_until_parked();
+        let read = screen.cx.update_window(screen.window, |_, window, _| {
+            ["a.mkv", "b.mkv", "c.mp3"]
+                .map(|name| window.find_by_label(name).description().map(str::to_owned))
+        });
+        // Songs go on as well, but nobody has to finish them.
+        assert_eq!(read.unwrap(), [Some("seen to 50 %".to_owned()), None, None]);
+    }
 }

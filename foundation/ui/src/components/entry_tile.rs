@@ -12,9 +12,9 @@ use gpui_kit::{
     ParentElement as _, Pixels, RenderImage, RenderOnce, Role, SharedString, Stateful,
     StatefulInteractiveElement, Styled as _, Window, div, px, transparent_black,
 };
-use onyx_core::{Category, Mark};
+use onyx_core::{Category, Mark, SeenPart};
 
-use super::{FileIcon, MarkLetter};
+use super::{FileIcon, MarkLetter, seen_bar};
 use crate::tokens::{radius, space, text};
 use crate::{ActiveStrata as _, ToHsla as _};
 
@@ -34,6 +34,7 @@ pub struct EntryTile {
     cursor: bool,
     faint: bool,
     mark: Option<Mark>,
+    seen: Option<SeenPart>,
     editor: Option<AnyElement>,
     picture: Option<Arc<RenderImage>>,
 }
@@ -56,6 +57,7 @@ impl EntryTile {
             cursor: false,
             faint: false,
             mark: None,
+            seen: None,
             editor: None,
             picture: None,
         }
@@ -115,6 +117,13 @@ impl EntryTile {
         self
     }
 
+    /// Shows how much of a film was seen, if it was begun.
+    #[must_use]
+    pub fn seen(mut self, seen: Option<SeenPart>) -> Self {
+        self.seen = seen;
+        self
+    }
+
     /// Puts something in the place of the name, such as a field to change it.
     #[must_use]
     pub fn editor(mut self, editor: impl IntoElement) -> Self {
@@ -143,8 +152,8 @@ impl RenderOnce for EntryTile {
             .role(Role::GridCell)
             .aria_label(self.name.clone())
             .aria_selected(self.selected)
-            .when_some(self.mark, |tile, mark| {
-                tile.aria_description(MarkLetter::words(mark))
+            .when_some(seen_bar::describe(self.mark, self.seen), |tile, words| {
+                tile.aria_description(words)
             })
             .h(Self::height(self.icon))
             .flex_1()
@@ -175,6 +184,7 @@ impl RenderOnce for EntryTile {
                             .picture(self.picture)
                             .size(self.icon),
                     )
+                    .children(self.seen.map(seen_bar::seen_bar))
                     // At the icon and not in the corner of the tile, which in a wide
                     // one is just as near to the next.
                     .children(self.mark.map(|mark| {

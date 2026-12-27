@@ -10,7 +10,7 @@ use super::{Files, FilesEvent, Links, Place, player_tools, viewer_tools};
 use crate::aside::{Aside, AsideEvent};
 use crate::tab::{Surroundings, TabView, name_of};
 use crate::versions::Versioned;
-use crate::{menu, thumbnails};
+use crate::{begun, menu, thumbnails};
 
 use super::tools::folder_tools;
 
@@ -64,6 +64,7 @@ impl Files {
                     view.set_tools(folder_tools());
                     view.set_pictures(thumbnails::source(cx), cx);
                 });
+                begun::follow(&view, cx);
                 versions = Some(Versioned::files(&view, &self.repositories, cx));
                 let (memory, apps) = (self.memory.clone(), self.apps.service());
                 let tabs = cx.weak_entity();

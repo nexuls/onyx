@@ -104,6 +104,7 @@ fn rows(
                 .cursor(target || focused && cursor == Some(&row.name))
                 .faint(row.hidden || view.is_cut(&row.name))
                 .mark(view.mark(&row.name))
+                .seen(view.seen(row))
                 .picture(picture)
                 .when_some(view.name_field(row, cx), EntryRow::editor);
             with_handlers(element, view, position, row, cx).into_any_element()

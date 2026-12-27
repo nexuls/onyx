@@ -14,6 +14,8 @@ use onyx_browse::{
 };
 use onyx_core::{AbsPath, EntryName, Marks};
 
+pub use self::handed::Begun;
+
 pub(crate) use self::arrangement::{Arrangement, icon_side};
 use self::band::Band;
 use self::beside::Beside;
@@ -34,6 +36,7 @@ mod commands;
 mod dropping;
 mod edge;
 mod filter;
+mod handed;
 mod looking;
 mod menu;
 mod naming;
@@ -90,6 +93,8 @@ pub struct BrowseView {
     cut: Rc<HashSet<AbsPath>>,
     /// What version control says about the files, if it knows them.
     marks: Option<Marks>,
+    /// Films that were begun.
+    begun: Begun,
     /// Where small pictures of the files come from.
     pub(crate) pictures: Option<Pictures>,
     pub(crate) awaited: Awaited,
@@ -176,6 +181,7 @@ impl BrowseView {
             tools: Vec::new(),
             cut: Rc::default(),
             marks: None,
+            begun: Begun::default(),
             pictures: None,
             awaited: Awaited::default(),
             window: window.window_handle(),
@@ -266,16 +272,6 @@ impl BrowseView {
         self.path_bar.update(cx, |bar, cx| bar.show(folder, cx));
         cx.emit(BrowseEvent::FolderChanged);
         cx.notify();
-    }
-
-    /// Draws these files fainter, because they were cut.
-    pub fn set_cut(&mut self, cut: Rc<HashSet<AbsPath>>, cx: &mut Context<Self>) {
-        self.cut = cut;
-        cx.notify();
-    }
-
-    pub(crate) fn is_cut(&self, name: &EntryName) -> bool {
-        !self.cut.is_empty() && self.cut.contains(&self.folder().join(name))
     }
 
     fn update_status(&mut self) {
