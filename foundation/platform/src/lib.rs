@@ -6,6 +6,7 @@
 
 pub mod accounts;
 pub mod apps;
+pub mod awake;
 pub mod clipboard;
 pub mod confined;
 pub mod drives;
