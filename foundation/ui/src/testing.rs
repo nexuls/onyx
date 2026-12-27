@@ -16,6 +16,9 @@ use onyx_theme::Look;
 /// Views that wait for a disk or a thread are given this long.
 const PATIENCE: Duration = Duration::from_secs(10);
 
+/// Between two looks at a view that is not ready yet.
+const PAUSE: Duration = Duration::from_millis(5);
+
 /// Builds a view, draws it once in the given look and saves a PNG.
 ///
 /// # Errors
@@ -85,7 +88,9 @@ pub fn save_screenshot_after<V: Render + 'static>(
             break;
         }
         ensure!(start.elapsed() < PATIENCE, "the view did not get ready");
-        std::thread::sleep(Duration::from_millis(5));
+        // Timers go by a clock of the test, which would stand still.
+        std::thread::sleep(PAUSE);
+        cx.advance_clock(PAUSE);
     }
     cx.update_window(window.into(), |_, window, cx| {
         window.draw(cx).clear(cx);
