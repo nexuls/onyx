@@ -1,4 +1,5 @@
-//! Draws the frame of the dialog: the tabs, a page, and the buttons.
+//! Draws the frame: the tabs, a page, and the buttons. In the sidebar only the page, and
+//! the buttons while they are needed.
 
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::FocusTrapElement as _;
@@ -9,11 +10,11 @@ use onyx_properties::Facts;
 use onyx_ui::tokens::space;
 use onyx_ui::{ActiveStrata as _, ToHsla as _, scroll_fade};
 
-use super::{Page, PropertiesEvent, PropertiesView, State};
+use super::{Form, Page, PropertiesEvent, PropertiesView, State};
 use crate::actions::{CONTEXT, Close};
 
 impl Render for PropertiesView {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let palette = cx.strata().palette();
         let body = match &self.state {
             // It answers before anyone could read a word about it.
@@ -29,28 +30,38 @@ impl Render for PropertiesView {
                 .text_color(palette.muted.hsla())
                 .child(reason.clone())
                 .into_any_element(),
-            State::There(facts) => self.pages(facts, window, cx),
+            State::There(facts) => self.pages(facts, cx),
         };
-        div()
+        let frame = div()
             .size_full()
             .flex()
             .flex_col()
             .id("properties")
-            .role(Role::Dialog)
             .aria_label("Properties")
             .key_context(CONTEXT)
-            .track_focus(&self.focus)
             .on_action(cx.listener(|_, _: &Close, _, cx| cx.emit(PropertiesEvent::Closed)))
-            .test_support()
-            .child(body)
-            .child(self.buttons(cx))
-            // Nothing behind the dialog can be reached with Tab.
-            .focus_trap("properties", &self.focus)
+            .child(body);
+        match self.form {
+            Form::Dialog => frame
+                .role(Role::Dialog)
+                .track_focus(&self.focus)
+                .test_support()
+                .child(self.buttons(cx))
+                // Nothing behind the dialog can be reached with Tab.
+                .focus_trap("properties", &self.focus)
+                .into_any_element(),
+            // A click beside the text leaves the keys with the files.
+            Form::Sidebar => frame
+                .role(Role::Group)
+                .test_support()
+                .children(self.apply_or_reset(cx))
+                .into_any_element(),
+        }
     }
 }
 
 impl PropertiesView {
-    fn pages(&self, facts: &Facts, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+    fn pages(&self, facts: &Facts, cx: &Context<Self>) -> AnyElement {
         let surface = cx.strata().palette().sheet.hsla();
         let page = match self.page {
             Page::General => self.general(facts, cx).into_any_element(),
@@ -63,7 +74,10 @@ impl PropertiesView {
             .min_h_0()
             .flex()
             .flex_col()
-            .child(self.tabs(facts, window, cx))
+            .children(match self.form {
+                Form::Dialog => Some(self.tabs(facts, cx)),
+                Form::Sidebar => None,
+            })
             .child(
                 div()
                     .relative()

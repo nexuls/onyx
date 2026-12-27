@@ -42,7 +42,7 @@ impl PropertiesView {
                 .child(icon.flex_none())
                 .child(div().flex_1().min_w_0().child(words))
         });
-        let users = Self::owner(
+        let users = self.owner(
             "Owner",
             facts.owner(),
             self.draft.user.map(|user| accounts.user(user)),
@@ -54,7 +54,7 @@ impl PropertiesView {
             |draft, user| draft.user = Some(user),
             cx,
         );
-        let groups = Self::owner(
+        let groups = self.owner(
             "Group",
             facts.group(),
             self.draft.group.map(|group| accounts.group(group)),
@@ -87,6 +87,7 @@ impl PropertiesView {
 
     /// Whose the files are, and to whom they can go. `None` if that is not known.
     fn owner<T: Copy + 'static>(
+        &self,
         label: &'static str,
         now: Shared<String>,
         new: Option<String>,
@@ -125,7 +126,11 @@ impl PropertiesView {
                 })
                 .into_any_element()
         };
-        Some(line(label, &palette).items_center().child(control))
+        Some(
+            line(label, self.form, &palette)
+                .items_center()
+                .child(control),
+        )
     }
 
     fn go_inside(&self, cx: &Context<Self>) -> Div {

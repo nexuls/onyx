@@ -14,10 +14,11 @@ use onyx_ui::tokens::{Palette, space};
 use onyx_ui::{ActiveStrata as _, ToHsla as _, moment_in_full};
 
 use super::line::{LABELS, line, quiet, value};
-use super::{PropertiesEvent, PropertiesView};
+use super::{Form, PropertiesEvent, PropertiesView};
 use crate::words;
 
 const ICON: Pixels = px(48.0);
+const ICON_BESIDE: Pixels = px(32.0);
 const APP_ICON: Pixels = px(16.0);
 
 /// A button that puts a text on the clipboard.
@@ -32,21 +33,27 @@ pub(super) fn copy_button(label: SharedString, text: SharedString) -> Button {
 
 impl PropertiesView {
     /// What it is about: the icon above the labels, and the name above the values.
-    fn name(facts: &Facts, palette: &Palette) -> Div {
+    fn name(&self, facts: &Facts, palette: &Palette) -> Div {
+        let (size, room) = match self.form {
+            Form::Dialog => (ICON, LABELS),
+            Form::Sidebar => (ICON_BESIDE, ICON_BESIDE),
+        };
         let single = facts.single();
         let icon = match single {
             Some(item) => {
                 let name = SharedString::from(item.entry.name.display().to_string());
                 let icon = FileIcon::new(item.entry.category).named(name);
-                icon.size(ICON).into_any_element()
+                icon.size(size).into_any_element()
             }
             None => Icon::new(IconName::Files)
-                .with_size(ICON)
+                .with_size(size)
                 .text_color(palette.muted.hsla())
                 .into_any_element(),
         };
         let heading = div()
             .font_weight(FontWeight::SEMIBOLD)
+            // A name may be as long as 255 letters, without a gap to break it.
+            .line_clamp(4)
             .child(words::heading(facts));
         // The type of a single one has a line of its own.
         let kinds = single.is_none().then(|| {
@@ -64,7 +71,7 @@ impl PropertiesView {
             .child(
                 div()
                     .flex_none()
-                    .w(LABELS)
+                    .w(room)
                     .flex()
                     .justify_center()
                     .child(icon),
@@ -74,7 +81,7 @@ impl PropertiesView {
 
     pub(super) fn general(&self, facts: &Facts, cx: &Context<Self>) -> Div {
         let palette = cx.strata().palette();
-        let line = |label| line(label, &palette);
+        let line = |label| line(label, self.form, &palette);
         let single = facts.single();
         let kind = facts.kind.as_ref();
         let title = kind.and_then(|kind| kind.title.clone());
@@ -86,10 +93,18 @@ impl PropertiesView {
             };
             line("Type").child(value(words))
         });
-        let page = div().flex().flex_col().child(Self::name(facts, &palette));
+        let page = div()
+            .flex()
+            .flex_col()
+            .children(
+                self.above
+                    .clone()
+                    .map(|above| div().pb(space::MEDIUM).child(above)),
+            )
+            .child(self.name(facts, &palette));
         let page = page
             .children(kind_line)
-            .children(Self::usual_app(facts, &palette, cx))
+            .children(self.usual_app(facts, &palette, cx))
             .children(match facts.folder() {
                 Shared::Same(folder) => {
                     let path = single.map_or(folder.as_path(), |item| item.path.as_path());
@@ -140,8 +155,8 @@ impl PropertiesView {
         })
     }
 
-    fn sizes(&self, facts: &Facts, palette: &Palette, cx: &App) -> Vec<Div> {
-        let line = |label| line(label, palette);
+    fn sizes(&self, facts: &Facts, palette: &Palette, cx: &Context<Self>) -> Vec<Div> {
+        let line = |label| line(label, self.form, palette);
         if let Some(size) = facts.size() {
             let has_content = facts.kinds().files > 0;
             let on_disk = facts.single().and_then(|item| item.on_disk);
@@ -156,7 +171,11 @@ impl PropertiesView {
                 .collect();
         }
         let Some(size) = &self.size else {
-            return Vec::new();
+            // Beside the files, one folder after the other comes by.
+            let calculate = word_button("calculate", "Calculate", Room::Row)
+                .tooltip("Add up everything in it")
+                .on_click(cx.listener(|view, _, _, cx| view.measure(cx)));
+            return vec![line("Size").items_center().child(calculate)];
         };
         let size = size.read(cx);
         let sum = &size.measured;
@@ -179,7 +198,7 @@ impl PropertiesView {
     }
 
     /// Which app opens files like these, and the way to another one.
-    fn usual_app(facts: &Facts, palette: &Palette, cx: &Context<Self>) -> Option<Div> {
+    fn usual_app(&self, facts: &Facts, palette: &Palette, cx: &Context<Self>) -> Option<Div> {
         if !facts.has_choices {
             return None;
         }
@@ -197,7 +216,7 @@ impl PropertiesView {
             }))
             .into_any_element();
         Some(
-            line("Open with", palette)
+            line("Open with", self.form, palette)
                 .items_center()
                 .child(
                     div()

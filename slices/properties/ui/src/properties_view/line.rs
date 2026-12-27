@@ -5,15 +5,23 @@ use gpui_kit::{Div, Pixels, SharedString, div, px};
 use onyx_ui::ToHsla as _;
 use onyx_ui::tokens::{Palette, space, text};
 
+use super::Form;
+
 /// The labels end here, so that the eye finds what belongs to them.
 pub(super) const LABELS: Pixels = px(104.0);
 
+/// In the sidebar they begin at the edge, as everything else there. The longest one of the
+/// first page is "Size on disk".
+const LABELS_BESIDE: Pixels = px(84.0);
+
 /// The beginning of a line. The rest is up to the page.
-pub(super) fn line(label: &'static str, palette: &Palette) -> Div {
-    let label = div()
+pub(crate) fn line(label: &'static str, form: Form, palette: &Palette) -> Div {
+    let place = match form {
+        Form::Dialog => div().w(LABELS).text_right(),
+        Form::Sidebar => div().w(LABELS_BESIDE),
+    };
+    let label = place
         .flex_none()
-        .w(LABELS)
-        .text_right()
         .text_color(palette.muted.hsla())
         .child(label);
     div()
@@ -26,7 +34,7 @@ pub(super) fn line(label: &'static str, palette: &Palette) -> Div {
         .child(label)
 }
 
-pub(super) fn value(text: impl Into<SharedString>) -> Div {
+pub(crate) fn value(text: impl Into<SharedString>) -> Div {
     div().flex_1().min_w_0().child(text.into())
 }
 

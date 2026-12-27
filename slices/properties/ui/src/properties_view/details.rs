@@ -10,8 +10,8 @@ use onyx_properties::{Content, Control, Detail, Event, Facts, metadata};
 use onyx_ui::tokens::{Palette, space};
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
 
-use super::PropertiesView;
 use super::line::{line, value};
+use super::{Form, PropertiesView};
 use crate::detail_words;
 
 /// Most files answer before anyone could read a word about waiting.
@@ -28,6 +28,7 @@ enum State {
 
 /// What is said about the content. It is read when the page is opened.
 pub(super) struct ContentDetails {
+    form: Form,
     content: Content,
     state: State,
     control: Control,
@@ -36,17 +37,17 @@ pub(super) struct ContentDetails {
 }
 
 impl ContentDetails {
-    pub(super) fn new(file: AbsPath, content: Content, cx: &mut Context<Self>) -> Self {
+    pub(super) fn new(file: AbsPath, content: Content, form: Form, cx: &mut Context<Self>) -> Self {
         let job = metadata(file, content);
         let (control, events) = (job.control, job.events);
         let follow = cx.spawn(async move |view, cx| {
             let state = match events.recv().await {
                 Ok(Event::Finished(Ok(details))) => State::There(details),
                 Ok(Event::Finished(Err(error))) => {
-                    State::Failed(format!("The file could not be read: {error}."))
+                    log::debug!("no details: {error}");
+                    State::Failed(format!("Nothing is known: {error}."))
                 }
                 Ok(Event::Asked(question)) => match question.about {},
-                // A library stumbled over the file.
                 Err(_) => State::Failed("The file could not be understood.".into()),
             };
             // Fails when the dialog was closed.
@@ -65,6 +66,7 @@ impl ContentDetails {
             });
         });
         Self {
+            form,
             content,
             state: State::Asked,
             control,
@@ -109,7 +111,7 @@ impl Render for ContentDetails {
                 let now = ZonedDateTime::now();
                 let lines = details.iter().map(|detail| {
                     let (label, words) = detail_words::detail(detail, &now);
-                    line(label, &palette).child(value(words))
+                    line(label, self.form, &palette).child(value(words))
                 });
                 lines.collect()
             }
@@ -140,15 +142,18 @@ impl PropertiesView {
             .flex_col()
             .gap(space::MEDIUM)
             .children(self.details.clone())
-            .child(section("On the drive", on_drive(facts, &palette)))
+            .child(section(
+                "On the drive",
+                on_drive(facts, self.form, &palette),
+            ))
     }
 }
 
-fn on_drive(facts: &Facts, palette: &Palette) -> Vec<Div> {
+fn on_drive(facts: &Facts, form: Form, palette: &Palette) -> Vec<Div> {
     let Some(item) = facts.single() else {
         return Vec::new();
     };
-    let row = |label, words| line(label, palette).child(value(words));
+    let row = |label, words| line(label, form, palette).child(value(words));
     let kind = facts.kind.as_ref();
     let inode = item.inode;
     // Every folder has several, one for each folder in it.

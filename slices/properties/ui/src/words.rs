@@ -34,7 +34,7 @@ fn one_kind(item: &Details, kind: Option<&FileKind>) -> String {
     }
 }
 
-fn many_kinds(kinds: Kinds) -> String {
+pub(crate) fn many_kinds(kinds: Kinds) -> String {
     let all = [
         (kinds.files, "file"),
         (kinds.folders, "folder"),

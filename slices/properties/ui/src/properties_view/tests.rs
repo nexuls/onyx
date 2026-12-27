@@ -10,6 +10,8 @@ use onyx_testkit::Tree;
 
 use super::*;
 
+mod beside;
+
 type Events = async_channel::Receiver<PropertiesEvent>;
 
 struct Open {
@@ -18,7 +20,25 @@ struct Open {
     events: Events,
 }
 
+type Create = fn(
+    NonEmpty<AbsPath>,
+    Page,
+    Arc<dyn AppService>,
+    &mut Window,
+    &mut Context<PropertiesView>,
+) -> PropertiesView;
+
 async fn open(tree: &Tree, names: &[&str], page: Page, cx: &mut TestAppContext) -> Open {
+    open_as(PropertiesView::new, tree, names, page, cx).await
+}
+
+async fn open_as(
+    create: Create,
+    tree: &Tree,
+    names: &[&str],
+    page: Page,
+    cx: &mut TestAppContext,
+) -> Open {
     // The files are read by a thread.
     cx.executor().allow_parking();
     let items = names
@@ -30,7 +50,7 @@ async fn open(tree: &Tree, names: &[&str], page: Page, cx: &mut TestAppContext) 
         onyx_ui::init(cx);
         crate::init(&["FileList"], cx);
         gpui_kit::open_window(WindowOptions::default(), cx, move |window, cx| {
-            let view = cx.new(|cx| PropertiesView::new(items, page, Arc::new(NoApps), window, cx));
+            let view = cx.new(|cx| create(items, page, Arc::new(NoApps), window, cx));
             view.update(cx, |view, cx| view.focus(window, cx));
             view
         })

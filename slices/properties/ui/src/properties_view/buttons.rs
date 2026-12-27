@@ -13,7 +13,8 @@ use super::{PropertiesEvent, PropertiesView};
 use crate::words;
 
 impl PropertiesView {
-    pub(super) fn buttons(&self, cx: &Context<Self>) -> Div {
+    /// What to know before the change is applied.
+    pub(super) fn warnings(&self, cx: &Context<Self>) -> Div {
         let palette = cx.strata().palette();
         // They are seen on every page, since the change is applied from every page.
         let warnings = self.draft.warnings().into_iter().map(|warning| {
@@ -24,28 +25,30 @@ impl PropertiesView {
                 .gap(space::SMALL)
                 .text_sm()
                 .child(icon.flex_none().text_color(palette.danger.hsla()))
-                .child(words::warning(warning))
+                .child(div().flex_1().min_w_0().child(words::warning(warning)))
         });
+        div()
+            .flex_none()
+            .flex()
+            .flex_col()
+            .gap(space::SMALL)
+            .children(warnings)
+    }
+
+    pub(super) fn buttons(&self, cx: &Context<Self>) -> Div {
         let cancel = word_button("cancel", "Cancel", Room::Open)
             .on_click(cx.listener(|_, _, _, cx| cx.emit(PropertiesEvent::Closed)));
         let done = word_button("ok", "OK", Room::Open)
             .primary()
             .available(!self.is_typing(cx))
             .on_click(cx.listener(|view, _, _, cx| view.finish(cx)));
-        div()
-            .flex_none()
-            .p(space::MEDIUM)
-            .flex()
-            .flex_col()
-            .gap(space::SMALL)
-            .children(warnings)
-            .child(
-                div()
-                    .flex()
-                    .justify_end()
-                    .gap(space::SMALL)
-                    .child(cancel)
-                    .child(done),
-            )
+        self.warnings(cx).p(space::MEDIUM).child(
+            div()
+                .flex()
+                .justify_end()
+                .gap(space::SMALL)
+                .child(cancel)
+                .child(done),
+        )
     }
 }

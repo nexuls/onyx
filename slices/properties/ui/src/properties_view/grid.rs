@@ -10,10 +10,12 @@ use onyx_properties::{Grid, Mark};
 use onyx_ui::tokens::{Palette, space, text};
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
 
-use super::PropertiesView;
 use super::fields::Target;
+use super::{Form, PropertiesView};
 
 const CELL: Pixels = px(84.0);
+/// Beside the files. "Everyone else" still has room at its left.
+const CELL_BESIDE: Pixels = px(54.0);
 
 /// What a right means depends on what it is for.
 const fn right(right: Right, folders: bool) -> &'static str {
@@ -63,8 +65,12 @@ impl PropertiesView {
     ) -> Div {
         let palette = cx.strata().palette();
         let folders = target.is_folders();
+        let cell = match self.form {
+            Form::Dialog => CELL,
+            Form::Sidebar => CELL_BESIDE,
+        };
         let head = Right::ALL.map(|which| {
-            let head = div().w(CELL).text_size(text::SMALL);
+            let head = div().w(cell).text_size(text::SMALL);
             head.text_color(palette.muted.hsla())
                 .child(right(which, folders))
         });
@@ -75,7 +81,7 @@ impl PropertiesView {
                 });
                 let bit = PermissionBit::Allow(whom, which);
                 div()
-                    .w(CELL)
+                    .w(cell)
                     .child(Self::switch(target, grid, bit, label, enabled, cx))
             });
             div()
