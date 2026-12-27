@@ -161,8 +161,10 @@ impl ShowWindow {
                 let is_free =
                     !view.current.read(cx).is_writing() && !view.floating.is_over(at, dock);
                 if view.part(cx) == Part::Audience && is_free {
-                    view.floating.hide();
-                    cx.notify();
+                    if !view.floating.is_leaving() {
+                        view.floating.hide();
+                        cx.notify();
+                    }
                     if window.is_window_hovered() {
                         hide_pointer(window, cx);
                     }

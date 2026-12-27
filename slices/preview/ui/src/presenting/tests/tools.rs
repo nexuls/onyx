@@ -175,6 +175,41 @@ async fn the_toolbox_comes_to_the_pointer(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
+async fn the_toolbox_follows_the_hand_and_then_goes_to_the_nearest_place(cx: &mut TestAppContext) {
+    let mut hall = Hall::begin(9, cx).await;
+    hall.sheet(Part::Audience);
+    let grip = |hall: &Hall| {
+        hall.draw(Part::Audience);
+        let mut hand = hall.hand(Part::Audience);
+        hand.update(|window, _| window.find_by_label("Move the toolbox").bounds().center())
+    };
+    let (from, button) = (grip(&hall), Some(MouseButton::Left));
+    let mut hand = hall.hand(Part::Audience);
+    hall.moves(Part::Audience, from, None);
+    hand.simulate_mouse_down(from, MouseButton::Left, Modifiers::default());
+    hall.moves(Part::Audience, from + point(px(9.0), px(0.0)), button);
+    for up in [60.0, 100.0, 400.0] {
+        let to = point(from.x + px(5.0), from.y - px(up));
+        hall.moves(Part::Audience, to, button);
+        let away = grip(&hall) - to;
+        assert!(away.x.abs() < px(2.0) && away.y.abs() < px(2.0), "{away:?}");
+        // Nothing is decided yet.
+        assert_eq!(hall.read(|talk| talk.desk.dock), Dock::BottomLeft);
+    }
+    let end = point(from.x + px(5.0), from.y - px(400.0));
+    hand.simulate_mouse_up(end, MouseButton::Left, Modifiers::default());
+    hall.draw(Part::Audience);
+    assert_eq!(hall.read(|talk| talk.desk.dock), Dock::TopLeft);
+    // It glides there, and does not jump.
+    assert!((grip(&hall) - end).y.abs() < px(2.0));
+    hall.look
+        .hand
+        .executor()
+        .advance_clock(Duration::from_secs(1));
+    assert!(grip(&hall).y < px(60.0));
+}
+
+#[gpui_kit::test]
 async fn slides_beside_lead_to_a_slide(cx: &mut TestAppContext) {
     let mut hall = Hall::begin(9, cx).await;
     for strip in [Strip::Left, Strip::Bottom] {

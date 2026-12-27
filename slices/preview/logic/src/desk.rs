@@ -143,17 +143,18 @@ pub enum Dock {
 }
 
 impl Dock {
-    /// The one that is nearest to a point, given as parts of the width and the height.
+    /// The one that is nearest to a place, given as parts of the way from the first corner to
+    /// the last.
     #[must_use]
     pub fn nearest(across: f32, down: f32) -> Self {
         let is_above = down < 0.5;
-        if across < 1.0 / 3.0 {
+        if across < 0.25 {
             if is_above {
                 Self::TopLeft
             } else {
                 Self::BottomLeft
             }
-        } else if across > 2.0 / 3.0 {
+        } else if across > 0.75 {
             if is_above {
                 Self::TopRight
             } else {

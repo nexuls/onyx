@@ -29,6 +29,7 @@ mod notes;
 mod options;
 mod pointer;
 mod pointing;
+mod pulling;
 mod slide_view;
 mod speaker;
 mod strip;
