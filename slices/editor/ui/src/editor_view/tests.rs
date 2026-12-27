@@ -29,15 +29,15 @@ impl Render for Frame {
     }
 }
 
-struct Setup {
+pub(super) struct Setup {
     tree: Tree,
-    window: AnyWindowHandle,
-    view: Entity<EditorView>,
+    pub(super) window: AnyWindowHandle,
+    pub(super) view: Entity<EditorView>,
 }
 
 impl Setup {
     /// Opens the first file of a tree.
-    async fn new(name: &str, content: &str, cx: &mut TestAppContext) -> Self {
+    pub(super) async fn new(name: &str, content: &str, cx: &mut TestAppContext) -> Self {
         let tree = Tree::new(&[]);
         tree.write(name, content);
         let path = AbsPath::parse(tree.at(name)).unwrap();
@@ -66,7 +66,12 @@ impl Setup {
     }
 
     #[track_caller]
-    fn wait(&self, cx: &mut TestAppContext, what: &str, done: impl Fn(&EditorView, &App) -> bool) {
+    pub(super) fn wait(
+        &self,
+        cx: &mut TestAppContext,
+        what: &str,
+        done: impl Fn(&EditorView, &App) -> bool,
+    ) {
         let start = Instant::now();
         while !cx.update(|cx| done(self.view.read(cx), cx)) {
             cx.executor().advance_clock(Duration::from_millis(200));
@@ -79,16 +84,27 @@ impl Setup {
         }
     }
 
-    fn keys(&self, cx: &mut TestAppContext, keys: &str) {
+    pub(super) fn keys(&self, cx: &mut TestAppContext, keys: &str) {
         cx.simulate_keystrokes(self.window, keys);
     }
 
-    fn read(&self, name: &str) -> String {
+    pub(super) fn click(&self, label: &'static str, cx: &mut TestAppContext) {
+        let place = cx.update_window(self.window, |_, window, cx| {
+            window.draw(cx).clear(cx);
+            let button = window.try_find_by_label(label).expect(label);
+            button.bounds().center()
+        });
+        let mut cx = VisualTestContext::from_window(self.window, cx);
+        cx.simulate_click(place.unwrap(), Modifiers::default());
+        cx.run_until_parked();
+    }
+
+    pub(super) fn read(&self, name: &str) -> String {
         std::fs::read_to_string(self.tree.at(name)).unwrap()
     }
 }
 
-fn text(view: &EditorView, cx: &App) -> String {
+pub(super) fn text(view: &EditorView, cx: &App) -> String {
     view.editor.read(cx).text().to_string()
 }
 
@@ -215,31 +231,16 @@ async fn the_buttons_do_what_the_keys_do(cx: &mut TestAppContext) {
     let setup = Setup::new("a.txt", "one\n", cx).await;
     setup.keys(cx, "x");
     setup.wait(cx, "a change", EditorView::is_unsaved);
-    let click = |label: &'static str, cx: &mut TestAppContext| {
-        let place = cx
-            .update_window(setup.window, |_, window, cx| {
-                window.draw(cx).clear(cx);
-                window
-                    .try_find_by_label(label)
-                    .expect(label)
-                    .bounds()
-                    .center()
-            })
-            .unwrap();
-        let mut cx = VisualTestContext::from_window(setup.window, cx);
-        cx.simulate_click(place, Modifiers::default());
-        cx.run_until_parked();
-    };
-    click("More", cx);
-    click("Undo", cx);
+    setup.click("More", cx);
+    setup.click("Undo", cx);
     setup.wait(cx, "no change", |view, cx| !view.is_unsaved(cx));
-    click("More", cx);
-    click("Do again", cx);
+    setup.click("More", cx);
+    setup.click("Do again", cx);
     setup.wait(cx, "the change again", EditorView::is_unsaved);
-    click("Save", cx);
+    setup.click("Save", cx);
     setup.wait(cx, "saving", |view, cx| !view.is_unsaved(cx));
     assert_eq!(setup.read("a.txt"), "xone\n");
-    click("More", cx);
-    click("Go to a line", cx);
+    setup.click("More", cx);
+    setup.click("Go to a line", cx);
     assert!(cx.update(|cx| setup.view.read(cx).line.is_some()));
 }

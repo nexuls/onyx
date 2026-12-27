@@ -14,8 +14,8 @@ use onyx_ui::components::{Available as _, Room, icon_button};
 use onyx_ui::tokens::space;
 use onyx_ui::{MenuCommands as _, menu_row};
 
-use super::{EditorEvent, EditorView};
-use crate::actions::{CONTEXT, GoToLine, Save, ToggleWrap};
+use super::{EditorEvent, EditorView, Way};
+use crate::actions::{CONTEXT, GoToLine, Save, ToggleWrap, TurnPage};
 
 /// The key context of the text itself.
 const TEXT: &str = "Input";
@@ -23,6 +23,38 @@ const TEXT: &str = "Input";
 impl EditorView {
     pub(super) fn toolbar(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
         let unsaved = self.is_unsaved(cx);
+        let is_page = self.is_page();
+        let (is_alone, offers_tab) = match self.way {
+            Way::Whole | Way::From(..) => (true, false),
+            Way::Beside => (false, true),
+            Way::Card => (false, false),
+        };
+        let (side, words) = if is_page {
+            (IconName::Code, "Edit the source")
+        } else {
+            (IconName::BookOpen, "Show the page")
+        };
+        let side = self.page.as_ref().map(|_| {
+            icon_button("side", side, Room::Row)
+                .accessibility_label(words)
+                .tooltip_with_action(words, &TurnPage, Some(CONTEXT))
+                .on_click(cx.listener(|view, _, window, cx| {
+                    view.turn_page(window, cx);
+                    window.focus(&view.focus_handle(cx), cx);
+                }))
+        });
+        let tab = offers_tab.then(|| {
+            icon_button("in-a-tab", IconName::SquareArrowOutUpRight, Room::Row)
+                .accessibility_label("Open in a tab")
+                .tooltip("Open in a tab")
+                .on_click(cx.listener(|_, _, _, cx| cx.emit(EditorEvent::TabWanted)))
+        });
+        // Beside the files there is no way to them, and room for more.
+        let steps = (!is_alone && !is_page).then(|| {
+            let undo = Self::tool("undo", IconName::Undo2, "Undo", Undo, TEXT, cx);
+            let redo = Self::tool("redo", IconName::Redo2, "Do again", Redo, TEXT, cx);
+            vec![undo, redo]
+        });
         let save = Self::tool("save", IconName::Save, "Save", Save, CONTEXT, cx);
         let find = Self::tool("find", IconName::Search, "Find", Search, TEXT, cx);
         let view = cx.weak_entity();
@@ -41,10 +73,14 @@ impl EditorView {
             .flex()
             .items_center()
             .gap(space::TIGHT)
-            .child(self.crumbs(cx))
+            .when(is_alone, |tools| tools.child(self.crumbs(cx)))
+            .children(steps.into_iter().flatten())
+            .when(!is_alone, |tools| tools.child(div().flex_1()))
+            .children(side)
             .child(save.available(unsaved))
-            .child(find)
-            .child(more)
+            // They act on the source.
+            .when(!is_page, |tools| tools.child(find).child(more))
+            .children(tab)
     }
 
     /// A button for a command. `context` is where its key works.

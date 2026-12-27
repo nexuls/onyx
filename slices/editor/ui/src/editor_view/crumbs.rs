@@ -9,7 +9,7 @@ use onyx_core::AbsPath;
 use onyx_ui::tokens::{radius, space};
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
 
-use super::{EditorEvent, EditorView};
+use super::{EditorEvent, EditorView, Way};
 
 /// More folders than this are left out in the middle.
 const MOST: usize = 4;
@@ -20,7 +20,7 @@ impl EditorView {
         let mut way = Vec::new();
         let mut next = self.path.parent();
         while let Some(folder) = next {
-            if let Some((start, name)) = &self.start
+            if let Way::From(start, name) = &self.way
                 && *start == folder
             {
                 way.push((folder, name.clone()));

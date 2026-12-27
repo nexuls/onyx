@@ -42,9 +42,13 @@ impl StatusLine {
     pub fn parts(&self, cx: &App) -> Option<StatusParts> {
         let (editor, _) = self.editor.as_ref()?;
         let view = editor.read(cx);
+        // A page has no lines to be on.
         let State::Open(open) = &view.state else {
             return None;
         };
+        if view.is_page() {
+            return None;
+        }
         let indent = match open.indent {
             Indent::Tab => "Tabs".into(),
             Indent::Spaces(count) => format!("Spaces: {count}"),

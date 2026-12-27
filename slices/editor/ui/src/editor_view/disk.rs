@@ -11,6 +11,7 @@ use onyx_core::AbsPath;
 use onyx_editor::{Document, FileWatch, OnDisk};
 
 use super::notice::Notice;
+use super::page::Page;
 use super::{EditorEvent, EditorView, State};
 
 /// Programs write in several steps, and git removes a file before it puts
@@ -52,6 +53,9 @@ impl EditorView {
     pub fn follow_to(&mut self, path: AbsPath, window: &mut Window, cx: &mut Context<Self>) {
         self.following = Self::follow(path.clone(), window, cx);
         self.path = path;
+        // It may be Markdown only now, and has other pictures nearby in any case.
+        self.page = Page::of(self, cx);
+        self.fill_page(cx);
         if matches!(self.notice, Some(Notice::Gone)) {
             self.set_notice(None, cx);
         }

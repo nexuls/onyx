@@ -4,18 +4,26 @@ use gpui_kit::assets::IconName;
 use gpui_kit::component::input::Editor;
 use gpui_kit::component::{Icon, Sizable as _};
 use gpui_kit::prelude::*;
-use gpui_kit::{AnyElement, Context, Window, div, px};
+use gpui_kit::{AnyElement, Context, Pixels, Window, div, px};
 use onyx_editor::OpenError;
 use onyx_ui::components::{Room, word_button};
 use onyx_ui::tokens::space;
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
 
 use super::notice::Notice;
+use super::page::Move;
 use super::{EditorEvent, EditorView, State};
-use crate::actions::{CONTEXT, GoToLine, Save, ToggleWrap};
+use crate::actions::{
+    CONTEXT, GoToLine, LineDown, LineUp, PAGE, PageDown, PageEnd, PageStart, PageUp, Save,
+    ToggleWrap, TurnPage,
+};
+
+/// How far an arrow key scrolls a page.
+const LINE: Pixels = px(48.0);
 
 impl Render for EditorView {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        self.paint_italics(cx);
         let body = match &self.state {
             // Nearly always shorter than anyone could read.
             // The rest is there at once, so that nothing jumps when files change.
@@ -28,12 +36,13 @@ impl Render for EditorView {
                 .flex_col()
                 .child(self.toolbar(cx))
                 .children(self.notice(cx))
-                .child(self.text())
+                .children(self.offer_pictures(cx))
+                .child(self.draw_page(cx).unwrap_or_else(|| self.text()))
                 .into_any_element(),
         };
         div()
             .id("text-editor")
-            .key_context(CONTEXT)
+            .key_context(if self.is_page() { PAGE } else { CONTEXT })
             .track_focus(&self.focus)
             .size_full()
             .flex()
@@ -47,20 +56,32 @@ impl Render for EditorView {
             .on_action(cx.listener(|view, _: &ToggleWrap, window, cx| {
                 view.toggle_wrap(window, cx);
             }))
+            .on_action(cx.listener(|view, _: &TurnPage, window, cx| view.turn_page(window, cx)))
+            .on_action(cx.listener(|view, _: &LineUp, _, cx| view.move_page(Move::By(-LINE), cx)))
+            .on_action(cx.listener(|view, _: &LineDown, _, cx| view.move_page(Move::By(LINE), cx)))
+            .on_action(cx.listener(|view, _: &PageUp, _, cx| {
+                view.move_page(Move::Screens(-1.0), cx);
+            }))
+            .on_action(cx.listener(|view, _: &PageDown, _, cx| {
+                view.move_page(Move::Screens(1.0), cx);
+            }))
+            .on_action(cx.listener(|view, _: &PageStart, _, cx| view.move_page(Move::ToStart, cx)))
+            .on_action(cx.listener(|view, _: &PageEnd, _, cx| view.move_page(Move::ToEnd, cx)))
             .child(body)
     }
 }
 
 impl EditorView {
-    fn text(&self) -> impl IntoElement + use<> {
-        div().flex_1().min_h_0().child(
+    fn text(&self) -> AnyElement {
+        let text = div().flex_1().min_h_0().child(
             Editor::new(&self.editor)
                 .appearance(false)
                 .bordered(false)
                 .readonly(matches!(self.notice, Some(Notice::Altered)))
                 .aria_label("Text")
                 .size_full(),
-        )
+        );
+        text.into_any_element()
     }
 
     /// The file is not shown, and this is why.

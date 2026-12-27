@@ -5,9 +5,10 @@ use gpui_kit::prelude::*;
 use gpui_kit::{App, Context, Entity, EventEmitter, FocusHandle, Focusable, Subscription, Task};
 use gpui_kit::{SharedString, Window};
 use onyx_core::AbsPath;
-use onyx_editor::{Document, Form, Indent, OpenError, Seen, language};
+use onyx_editor::{Document, Form, Indent, Link, OpenError, Seen, language};
 
 use self::notice::Notice;
+use self::page::Page;
 pub use self::status_line::{StatusLine, StatusParts};
 
 mod crumbs;
@@ -15,12 +16,15 @@ mod disk;
 mod edges;
 mod line;
 mod notice;
+mod page;
 mod render;
 mod saving;
 mod status_line;
 #[cfg(test)]
 mod tests;
 mod toolbar;
+
+use crate::Pictures;
 
 /// Larger texts have no colours, since finding them takes too long.
 const MOST_COLORED: usize = 1 << 20;
@@ -34,16 +38,23 @@ pub enum EditorEvent {
     OtherAppWanted(AbsPath),
     /// The user chose a folder on the way to the file.
     FolderWanted(AbsPath),
+    /// The user pressed a link that leads out of the text.
+    LinkWanted(Link),
+    /// The user wants the text in a tab of its own.
+    TabWanted,
 }
 
 /// One text file.
 pub struct EditorView {
     path: AbsPath,
-    /// Where the way to the file starts, and what that folder is called.
-    start: Option<(AbsPath, SharedString)>,
+    way: Way,
     editor: Entity<EditorState>,
     state: State,
     notice: Option<Notice>,
+    /// Only Markdown has one.
+    page: Option<Page>,
+    /// Without them, a page has no pictures.
+    pictures: Option<Pictures>,
     /// The field for the number of a line, while it is open.
     line: Option<(Entity<InputState>, Subscription)>,
     wraps: bool,
@@ -54,6 +65,18 @@ pub struct EditorView {
     following: Task<()>,
     opening: Task<()>,
     _edits: Subscription,
+}
+
+/// What is said about where the file is.
+enum Way {
+    /// Every folder.
+    Whole,
+    /// Those from this one on, which is called so.
+    From(AbsPath, SharedString),
+    /// Nothing, since the file is chosen right beside it.
+    Beside,
+    /// Nothing, since a title above it has the name, and a button to open it.
+    Card,
 }
 
 enum State {
@@ -82,8 +105,8 @@ impl EventEmitter<EditorEvent> for EditorView {}
 impl Focusable for EditorView {
     fn focus_handle(&self, cx: &App) -> FocusHandle {
         match self.state {
-            State::Open(_) => self.editor.focus_handle(cx),
-            State::Opening | State::Failed(_) => self.focus.clone(),
+            State::Open(_) if !self.is_page() => self.editor.focus_handle(cx),
+            State::Open(_) | State::Opening | State::Failed(_) => self.focus.clone(),
         }
     }
 }
@@ -104,16 +127,19 @@ impl EditorView {
         let mut view = Self {
             following: Self::follow(path.clone(), window, cx),
             path,
-            start: None,
+            way: Way::Whole,
             editor,
             state: State::Opening,
             notice: None,
+            page: None,
+            pictures: None,
             line: None,
             wraps: true,
             focus: cx.focus_handle(),
             opening: Task::ready(()),
             _edits: edits,
         };
+        view.page = Page::of(&view, cx);
         view.open(window, cx);
         view
     }
@@ -126,26 +152,56 @@ impl EditorView {
 
     /// Shows the way to the file only from this folder on, if it is inside.
     pub fn start_way_at(&mut self, folder: AbsPath, name: SharedString) {
-        self.start = Some((folder, name));
+        self.way = Way::From(folder, name);
     }
 
-    /// Whether the text would be lost now.
+    /// Leaves out the way to the file, for a place beside it, and offers a tab instead.
+    pub fn stand_beside(&mut self) {
+        self.way = Way::Beside;
+    }
+
+    /// Shows the whole way to the file, as at the beginning.
+    pub fn stand_alone(&mut self) {
+        self.way = Way::Whole;
+    }
+
+    /// Leaves out everything that is on the card around it already.
+    pub fn stand_on_card(&mut self) {
+        self.way = Way::Card;
+    }
+
+    /// Lets a page show pictures, those from the web once the user wants them.
+    pub fn set_pictures(&mut self, pictures: Option<Pictures>) {
+        self.pictures = pictures;
+    }
+
+    /// Whether there are changes that were not saved. Unlike [`is_unsaved`](Self::is_unsaved),
+    /// a file that is gone does not count.
     #[must_use]
-    pub fn is_unsaved(&self, cx: &App) -> bool {
-        // A file that is gone leaves its text only here.
-        if matches!(self.notice, Some(Notice::Gone)) {
-            return true;
-        }
+    pub fn is_changed(&self, cx: &App) -> bool {
         // `changed` follows with the next event, which may be too late for a tab
         // that is about to close. The lengths are always up to date.
         matches!(&self.state, State::Open(open)
             if open.changed || self.editor.read(cx).text().len() != open.saved.len())
     }
 
+    /// Whether the text would be lost now.
+    #[must_use]
+    pub fn is_unsaved(&self, cx: &App) -> bool {
+        // A file that is gone leaves its text only here.
+        matches!(self.notice, Some(Notice::Gone)) || self.is_changed(cx)
+    }
+
     /// Whether the file was read, or cannot be.
     #[must_use]
     pub const fn is_settled(&self) -> bool {
         !matches!(self.state, State::Opening)
+    }
+
+    /// Whether the file cannot be shown as a text.
+    #[must_use]
+    pub const fn has_failed(&self) -> bool {
+        matches!(self.state, State::Failed(_))
     }
 
     fn open(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -208,8 +264,9 @@ impl EditorView {
             changed: false,
             saving: None,
         });
+        self.fill_page(cx);
         if had_focus {
-            window.focus(&self.editor.focus_handle(cx), cx);
+            window.focus(&self.focus_handle(cx), cx);
         }
         cx.emit(EditorEvent::UnsavedChanged);
         cx.notify();
@@ -228,6 +285,7 @@ impl EditorView {
             open.changed = changed;
             cx.emit(EditorEvent::UnsavedChanged);
         }
+        self.fill_page(cx);
         cx.notify();
     }
 

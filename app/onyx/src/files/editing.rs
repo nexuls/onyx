@@ -101,6 +101,8 @@ impl Files {
                 }
                 Place::Geode(_) => cx.emit(FilesEvent::FolderWanted(folder.clone())),
             },
+            // Nobody follows links yet, and a text in a tab needs no other.
+            EditorEvent::LinkWanted(_) | EditorEvent::TabWanted => {}
             EditorEvent::OtherAppWanted(file) => cx.open_with_system(file.as_path()),
         }
     }
