@@ -14,6 +14,7 @@
 
 use std::io::{self, ErrorKind, Write as _};
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 use onyx_core::AbsPath;
 
@@ -64,6 +65,61 @@ pub fn save_cached(file: &AbsPath, content: &[u8]) -> io::Result<()> {
     new.write_all(content)?;
     new.persist(file.as_path())?;
     Ok(())
+}
+
+/// Makes room in a folder of [`save_cached`]: files that nobody has used for so long go, and
+/// then the oldest until the others have at most `room` bytes. Only files with this ending
+/// are touched. What was used is told by [`std::fs::File::set_modified`].
+///
+/// # Errors
+///
+/// Fails when the folder cannot be read. A file that cannot be removed stays.
+pub fn tidy_cached(folder: &AbsPath, ending: &str, room: u64, unused: Duration) -> io::Result<()> {
+    let mut files = Vec::new();
+    for entry in std::fs::read_dir(folder.as_path())? {
+        let path = entry?.path();
+        // Links are none of ours.
+        let Ok(metadata) = path.symlink_metadata() else {
+            continue;
+        };
+        let is_ours = path.extension().is_some_and(|it| it == ending);
+        if is_ours && metadata.is_file() {
+            files.push((metadata.modified()?, metadata.len(), path));
+        }
+    }
+    files.sort_unstable_by(|one, other| other.cmp(one));
+    let mut taken = 0_u64;
+    for (used, length, path) in files {
+        taken = taken.saturating_add(length);
+        let is_old = used.elapsed().is_ok_and(|time| time > unused);
+        if (is_old || taken > room)
+            && let Err(error) = std::fs::remove_file(&path)
+        {
+            log::debug!("a file stays in the cache: {error}");
+        }
+    }
+    Ok(())
+}
+
+/// Removes temporary folders of Onyx that stayed behind, because it was ended before it could
+/// do so. Their names begin with `prefix`, and nothing has changed in them for so long.
+pub fn sweep_temporary(folder: &Path, prefix: &str, unused: Duration) {
+    let entries = std::fs::read_dir(folder).into_iter().flatten().flatten();
+    for entry in entries {
+        let is_ours = entry.file_name().to_string_lossy().starts_with(prefix);
+        // Says nothing about where a link leads.
+        let Some(metadata) = entry.metadata().ok().filter(|_| is_ours) else {
+            continue;
+        };
+        let age = metadata.modified().ok().and_then(|it| it.elapsed().ok());
+        if metadata.is_dir()
+            && age.is_some_and(|age| age > unused)
+            // Folders of other users cannot be removed.
+            && let Err(error) = std::fs::remove_dir_all(entry.path())
+        {
+            log::debug!("a temporary folder stays: {error}");
+        }
+    }
 }
 
 /// Keeps a copy of a file under a new name before it gets replaced, and returns
@@ -132,6 +188,56 @@ mod tests {
         let mode = |path: &Path| path.metadata().unwrap().permissions().mode() & 0o777;
         assert_eq!(mode(file.as_path()), 0o600);
         assert_eq!(mode(file.as_path().parent().unwrap()), 0o700);
+    }
+
+    #[test]
+    fn a_full_cache_loses_what_was_not_used_for_longest() {
+        let folder = tempfile::tempdir().unwrap();
+        let hour = Duration::from_secs(3600);
+        let now = std::time::SystemTime::now();
+        for (name, hours) in [
+            ("a.pdf", 1),
+            ("b.pdf", 2),
+            ("c.pdf", 3),
+            ("d.pdf", 50),
+            ("e", 60),
+        ] {
+            let path = AbsPath::parse(folder.path().join(name)).unwrap();
+            save_cached(&path, b"1234").unwrap();
+            let file = std::fs::File::open(path.as_path()).unwrap();
+            file.set_modified(now - hour * hours).unwrap();
+        }
+        let left = |room| {
+            let path = AbsPath::parse(folder.path()).unwrap();
+            tidy_cached(&path, "pdf", room, hour * 48).unwrap();
+            let names = folder.path().read_dir().unwrap();
+            let names = names.map(|it| it.unwrap().file_name().into_string().unwrap());
+            let mut names: Vec<_> = names.collect();
+            names.sort();
+            names
+        };
+        assert_eq!(left(100), ["a.pdf", "b.pdf", "c.pdf", "e"]);
+        assert_eq!(left(8), ["a.pdf", "b.pdf", "e"]);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn only_old_folders_of_our_own_are_swept_away() {
+        let (folder, _) = folder();
+        let old = std::time::SystemTime::now() - Duration::from_secs(3600);
+        for name in ["our-old/a", "our-new/a", "old/a"] {
+            save(&AbsPath::parse(folder.path().join(name)).unwrap(), b"1").unwrap();
+        }
+        std::os::unix::fs::symlink(folder.path().join("old"), folder.path().join("our-link"))
+            .unwrap();
+        for name in ["our-old", "old"] {
+            let file = std::fs::File::open(folder.path().join(name)).unwrap();
+            file.set_modified(old).unwrap();
+        }
+        sweep_temporary(folder.path(), "our-", Duration::from_secs(60));
+        let is_there = |name| folder.path().join(name).exists();
+        assert!(!is_there("our-old") && is_there("our-new"));
+        assert!(is_there("old/a") && is_there("our-link"));
     }
 
     #[test]
