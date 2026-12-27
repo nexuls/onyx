@@ -29,6 +29,7 @@ impl Render for GlanceView {
             Shown::Picture(picture) => picture.clone().into_any_element(),
             Shown::Document(document) => document.clone().into_any_element(),
             Shown::Locked(locked) => locked.clone().into_any_element(),
+            Shown::Office(office) => office.clone().into_any_element(),
             Shown::Text(beginning) => page(beginning, &self.scroll, cx).into_any_element(),
             Shown::Folder(summary) => folder(summary, cx),
             Shown::Bytes(bytes) => {
@@ -77,6 +78,7 @@ impl GlanceView {
             Shown::Picture(_) => "Preview of the picture",
             Shown::Document(_) => "Preview of the document",
             Shown::Locked(_) => "Locked document",
+            Shown::Office(_) => "Office document",
             Shown::Text(_) => "Beginning of the text",
             Shown::Folder(_) => "What is in the folder",
             Shown::Bytes(_) => "Bytes of the file",

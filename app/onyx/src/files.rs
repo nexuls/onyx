@@ -35,7 +35,7 @@ mod viewing;
 
 pub(crate) use editing::losses;
 pub(crate) use reading::Spot;
-pub(crate) use viewing::viewer_tools;
+pub(crate) use viewing::{open_with, viewer_tools};
 
 /// What the tabs are for.
 #[derive(Clone, Debug, PartialEq, Eq)]

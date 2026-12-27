@@ -1,6 +1,6 @@
 //! Tests of documents beside the files, on the card and in a tab.
 
-use onyx_preview::testing::{pdf, read_here};
+use onyx_preview::testing::{FakeOffice, pdf, read_here, set_office, slides};
 
 use super::*;
 
@@ -54,4 +54,42 @@ async fn a_document_opens_on_the_card_and_in_a_tab(cx: &mut TestAppContext) {
     assert!(!look.shows("Next file"));
     look.keys("ctrl-g 9 enter");
     look.wait_until_shows("Page 9");
+}
+
+#[gpui_kit::test]
+async fn slides_are_made_when_asked_beside_the_files_and_at_once_elsewhere(
+    cx: &mut TestAppContext,
+) {
+    read_here();
+    let tree = Tree::new(&["a = hello"]);
+    tree.write_bytes("talk.odp", &slides(&["", "", ""]));
+    set_office(tree.path().as_path(), FakeOffice::Makes(pdf(3)));
+    let mut look = Look::at(&tree, "2 items", cx).await;
+    look.keys("end");
+    look.wait_until_shows("Show its pages");
+    let make = look.center("Show its pages");
+    look.click(make, 1);
+    look.wait_until_shows("Page 1");
+    look.keys("up");
+    look.wait_until_shows("Text tools");
+    // On the card nobody has to ask.
+    look.keys("down space");
+    look.wait_until_shows("Quick preview");
+    look.wait_until_shows("Page 1");
+    look.keys("enter");
+    look.wait_until_shows("Viewer");
+    look.wait_until_shows("Page 1");
+    assert_eq!(look.tabs()[1], "talk.odp");
+}
+
+#[gpui_kit::test]
+async fn without_libreoffice_another_app_is_offered(cx: &mut TestAppContext) {
+    let tree = Tree::new(&["a = hello"]);
+    tree.write_bytes("talk.odp", &slides(&[""]));
+    set_office(tree.path().as_path(), FakeOffice::Missing);
+    let mut look = Look::at(&tree, "2 items", cx).await;
+    look.keys("end");
+    look.wait_until_shows("Install LibreOffice to see the pages of this document here.");
+    assert!(!look.shows("Show its pages"));
+    assert_eq!(look.shows("Open with…"), onyx_apps::CAN_BE_LISTED);
 }

@@ -23,6 +23,8 @@ pub(crate) enum Request {
     Contents(DocumentKey),
     /// The text on a page.
     Words(DocumentKey, usize),
+    /// What the speaker wrote below each slide of an office document.
+    Notes,
     /// A part of a page.
     Part(DocumentKey, usize, PagePart),
 }
@@ -72,7 +74,7 @@ impl Request {
     }
 }
 
-/// Says that the body is a [`Contents`](crate::Contents) or [`Words`](crate::Words).
+/// Says that the body is no picture, but for example a [`Contents`](crate::Contents).
 const WRITTEN: u8 = 9;
 
 pub(crate) fn reply_written(result: Result<impl Serialize, Unreadable>) -> Reply {

@@ -93,6 +93,13 @@ impl Words {
         self.areas.push(area);
     }
 
+    /// Whether most letters are so small that they cannot be read in the largest zoom.
+    pub(crate) fn are_tiny(&self) -> bool {
+        const TINY: f32 = 3.0;
+        let is_tiny = |area: &&Area| area.bottom - area.top < TINY;
+        self.areas.iter().filter(is_tiny).count() * 2 > self.areas.len()
+    }
+
     /// `None` if it makes no sense. It comes from a helper that may have been taken over.
     pub(crate) fn checked(mut self, pages: usize) -> Option<Self> {
         let is_fine =

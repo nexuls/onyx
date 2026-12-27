@@ -5,7 +5,8 @@
 //! side with the queue, [`serve`] is theirs. What needs no decoding is told by [`glance`].
 //! This crate does not decide what is
 //! shown where. Small pictures are kept on the disk as the desktop wants it. [`Sight`] says
-//! which part of a picture is seen, and how large. [`opens`] tells which files have a view of
+//! which part of a picture is seen, and how large. `LibreOffice` makes the pages of
+//! office documents. [`opens`] tells which files have a view of
 //! their own.
 
 mod beginning;
@@ -18,6 +19,7 @@ mod glance;
 mod helper;
 mod ink;
 mod nearby;
+mod office;
 mod panel;
 mod pdf;
 mod picture;
@@ -44,6 +46,7 @@ pub use glance::{Glance, GlanceJob, glance};
 pub use helper::{is_helper, serve};
 pub use ink::{Form, Ink, LINE, Mark, Marks, Pen, Shape, Spot};
 pub use nearby::{Nearby, Way};
+pub use office::Pages;
 /// Tells when it is time to read [`Nearby`] again.
 pub use onyx_fs::FolderWatch;
 /// The ends of a [`GlanceJob`].

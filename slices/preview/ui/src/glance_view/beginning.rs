@@ -18,20 +18,13 @@ impl GlanceView {
         let events = job.events;
         let answer = cx.spawn(async move |view, cx| {
             let found = events.recv().await;
-            // Only the content has told, and a helper has to read these.
-            if let Ok(Event::Finished(found @ (Glance::Picture | Glance::Document))) = &found {
-                let is_picture = *found == Glance::Picture;
-                let _ = view.update(cx, |view: &mut Self, cx| {
-                    let answer = if is_picture {
-                        view.read_picture(file, cx)
-                    } else {
-                        view.read_document(file, cx)
-                    };
-                    if let Some(coming) = &mut view.coming {
-                        coming.reading = Some(answer);
-                    }
-                });
-                return;
+            // Only the content has told, and something else has to read these.
+            if let Ok(Event::Finished(found)) = &found {
+                let is_read =
+                    view.update(cx, |view: &mut Self, cx| view.read_found(found, &file, cx));
+                if is_read.unwrap_or(true) {
+                    return;
+                }
             }
             let is_strange = category == Category::Other;
             if is_strange && matches!(found, Ok(Event::Finished(Glance::Nothing))) {
@@ -49,7 +42,8 @@ impl GlanceView {
             let shown = match found {
                 Ok(Event::Finished(Glance::Text(beginning))) => Shown::Text(beginning.text.into()),
                 Ok(Event::Finished(Glance::Folder(summary))) => Shown::Folder(summary),
-                Ok(Event::Finished(Glance::Picture | Glance::Document)) | Err(_) => icon(None),
+                Ok(Event::Finished(Glance::Picture | Glance::Document | Glance::Office(_)))
+                | Err(_) => icon(None),
                 Ok(Event::Finished(Glance::Nothing)) => {
                     let mut shown = icon(Some("Files of this type have no preview.".into()));
                     if let Shown::Icon { bytes, .. } = &mut shown
@@ -64,5 +58,26 @@ impl GlanceView {
             let _ = view.update(cx, |view: &mut Self, cx| view.settle(shown, cx));
         });
         (job.control, answer)
+    }
+
+    /// Goes on with a file that needs more than a look. Says whether it is one.
+    fn read_found(&mut self, found: &Glance, file: &AbsPath, cx: &mut Context<Self>) -> bool {
+        let file = file.clone();
+        let answer = match found {
+            Glance::Picture => self.read_picture(file, cx),
+            Glance::Document => self.read_document(file, cx),
+            Glance::Office(pages) if self.has_pages_of(&file, *pages, cx) => {
+                self.read_document(file, cx)
+            }
+            Glance::Office(pages) => {
+                self.show_office(file, *pages, cx);
+                return true;
+            }
+            Glance::Text(_) | Glance::Folder(_) | Glance::Nothing => return false,
+        };
+        if let Some(coming) = &mut self.coming {
+            coming.reading = Some(answer);
+        }
+        true
     }
 }

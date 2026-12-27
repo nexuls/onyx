@@ -13,11 +13,11 @@ use std::time::{Duration, SystemTime};
 
 use async_channel::{Receiver, Sender};
 use onyx_core::AbsPath;
-use onyx_fs::ChangeError;
 use onyx_platform::confined::{Confined, Program};
 use onyx_platform::thumbnail_folder;
 use onyx_platform::volumes::{Place, place_of};
 
+pub use self::error::PreviewError;
 use self::given::Given;
 pub use self::given::Origin;
 use crate::helper;
@@ -25,6 +25,7 @@ use crate::picture::{Decoded, Picture, Side, Unreadable};
 use crate::settings::Reach;
 
 pub(crate) mod asking;
+mod error;
 mod given;
 mod reading;
 #[cfg(test)]
@@ -53,26 +54,6 @@ impl Urgency {
             Self::Visible | Self::Ahead => Duration::from_secs(5),
         }
     }
-}
-
-/// Why there is no picture.
-#[derive(Debug, thiserror::Error)]
-pub enum PreviewError {
-    /// The file is gone, may not be read, or is a pipe or a device.
-    #[error(transparent)]
-    NotOpened(#[from] ChangeError),
-    /// The system does not let us start a helper. The file may be fine.
-    #[error("files cannot be read safely now: {0}")]
-    NoHelper(#[source] io::Error),
-    /// The file is on another computer, and those are left out.
-    #[error("the file is on another computer")]
-    FarAway,
-    /// The picture could not be brought here.
-    #[error("the picture did not come: {0}")]
-    NotFetched(#[source] io::Error),
-    /// The file is to blame.
-    #[error(transparent)]
-    Unreadable(#[from] Unreadable),
 }
 
 /// What comes in the end.

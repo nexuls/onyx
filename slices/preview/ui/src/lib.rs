@@ -12,6 +12,7 @@ mod document_view;
 mod glance_view;
 mod locked_view;
 mod maker;
+mod office_view;
 mod picture_view;
 mod presenting;
 mod sheets;

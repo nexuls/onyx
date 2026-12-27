@@ -10,6 +10,7 @@ use onyx_core::{AbsPath, Category};
 use onyx_fs::{category_by_name, open_file, read_entry};
 
 use crate::decode::{START, is_drawing};
+use crate::office::{self, Kind, Pages, is_named_office};
 use crate::pdf::is_pdf;
 
 /// How a file can be looked at.
@@ -19,12 +20,18 @@ pub enum Look {
     Picture,
     /// Pages.
     Document,
+    /// Pages that another program has to make first.
+    Office(Pages),
 }
 
 /// Whether there is a view for this file. Blocks.
 #[must_use]
 pub fn opens(path: &AbsPath) -> bool {
-    look_of(path).is_some()
+    match look_of(path) {
+        // The usual app has more to show of it.
+        None | Some(Look::Office(Pages::NoProgram)) => false,
+        Some(Look::Picture | Look::Document | Look::Office(Pages::Kept | Pages::ToMake)) => true,
+    }
 }
 
 /// The view for a file, if there is one. Blocks.
@@ -41,7 +48,10 @@ pub fn look_of(path: &AbsPath) -> Option<Look> {
     }
     let mut start = Vec::new();
     let file = open_file(path).ok()?;
-    file.take(START).read_to_end(&mut start).ok()?;
+    (&file).take(START).read_to_end(&mut start).ok()?;
+    if Kind::of(path, &start).is_some() {
+        return Some(Look::Office(office::pages(path, &file)));
+    }
     if category != Category::Document {
         let is_picture = match image::guess_format(&start) {
             Ok(format) => ImageFormat::reading_enabled(&format),
@@ -67,7 +77,7 @@ pub fn seems(path: &AbsPath) -> Category {
 /// Whether a file with this name may have a small picture. Cheap enough for every frame.
 #[must_use]
 pub fn has_thumbnail(path: &AbsPath) -> bool {
-    seems(path) == Category::Image || is_named_pdf(path)
+    seems(path) == Category::Image || is_named_pdf(path) || is_named_office(path)
 }
 
 fn is_named_pdf(path: &AbsPath) -> bool {
@@ -82,10 +92,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn only_names_of_pictures_and_pdfs_promise_a_small_picture() {
+    fn only_names_of_pictures_and_documents_promise_a_small_picture() {
         for (name, wanted) in [
             ("a.jpg", true),
             ("a.Pdf", true),
+            ("a.PPTX", true),
             ("a.md", false),
             ("pdf", false),
         ] {

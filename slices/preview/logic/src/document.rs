@@ -1,4 +1,5 @@
 //! [`Document`]: an open PDF, which gives its pages, words and links when asked (PRV-06).
+//! Office documents become one first, which takes seconds.
 //!
 //! Each has a thread and a helper of its own, so that turning pages waits for nothing else.
 //! The helper keeps the file open between questions, and goes when nobody asks for a while.
@@ -31,6 +32,7 @@ mod words;
 #[derive(Debug)]
 pub struct Document {
     contents: Arc<Contents>,
+    notes: Vec<String>,
     line: Arc<Line>,
 }
 
@@ -66,6 +68,7 @@ impl Document {
             let line = Arc::new(Line::default());
             let document = Self {
                 contents: Arc::clone(reader.contents()),
+                notes: reader.take_notes(),
                 line: Arc::clone(&line),
             };
             // Fails when nobody waits any more, and the document is closed by that.
@@ -81,6 +84,19 @@ impl Document {
     #[must_use]
     pub const fn contents(&self) -> &Arc<Contents> {
         &self.contents
+    }
+
+    /// What the speaker wrote below this slide. `None` if the document has no notes at all.
+    #[must_use]
+    pub fn note(&self, page: usize) -> Option<&str> {
+        self.has_notes().then_some(())?;
+        self.notes.get(page).map(String::as_str)
+    }
+
+    /// Whether there is a note for any slide.
+    #[must_use]
+    pub fn has_notes(&self) -> bool {
+        self.notes.iter().any(|note| !note.is_empty())
     }
 
     /// Asks for the picture of a part of a page. It never waits.

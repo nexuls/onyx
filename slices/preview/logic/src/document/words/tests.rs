@@ -88,3 +88,16 @@ fn an_answer_without_sense_is_refused() {
     }
     assert_eq!(linked.checked(3).unwrap().links.len(), 1);
 }
+
+#[test]
+fn letters_of_a_squeezed_table_are_tiny() {
+    let words = |height: f32| {
+        let mut words = Words::default();
+        for letter in "abc".chars() {
+            words.push(letter, Area::between((0.0, 0.0), (1.0, height)));
+        }
+        words
+    };
+    assert!(words(1.5).are_tiny() && !words(4.0).are_tiny());
+    assert!(!Words::default().are_tiny());
+}

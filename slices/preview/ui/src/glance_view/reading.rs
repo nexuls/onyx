@@ -8,8 +8,24 @@ use onyx_preview::{Document, PreviewError, Unreadable};
 use super::{GlanceView, Shown, icon, sentence};
 use crate::document_view::DocumentView;
 use crate::locked_view::LockedView;
+use crate::picture_view::PictureView;
 
 impl GlanceView {
+    /// The picture on screen, if there is one.
+    pub(crate) const fn picture(&self) -> Option<&Entity<PictureView>> {
+        match &self.shown {
+            Shown::Picture(picture) => Some(picture),
+            Shown::Nothing
+            | Shown::Document(_)
+            | Shown::Locked(_)
+            | Shown::Office(_)
+            | Shown::Text(_)
+            | Shown::Folder(_)
+            | Shown::Bytes(_)
+            | Shown::Icon { .. } => None,
+        }
+    }
+
     /// The document on screen, if there is one.
     pub(crate) const fn document(&self) -> Option<&Entity<DocumentView>> {
         match &self.shown {
@@ -17,6 +33,7 @@ impl GlanceView {
             Shown::Nothing
             | Shown::Picture(_)
             | Shown::Locked(_)
+            | Shown::Office(_)
             | Shown::Text(_)
             | Shown::Folder(_)
             | Shown::Bytes(_)
@@ -37,6 +54,7 @@ impl GlanceView {
             Shown::Locked(locked) => locked.read(cx).focus(cx),
             Shown::Nothing
             | Shown::Picture(_)
+            | Shown::Office(_)
             | Shown::Text(_)
             | Shown::Folder(_)
             | Shown::Bytes(_)
@@ -55,6 +73,7 @@ impl GlanceView {
             }
             Shown::Nothing
             | Shown::Picture(_)
+            | Shown::Office(_)
             | Shown::Text(_)
             | Shown::Folder(_)
             | Shown::Bytes(_)

@@ -2,7 +2,13 @@
 //! the app itself can start.
 
 use std::fmt::Write as _;
+use std::fs::File;
+use std::io::{self, Seek as _, Write as _};
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Mutex, PoisonError};
+
+use onyx_core::AbsPath;
 
 static READS_HERE: AtomicBool = AtomicBool::new(false);
 
@@ -13,6 +19,60 @@ pub fn read_here() {
 
 pub(crate) fn is_read_here() -> bool {
     READS_HERE.load(Ordering::Relaxed)
+}
+
+/// For the documents in these folders, as tests run at the same time.
+static OFFICES: Mutex<Vec<(PathBuf, FakeOffice)>> = Mutex::new(Vec::new());
+
+/// Stands for `LibreOffice`.
+#[derive(Clone, Debug)]
+pub enum FakeOffice {
+    /// It is not installed.
+    Missing,
+    /// It makes this PDF of every document.
+    Makes(String),
+}
+
+/// From now on, for documents in this folder, neither the installed `LibreOffice` nor the
+/// cache of the user is touched.
+pub fn set_office(folder: &Path, office: FakeOffice) {
+    let mut offices = OFFICES.lock().unwrap_or_else(PoisonError::into_inner);
+    offices.retain(|(it, _)| it != folder);
+    offices.push((folder.to_owned(), office));
+}
+
+pub(crate) fn office(document: &AbsPath) -> Option<FakeOffice> {
+    let offices = OFFICES.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut offices = offices.iter();
+    let office = offices.find(|(folder, _)| document.as_path().starts_with(folder));
+    office.map(|(_, office)| office.clone())
+}
+
+/// A `.odp` with these notes, one for each slide. It has nothing else in it.
+#[must_use]
+pub fn slides(notes: &[&str]) -> Vec<u8> {
+    const NAMES: &str = "urn:oasis:names:tc:opendocument:xmlns";
+    let pages = notes.iter().map(|note| {
+        format!("<d:page><p:notes><d:frame><t:p>{note}</t:p></d:frame></p:notes></d:page>")
+    });
+    let content = format!(
+        "<o:document xmlns:o='{NAMES}:office:1.0' xmlns:d='{NAMES}:drawing:1.0'
+           xmlns:p='{NAMES}:presentation:1.0' xmlns:t='{NAMES}:text:1.0'>{}</o:document>",
+        pages.collect::<String>(),
+    );
+    let mut archive = zip::ZipWriter::new(io::Cursor::new(Vec::new()));
+    let options = zip::write::SimpleFileOptions::default();
+    // Writing into the memory cannot fail.
+    let _ = archive.start_file("content.xml", options);
+    let _ = archive.write_all(content.as_bytes());
+    archive.finish().map_or_default(io::Cursor::into_inner)
+}
+
+pub(crate) fn file_with(content: &str) -> io::Result<File> {
+    let mut file = tempfile::tempfile()?;
+    file.write_all(content.as_bytes())?;
+    file.rewind()?;
+    Ok(file)
 }
 
 /// A PDF with so many pages. Each says its number, has a link to the web and one to the first

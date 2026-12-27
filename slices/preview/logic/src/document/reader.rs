@@ -1,17 +1,18 @@
 //! [`Reader`]: the file of an open document, and the helper that reads it.
 
 use std::fs::File;
-use std::io;
+use std::io::{self, Read as _, Seek as _};
 use std::sync::Arc;
 use std::time::Duration;
 
 use async_channel::Sender;
 use onyx_core::AbsPath;
-use onyx_fs::open_file;
+use onyx_fs::{ChangeError, open_file};
 use onyx_platform::confined::{Confined, Patience, Reply};
 
 use super::{Contents, Document, Words};
 use crate::helper;
+use crate::office::{Kind, make, to_pdf};
 use crate::picture::{Picture, Side, Unreadable};
 use crate::queue::PreviewError;
 use crate::queue::asking::send;
@@ -19,6 +20,9 @@ use crate::wire::{self, DocumentKey, PagePart, Request};
 
 /// For a page, or for the whole file at first.
 const TIME: Duration = Duration::from_secs(20);
+
+/// Letters of a note. Nobody reads more while speaking.
+const LONGEST: usize = 10_000;
 
 /// Who reads the files.
 pub(super) enum Desk {
@@ -36,6 +40,14 @@ impl Desk {
             return Ok(Self::Here(crate::pdf::Desk::default()));
         }
         Ok(Self::Helper(helper::start(helper::program()?)))
+    }
+
+    fn rest(&mut self) {
+        match self {
+            Self::Helper(helper) => helper.rest(),
+            #[cfg(feature = "test-support")]
+            Self::Here(desk) => *desk = crate::pdf::Desk::default(),
+        }
     }
 
     fn ask(
@@ -62,6 +74,7 @@ pub(super) struct Reader {
     key: DocumentKey,
     desk: Desk,
     contents: Arc<Contents>,
+    notes: Vec<String>,
 }
 
 impl Reader {
@@ -71,21 +84,50 @@ impl Reader {
         mut desk: Desk,
         answer: &Sender<Result<Document, PreviewError>>,
     ) -> Result<Self, PreviewError> {
-        let file = open_file(path)?;
+        let original = open_file(path)?;
         let given_up = || answer.is_closed();
+        let kind = kind_of(path, &original)?;
+        let mut file = match kind {
+            Some(kind) => to_pdf(path, &original, kind, &given_up)?,
+            None => original.try_clone().map_err(ChangeError::from)?,
+        };
         let patience = Patience {
             time: TIME,
             given_up: &given_up,
         };
-        let request = Request::Contents(key.clone());
-        let reply = desk.ask(&file, &request, patience)?;
-        let contents = wire::parse_written::<Contents>(&reply)?;
-        let contents = contents.checked().ok_or(Unreadable::Harmful)?;
+        let mut contents = read_contents(&mut desk, &file, &key, patience)?;
+        if let Some(kind) = kind.and_then(Kind::on_paper)
+            && is_squeezed(&mut desk, &file, &key, &contents, patience)
+        {
+            file = make(path, &original, kind, &given_up)?;
+            // The helper still has the other one open.
+            desk.rest();
+            contents = read_contents(&mut desk, &file, &key, patience)?;
+        }
+        let mut notes = Vec::new();
+        if kind.is_some_and(Kind::has_notes) {
+            let reply = desk.ask(&original, &Request::Notes, patience);
+            let found = reply.and_then(|it| Ok(wire::parse_written::<Vec<String>>(&it)?));
+            match found {
+                // They would stand beside other slides.
+                Ok(found) if found.len() != contents.pages.len() => {
+                    log::info!("the notes do not fit to the slides");
+                }
+                Ok(found) => notes = found,
+                Err(error) => log::info!("the slides have no notes: {error}"),
+            }
+        }
+        for note in &mut notes {
+            if let Some((end, _)) = note.char_indices().nth(LONGEST) {
+                note.truncate(end);
+            }
+        }
         Ok(Self {
             file,
             key,
             desk,
             contents: Arc::new(contents),
+            notes,
         })
     }
 
@@ -93,13 +135,14 @@ impl Reader {
         &self.contents
     }
 
+    /// One for each page, or none at all.
+    pub(super) fn take_notes(&mut self) -> Vec<String> {
+        std::mem::take(&mut self.notes)
+    }
+
     /// Closes the document until somebody asks again.
     pub(super) fn rest(&mut self) {
-        match &mut self.desk {
-            Desk::Helper(helper) => helper.rest(),
-            #[cfg(feature = "test-support")]
-            Desk::Here(desk) => *desk = crate::pdf::Desk::default(),
-        }
+        self.desk.rest();
     }
 
     pub(super) fn part(
@@ -133,4 +176,41 @@ impl Reader {
         let pages = self.contents.pages.len();
         Ok(words.checked(pages).ok_or(Unreadable::Harmful)?)
     }
+}
+
+fn read_contents(
+    desk: &mut Desk,
+    file: &File,
+    key: &DocumentKey,
+    patience: Patience<'_>,
+) -> Result<Contents, PreviewError> {
+    let reply = desk.ask(file, &Request::Contents(key.clone()), patience)?;
+    let contents = wire::parse_written::<Contents>(&reply)?;
+    Ok(contents.checked().ok_or(Unreadable::Harmful)?)
+}
+
+/// Whether a long table was made so small that nobody can read it.
+fn is_squeezed(
+    desk: &mut Desk,
+    file: &File,
+    key: &DocumentKey,
+    contents: &Contents,
+    patience: Patience<'_>,
+) -> bool {
+    let Some(page) = contents.long_page() else {
+        return false;
+    };
+    let reply = desk.ask(file, &Request::Words(key.clone(), page), patience);
+    let words = reply.and_then(|it| Ok(wire::parse_written::<Words>(&it)?));
+    // Too much for the helper is too much for one page as well.
+    words.map_or(true, |words| words.are_tiny())
+}
+
+/// Whether it is an office document, which has to become a PDF first.
+fn kind_of(path: &AbsPath, mut file: &File) -> Result<Option<Kind>, PreviewError> {
+    let mut start = Vec::new();
+    let read = file.take(16).read_to_end(&mut start);
+    read.and_then(|_| file.rewind())
+        .map_err(ChangeError::from)?;
+    Ok(Kind::of(path, &start))
 }

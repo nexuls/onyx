@@ -7,10 +7,10 @@ use std::io;
 
 use onyx_platform::confined::{self, Confined, Limits, Program, Reply};
 
-use crate::decode;
 use crate::pdf::{self, Desk};
 use crate::picture::{Side, Unreadable};
 use crate::wire::{self, Request};
+use crate::{decode, office};
 
 /// Makes the app a helper. Nobody has to type it, so it says what it is for.
 const ARGUMENT: &str = "--read-files-for-onyx";
@@ -53,6 +53,7 @@ pub(crate) fn answer(desk: &mut Desk, file: File, request: &[u8]) -> Reply {
     match request {
         Request::Picture(side) => wire::reply(decode::decode(file, Side::new(side))),
         Request::Contents(key) => wire::reply_written(desk.open(file, key).map(pdf::contents)),
+        Request::Notes => wire::reply_written(office::notes(file)),
         Request::Words(key, page) => {
             let words = desk.open(file, key).and_then(|it| pdf::words(it, page));
             wire::reply_written(words)

@@ -11,6 +11,7 @@ use super::asking::{Asked, ask};
 use super::{Answer, PreviewError, Shared, Urgency, Work};
 use crate::cache::Entry;
 use crate::decode::smaller_picture;
+use crate::office::{Kept, is_named_office};
 use crate::picture::{Decoded, Picture, Side, Unreadable};
 use crate::settings::Reach;
 
@@ -45,6 +46,16 @@ impl Shared {
             return Ok(found.picture);
         }
 
+        // The first page of an office document, if somebody has looked at it before.
+        let pages = is_named_office(&work.path).then(|| Kept::of(&work.path, &file));
+        let pages = pages.flatten().and_then(|kept| kept.find());
+        let (file, metadata) = match pages {
+            Some(pages) => {
+                let metadata = pages.metadata().map_err(ChangeError::from)?;
+                (pages, metadata)
+            }
+            None => (file, metadata),
+        };
         let kept = entry.zip(Entry::kept_size(work.side));
         let side = kept.as_ref().map_or(work.side, |(_, side)| *side);
         let decoded = self.decode(work, &file, &metadata, side, helper)?;
@@ -113,6 +124,9 @@ impl Shared {
                 PreviewError::NotOpened(_)
                 | PreviewError::NotFetched(_)
                 | PreviewError::NoHelper(_)
+                | PreviewError::NoOffice
+                | PreviewError::NotConverted(_)
+                | PreviewError::Refused
                 | PreviewError::FarAway,
             ) => {}
         }

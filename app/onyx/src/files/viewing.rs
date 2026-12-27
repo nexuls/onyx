@@ -134,13 +134,18 @@ impl Files {
     }
 }
 
-/// The buttons of a viewer that belong to other slices.
-pub(crate) fn viewer_tools() -> Vec<ViewerTool> {
-    let with = onyx_apps::CAN_BE_LISTED.then(|| ViewerTool {
+/// Lets the user choose an app, where the system lists them.
+pub(crate) fn open_with() -> Option<ViewerTool> {
+    onyx_apps::CAN_BE_LISTED.then(|| ViewerTool {
         icon: IconName::AppWindow,
         words: "Open with…",
         action: Box::new(OpenWith),
-    });
+    })
+}
+
+/// The buttons of a viewer that belong to other slices.
+pub(crate) fn viewer_tools() -> Vec<ViewerTool> {
+    let with = open_with();
     let properties = ViewerTool {
         icon: IconName::Info,
         words: "Properties",

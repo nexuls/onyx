@@ -68,7 +68,11 @@ impl ViewerView {
             nearby: None,
             _following: Self::follow(&path, cx),
         };
-        let glance = cx.new(|_| GlanceView::new(pictures));
+        let glance = cx.new(|_| {
+            let mut glance = GlanceView::new(pictures);
+            glance.make_pages_at_once();
+            glance
+        });
         Self::new(looked(path), place, glance, cx)
     }
 

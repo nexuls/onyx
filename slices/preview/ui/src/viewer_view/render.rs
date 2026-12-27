@@ -145,7 +145,8 @@ impl ViewerView {
         let is_card = matches!(self.place, Place::Card(_));
         let has_picture = self.glance.read(cx).picture().is_some();
         // In a tab, only pictures have neighbours.
-        let has_document = self.glance.read(cx).keys(cx).is_some();
+        let glance = self.glance.read(cx);
+        let has_document = glance.is_office() || glance.keys(cx).is_some();
         let turn = has_picture.then(|| {
             Self::button(
                 "turn",

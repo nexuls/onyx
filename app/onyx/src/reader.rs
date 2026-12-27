@@ -17,7 +17,7 @@ use onyx_preview_ui::GlanceView;
 use onyx_ui::{Shortcut, ShortcutGroup, main_key};
 
 use self::coming::{Coming, Next};
-use crate::files::Files;
+use crate::files::{Files, open_with};
 use crate::own_app::View;
 use crate::thumbnails;
 
@@ -105,12 +105,19 @@ impl EventEmitter<ReaderEvent> for Reader {}
 impl Reader {
     /// Shows nothing yet.
     pub(crate) fn new(around: Around, files: WeakEntity<Files>, cx: &mut Context<Self>) -> Self {
-        let pictures = thumbnails::model(cx);
+        let mut glance = GlanceView::new(thumbnails::model(cx));
+        match (around, open_with()) {
+            (Around::Card, _) => glance.make_pages_at_once(),
+            // Whoever walks through a folder wants no other program to start.
+            (Around::Files, Some(tool)) => glance.set_elsewhere(tool),
+            (Around::Files, None) => {}
+        }
+        let glance = cx.new(|_| glance);
         Self {
             files,
             around,
             file: None,
-            glance: cx.new(|_| GlanceView::new(pictures)),
+            glance,
             text: None,
             coming: None,
             in_tab: false,

@@ -8,6 +8,7 @@ use onyx_fs::open_file;
 use onyx_jobs::Job;
 
 use crate::beginning::Beginning;
+use crate::office::Pages;
 use crate::recognise::{Look, look_of};
 use crate::summary::Summary;
 
@@ -20,6 +21,8 @@ pub enum Glance {
     Picture,
     /// It has pages, which a helper has to read.
     Document,
+    /// It has pages that another program has to make first.
+    Office(Pages),
     /// What is in it.
     Folder(Summary),
     /// It has nothing to show here, or cannot be read.
@@ -49,6 +52,7 @@ fn look(path: &AbsPath, category: Category, goes_on: impl Fn() -> bool) -> Glanc
             match look_of(path) {
                 Some(Look::Picture) => return Glance::Picture,
                 Some(Look::Document) => return Glance::Document,
+                Some(Look::Office(pages)) => return Glance::Office(pages),
                 None => {}
             }
             let file = open_file(path).ok();

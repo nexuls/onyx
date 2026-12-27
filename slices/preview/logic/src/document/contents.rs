@@ -43,7 +43,17 @@ pub struct Place {
 // Numbers that are none are refused when this is read.
 impl Eq for Place {}
 
+/// No page of a PDF can be much longer, in points. Programs make what is on it smaller
+/// instead.
+const LONG: f32 = 10_000.0;
+
 impl Contents {
+    /// A page that may have been made smaller to fit into a PDF.
+    pub(crate) fn long_page(&self) -> Option<usize> {
+        let is_long = |page: &PageSize| page.width.max(page.height) > LONG;
+        self.pages.iter().position(is_long)
+    }
+
     /// `None` if it makes no sense. It comes from a helper that may have been taken over.
     pub(crate) fn checked(mut self) -> Option<Self> {
         let is_length = |it: f32| it.is_finite() && (0.1..1.0e6).contains(&it);

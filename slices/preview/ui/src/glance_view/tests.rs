@@ -3,6 +3,7 @@
 use std::time::Instant;
 
 use gpui_kit::{AnyWindowHandle, TestAppContext, WindowOptions};
+use onyx_preview::testing::{FakeOffice, pdf, read_here, set_office};
 use onyx_testkit::Tree;
 
 use super::*;
@@ -70,6 +71,32 @@ async fn the_old_preview_stays_until_the_new_one_is_there(cx: &mut TestAppContex
     let label = view.read_with(cx, |view, _| view.label());
     assert_eq!(label, "Beginning of the text");
     assert_eq!(settle(&view, cx), "What is in the folder");
+}
+
+#[gpui_kit::test]
+async fn an_office_document_gets_its_pages_when_they_are_wanted(cx: &mut TestAppContext) {
+    read_here();
+    let tree = Tree::new(&["a.docx = PK\u{3}\u{4}"]);
+    let folder = tree.path();
+    let (_, view) = open(cx).await;
+    // Beside the files nothing starts by itself.
+    set_office(folder.as_path(), FakeOffice::Makes(pdf(2)));
+    show(&view, &tree, "a.docx", Category::Document, cx);
+    assert_eq!(settle(&view, cx), "Office document");
+    assert!(view.read_with(cx, GlanceView::is_drawn));
+
+    set_office(folder.as_path(), FakeOffice::Missing);
+    view.update(cx, |view, _| view.make_pages_at_once());
+    show(&view, &tree, "a.docx", Category::Document, cx);
+    assert_eq!(settle(&view, cx), "Office document");
+
+    set_office(folder.as_path(), FakeOffice::Makes(pdf(2)));
+    show(&view, &tree, "a.docx", Category::Document, cx);
+    let start = Instant::now();
+    while settle(&view, cx) != "Preview of the document" {
+        assert!(start.elapsed() < Duration::from_secs(10), "no pages");
+        std::thread::sleep(Duration::from_millis(2));
+    }
 }
 
 #[test]

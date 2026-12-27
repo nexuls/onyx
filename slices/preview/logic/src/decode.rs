@@ -1,15 +1,15 @@
 //! Reads pictures. [`decode`] runs in the helper only, as the files may be broken or hostile.
 //!
-//! Of a PDF, the first page is the picture. What a file is, its first bytes say. Its name plays no part.
+//! Of a PDF, the first page is the picture, and of an office document the one it brings along. What a file is, its first bytes say. Its name plays no part.
 
 use std::fs::File;
-use std::io::{BufReader, Read as _, Seek as _};
+use std::io::{BufRead, BufReader, Read as _, Seek, SeekFrom};
 
 use image::metadata::Orientation;
 use image::{DynamicImage, ImageDecoder as _, ImageError, ImageFormat, ImageReader, Limits};
 
-use crate::pdf;
 use crate::picture::{Decoded, Side, Size, Unreadable};
+use crate::{office, pdf};
 
 mod jpeg;
 mod shrink;
@@ -22,6 +22,9 @@ mod tests;
 
 /// The most memory for the pixels of one picture. Enough for 170 megapixels.
 const MOST: u64 = 512 << 20;
+
+/// The most bytes of a file in an archive, once it is unpacked.
+pub(crate) const MOST_BYTES: u64 = 64 << 20;
 
 /// How much of a file tells what it is. Drawings may begin with a long comment.
 pub(crate) const START: u64 = 4 << 10;
@@ -42,23 +45,36 @@ pub(crate) fn decode(mut file: File, side: Side) -> Result<Decoded, Unreadable> 
     if pdf::is_pdf(&start) {
         return pdf::cover(file, side);
     }
+    if office::is_package(&start) {
+        return office::thumbnail(file, side);
+    }
     let raw = match image::guess_format(&start) {
         Ok(ImageFormat::Jpeg) => match jpeg::read(&file, side) {
             Some(raw) => raw,
             // The other decoder is slower, but forgives more.
-            None => read_all(file, ImageFormat::Jpeg)?,
+            None => read_all(BufReader::new(file), ImageFormat::Jpeg)?,
         },
-        Ok(format) => read_all(file, format)?,
+        Ok(format) => read_all(BufReader::new(file), format)?,
         Err(_) if is_drawing(&start) => return svg::read(file, side),
         Err(_) => return Err(Unreadable::Unknown),
     };
     Ok(shrink::finish(raw, side))
 }
 
+/// Reads a picture that was in another file.
+pub(crate) fn decode_bytes(
+    content: impl BufRead + Seek,
+    format: ImageFormat,
+    side: Side,
+) -> Result<Decoded, Unreadable> {
+    Ok(shrink::finish(read_all(content, format)?, side))
+}
+
 /// Reads the first picture of a file in full size.
-fn read_all(mut file: File, format: ImageFormat) -> Result<Raw, Unreadable> {
-    file.rewind().map_err(|_| Unreadable::Broken)?;
-    let mut reader = ImageReader::with_format(BufReader::new(file), format);
+fn read_all(mut content: impl BufRead + Seek, format: ImageFormat) -> Result<Raw, Unreadable> {
+    let start = content.seek(SeekFrom::Start(0));
+    start.map_err(|_| Unreadable::Broken)?;
+    let mut reader = ImageReader::with_format(content, format);
     let mut limits = Limits::default();
     limits.max_alloc = Some(MOST);
     reader.limits(limits);

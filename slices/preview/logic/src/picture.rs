@@ -96,7 +96,7 @@ pub enum Unreadable {
     #[error("the file is damaged")]
     Broken,
     /// It would take too much memory.
-    #[error("the picture is too large to be shown")]
+    #[error("it is too large to be shown")]
     TooLarge,
     /// Nobody can read it without its password.
     #[error("the file is protected with a password")]

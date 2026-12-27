@@ -4,6 +4,7 @@
 //! What was shown stays until the next preview is there, so that nothing flashes while the
 //! user walks through a folder.
 
+use std::rc::Rc;
 use std::time::Duration;
 
 use gpui_kit::{
@@ -13,13 +14,15 @@ use gpui_kit::{
 use onyx_core::{AbsPath, Category};
 use onyx_preview::{Control, Side, Summary};
 
-use crate::ThumbnailModel;
 use crate::bytes_view::BytesView;
 use crate::document_view::DocumentView;
 use crate::locked_view::LockedView;
+use crate::office_view::{Making, OfficeView};
 use crate::picture_view::{How, PictureView, Source};
+use crate::{ThumbnailModel, ViewerTool};
 
 mod beginning;
+mod office;
 mod reading;
 mod render;
 #[cfg(test)]
@@ -32,6 +35,9 @@ const PATIENCE: Duration = Duration::from_millis(300);
 pub struct GlanceView {
     /// Without them, pictures have only an icon.
     pictures: Option<Entity<ThumbnailModel>>,
+    /// For office documents, which take a while.
+    making: Making,
+    elsewhere: Option<Rc<ViewerTool>>,
     /// The room it had last, and pixels of the screen for each of ours.
     room: Size<Pixels>,
     density: f32,
@@ -51,6 +57,8 @@ enum Shown {
     Document(Entity<DocumentView>),
     /// A document that needs a password.
     Locked(Entity<LockedView>),
+    /// An office document without its pages.
+    Office(Entity<OfficeView>),
     Text(SharedString),
     Folder(Summary),
     Bytes(Entity<BytesView>),
@@ -88,6 +96,8 @@ impl GlanceView {
     pub fn new(pictures: Option<Entity<ThumbnailModel>>) -> Self {
         Self {
             pictures,
+            making: Making::default(),
+            elsewhere: None,
             room: size(px(300.0), px(400.0)),
             density: 1.0,
             shown: Shown::Nothing,
@@ -148,6 +158,7 @@ impl GlanceView {
             // It draws its pages by itself, and has to be on screen for that.
             | Shown::Document(_)
             | Shown::Locked(_)
+            | Shown::Office(_)
             | Shown::Picture(_)
             | Shown::Text(_)
             | Shown::Folder(_)
@@ -159,8 +170,18 @@ impl GlanceView {
     /// The same, and also the pages of a document that are in sight are drawn.
     #[must_use]
     pub fn is_drawn(&self, cx: &App) -> bool {
-        let is_there = |it: &Entity<DocumentView>| it.read(cx).is_settled();
-        self.is_settled(cx) && self.document().is_none_or(is_there)
+        let is_there = match &self.shown {
+            Shown::Document(document) => document.read(cx).is_settled(),
+            Shown::Office(office) => !office.read(cx).is_busy(),
+            Shown::Nothing
+            | Shown::Locked(_)
+            | Shown::Picture(_)
+            | Shown::Text(_)
+            | Shown::Folder(_)
+            | Shown::Bytes(_)
+            | Shown::Icon { .. } => true,
+        };
+        is_there && self.is_settled(cx)
     }
 
     /// Shows the numbers that a file is made of.
@@ -213,20 +234,6 @@ impl GlanceView {
                 view.settle(shown.unwrap_or_else(|| icon(None)), cx);
             });
         })
-    }
-
-    /// The picture on screen, if there is one.
-    pub(crate) const fn picture(&self) -> Option<&Entity<PictureView>> {
-        match &self.shown {
-            Shown::Picture(picture) => Some(picture),
-            Shown::Nothing
-            | Shown::Document(_)
-            | Shown::Locked(_)
-            | Shown::Text(_)
-            | Shown::Folder(_)
-            | Shown::Bytes(_)
-            | Shown::Icon { .. } => None,
-        }
     }
 
     /// Whether a photo lies or stands is known only after it was read. This is enough for
