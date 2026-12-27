@@ -41,6 +41,32 @@ fn a_text_becomes_a_pdf() {
     assert!(pdf.starts_with(b"%PDF-"));
 }
 
+/// Few computers have it. Where it is, this is the only way that nobody else tries.
+#[cfg(target_os = "linux")]
+#[test]
+fn the_one_from_flatpak_sees_only_its_room() {
+    let mut places = in_path("flatpak").into_iter();
+    let Some(program) = places.find(|place| place.is_file()) else {
+        return;
+    };
+    if !flatpak::is_installed() {
+        return;
+    }
+    let (outside, room) = (room("secret"), room("hello"));
+    let office = Office(Starter::Flatpak(program));
+    assert!(wait(office.convert(conversion(&room)).unwrap()).success());
+    let pdf = std::fs::read(room.path().join("out/a.pdf")).unwrap();
+    assert!(pdf.starts_with(b"%PDF-"));
+    // Another document is not there for it.
+    let (secret, room) = (outside.path().join("a.txt"), self::room(""));
+    let other = Conversion {
+        document: secret.to_str().unwrap(),
+        ..conversion(&room)
+    };
+    wait(office.convert(other).unwrap());
+    assert!(!room.path().join("out/a.pdf").exists());
+}
+
 #[cfg(target_os = "linux")]
 #[test]
 fn a_locked_in_program_sees_only_its_room() {
@@ -49,11 +75,8 @@ fn a_locked_in_program_sees_only_its_room() {
     }
     let outside = room("secret");
     let room = room("hello");
-    let shell = Office {
-        program: "/bin/sh".into(),
-    };
     let sees = |script: &str| {
-        let mut command = shell.locked_in(room.path()).unwrap();
+        let mut command = locked_in(Path::new("/bin/sh"), room.path()).unwrap();
         command.args(["-c", script]).status().unwrap().success()
     };
     assert!(sees("test -f /work/a.txt && touch /work/new"));

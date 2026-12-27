@@ -3,7 +3,8 @@
 //!
 //! Documents come from anywhere, and `LibreOffice` is large. So it gets a profile that is new
 //! each time and allows no macros. On Linux `bwrap` also locks it in, if that is installed:
-//! it then sees programs, fonts and one folder, and neither the network nor other files.
+//! it then sees programs, fonts and one folder, and neither the network nor other files. The
+//! same holds for the one from Flatpak.
 
 use std::ffi::OsString;
 use std::io::{self, Write as _};
@@ -13,6 +14,7 @@ use std::sync::OnceLock;
 
 use crate::confined::font_folders;
 
+mod flatpak;
 #[cfg(test)]
 mod tests;
 
@@ -49,8 +51,15 @@ const SEEN: [&str; 9] = [
 
 /// The installed `LibreOffice`.
 #[derive(Clone, Debug)]
-pub struct Office {
-    program: PathBuf,
+pub struct Office(Starter);
+
+/// What has to be started.
+#[derive(Clone, Debug)]
+enum Starter {
+    /// The program itself.
+    Program(PathBuf),
+    /// `flatpak`, which has it.
+    Flatpak(PathBuf),
 }
 
 /// One document that shall become a PDF.
@@ -81,7 +90,12 @@ impl Office {
             let real = place.canonicalize().ok();
             real.is_some_and(|real| real.is_file() && !real.ends_with("snap"))
         });
-        program.map(|program| Self { program })
+        let flatpak = || {
+            let mut places = in_path("flatpak").into_iter();
+            let program = places.find(|place| place.is_file())?;
+            flatpak::is_installed().then_some(Starter::Flatpak(program))
+        };
+        program.map(Starter::Program).or_else(flatpak).map(Self)
     }
 
     /// Begins to make a PDF.
@@ -96,9 +110,12 @@ impl Office {
             filter,
         } = conversion;
         write_settings(room)?;
-        let (mut command, seen) = match self.locked_in(room) {
-            Some(command) => (command, PathBuf::from(INSIDE)),
-            None => (Command::new(&self.program), room.to_path_buf()),
+        let (mut command, seen) = match &self.0 {
+            Starter::Flatpak(flatpak) => (flatpak::locked_in(flatpak, room), room.to_path_buf()),
+            Starter::Program(program) => match locked_in(program, room) {
+                Some(command) => (command, PathBuf::from(INSIDE)),
+                None => (Command::new(program), room.to_path_buf()),
+            },
         };
         let mut profile = OsString::from("-env:UserInstallation=");
         profile.push(address(&seen.join("profile")));
@@ -118,44 +135,44 @@ impl Office {
         std::os::unix::process::CommandExt::process_group(&mut command, 0);
         command.spawn().map(Converting)
     }
+}
 
-    /// The program in a world that has only what it needs. `None` where that is not possible.
-    fn locked_in(&self, room: &Path) -> Option<Command> {
-        let real = self.program.canonicalize().ok()?;
-        if !can_lock_in() || !SEEN.iter().any(|seen| real.starts_with(seen)) {
-            return None;
-        }
-        let mut command = Command::new("bwrap");
-        command
-            .args(["--unshare-all", "--die-with-parent", "--new-session"])
-            .args(["--clearenv", "--setenv", "PATH", "/usr/bin:/bin"])
-            .args(["--setenv", "HOME", HOME])
-            .args(["--setenv", "SAL_USE_VCLPLUGIN", "svp"]);
-        // Tells how numbers and dates are written.
-        for name in ["LANG", "LC_ALL"] {
-            if let Some(value) = std::env::var_os(name) {
-                command.args(["--setenv", name]).arg(value);
-            }
-        }
-        for seen in SEEN {
-            command.args(["--ro-bind-try", seen, seen]);
-        }
-        command.args(["--dev", "/dev", "--proc", "/proc", "--tmpfs", "/tmp"]);
-        command.args(["--dir", HOME]);
-        let home = std::env::home_dir();
-        for folder in font_folders() {
-            let own = home
-                .as_ref()
-                .and_then(|home| folder.strip_prefix(home).ok());
-            if let Some(own) = own {
-                command.arg("--ro-bind-try").arg(&folder);
-                command.arg(Path::new(HOME).join(own));
-            }
-        }
-        command.arg("--bind").arg(room).args([INSIDE, "--"]);
-        command.arg(real);
-        Some(command)
+/// The program in a world that has only what it needs. `None` where that is not possible.
+fn locked_in(program: &Path, room: &Path) -> Option<Command> {
+    let real = program.canonicalize().ok()?;
+    if !can_lock_in() || !SEEN.iter().any(|seen| real.starts_with(seen)) {
+        return None;
     }
+    let mut command = Command::new("bwrap");
+    command
+        .args(["--unshare-all", "--die-with-parent", "--new-session"])
+        .args(["--clearenv", "--setenv", "PATH", "/usr/bin:/bin"])
+        .args(["--setenv", "HOME", HOME])
+        .args(["--setenv", "SAL_USE_VCLPLUGIN", "svp"]);
+    // Tells how numbers and dates are written.
+    for name in ["LANG", "LC_ALL"] {
+        if let Some(value) = std::env::var_os(name) {
+            command.args(["--setenv", name]).arg(value);
+        }
+    }
+    for seen in SEEN {
+        command.args(["--ro-bind-try", seen, seen]);
+    }
+    command.args(["--dev", "/dev", "--proc", "/proc", "--tmpfs", "/tmp"]);
+    command.args(["--dir", HOME]);
+    let home = std::env::home_dir();
+    for folder in font_folders() {
+        let own = home
+            .as_ref()
+            .and_then(|home| folder.strip_prefix(home).ok());
+        if let Some(own) = own {
+            command.arg("--ro-bind-try").arg(&folder);
+            command.arg(Path::new(HOME).join(own));
+        }
+    }
+    command.arg("--bind").arg(room).args([INSIDE, "--"]);
+    command.arg(real);
+    Some(command)
 }
 
 impl Converting {
@@ -207,12 +224,18 @@ fn usual_places() -> Vec<PathBuf> {
         let program = |folder| PathBuf::from(folder).join("LibreOffice\\program\\soffice.exe");
         return folders.map(program).collect();
     }
+    ["soffice", "libreoffice"]
+        .into_iter()
+        .flat_map(in_path)
+        .collect()
+}
+
+/// Where a program with this name could be.
+fn in_path(name: &str) -> Vec<PathBuf> {
     let path = std::env::var_os("PATH").unwrap_or_default();
     // Others in the path of a user may be relative.
     let folders = std::env::split_paths(&path).filter(|folder| folder.is_absolute());
-    folders
-        .flat_map(|folder| ["soffice", "libreoffice"].map(|name| folder.join(name)))
-        .collect()
+    folders.map(|folder| folder.join(name)).collect()
 }
 
 /// Some systems have `bwrap`, but do not let it work.
