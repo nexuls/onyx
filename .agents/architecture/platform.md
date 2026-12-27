@@ -46,6 +46,7 @@ foundation/platform/src/
 | Themes and icons | GTK, KDE, Qt colour schemes, icon packs, [0006](../decisions/0006-system-themes.md) | planned, APP-15 | planned, APP-15 |
 | Users and groups | `/etc/passwd`, `/etc/group`, and `getent` for others | the same files, which lack most accounts | not done |
 | Reading unknown files | a helper locked in by Landlock, seccomp and limits, [0013](../decisions/0013-decoding-process.md) | a helper with a time limit; its lock is planned for M10 | the same as macOS |
+| Office documents | LibreOffice from the `PATH`, locked in with `bwrap` if there is one; PDFs kept in `~/.cache/onyx/documents` | LibreOffice in Program Files, kept in `%LOCALAPPDATA%\onyx` | LibreOffice in Applications, kept in `~/Library/Caches/onyx` |
 | Thumbnails | `~/.cache/thumbnails`, shared with all programs; nothing is kept about drives that can go or are encrypted | in memory only | in memory only |
 | Keeping the screen on | `org.freedesktop.ScreenSaver`, or the portal | planned for M10 | planned for M10 |
 | Permissions | mode bits, owner, group | mode bits, owner, group | attributes, ACLs |

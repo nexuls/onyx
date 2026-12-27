@@ -63,7 +63,7 @@ The user put it before M5. Everything is built. What is left is trying it with r
 - [x] 6. Texts, Markdown and bytes
 - [x] 7. PDF
 - [x] 8. Presenting. A talk on two real screens is still to be tried
-- [ ] 9. Slides and office documents
+- [x] 9. Slides and office documents
 
 The other tasks are in the plan.
 

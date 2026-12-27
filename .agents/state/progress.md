@@ -1,12 +1,26 @@
 # Progress
 
-**Now:** Onyx browses files: panes with draggable tabs, list and grid, sidebar with drives, live updates. Files open with the usual app or another one. It copies, moves, links, renames, trashes and deletes them, and takes that back. In a git repository it marks changed files, shows the changes, commits and the history with its graph, stages files, hunks and single lines, commits and amends, discards changes, switches and edits branches, puts changes aside, fetches, pulls, merges and pushes. A status bar in each pane tells about what is in it. Text files are edited in tabs, and shells run in others. Geode turns the window into a workspace for one folder. The properties of files show everything about them, change permissions, compare checksums and choose the usual app. Drives are mounted, unlocked and ejected from the sidebar. A sidebar in each folder tab previews what is chosen and has its properties. Texts can be changed right there, and Markdown is shown as a page. Space shows it large on a card, and pictures open in tabs. Open tabs and pinned folders return at the next start.
+**Now:** Onyx browses files: panes with draggable tabs, list and grid, sidebar with drives, live updates. Files open with the usual app or another one. It copies, moves, links, renames, trashes and deletes them, and takes that back. In a git repository it marks changed files, shows the changes, commits and the history with its graph, stages files, hunks and single lines, commits and amends, discards changes, switches and edits branches, puts changes aside, fetches, pulls, merges and pushes. A status bar in each pane tells about what is in it. Text files are edited in tabs, and shells run in others. Geode turns the window into a workspace for one folder. The properties of files show everything about them, change permissions, compare checksums and choose the usual app. Drives are mounted, unlocked and ejected from the sidebar. A sidebar in each folder tab previews what is chosen and has its properties. Texts can be changed right there, and Markdown is shown as a page. Space shows it large on a card, and pictures, PDFs and office documents open in tabs. PDFs and slides are presented. Open tabs and pinned folders return at the next start.
 **Milestone:** [M6](../plans/m6-properties.md), built, before M5 as the user wished. [M1](../plans/m1-browse.md), [M2](../plans/m2-transfer.md) [M3](../plans/m3-workspace-tools.md) and [M4](../plans/m4-git.md) are built as well; M2 was not yet tried with other file managers. CI from M0 is paused, and not all of it passes, see [bugs](upcoming.md#bugs).
-**Next step:** task 9 of [M7](../plans/m7-preview.md), slides and office documents. Also a talk with a PDF on two real screens. Also open: a real USB stick and an encrypted drive, using git in Onyx for a day of real work, or trying M2 with other file managers, see [upcoming](upcoming.md).
+**Next step:** task 10 of [M7](../plans/m7-preview.md), the [player](../plans/m7-player.md) for films and music. Also a talk with a PDF on two real screens. Also open: a real USB stick and an encrypted drive, using git in Onyx for a day of real work, or trying M2 with other file managers, see [upcoming](upcoming.md).
 
 Newest entry first. Each entry says what changed, how it was checked, and what was left open.
 
 ## Log
+
+### 2026-12-27: Slides and office documents (M7)
+
+- **Slides, texts and tables of office programs open in Onyx** (PRV-12, PRV-15): `.pptx`, `.ppt`, `.odp`, `.docx`, `.doc`, `.odt`, `.rtf`, `.xlsx`, `.xls`, `.ods`, and their templates. The installed LibreOffice makes a PDF of them, so everything that PDFs can do works, also finding and presenting. They are only looked at.
+- **In a tab and on the card** the pages are made at once. It says so, and "Stop" ends it. The sidebar shows the picture in the document and "Show its pages". What was made is there at once the next time, also in the sidebar.
+- **Tables** have one page for each sheet, or sheets of paper if they are very long.
+- **Notes** of `.pptx` and `.odp` stand in the speaker view, below the next slide. Hidden slides are left out.
+- **Small pictures** come from the document, or show its first page once that was made.
+- **Without LibreOffice** Enter opens the usual app, and the preview says what is missing.
+- **Safety:** LibreOffice gets a copy, a new profile without macros, and on Linux with `bwrap` neither the network nor other files. See [0017](../decisions/0017-libreoffice.md). `zip` and `roxmltree` are new, and are used only in the helper.
+- **Measured:** 0.8 s for a few slides, 10 s for a table with 20,000 rows, and twice that until it stands on paper.
+- **Checked:** `cargo xtask check`, and the running app on dark and light: slides, tables of 60 to 20,000 rows, a document with a password, stopping, no LibreOffice, one without `bwrap`, and a talk with notes. Nothing was left running or in `/tmp`.
+- **Not checked:** notes written by PowerPoint itself, large real documents, and running on Windows and macOS.
+- **Left open:** a broken `.doc` may show up as strange letters, since LibreOffice takes it for a text. The LibreOffice from Flatpak is not found. A small picture in a folder follows a document that was just made only later.
 
 ### 2026-12-27: Presenting (M7)
 

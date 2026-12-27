@@ -159,6 +159,10 @@ Things that surprised us and would cost time again. One short entry each: the fa
 - **A second window under niri** stays behind one in full screen, unless it asks to come to the front after a real key. The driver's keys do not count for that. `xdotool` into a niri inside `Xvfb` does, with `LIBGL_ALWAYS_SOFTWARE=1` and no Vulkan for Onyx. (Seen 2026-12-27)
 - **Two screens** can be tried with `Xvfb -screen 0 … -screen 1 …`, and `target <id>` of the driver chooses the window.
 
+- **An image that is made narrower by `max_w`** keeps the height of its pixels. Give its box the `aspect_ratio`, and the image `size_full`.
+- **LibreOffice** takes what it does not know for a text and says that all went well, so Onyx looks at the first bytes before. In a PDF it makes long tables smaller by 2, 3, 4 and so on, and says nothing.
+- **Tests of views with office documents** call `testing::set_office` for their folder, or the installed LibreOffice and the real cache are used.
+
 ## User preferences
 
 - **Git rules are strict**, above all no `Co-Authored-By` line, ever. See [AGENTS.md](../../AGENTS.md#git-rules-strict-no-exceptions).

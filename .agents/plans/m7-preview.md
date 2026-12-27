@@ -195,6 +195,12 @@ Built on 2026-12-27. The talk on two real screens is still to be given.
 - It takes 4 s the first time and 2 s afterwards for 44 slides, so the sidebar shows the picture stored in the file or made by the system, and converts nothing. The viewer says what it is doing and can be stopped.
 - Without LibreOffice, it says so and offers the usual app.
 
+Built on 2026-12-27, see [0017](../decisions/0017-libreoffice.md) for how LibreOffice is kept from doing harm.
+
+- Every sheet of a table is one page, unless it is so long that nobody could read it.
+- The quick preview makes the pages by itself, like a tab. Only the sidebar waits for a button.
+- `.ppt` has no notes in Onyx, and documents with a password cannot be shown.
+
 ### 10. The player for films and music
 
 It has a [plan of its own](m7-player.md), with the features and keys of YouTube, as the user wished on 2026-12-27. What concerns the rest of the preview:

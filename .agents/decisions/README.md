@@ -22,6 +22,7 @@ Do not rewrite an accepted decision. Write a new one, and mark the old one `Supe
 | [0014](0014-hayro.md) | PDFs with `hayro` | Accepted | agent |
 | [0015](0015-ffmpeg.md) | Films and music through the installed `ffmpeg` | Accepted | `ffmpeg`: user; how: agent |
 | [0016](0016-curl.md) | Pictures from the web through the installed `curl` | Accepted | Only after a click for each file: user; how: agent |
+| [0017](0017-libreoffice.md) | Office documents through the installed LibreOffice, locked in with `bwrap` | Accepted | LibreOffice: user; how: agent |
 
 "Agent" marks a default the user has not reviewed in detail. Raise it again if it causes friction.
 
