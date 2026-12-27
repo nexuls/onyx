@@ -21,6 +21,7 @@ use self::filter::FilterField;
 use self::menu::FillMenu;
 use self::naming::Naming;
 use crate::path_bar::{PathBar, PathBarEvent};
+use crate::pictures::{Awaited, Pictures};
 use crate::toolbar::Tool;
 use crate::typing::Typing;
 use crate::{BrowseEvent, words};
@@ -83,6 +84,9 @@ pub struct BrowseView {
     cut: Rc<HashSet<AbsPath>>,
     /// What version control says about the files, if it knows them.
     marks: Option<Marks>,
+    /// Where small pictures of the files come from.
+    pub(crate) pictures: Option<Pictures>,
+    pub(crate) awaited: Awaited,
     window: AnyWindowHandle,
     /// Brings the snapshots of the current feed. Replacing it drops the old
     /// one, so a slow folder can never show up in place of a later one.
@@ -164,6 +168,8 @@ impl BrowseView {
             tools: Vec::new(),
             cut: Rc::default(),
             marks: None,
+            pictures: None,
+            awaited: Awaited::default(),
             window: window.window_handle(),
             updates,
             _path_bar_events: events,
@@ -245,6 +251,7 @@ impl BrowseView {
         self.selection = Selection::starting_at(visit.cursor);
         self.awaited_top = visit.top;
         self.band = None;
+        self.awaited.clear();
         self.status = SharedString::default();
         self.scroll = UniformListScrollHandle::new();
         let folder = visit.folder;

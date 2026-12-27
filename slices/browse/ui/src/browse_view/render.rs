@@ -19,6 +19,7 @@ const ROOM_FOR_TOOLS: Pixels = px(240.0);
 impl Render for BrowseView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.forget_old_aim(cx);
+        self.awaited.next_frame();
         let toolbar = Toolbar {
             can_go_back: self.history.can_go_back(),
             can_go_forward: self.history.can_go_forward(),

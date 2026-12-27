@@ -1,9 +1,10 @@
 //! The grid: tiles in lines, drawn only while visible.
 
 use std::ops::Range;
+use std::sync::Arc;
 
 use gpui_kit::prelude::*;
-use gpui_kit::{AnyElement, Context, Pixels, div, uniform_list};
+use gpui_kit::{AnyElement, Context, Pixels, RenderImage, Window, div, uniform_list};
 use onyx_ui::components::EntryTile;
 use onyx_ui::tokens::space;
 
@@ -22,7 +23,9 @@ pub(crate) fn grid(
     uniform_list(
         "tiles",
         lines,
-        cx.processor(move |view, range, _, cx| draw_lines(view, range, icon, focused, cx)),
+        cx.processor(move |view, range, window, cx| {
+            draw_lines(view, range, icon, focused, window, cx)
+        }),
     )
     .track_scroll(&view.scroll)
     .size_full()
@@ -30,16 +33,21 @@ pub(crate) fn grid(
 }
 
 fn draw_lines(
-    view: &BrowseView,
+    view: &mut BrowseView,
     range: Range<usize>,
     icon: Pixels,
     focused: bool,
+    window: &Window,
     cx: &mut Context<BrowseView>,
 ) -> Vec<AnyElement> {
     let columns = view.columns();
-    let line = |line: usize| {
+    let positions = range.start * columns..range.end * columns;
+    let mut pictures = view.pictured(positions, Some(icon), window, cx).into_iter();
+    let view = &*view;
+    let mut line = |line: usize| {
         let tiles = (line * columns..(line + 1) * columns).map(|position| {
-            tile(view, position, icon, focused, cx)
+            let picture = pictures.next().flatten();
+            tile(view, position, icon, picture, focused, cx)
                 .unwrap_or_else(|| EntryTile::filler().into_any_element())
         });
         let tiles: Vec<_> = tiles.collect();
@@ -51,13 +59,14 @@ fn draw_lines(
             .children(tiles)
             .into_any_element()
     };
-    range.map(line).collect()
+    range.map(&mut line).collect()
 }
 
 fn tile(
     view: &BrowseView,
     position: usize,
     icon: Pixels,
+    picture: Option<Arc<RenderImage>>,
     focused: bool,
     cx: &Context<BrowseView>,
 ) -> Option<AnyElement> {
@@ -70,6 +79,7 @@ fn tile(
         .cursor(target || focused && cursor == Some(&row.name))
         .faint(row.hidden || view.is_cut(&row.name))
         .mark(view.mark(&row.name))
+        .picture(picture)
         .when_some(view.name_field(row, cx), EntryTile::editor);
     Some(with_handlers(tile, view, position, row, cx).into_any_element())
 }

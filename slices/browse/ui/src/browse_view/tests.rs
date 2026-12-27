@@ -17,6 +17,7 @@ mod band;
 mod columns;
 mod naming;
 mod paths;
+mod pictures;
 mod versions;
 
 /// A view in a window. The folder is read on a real thread, so tests wait.

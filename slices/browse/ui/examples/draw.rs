@@ -1,5 +1,5 @@
 //! Measures how long a folder with 100,000 files takes to draw, as rows and as
-//! tiles, and also with a mark of version control on each of them.
+//! tiles, and also with a mark of version control or a small picture on each of them.
 //!
 //! A new width in every frame is what happens while the sidebar opens or a border
 //! is dragged. Run it before and after a change to anything in a row or tile:
@@ -8,18 +8,22 @@
 //! cargo run --release -p onyx-browse-ui --example draw
 //! ```
 
+use std::cell::RefCell;
+use std::collections::HashMap;
 use std::path::Path;
+use std::rc::Rc;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use gpui_kit::prelude::*;
 use gpui_kit::{
     App, Context, Entity, HeadlessAppContext, MouseButton, MouseDownEvent, MouseMoveEvent,
-    MouseUpEvent, Pixels, PlatformInput, Point, Result, ScrollDelta, ScrollEvent, Window,
-    WindowHandle, div, point, px, size,
+    MouseUpEvent, Pixels, PlatformInput, Point, RenderImage, Result, ScrollDelta, ScrollEvent,
+    Window, WindowHandle, div, point, px, size,
 };
+use image::{Frame, Rgba, RgbaImage};
 use onyx_browse::{Layout, ViewSettings};
-use onyx_browse_ui::BrowseView;
+use onyx_browse_ui::{BrowseView, PictureFound, Pictures};
 use onyx_core::{Mark, MarkedPaths, Marks};
 use onyx_testkit::Tree;
 
@@ -55,7 +59,7 @@ enum Change {
 
 fn main() -> Result<()> {
     let names: Vec<_> = (0..FILES)
-        .map(|number| format!("a file with a longer name {number}.txt"))
+        .map(|number| format!("a file with a longer name {number}.png"))
         .collect();
     let tree = Tree::new(&names.iter().map(String::as_str).collect::<Vec<_>>());
 
@@ -88,12 +92,14 @@ fn main() -> Result<()> {
         .map(|name| (Path::new(name), Some(Mark::Changed)));
     let marks = Marks::new(MarkedPaths::new(changes).into(), tree.path(), "".into());
     let rounds = [
-        (Layout::List, None),
-        (Layout::List, Some(&marks)),
-        (Layout::Grid, None),
-        (Layout::Grid, Some(&marks)),
+        (Layout::List, None, false),
+        (Layout::List, Some(&marks), false),
+        (Layout::List, None, true),
+        (Layout::Grid, None, false),
+        (Layout::Grid, Some(&marks), false),
+        (Layout::Grid, None, true),
     ];
-    for (layout, marks) in rounds {
+    for (layout, marks, pictured) in rounds {
         window.update(&mut cx, |pane, _, cx| {
             let settings = ViewSettings {
                 layout,
@@ -102,9 +108,14 @@ fn main() -> Result<()> {
             pane.view.update(cx, |view, cx| {
                 view.show_as(settings, cx);
                 view.set_marks(marks.cloned(), cx);
+                view.set_pictures(pictured.then(pictures), cx);
             });
         })?;
-        let marked = marks.map_or("", |_| " with marks");
+        let marked = match (marks, pictured) {
+            (Some(_), _) => " with marks",
+            (None, true) => " with pictures",
+            (None, false) => "",
+        };
         // Fills the caches first.
         measure(&mut cx, window, Change::Nothing)?;
         for (name, change) in [
@@ -122,6 +133,26 @@ fn main() -> Result<()> {
         }
     }
     Ok(())
+}
+
+/// A picture for each file, made at once. The last few hundred are kept, so scrolling by
+/// pages always brings new ones to the graphics card.
+fn pictures() -> Pictures {
+    let kept = RefCell::new(HashMap::new());
+    Rc::new(move |wanted, cx| {
+        let mut kept = kept.borrow_mut();
+        if kept.len() > 400 {
+            for (_, image) in kept.drain() {
+                cx.drop_image(image, None);
+            }
+        }
+        let make = || {
+            let side = u32::from(wanted.side);
+            let pixels = RgbaImage::from_pixel(side, side * 2 / 3, Rgba([90, 120, 200, 255]));
+            Arc::new(RenderImage::new(vec![Frame::new(pixels)]))
+        };
+        PictureFound::Ready(kept.entry(wanted.path).or_insert_with(make).clone())
+    })
 }
 
 /// The times of many frames, sorted.

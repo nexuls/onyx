@@ -8,7 +8,7 @@ use gpui_kit::{AnyElement, Axis, Context, Window, canvas, div, px, uniform_list}
 use jiff::ZonedDateTime;
 use onyx_browse::Order;
 use onyx_ui::components::EntryRow;
-use onyx_ui::tokens::space;
+use onyx_ui::tokens::{Density, space};
 use onyx_ui::{ActiveStrata as _, ToHsla as _, date_in_words, scroll_fade};
 
 use crate::browse_view::{Arrangement, icon_side};
@@ -30,7 +30,7 @@ pub(crate) fn list(
         Arrangement::List => uniform_list(
             "rows",
             count,
-            cx.processor(move |view, range, _, cx| rows(view, range, focused, cx)),
+            cx.processor(move |view, range, window, cx| rows(view, range, focused, window, cx)),
         )
         .track_scroll(&view.scroll)
         .size_full()
@@ -67,11 +67,17 @@ pub(crate) fn list(
 }
 
 fn rows(
-    view: &BrowseView,
+    view: &mut BrowseView,
     range: Range<usize>,
     focused: bool,
+    window: &Window,
     cx: &mut Context<BrowseView>,
 ) -> Vec<AnyElement> {
+    // In the lowest rows nothing could be recognised.
+    let small = cx.strata().density == Density::Compact;
+    let side = (!small).then(|| EntryRow::picture_side(cx));
+    let pictures = view.pictured(range.clone(), side, window, cx);
+    let view = &*view;
     let Some(rows) = view.rows() else {
         return Vec::new();
     };
@@ -79,9 +85,11 @@ fn rows(
     let now = ZonedDateTime::now();
     let cursor = view.selection.cursor().map(|row| &row.name);
     // The rows may have changed since the list was measured.
-    let visible = range.filter_map(|position| Some((position, rows.get(position)?)));
+    let visible = range.zip(pictures);
+    let visible =
+        visible.filter_map(|(position, picture)| Some((position, rows.get(position)?, picture)));
     visible
-        .map(|(position, row)| {
+        .map(|(position, row, picture)| {
             let modified = row.modified.map(|time| date_in_words(time, &now));
             let name = entry_id(row);
             let target = view.is_target(&row.name);
@@ -96,6 +104,7 @@ fn rows(
                 .cursor(target || focused && cursor == Some(&row.name))
                 .faint(row.hidden || view.is_cut(&row.name))
                 .mark(view.mark(&row.name))
+                .picture(picture)
                 .when_some(view.name_field(row, cx), EntryRow::editor);
             with_handlers(element, view, position, row, cx).into_any_element()
         })
