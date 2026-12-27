@@ -9,6 +9,7 @@ use onyx_core::AbsPath;
 use onyx_editor_ui::EditText;
 use onyx_git_ui::{OpenRepository, ShowHistory};
 use onyx_places_ui::TogglePin;
+use onyx_preview_ui::TogglePreview;
 use onyx_terminal_ui::OpenShell;
 use onyx_workbench::{Side, Workspace};
 use onyx_workbench_ui::{
@@ -158,6 +159,9 @@ impl Shell {
                 shell.open_terminal(window, cx);
             }))
             .on_action(cx.listener(|shell, _: &ToggleSidebar, _, cx| shell.toggle_sidebar(cx)))
+            .on_action(cx.listener(|shell, _: &TogglePreview, window, cx| {
+                shell.with_files(window, cx, Files::toggle_preview);
+            }))
             .on_action(cx.listener(|shell, _: &FocusSidebar, window, cx| {
                 shell.focus_sidebar(window, cx);
             }))

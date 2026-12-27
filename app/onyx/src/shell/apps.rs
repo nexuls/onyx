@@ -13,6 +13,7 @@ use onyx_properties_ui::Page as PropertyPage;
 
 use super::Shell;
 use super::dialog::Content;
+use super::properties::Back;
 
 impl Shell {
     /// Asks which app shall open the chosen files.
@@ -20,20 +21,21 @@ impl Shell {
         let Some(files) = self.chosen(cx).filter(|_| !self.questions.read(cx).asks()) else {
             return;
         };
-        self.show_apps(files, Purpose::Open, window, cx);
+        self.show_apps(files, Purpose::Open, Back::ToTheFiles, window, cx);
     }
 
     pub(super) fn show_apps(
         &mut self,
         files: NonEmpty<AbsPath>,
         purpose: Purpose,
+        back: Back,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
         let service = self.apps.clone();
         let view = cx.new(|cx| AppsView::new(service, files, purpose, window, cx));
         view.update(cx, |view, cx| view.focus(window, cx));
-        let events = cx.subscribe_in(&view, window, |shell, _, event, window, cx| {
+        let events = cx.subscribe_in(&view, window, move |shell, _, event, window, cx| {
             shell.close_dialog(window, cx);
             match event {
                 AppsEvent::Chosen {
@@ -45,7 +47,7 @@ impl Shell {
                     purpose: Purpose::MakeUsual,
                     app,
                     files,
-                } => shell.make_usual(app.clone(), files.clone(), window, cx),
+                } => shell.make_usual(app.clone(), files.clone(), back, window, cx),
                 AppsEvent::Closed => {}
             }
         });
@@ -57,6 +59,7 @@ impl Shell {
         &self,
         app: App,
         files: NonEmpty<AbsPath>,
+        back: Back,
         window: &Window,
         cx: &mut Context<Self>,
     ) {
@@ -73,7 +76,16 @@ impl Shell {
                         model.report(title, format!("{error}."), cx);
                     });
                 }
-                shell.show_properties(files, PropertyPage::General, window, cx);
+                match back {
+                    Back::ToTheDialog => {
+                        shell.show_properties(files, PropertyPage::General, window, cx);
+                    }
+                    Back::ToTheFiles => {
+                        for files in shell.all_files() {
+                            files.update(cx, |files, cx| files.refresh_asides(window, cx));
+                        }
+                    }
+                }
             });
         })
         .detach();

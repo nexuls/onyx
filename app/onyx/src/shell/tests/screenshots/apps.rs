@@ -5,6 +5,7 @@ use onyx_core::NonEmpty;
 
 use super::super::apps::are_listed;
 use super::*;
+use crate::shell::properties::Back;
 
 fn save_apps(
     name: &str,
@@ -17,7 +18,13 @@ fn save_apps(
     let prepare = |shell: &mut Shell, window: &mut Window, cx: &mut Context<Shell>| {
         shell.apps = service;
         let file = AbsPath::parse(tree.at("notes.md")).unwrap();
-        shell.show_apps(NonEmpty::one(file), Purpose::Open, window, cx);
+        shell.show_apps(
+            NonEmpty::one(file),
+            Purpose::Open,
+            Back::ToTheFiles,
+            window,
+            cx,
+        );
     };
     let act = |window: &mut Window, cx: &mut App| {
         bind_keys(cx);

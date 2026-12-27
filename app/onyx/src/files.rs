@@ -5,18 +5,22 @@
 
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
+use std::sync::Arc;
 
 use gpui_kit::{
     App, AppContext as _, Context, Entity, EntityId, EventEmitter, Subscription, Task, Window,
 };
+use onyx_apps::AppService;
 use onyx_browse_ui::BrowseView;
 use onyx_core::{AbsPath, NewName};
 use onyx_git_ui::Repositories;
+use onyx_properties_ui::PropertiesEvent;
 use onyx_terminal::Program;
 use onyx_ui::FileDrop;
 use onyx_workbench::{ClosedTabs, PaneId, TabContent, Workspace};
 use onyx_workbench_ui::{Chrome, WorkspaceEvent, WorkspaceView};
 
+use crate::aside::Aside;
 use crate::memory::Memory;
 use crate::tab::{Surroundings, TabView};
 use crate::versions::Versioned;
@@ -53,6 +57,7 @@ pub(crate) struct Files {
     /// Finds out whether a file is text, to show it for a moment.
     peeking: Task<()>,
     repositories: Entity<Repositories>,
+    apps: Arc<dyn AppService>,
     /// What each open view is connected with. An entry goes with its tab.
     links: HashMap<EntityId, Links>,
     /// The tab that was in front when we last looked.
@@ -67,6 +72,18 @@ struct Links {
     _events: Subscription,
     /// The repository around the folder it shows, if it shows one.
     versions: Option<Versioned>,
+    /// The preview beside the files, if it shows any.
+    aside: Option<Entity<Aside>>,
+}
+
+/// What the views in the tabs are made with.
+pub(crate) struct Supplies {
+    pub(crate) home: Option<AbsPath>,
+    pub(crate) memory: Entity<Memory>,
+    /// What runs in a terminal.
+    pub(crate) shell: Program,
+    pub(crate) repositories: Entity<Repositories>,
+    pub(crate) apps: Arc<dyn AppService>,
 }
 
 /// What this part of the app cannot do on its own.
@@ -80,6 +97,8 @@ pub(crate) enum FilesEvent {
     TabCloseDoubted(Entity<TabView>),
     /// The user chose a folder that Geode shows in its tree.
     FolderWanted(AbsPath),
+    /// The user changed something in the sidebar beside the files.
+    PropertiesWanted(PropertiesEvent),
     /// The user closed the last tab.
     CloseWanted,
 }
@@ -88,18 +107,21 @@ impl EventEmitter<FilesEvent> for Files {}
 
 impl Files {
     /// Opens a view for each of these.
-    #[allow(clippy::too_many_arguments, reason = "each is something else")]
     pub(crate) fn new(
         place: Place,
         tabs: &Workspace<TabContent>,
-        home: Option<AbsPath>,
-        memory: Entity<Memory>,
-        shell: Program,
-        repositories: Entity<Repositories>,
+        supplies: Supplies,
         chrome: Chrome,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
+        let Supplies {
+            home,
+            memory,
+            shell,
+            repositories,
+            apps,
+        } = supplies;
         let settings = memory.read(cx).view();
         let views = tabs.map(|content| {
             let surroundings = Surroundings {
@@ -145,6 +167,7 @@ impl Files {
             cut: Rc::default(),
             peeking: Task::ready(()),
             repositories,
+            apps,
             links: HashMap::new(),
             front: None,
             _workspace_events: events,

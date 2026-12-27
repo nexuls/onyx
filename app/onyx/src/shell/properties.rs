@@ -13,6 +13,15 @@ use onyx_transfer::Request;
 use super::Shell;
 use super::dialog::Content;
 
+/// Where the properties are shown that led to a choice.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Back {
+    /// They were on a card, which made room for the choice.
+    ToTheDialog,
+    /// They are still there, beside the files.
+    ToTheFiles,
+}
+
 impl Shell {
     /// About the chosen files, or about the folder on screen.
     pub(super) fn ask_for_properties(
@@ -38,19 +47,32 @@ impl Shell {
         let apps = self.apps.clone();
         let view = cx.new(|cx| PropertiesView::new(items, page, apps, window, cx));
         view.update(cx, |view, cx| view.focus(window, cx));
-        let events = cx.subscribe_in(&view, window, |shell, _, event, window, cx| match event {
-            PropertiesEvent::Closed => shell.close_dialog(window, cx),
+        let events = cx.subscribe_in(&view, window, |shell, _, event, window, cx| {
+            shell.change_properties(event, Back::ToTheDialog, window, cx);
+        });
+        self.show_dialog(Content::Properties(view), events, window, cx);
+    }
+
+    /// Does what was asked for in the dialog, or beside the files.
+    pub(super) fn change_properties(
+        &mut self,
+        wanted: &PropertiesEvent,
+        back: Back,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        match wanted {
+            PropertiesEvent::Closed => self.close_dialog(window, cx),
             PropertiesEvent::AppWanted(files) => {
-                shell.show_apps(files.clone(), Purpose::MakeUsual, window, cx);
+                self.show_apps(files.clone(), Purpose::MakeUsual, back, window, cx);
             }
             PropertiesEvent::AccessWanted { items, edit } => {
                 let (items, edit) = (items.clone(), *edit);
-                shell.transfers.update(cx, |model, cx| {
+                self.transfers.update(cx, |model, cx| {
                     model.run(Request::ChangeAccess { items, edit }, cx);
                 });
             }
-        });
-        self.show_dialog(Content::Properties(view), events, window, cx);
+        }
     }
 
     /// The properties must be read again after files were changed.

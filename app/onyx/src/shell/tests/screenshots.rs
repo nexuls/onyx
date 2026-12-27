@@ -15,6 +15,7 @@ use super::drives::dormant;
 use super::*;
 
 mod apps;
+mod aside;
 mod dragging;
 mod drives;
 mod editing;

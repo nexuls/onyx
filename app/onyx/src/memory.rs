@@ -56,7 +56,7 @@ impl Memory {
         self.view.now
     }
 
-    /// Which files get a small picture.
+    /// Which files get a small picture, and the preview beside them.
     pub(crate) const fn preview(&self) -> onyx_preview::Settings {
         self.preview.now
     }

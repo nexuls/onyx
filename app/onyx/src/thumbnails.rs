@@ -23,9 +23,14 @@ pub(crate) fn init(memory: &Entity<Memory>, cx: &mut App) {
     cx.set_global(Shared(model));
 }
 
+/// Who has the pictures, also the large ones.
+pub(crate) fn model(cx: &App) -> Option<Entity<ThumbnailModel>> {
+    Some(cx.try_global::<Shared>()?.0.clone())
+}
+
 /// Where a view gets its pictures.
 pub(crate) fn source(cx: &App) -> Option<Pictures> {
-    let model = cx.try_global::<Shared>()?.0.clone();
+    let model = model(cx)?;
     Some(Rc::new(move |wanted, cx| {
         let PictureWanted {
             path,
@@ -53,10 +58,8 @@ pub(crate) fn choose(reach: Option<Reach>, memory: &Entity<Memory>, cx: &mut App
         settings.thumbnails = reach;
         memory.remember_preview(settings, cx);
     });
-    if let Some(Shared(model)) = cx.try_global() {
-        model
-            .clone()
-            .update(cx, |model, cx| model.choose(reach, cx));
+    if let Some(model) = model(cx) {
+        model.update(cx, |model, cx| model.choose(reach, cx));
         cx.refresh_windows();
     }
 }

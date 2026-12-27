@@ -11,6 +11,7 @@ use onyx_workbench::TabContent;
 
 use super::git::look_again;
 use super::{Files, FilesEvent};
+use crate::aside::Aside;
 use crate::versions::Versioned;
 
 impl Files {
@@ -46,10 +47,30 @@ impl Files {
                 name: name.clone(),
             }),
             BrowseEvent::FilesDropped { files, into } => Self::pass_on(files, into, cx),
-            // Nothing stands beside the files yet.
+            // The preview beside the files listens itself.
             BrowseEvent::Chosen(_) | BrowseEvent::FilesChanged | BrowseEvent::Resized => {}
             BrowseEvent::NewTabWanted(folder) => self.open_behind(folder.clone(), window, cx),
         }
+    }
+
+    /// Shows or hides the preview beside the files, if there are any.
+    pub(crate) fn toggle_preview(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(aside) = self.aside(cx).cloned() {
+            aside.update(cx, |aside, cx| aside.toggle(window, cx));
+        }
+    }
+
+    /// Reads the properties again that are shown beside files, because files were changed.
+    pub(crate) fn refresh_asides(&self, window: &Window, cx: &mut Context<Self>) {
+        for aside in self.links.values().filter_map(|links| links.aside.as_ref()) {
+            aside.update(cx, |aside, cx| aside.refresh(window, cx));
+        }
+    }
+
+    /// The preview beside the files of the tab in front, if it shows any.
+    pub(crate) fn aside(&self, cx: &App) -> Option<&Entity<Aside>> {
+        let links = self.links.get(&self.current(cx).entity_id())?;
+        links.aside.as_ref()
     }
 
     /// Lists folders again whose changes nobody would notice, as on some network

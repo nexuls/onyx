@@ -1,19 +1,22 @@
 //! Opens tabs and panes.
 
 use std::rc::Rc;
+use std::sync::Arc;
 
 use gpui_kit::{App, AppContext as _, Context, Entity, Window};
 use onyx_core::AbsPath;
 use onyx_workbench::{Side, TabContent};
 
 use super::{Files, FilesEvent, Links, Place};
+use crate::aside::{Aside, AsideEvent};
 use crate::tab::{Surroundings, TabView, name_of};
 use crate::versions::Versioned;
 use crate::{menu, thumbnails};
 use gpui_kit::assets::IconName;
-use onyx_browse_ui::{Tool, ToolPlace};
+use onyx_browse_ui::{BrowseView, Tool, ToolPlace};
 use onyx_geode_ui::OpenHereInGeode;
 use onyx_git_ui::OpenRepository;
+use onyx_preview_ui::TogglePreview;
 use onyx_ui::Logo;
 
 impl Files {
@@ -52,10 +55,10 @@ impl Files {
     pub(super) fn listen(
         &mut self,
         tab: &Entity<TabView>,
-        window: &Window,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let mut versions = None;
+        let (mut versions, mut aside) = (None, None);
         let events = match tab.read(cx) {
             TabView::Folder(view) => {
                 let view = view.clone();
@@ -67,6 +70,13 @@ impl Files {
                     view.set_pictures(thumbnails::source(cx), cx);
                 });
                 versions = Some(Versioned::files(&view, &self.repositories, cx));
+                let (memory, apps) = (self.memory.clone(), Arc::clone(&self.apps));
+                let beside = cx.new(|cx| Aside::new(&view, memory, apps, window, cx));
+                cx.subscribe(&beside, |_, _, AsideEvent(wanted), cx| {
+                    cx.emit(FilesEvent::PropertiesWanted(wanted.clone()));
+                })
+                .detach();
+                aside = Some(beside);
                 cx.subscribe_in(&view, window, Self::on_browse_event)
             }
             TabView::File { view, .. } => {
@@ -107,6 +117,7 @@ impl Files {
         let links = Links {
             _events: events,
             versions,
+            aside,
         };
         self.links.insert(tab.entity_id(), links);
     }
@@ -255,6 +266,13 @@ fn tools() -> Vec<Tool> {
             action: Box::new(OpenHereInGeode),
             place: ToolPlace::Everywhere,
             is_on: |_| false,
+        },
+        Tool {
+            icon: IconName::PanelRight.into(),
+            words: "Preview sidebar".into(),
+            action: Box::new(TogglePreview),
+            place: ToolPlace::Everywhere,
+            is_on: BrowseView::shares_room,
         },
     ]
 }

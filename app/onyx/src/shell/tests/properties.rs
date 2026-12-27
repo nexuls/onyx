@@ -6,6 +6,7 @@ use gpui_kit::{Modifiers, VisualTestContext};
 use onyx_apps_ui::AppsView;
 
 use super::super::dialog::Content;
+use super::super::properties::Back;
 use super::transfers::press;
 use super::*;
 
@@ -98,7 +99,13 @@ async fn the_choice_of_a_usual_app_comes_back(cx: &mut TestAppContext) {
     cx.update_window(window, |_, window, cx| {
         shell.update(cx, |shell, cx| {
             let files = onyx_core::NonEmpty::one(file.clone());
-            shell.show_apps(files, onyx_apps_ui::Purpose::MakeUsual, window, cx);
+            shell.show_apps(
+                files,
+                onyx_apps_ui::Purpose::MakeUsual,
+                Back::ToTheDialog,
+                window,
+                cx,
+            );
         });
     })
     .unwrap();

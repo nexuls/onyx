@@ -3,6 +3,7 @@
 //! This crate is the composition root. It creates windows and connects slices to
 //! each other. Rules about files belong in the slices, not here.
 
+mod aside;
 mod closing;
 mod doubt;
 mod files;

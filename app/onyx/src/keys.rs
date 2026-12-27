@@ -16,6 +16,7 @@ use onyx_workbench_ui::{CloseTab, NextPane, ToggleSidebar};
 pub(crate) fn init(cx: &mut App) {
     onyx_browse_ui::init(cx);
     onyx_transfer_ui::init(LIST_KEYS, VIEW_KEYS, cx);
+    onyx_preview_ui::init(VIEW_KEYS, cx);
     onyx_places_ui::init(cx);
     onyx_geode_ui::init(cx);
     onyx_apps_ui::init(LIST_KEYS, cx);

@@ -23,7 +23,7 @@ use self::dialog::Dialog;
 use self::geode_folder::Geode;
 use self::passage::Passage;
 use self::status_bar::Bars;
-use crate::files::{Files, Place};
+use crate::files::{Files, Place, Supplies};
 use crate::memory::Memory;
 use crate::settings::Page;
 use crate::start;
@@ -139,19 +139,14 @@ impl Shell {
         });
         let chrome = chrome::chrome(&cx.weak_entity(), Place::Explorer);
         let files = cx.new(|cx| {
-            let (home, memory) = (home.clone(), memory.clone());
-            let (program, repositories) = (program.clone(), repositories.clone());
-            Files::new(
-                Place::Explorer,
-                tabs,
-                home,
-                memory,
-                program,
-                repositories,
-                chrome,
-                window,
-                cx,
-            )
+            let supplies = Supplies {
+                home: home.clone(),
+                memory: memory.clone(),
+                shell: program.clone(),
+                repositories: repositories.clone(),
+                apps: Arc::clone(&apps),
+            };
+            Files::new(Place::Explorer, tabs, supplies, chrome, window, cx)
         });
         files.update(cx, |files, cx| files.focus(window, cx));
         let place_events = cx.subscribe_in(&places, window, Self::on_place_event);

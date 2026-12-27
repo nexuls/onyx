@@ -1,6 +1,7 @@
 //! One folder in Geode with its views: the parts of the sidebar, and its tabs.
 
 use std::rc::Rc;
+use std::sync::Arc;
 
 use gpui_kit::prelude::*;
 use gpui_kit::{App, Context, Entity, Subscription, Window};
@@ -11,7 +12,7 @@ use onyx_workbench::Geode as Left;
 
 use super::geode_sidebar::show_part;
 use super::{Shell, chrome};
-use crate::files::{Files, Place};
+use crate::files::{Files, Place, Supplies};
 use crate::menu;
 use crate::versions::Versioned;
 
@@ -57,16 +58,17 @@ impl Shell {
         });
         let chrome = chrome::chrome(&cx.weak_entity(), Place::Geode(folder.clone()));
         let files = cx.new(|cx| {
-            let (home, program) = (self.home.clone(), self.program.clone());
-            let (place, memory) = (Place::Geode(folder.clone()), self.memory.clone());
-            let repositories = self.repositories.clone();
+            let supplies = Supplies {
+                home: self.home.clone(),
+                memory: self.memory.clone(),
+                shell: self.program.clone(),
+                repositories: self.repositories.clone(),
+                apps: Arc::clone(&self.apps),
+            };
             Files::new(
-                place,
+                Place::Geode(folder.clone()),
                 &tabs,
-                home,
-                memory,
-                program,
-                repositories,
+                supplies,
                 chrome,
                 window,
                 cx,

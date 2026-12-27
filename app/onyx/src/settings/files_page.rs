@@ -78,7 +78,11 @@ impl SettingsView {
             .flex_col()
             .gap(space::LARGE)
             .child(folders)
-            .child(SettingsGroup::new("Window").child(sidebar))
+            .child(
+                SettingsGroup::new("Window")
+                    .child(sidebar)
+                    .child(self.preview(cx)),
+            )
     }
 
     /// Belongs to the look of Onyx, but people look for it here.
@@ -100,6 +104,26 @@ impl SettingsView {
             thumbnails::choose(thumbnails, &memory, cx);
         };
         SettingsRow::new(title).child(Segments::new(title, now, THUMBNAILS, choose))
+    }
+
+    fn preview(&self, cx: &Context<Self>) -> SettingsRow {
+        let memory = self.memory.clone();
+        let open = memory.read(cx).preview().panel.is_open();
+        switch(
+            "Show a preview beside the files",
+            open,
+            move |shown, _, cx| {
+                memory.update(cx, |memory, cx| {
+                    let mut settings = memory.preview();
+                    if shown {
+                        settings.panel.open();
+                    } else {
+                        settings.panel.close();
+                    }
+                    memory.remember_preview(settings, cx);
+                });
+            },
+        )
     }
 
     fn choice<T: Copy + PartialEq + 'static, const N: usize>(

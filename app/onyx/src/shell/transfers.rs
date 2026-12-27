@@ -15,6 +15,7 @@ use onyx_ui::FileDrop;
 
 use super::Shell;
 use super::closing::Leaving;
+use super::properties::Back;
 use crate::files::{Files, FilesEvent};
 
 type Model = TransferModel;
@@ -106,7 +107,10 @@ impl Shell {
             TransferEvent::Moved(moves) => self.follow_moves(moves, window, cx),
             TransferEvent::Finished => {
                 for files in self.all_files() {
-                    files.update(cx, Files::refresh_if_not_live);
+                    files.update(cx, |files, cx| {
+                        files.refresh_if_not_live(cx);
+                        files.refresh_asides(window, cx);
+                    });
                 }
                 self.repositories
                     .update(cx, |repositories, cx| repositories.look_again(cx));
@@ -137,6 +141,9 @@ impl Shell {
                 self.ask_before(Leaving::Tab(tab.clone()), window, cx);
             }
             FilesEvent::FolderWanted(folder) => self.show_in_tree(folder, window, cx),
+            FilesEvent::PropertiesWanted(wanted) => {
+                self.change_properties(wanted, Back::ToTheFiles, window, cx);
+            }
             FilesEvent::CloseWanted => match &self.geode {
                 Some(geode) => self.close_geode(&geode.folder.clone(), window, cx),
                 None => self.close(window, cx),
