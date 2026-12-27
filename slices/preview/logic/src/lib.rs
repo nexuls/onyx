@@ -5,29 +5,38 @@
 //! side with the queue, [`serve`] is theirs. What needs no decoding is told by [`glance`].
 //! This crate does not decide what is
 //! shown where. Small pictures are kept on the disk as the desktop wants it. [`Sight`] says
-//! which part of a picture is seen, and how large.
+//! which part of a picture is seen, and how large. [`opens`] tells which files have a view of
+//! their own.
 
 mod beginning;
 mod cache;
 mod decode;
 mod glance;
 mod helper;
+mod nearby;
 mod panel;
 mod picture;
 mod queue;
+mod recognise;
 mod settings;
 mod sight;
 mod summary;
+mod turn;
 mod wire;
 
 pub use beginning::Beginning;
 pub use glance::{Glance, GlanceJob, glance};
 pub use helper::{is_helper, serve};
+pub use nearby::{Nearby, Way};
+/// Tells when it is time to read [`Nearby`] again.
+pub use onyx_fs::FolderWatch;
 /// The ends of a [`GlanceJob`].
 pub use onyx_jobs::{Control, Event};
 pub use panel::Panel;
 pub use picture::{Decoded, Picture, Side, Size, Unreadable};
 pub use queue::{Answer, PreviewError, Previews, Urgency};
+pub use recognise::opens;
 pub use settings::{Reach, Settings};
 pub use sight::{Frame, Sight};
 pub use summary::Summary;
+pub use turn::Turn;

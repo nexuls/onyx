@@ -19,7 +19,7 @@ mod fonts;
 const LONGEST: u64 = 64 << 20;
 
 /// Whether the first bytes of a file look like a drawing.
-pub(super) fn is_drawing(start: &[u8]) -> bool {
+pub(crate) fn is_drawing(start: &[u8]) -> bool {
     // Compressed. Other files are too, and then fail to be read.
     start.starts_with(&[0x1f, 0x8b]) || start.windows(4).any(|part| part == b"<svg")
 }

@@ -15,6 +15,7 @@ mod shrink;
 mod svg;
 
 pub(crate) use shrink::smaller_picture;
+pub(crate) use svg::is_drawing;
 #[cfg(test)]
 mod tests;
 
@@ -22,7 +23,7 @@ mod tests;
 const MOST: u64 = 512 << 20;
 
 /// How much of a file tells what it is. Drawings may begin with a long comment.
-const START: u64 = 4 << 10;
+pub(crate) const START: u64 = 4 << 10;
 
 /// A picture as it came out of a file, perhaps lying on its side.
 struct Raw {
@@ -44,7 +45,7 @@ pub(crate) fn decode(mut file: File, side: Side) -> Result<Decoded, Unreadable> 
             None => read_all(file, ImageFormat::Jpeg)?,
         },
         Ok(format) => read_all(file, format)?,
-        Err(_) if svg::is_drawing(&start) => return svg::read(file, side),
+        Err(_) if is_drawing(&start) => return svg::read(file, side),
         Err(_) => return Err(Unreadable::Unknown),
     };
     Ok(shrink::finish(raw, side))
