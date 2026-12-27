@@ -1,7 +1,7 @@
 # M6: Properties and volumes
 
 **Goal:** see everything about a file, change who may do what with it, and use a drive from plugging it in to unplugging it.
-**Features:** PRP-01 to PRP-07, BRW-13, PLC-04, PLC-05
+**Features:** PRP-01 to PRP-07, PRP-10, BRW-13, PLC-04, PLC-05
 
 The user put it before [M5](roadmap.md#m5-remote) on 2026-12-26. Nothing here needs remote servers.
 
@@ -40,7 +40,7 @@ In order. Each one ends with the project building and tests passing.
 
 - Logic: reads the facts on a thread of its own, puts those of many items together, adds up folders, computes checksums, and holds an edit until it is applied.
 - "Mixed" is a state of its own, not an empty field.
-- Interface: a card with three pages: General, Permissions, Checksums.
+- Interface: a card with tabs on top: General, Permissions, Checksums, Details. Cancel and OK are on every page, as the user asked with a picture on 2026-12-27.
 
 ### 5. The usual app for a type
 
@@ -58,7 +58,8 @@ In order. Each one ends with the project building and tests passing.
 
 ## Decisions on the way
 
-- **Changes wait for a button.** Settings act at once, but a click that changes ten thousand files should not.
+- **Changes wait for a button.** Settings act at once, but a click that changes ten thousand files should not. OK applies them and closes, and warnings are seen on every page.
+- **Details come from the content** (PRP-10): `imagesize` and `nom-exif` for pictures and films, `lofty` for music, `lopdf` for PDFs. They read files from anywhere, so each runs on a thread that may fail alone, and only once the page is opened.
 - **What is inside a folder is left alone** unless the user switches that on. Then files and folders have separate rules, which begin with "leave as it is".
 - **Links have no permissions** of their own on Linux. They are shown and left out.
 - **Folder sizes** count what is on the same drive, and a file with several names once. The dialog says what could not be read.

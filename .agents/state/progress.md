@@ -8,6 +8,14 @@ Newest entry first. Each entry says what changed, how it was checked, and what w
 
 ## Log
 
+### 2026-12-27: Tabs on top of the properties, and a page with details
+
+- **The dialog has a new form**, after a picture of the user: tabs across the top, then icon and name, then the lines with their labels at the right. The tabs look like the choice in the sidebar of Geode, with a mark that slides, and have words beside the icons. Cancel and OK are at the bottom of every page and replace Reset, Apply and the cross. OK applies a change of permissions and closes, and waits while a number is only half typed.
+- **Details** (PRP-10) is a new page: size and camera data of pictures, tags and length of music, size and length of films, pages and author of PDFs, lines and words of texts. Below that are the MIME type, the inode and the hard links.
+- **Left open:** the name cannot be changed in the dialog. A film that was filmed upright is shown with the size as it is stored. Office documents say nothing yet.
+- **Checked:** `cargo xtask check`, files made byte by byte, also cut off in many places, pictures on dark and light, real JPEG, MP3 and PDF files, and the running app: every tab, and a change of permissions with OK and its undo.
+- **Not checked:** photos and films from a real camera, and running on Windows and macOS.
+
 ### 2026-12-26: Properties, permissions and drives (M6)
 
 - **Properties** open with Alt+Enter or from any menu, for one item or many. What differs is called different. Folders are added up while the dialog is open.

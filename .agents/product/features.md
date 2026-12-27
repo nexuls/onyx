@@ -89,6 +89,7 @@ Milestones are described in the [roadmap](../plans/roadmap.md).
 | PRP-07 | Choose the default app for a type | M6 | done |
 | PRP-08 | View Windows ACLs; edit read-only and hidden | M10 | planned |
 | PRP-09 | Extended attributes and POSIX ACLs | later | later |
+| PRP-10 | Details from the content of pictures, music, films, PDFs and texts | M6 | done |
 
 ## Preview and viewers (`preview`)
 
