@@ -5700,11 +5700,14 @@ dependencies = [
  "image",
  "jpeg-decoder",
  "log",
+ "md-5",
  "onyx-core",
  "onyx-fs",
  "onyx-platform",
  "onyx-testkit",
+ "png",
  "resvg",
+ "serde_json",
  "thiserror 2.0.24",
 ]
 

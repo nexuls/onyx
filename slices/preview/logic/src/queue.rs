@@ -13,12 +13,16 @@ use std::time::{Duration, SystemTime};
 
 use async_channel::{Receiver, Sender};
 use onyx_core::AbsPath;
-use onyx_fs::{ChangeError, open_file};
-use onyx_platform::confined::{AskError, Confined, Patience, Program};
+use onyx_fs::ChangeError;
+use onyx_platform::confined::{Confined, Program};
+use onyx_platform::thumbnail_folder;
+use onyx_platform::volumes::{Place, place_of};
 
-use crate::picture::{Decoded, Side, Unreadable};
-use crate::{helper, wire};
+use crate::helper;
+use crate::picture::{Decoded, Picture, Side, Unreadable};
+use crate::settings::Reach;
 
+mod reading;
 #[cfg(test)]
 mod tests;
 
@@ -56,6 +60,9 @@ pub enum PreviewError {
     /// The system does not let us start a helper. The file may be fine.
     #[error("files cannot be read safely now: {0}")]
     NoHelper(#[source] io::Error),
+    /// The file is on another computer, and those are left out.
+    #[error("the file is on another computer")]
+    FarAway,
     /// The file is to blame.
     #[error(transparent)]
     Unreadable(#[from] Unreadable),
@@ -68,10 +75,20 @@ pub type Answer = Result<Decoded, PreviewError>;
 #[derive(Debug)]
 pub struct Previews(Arc<Shared>);
 
-#[derive(Debug, Default)]
+#[derive(Debug)]
 struct Shared {
     state: Mutex<State>,
     changed: Condvar,
+    store: Store,
+}
+
+/// Where small pictures are kept.
+#[derive(Debug)]
+struct Store {
+    /// `None` where the system has no place for them.
+    folder: Option<AbsPath>,
+    /// Tells where a file is, seen from that folder.
+    place: fn(&AbsPath, &AbsPath) -> Place,
 }
 
 #[derive(Debug, Default)]
@@ -89,7 +106,23 @@ struct Work {
     path: AbsPath,
     side: Side,
     urgency: Urgency,
-    answer: Sender<Answer>,
+    wish: Wish,
+}
+
+/// What is wanted of a file, and who waits for it.
+#[derive(Debug)]
+enum Wish {
+    Full(Sender<Answer>),
+    Thumbnail(Reach, Sender<Result<Picture, PreviewError>>),
+}
+
+impl Wish {
+    fn is_given_up(&self) -> bool {
+        match self {
+            Self::Full(answer) => answer.is_closed(),
+            Self::Thumbnail(_, answer) => answer.is_closed(),
+        }
+    }
 }
 
 /// Tells whether a file has changed.
@@ -109,11 +142,19 @@ impl Previews {
     ///
     /// Fails when the system does not say which program is running.
     pub fn start() -> io::Result<Self> {
-        Ok(Self::with(&helper::program()?))
+        let store = Store {
+            folder: thumbnail_folder(),
+            place: place_of,
+        };
+        Ok(Self::with(&helper::program()?, store))
     }
 
-    fn with(program: &Program) -> Self {
-        let shared = Arc::new(Shared::default());
+    fn with(program: &Program, store: Store) -> Self {
+        let shared = Arc::new(Shared {
+            state: Mutex::default(),
+            changed: Condvar::new(),
+            store,
+        });
         for duty in [Duty::OnlyOpened, Duty::Everything, Duty::Everything] {
             let (shared, helper) = (Arc::clone(&shared), helper::start(program.clone()));
             let thread = thread::Builder::new().name("preview".into());
@@ -129,11 +170,30 @@ impl Previews {
     #[must_use]
     pub fn read(&self, path: AbsPath, side: Side, urgency: Urgency) -> Receiver<Answer> {
         let (answer, receiver) = async_channel::bounded(1);
+        self.queue(path, side, urgency, Wish::Full(answer));
+        receiver
+    }
+
+    /// Asks for a small picture of one of many files. It is taken from the store that all
+    /// programs share, or put there. Otherwise this is like [`read`](Self::read).
+    #[must_use]
+    pub fn thumbnail(
+        &self,
+        path: AbsPath,
+        side: Side,
+        reach: Reach,
+    ) -> Receiver<Result<Picture, PreviewError>> {
+        let (answer, receiver) = async_channel::bounded(1);
+        self.queue(path, side, Urgency::Visible, Wish::Thumbnail(reach, answer));
+        receiver
+    }
+
+    fn queue(&self, path: AbsPath, side: Side, urgency: Urgency, wish: Wish) {
         let work = Work {
             path,
             side,
             urgency,
-            answer,
+            wish,
         };
         let mut state = self.0.lock();
         match urgency {
@@ -144,7 +204,6 @@ impl Previews {
         drop(state);
         // Not every thread does all work.
         self.0.changed.notify_all();
-        receiver
     }
 }
 
@@ -165,7 +224,7 @@ impl State {
                     .or_else(|| self.visible.pop_front())
                     .or_else(|| self.ahead.pop_front()),
             }?;
-            if !work.answer.is_closed() {
+            if !work.wish.is_given_up() {
                 return Some(work);
             }
         }
@@ -180,9 +239,17 @@ impl Shared {
 
     fn work(&self, duty: Duty, mut helper: Confined) {
         while let Some(work) = self.wait(duty, &mut helper) {
-            let answer = self.read(&work, &mut helper);
-            // Fails when nobody waits any more.
-            let _ = work.answer.try_send(answer);
+            // Sending fails when nobody waits any more.
+            let _ = match &work.wish {
+                Wish::Full(answer) => {
+                    let read = self.read(&work, &mut helper);
+                    answer.try_send(read).is_ok()
+                }
+                Wish::Thumbnail(reach, answer) => {
+                    let made = self.thumbnail(&work, *reach, &mut helper);
+                    answer.try_send(made).is_ok()
+                }
+            };
         }
     }
 
@@ -213,45 +280,5 @@ impl Shared {
                 state = self.lock();
             }
         }
-    }
-
-    fn read(&self, work: &Work, helper: &mut Confined) -> Answer {
-        let file = open_file(&work.path)?;
-        let metadata = file.metadata().map_err(ChangeError::from)?;
-        let mark = (metadata.len(), metadata.modified().ok());
-        // Whoever opens a file again wants it tried again.
-        if work.urgency != Urgency::Opened
-            && let Some((then, reason)) = self.lock().failed.get(&work.path)
-            && *then == mark
-        {
-            return Err((*reason).into());
-        }
-
-        let given_up = || work.answer.is_closed() || self.lock().closed;
-        let patience = Patience {
-            time: work.urgency.time(),
-            given_up: &given_up,
-        };
-        let result = match helper.ask(&file, &wire::request(work.side), patience) {
-            Ok(reply) => wire::parse_reply(reply, work.side),
-            Err(AskError::NotStarted(error)) => {
-                log::warn!("no helper for previews: {error}");
-                return Err(PreviewError::NoHelper(error));
-            }
-            Err(AskError::Died) => Err(Unreadable::Harmful),
-            Err(AskError::Late) => Err(Unreadable::TooSlow),
-            // Nobody will see this, and it says nothing about the file.
-            Err(AskError::GivenUp) => return Err(Unreadable::TooSlow.into()),
-        };
-        let mut state = self.lock();
-        match &result {
-            Ok(_) => state.failed.remove(&work.path),
-            Err(reason) => {
-                log::debug!("no picture of {}: {reason}", work.path.as_path().display());
-                state.failed.insert(work.path.clone(), (mark, *reason))
-            }
-        };
-        drop(state);
-        Ok(result?)
     }
 }

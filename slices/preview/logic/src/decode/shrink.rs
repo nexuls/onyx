@@ -52,6 +52,18 @@ pub(super) fn into_picture(pixels: RgbaImage) -> Picture {
         .expect("decoders refuse empty pictures, and an image has all its pixels")
 }
 
+/// Makes one of our own pictures smaller. It does not matter here that red and blue have
+/// changed places.
+pub(crate) fn smaller_picture(picture: Picture, side: Side) -> Picture {
+    let Size { width, height } = picture.size();
+    if width.max(height) <= side.get().into() {
+        return picture;
+    }
+    let pixels = RgbaImage::from_raw(width, height, picture.into_pixels())
+        .expect("a picture has as many pixels as its size says");
+    into_picture(shrink(pixels.into(), side.get().into(), true).into_rgba8())
+}
+
 fn shrink(image: DynamicImage, side: u32, alpha: bool) -> DynamicImage {
     if image.width().max(image.height()) <= side {
         return image;

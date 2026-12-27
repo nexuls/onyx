@@ -7,10 +7,16 @@ use onyx_testkit::Tree;
 
 use super::*;
 
+mod thumbnails;
+
 const SIDE: Side = Side::LARGEST;
 const DRAWING: &str = "<svg xmlns='http://www.w3.org/2000/svg' width='8' height='4'/>";
 
 fn previews() -> Previews {
+    previews_with(None, |_, _| Place::Passing)
+}
+
+fn previews_with(folder: Option<AbsPath>, place: fn(&AbsPath, &AbsPath) -> Place) -> Previews {
     let name = "queue::tests::helper";
     let arguments = [
         "--exact",
@@ -19,7 +25,8 @@ fn previews() -> Previews {
         "--nocapture",
         "--test-threads=1",
     ];
-    Previews::with(&Program::this(&arguments).unwrap())
+    let store = Store { folder, place };
+    Previews::with(&Program::this(&arguments).unwrap(), store)
 }
 
 #[test]
@@ -54,7 +61,7 @@ fn work(name: &str, urgency: Urgency) -> (Work, Receiver<Answer>) {
             path,
             side: SIDE,
             urgency,
-            answer,
+            wish: Wish::Full(answer),
         },
         receiver,
     )

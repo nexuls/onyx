@@ -15,10 +15,13 @@ async-channel.workspace = true
 image.workspace = true
 jpeg-decoder.workspace = true
 log.workspace = true
+md-5.workspace = true
 onyx-core.workspace = true
 onyx-fs.workspace = true
 onyx-platform.workspace = true
+png.workspace = true
 resvg.workspace = true
+serde_json.workspace = true
 thiserror.workspace = true
 
 [dev-dependencies]

@@ -1,4 +1,4 @@
-//! Reads pictures. This runs in the helper only, as the files may be broken or hostile.
+//! Reads pictures. [`decode`] runs in the helper only, as the files may be broken or hostile.
 //!
 //! What a file is, its first bytes say. Its name plays no part.
 
@@ -13,6 +13,8 @@ use crate::picture::{Decoded, Side, Size, Unreadable};
 mod jpeg;
 mod shrink;
 mod svg;
+
+pub(crate) use shrink::smaller_picture;
 #[cfg(test)]
 mod tests;
 
