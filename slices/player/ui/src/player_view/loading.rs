@@ -120,6 +120,7 @@ impl PlayerView {
             cx.defer(move |cx| other.update(cx, PlayerView::pause));
         }
         let (volume, loudness) = (habits::volume(cx), habits::loudness(cx));
+        self.open_words(cx);
         self.act(cx, |player| {
             player.set_volume(volume);
             player.set_loudness(loudness);

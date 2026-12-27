@@ -1,10 +1,10 @@
 //! What happens when nothing more comes: the film is over, or it breaks off, or somebody is
-//! still writing the file.
+//! still writing the file. And letting go of the file, for a drive that shall leave.
 
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use super::{Phase, Player};
+use super::{Phase, Pictures, Player};
 use crate::stream::Stream;
 
 /// So long there has to be more of a file before it is opened again. Each time costs a
@@ -55,6 +55,28 @@ impl<P: Clone + Send + 'static> Player<P> {
     pub(super) fn look_for_more(&mut self, since: Instant, now: Instant) {
         if now.saturating_duration_since(since) >= MORE {
             self.jump.get_or_insert(self.deck.at(now));
+        }
+    }
+
+    /// Closes the file and stands still. It is opened again when it shall go on.
+    pub fn let_go(&mut self) {
+        let place = self.place().as_secs_f64();
+        self.pause();
+        (self.pictures, self.resized, self.sound) = (None::<Pictures<P>>, None, None);
+        self.ahead.clear();
+        self.past.clear();
+        match self.phase {
+            Phase::Ended | Phase::Cut | Phase::Failed(_) => {}
+            Phase::Fresh
+            | Phase::Filling
+            | Phase::Ready
+            | Phase::Back(_)
+            | Phase::Growing(_)
+            | Phase::Idle => {
+                self.deck.load(None, place);
+                self.jump = None;
+                self.phase = Phase::Idle;
+            }
         }
     }
 }

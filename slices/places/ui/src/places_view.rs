@@ -57,6 +57,8 @@ pub enum PlaceEvent {
     },
     /// The user wants to go to a drive that is encrypted.
     PassphraseWanted(DormantVolume),
+    /// This drive shall be taken away, so nobody may use it any more.
+    DriveLeaving(AbsPath),
     /// Drives are gone, whoever took them away, and these folders with them.
     DriveLeft(Vec<AbsPath>),
     /// A drive stays as it is.

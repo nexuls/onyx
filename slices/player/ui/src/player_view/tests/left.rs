@@ -73,3 +73,24 @@ async fn a_film_that_breaks_off_says_so_and_does_not_go_on_with_the_next(cx: &mu
     }));
     view.update(&mut film.hand, |view, cx| view.turn_end(AtEnd::Next, cx));
 }
+
+#[gpui_kit::test]
+async fn films_let_go_of_a_drive_that_leaves(cx: &mut TestAppContext) {
+    let mut film = open(&format!("{FILM}\nsubtitles eng"), Start::AtOnce, cx).await;
+    film.wait(is_playing);
+    film.press("c");
+    film.wait(|view| view.cues().count() == 1);
+    // Another drive is no reason to stop.
+    let other = Tree::new(&[]);
+    film.hand.update(|_, cx| let_go_of(&other.path(), cx));
+    film.hand.run_until_parked();
+    assert!(film.view.read_with(&film.hand, |view, _| is_playing(view)));
+    let drive = film.tree.path();
+    film.hand.update(|_, cx| let_go_of(&drive, cx));
+    film.hand.run_until_parked();
+    assert!(film.is_state(State::Paused));
+    // It was not possible after all, so the user goes on.
+    film.press("k");
+    film.wait(|view| is_playing(view) && view.cues().count() == 1);
+    film.press("c");
+}

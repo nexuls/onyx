@@ -1,6 +1,7 @@
 //! Tests of films in tabs, on the card, beside the files, and on the stage. The films are
 //! made up, so nothing is heard.
 
+use onyx_places_ui::PlaceEvent;
 use onyx_player_ui::{Extent, PlayerView};
 
 use super::super::dialog::Content;
@@ -193,4 +194,20 @@ async fn the_folder_shows_how_far_a_film_was_seen(cx: &mut TestAppContext) {
     wait_for(window, cx, |cx| in_tab(&shell, cx));
     press(window, "k 5 ctrl-w", cx);
     assert_eq!(told(cx).as_deref(), Some("seen to 50 %"));
+}
+
+#[gpui_kit::test]
+async fn a_film_lets_go_of_a_drive_that_shall_leave(cx: &mut TestAppContext) {
+    let tree = Tree::new(FILES);
+    let (window, shell) = open_cinema(&tree, cx).await;
+    press(window, "home enter", cx);
+    let film = wait_for(window, cx, |cx| in_tab(&shell, cx));
+    wait_for(window, cx, |cx| film.read(cx).is_playing().then_some(()));
+    let places = shell.read_with(cx, |shell, _| shell.places.clone());
+    let leaving = PlaceEvent::DriveLeaving(tree.path());
+    places.update(cx, |_, cx| cx.emit(leaving));
+    cx.run_until_parked();
+    assert!(!cx.update(|cx| film.read(cx).is_playing()));
+    press(window, "k", cx);
+    wait_for(window, cx, |cx| film.read(cx).is_playing().then_some(()));
 }

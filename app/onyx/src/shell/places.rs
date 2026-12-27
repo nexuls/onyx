@@ -36,6 +36,7 @@ impl Shell {
             }
             PlaceEvent::TrashWanted => self.open_trash(window, cx),
             PlaceEvent::PassphraseWanted(volume) => self.unlock(volume.clone(), window, cx),
+            PlaceEvent::DriveLeaving(folder) => onyx_player_ui::let_go_of(folder, cx),
             PlaceEvent::DriveLeft(folders) => {
                 if let Some(home) = self.home.clone() {
                     self.files

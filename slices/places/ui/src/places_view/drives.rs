@@ -5,12 +5,28 @@
 
 use std::sync::Arc;
 use std::thread;
+use std::time::Duration;
 
 use gpui_kit::{AsyncApp, Context, WeakEntity};
 use onyx_core::{AbsPath, Device, DormantVolume, Lock, Release, Volume};
 use onyx_places::{DriveError, DriveService, Spot};
 
 use super::{PlaceEvent, PlacesView};
+
+/// So often a busy drive is asked again, and after this time. Whoever used it in this window
+/// was told to let go, and needs a moment for that.
+const TRIES: usize = 4;
+const MOMENT: Duration = Duration::from_millis(300);
+
+fn patiently(release: impl Fn() -> Result<(), DriveError>) -> Result<(), DriveError> {
+    for _ in 1..TRIES {
+        match release() {
+            Err(DriveError::Busy) => thread::sleep(MOMENT),
+            answer => return answer,
+        }
+    }
+    release()
+}
 
 impl PlacesView {
     /// Who mounts and ejects.
@@ -61,10 +77,11 @@ impl PlacesView {
             Release::Unmount(device) => (device.clone(), "unmounted"),
             Release::Eject(device) => (device.clone(), "ejected"),
         };
+        cx.emit(PlaceEvent::DriveLeaving(volume.folder.clone()));
         self.with_drive(
             device,
             format!("“{}” could not be {verb}", volume.name),
-            move |drives| drives.release(&release),
+            move |drives| patiently(|| drives.release(&release)),
             // The list hears about it from the system.
             |(), _| {},
             cx,

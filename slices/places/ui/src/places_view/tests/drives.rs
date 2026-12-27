@@ -1,5 +1,7 @@
 //! Tests of mounting and ejecting from the sidebar, with drives that are only pretended.
 
+use std::sync::atomic::{AtomicBool, Ordering};
+
 use onyx_core::{ByteSize, Lock};
 use onyx_places::{DriveError, Passphrase};
 
@@ -74,8 +76,9 @@ async fn a_drive_is_mounted_when_somebody_goes_there(cx: &mut TestAppContext) {
     assert!(events.try_recv().is_err());
 }
 
-/// Writes down what goes, except for `busy`.
-struct Recorded(async_channel::Sender<Release>);
+/// Writes down what goes, except for `busy`. Somebody lets go of the others only
+/// after the first try.
+struct Recorded(async_channel::Sender<Release>, AtomicBool);
 
 impl DriveService for Recorded {
     fn survey(&self, _: &mut [Volume]) -> Vec<DormantVolume> {
@@ -91,7 +94,11 @@ impl DriveService for Recorded {
     }
 
     fn release(&self, release: &Release) -> Result<(), DriveError> {
-        if release.device().map(Device::name) == Some("busy") {
+        let is_busy = match release.device().map(Device::name) {
+            Some("busy") => true,
+            _ => self.1.swap(false, Ordering::Relaxed),
+        };
+        if is_busy {
             return Err(DriveError::Busy);
         }
         self.0.try_send(release.clone()).unwrap();
@@ -113,7 +120,7 @@ async fn a_drive_is_taken_away_with_a_key_or_its_button(cx: &mut TestAppContext)
     }
     cx.update(|cx| {
         view.update(cx, |view, cx| {
-            view.drives = Arc::new(Recorded(sender));
+            view.drives = Arc::new(Recorded(sender, AtomicBool::new(true)));
             view.show(there, cx);
         });
     });
@@ -123,6 +130,9 @@ async fn a_drive_is_taken_away_with_a_key_or_its_button(cx: &mut TestAppContext)
     // Nothing happens to a folder, or to a drive that has to stay.
     let eject = main_key!("e");
     cx.simulate_keystrokes(window, &format!("home {eject} end {eject} up {eject}"));
+    // Films and others are told to let go.
+    let leaving = |name: &str| PlaceEvent::DriveLeaving(path(name));
+    assert_eq!(events.recv().await, Ok(leaving("b")));
     let refused = events.recv().await.unwrap();
     assert!(
         matches!(&refused, PlaceEvent::DriveRefused { title, reason }
@@ -131,6 +141,7 @@ async fn a_drive_is_taken_away_with_a_key_or_its_button(cx: &mut TestAppContext)
     );
     assert!(released.try_recv().is_err());
     cx.simulate_keystrokes(window, &format!("up {eject}"));
+    assert_eq!(events.recv().await, Ok(leaving("a")));
     assert_eq!(released.recv().await, Ok(stick.clone()));
     let is_busy = |cx: &mut TestAppContext| cx.update(|cx| !view.read(cx).busy.is_empty());
     while is_busy(cx) {
@@ -145,6 +156,7 @@ async fn a_drive_is_taken_away_with_a_key_or_its_button(cx: &mut TestAppContext)
     screen.simulate_mouse_move(button, None, Modifiers::default());
     screen.simulate_click(button, Modifiers::default());
     assert_eq!(released.recv().await, Ok(stick));
+    assert_eq!(events.try_recv(), Ok(leaving("a")));
     // It was no click on the drive.
     assert!(events.try_recv().is_err());
 }

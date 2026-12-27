@@ -16,6 +16,7 @@ use onyx_player::{Film, Player, Speed};
 use crate::habits;
 
 pub use self::left::SeenFilms;
+pub use self::letting_go::let_go_of;
 pub use self::types::{Extent, PlayerEvent, PlayerTool, Start};
 
 use self::announcing::Poster;
@@ -35,6 +36,7 @@ mod controls;
 mod cover;
 mod driving;
 mod left;
+mod letting_go;
 mod loading;
 mod menu;
 mod pressing;
@@ -126,6 +128,7 @@ impl PlayerView {
             habits::end(id, cx);
         })
         .detach();
+        Self::mind_drives(cx);
         Self {
             content: Self::read(&path, cx),
             path,

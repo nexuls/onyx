@@ -40,7 +40,7 @@ impl<P: Clone + Send + 'static> Player<P> {
                 }
             }
             Phase::Growing(since) => self.look_for_more(since, now),
-            Phase::Ended | Phase::Cut | Phase::Failed(_) => {}
+            Phase::Idle | Phase::Ended | Phase::Cut | Phase::Failed(_) => {}
         }
         self.change_size();
     }
@@ -62,6 +62,7 @@ impl<P: Clone + Send + 'static> Player<P> {
             Phase::Fresh
             | Phase::Filling
             | Phase::Back(_)
+            | Phase::Idle
             | Phase::Ended
             | Phase::Cut
             | Phase::Failed(_) => None,

@@ -86,6 +86,8 @@ enum Phase {
     Back(f64),
     /// There was no more, but the file grows. Since when it waits.
     Growing(Instant),
+    /// The file was closed, and is opened again when the user wants to go on.
+    Idle,
     Ended,
     Cut,
     Failed(PlayError),
@@ -199,7 +201,9 @@ impl<P: Clone + Send + 'static> Player<P> {
             Phase::Cut => State::Cut,
             _ if !self.wants_to_play => State::Paused,
             Phase::Ready => State::Playing,
-            Phase::Fresh | Phase::Filling | Phase::Back(_) | Phase::Growing(_) => State::Waiting,
+            Phase::Fresh | Phase::Filling | Phase::Back(_) | Phase::Growing(_) | Phase::Idle => {
+                State::Waiting
+            }
         }
     }
 
@@ -213,6 +217,7 @@ impl<P: Clone + Send + 'static> Player<P> {
             | Phase::Ready
             | Phase::Back(_)
             | Phase::Growing(_)
+            | Phase::Idle
             | Phase::Ended
             | Phase::Cut => None,
         }
@@ -236,7 +241,7 @@ impl<P: Clone + Send + 'static> Player<P> {
     #[must_use]
     pub const fn is_moving(&self) -> bool {
         match &self.phase {
-            Phase::Ended | Phase::Cut | Phase::Failed(_) => self.jump.is_some(),
+            Phase::Ended | Phase::Cut | Phase::Idle | Phase::Failed(_) => self.jump.is_some(),
             Phase::Ready => self.wants_to_play || self.jump.is_some() || self.resized.is_some(),
             Phase::Fresh | Phase::Filling | Phase::Back(_) | Phase::Growing(_) => true,
         }

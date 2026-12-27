@@ -13,4 +13,4 @@ mod time;
 
 pub use actions::{CONTEXT, init, shortcuts};
 pub use onyx_player::Way;
-pub use player_view::{Extent, PlayerEvent, PlayerTool, PlayerView, SeenFilms, Start};
+pub use player_view::{Extent, PlayerEvent, PlayerTool, PlayerView, SeenFilms, Start, let_go_of};

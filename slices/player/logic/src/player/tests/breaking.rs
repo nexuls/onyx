@@ -1,4 +1,4 @@
-//! Files that end before their film, and that somebody still writes.
+//! Files that end before their film, that somebody still writes, and that shall be let go.
 
 use super::*;
 
@@ -59,4 +59,27 @@ fn a_file_that_grows_is_followed() {
         assert_eq!(trial.player.state(), State::Playing);
         assert!(trial.number() > 130);
     }
+}
+
+#[test]
+fn a_file_that_was_let_go_is_opened_again_when_it_shall_go_on() {
+    let mut trial = trial(WHOLE, 5);
+    trial.player.play();
+    trial.until(|it| it.place() > Duration::from_millis(5200));
+    trial.player.let_go();
+    let (place, number) = (trial.player.place(), trial.number());
+    assert_eq!(trial.player.state(), State::Paused);
+    // Another size does not open it.
+    trial.player.set_size(Size::new(8, 8).unwrap());
+    trial.run_for(30);
+    assert!(trial.player.pictures.is_none() && trial.player.resized.is_none());
+    assert_eq!((trial.player.place(), trial.number()), (place, number));
+    // The drive is gone, and comes back.
+    trial.tree.remove("a.mp4");
+    trial.player.play();
+    trial.until(|it| it.state() == State::Failed);
+    trial.tree.write("a.mp4", WHOLE);
+    trial.player.play();
+    trial.until(|it| it.place().as_secs_f64() > place.as_secs_f64() + 0.1);
+    assert!((-1.0..=2.5).contains(&trial.error()));
 }

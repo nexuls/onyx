@@ -25,7 +25,7 @@ impl<P: Clone + Send + 'static> Player<P> {
         match self.phase {
             Phase::Ended => self.seek(Duration::ZERO),
             // The file may be there again, or longer.
-            Phase::Cut | Phase::Failed(_) => {
+            Phase::Cut | Phase::Idle | Phase::Failed(_) => {
                 self.jump.get_or_insert(self.deck.at(Instant::now()));
             }
             Phase::Fresh | Phase::Filling | Phase::Ready | Phase::Back(_) | Phase::Growing(_) => {}
@@ -106,7 +106,8 @@ impl<P: Clone + Send + 'static> Player<P> {
     /// Shows the picture before this one and stands still.
     pub fn step_back(&mut self) {
         self.pause();
-        if matches!(self.phase, Phase::Back(_) | Phase::Fresh) || self.jump.is_some() {
+        if matches!(self.phase, Phase::Back(_) | Phase::Fresh | Phase::Idle) || self.jump.is_some()
+        {
             return;
         }
         let Some(current) = self.current.clone() else {
@@ -159,7 +160,7 @@ impl<P: Clone + Send + 'static> Player<P> {
     /// Lets new pictures take over. The film goes on meanwhile.
     fn exchange_pictures(&mut self) {
         self.resized = None;
-        if matches!(self.phase, Phase::Failed(_)) || self.jump.is_some() {
+        if matches!(self.phase, Phase::Failed(_) | Phase::Idle) || self.jump.is_some() {
             return;
         }
         let place = self.place().as_secs_f64();

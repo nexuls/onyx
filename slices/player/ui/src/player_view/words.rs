@@ -145,6 +145,18 @@ impl PlayerView {
         self.words.gathering = self.words.read.is_some().then(|| Self::gather(cx));
     }
 
+    /// Closes the file with subtitles too.
+    pub(super) fn close_words(&mut self) {
+        (self.words.read, self.words.gathering) = (None, None);
+    }
+
+    /// Reads them again, if they were closed.
+    pub(super) fn open_words(&mut self, cx: &mut Context<Self>) {
+        if self.words.read.is_none() && self.words.chosen.is_some() {
+            self.show_words(self.words.chosen.clone(), cx);
+        }
+    }
+
     fn gather(cx: &Context<Self>) -> Task<()> {
         cx.spawn(async move |view, cx| {
             loop {
