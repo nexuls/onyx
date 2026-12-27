@@ -26,7 +26,10 @@ impl Files {
         match event {
             // The tab says something else now, and is remembered with it.
             PlayerEvent::FileChanged => self.workspace.update(cx, |_, cx| cx.notify()),
-            PlayerEvent::ExtentWanted(_) | PlayerEvent::KeysLeft | PlayerEvent::StepWanted(_) => {
+            PlayerEvent::ExtentWanted(_)
+            | PlayerEvent::KeysLeft
+            | PlayerEvent::StepWanted(_)
+            | PlayerEvent::LookWanted => {
                 cx.emit(FilesEvent::FilmWants(film.clone(), event));
             }
         }

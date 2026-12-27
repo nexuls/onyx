@@ -23,6 +23,7 @@ impl PlayerView {
     pub(super) fn drive(&mut self, cx: &mut Context<Self>) {
         self.keep_awake(cx);
         self.note_place(cx);
+        self.announce(cx);
         cx.notify();
         self.driver = Some(cx.spawn(async move |view, cx| {
             loop {
@@ -88,6 +89,7 @@ impl PlayerView {
                 self.keep_awake(cx);
             }
             self.note_place(cx);
+            self.announce(cx);
             cx.notify();
         }
         self.exchange(before, cx);

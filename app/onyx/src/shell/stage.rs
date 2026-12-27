@@ -76,6 +76,24 @@ impl Shell {
         cx.notify();
     }
 
+    /// Brings a film before the user, who may have been in another program.
+    pub(super) fn show_film(
+        &mut self,
+        film: &Entity<PlayerView>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        window.activate_window();
+        // Large, or in the corner, it can be seen already.
+        if film.read(cx).extent() != Extent::Inside {
+            return;
+        }
+        let mut all = self.all_files().into_iter();
+        if let Some(tab) = all.find_map(|files| files.read(cx).tab_of(film, cx)) {
+            self.show_tab(&tab, window, cx);
+        }
+    }
+
     /// The film goes back to where it came from.
     pub(super) fn leave_stage(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let Some(stage) = self.stage.take() else {

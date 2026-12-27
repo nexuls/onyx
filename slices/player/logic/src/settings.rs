@@ -15,6 +15,15 @@ impl Speed {
         (1..=8).map(Self)
     }
 
+    /// The one that is nearest to this factor.
+    #[must_use]
+    pub fn near(factor: f64) -> Self {
+        let far = |speed: &Self| (speed.factor() - factor).abs();
+        Self::all()
+            .min_by(|one, other| far(one).total_cmp(&far(other)))
+            .unwrap_or_default()
+    }
+
     /// How many seconds of the film pass in one.
     #[must_use]
     pub fn factor(self) -> f64 {

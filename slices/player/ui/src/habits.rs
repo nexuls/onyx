@@ -1,9 +1,9 @@
 //! What all players of the app share: how loud they are, how subtitles look, what happens at
-//! the end, and that only one of them is heard.
+//! the end, and that only one of them is heard. The desktop is told about that one.
 
-use gpui_kit::{App, Entity, Global, WeakEntity};
-use onyx_player::Volume;
-use onyx_player::now_playing::AtEnd;
+use gpui_kit::{App, Entity, EntityId, Global, Task, WeakEntity};
+use onyx_player::now_playing::{Announcer, AtEnd, Now};
+use onyx_player::{Output, Volume};
 
 use crate::PlayerView;
 
@@ -12,8 +12,16 @@ struct Habits {
     volume: Volume,
     captions: Captions,
     at_end: AtEnd,
+    /// Nobody is told before something is played.
+    desktop: Option<Desktop>,
     /// The one that plays, or did last.
     playing: Option<WeakEntity<PlayerView>>,
+}
+
+struct Desktop {
+    /// Nothing where the system has no such controls.
+    announcer: Option<Announcer>,
+    _hearing: Task<()>,
 }
 
 /// How the user likes subtitles.
@@ -120,4 +128,50 @@ pub(crate) fn at_end(cx: &App) -> AtEnd {
 
 pub(crate) fn set_at_end(at_end: AtEnd, cx: &mut App) {
     cx.default_global::<Habits>().at_end = at_end;
+}
+
+/// Tells the desktop. Not about films that are made up, since tests are nobody's business.
+pub(crate) fn tell(now: Now, cx: &mut App) {
+    if Output::usual() == Output::Nobody {
+        return;
+    }
+    if cx.default_global::<Habits>().desktop.is_none() {
+        let desktop = Desktop::new(cx);
+        cx.default_global::<Habits>().desktop = Some(desktop);
+    }
+    let desktop = cx.default_global::<Habits>().desktop.as_ref();
+    if let Some(announcer) = desktop.and_then(|desktop| desktop.announcer.as_ref()) {
+        announcer.tell(now);
+    }
+}
+
+/// This player is gone. If the desktop shows it, that ends too.
+pub(crate) fn end(view: EntityId, cx: &mut App) {
+    let habits = cx.default_global::<Habits>();
+    if (habits.playing.as_ref()).is_some_and(|playing| playing.entity_id() == view) {
+        (habits.playing, habits.desktop) = (None, None);
+    }
+}
+
+impl Desktop {
+    fn new(cx: &App) -> Self {
+        let (sender, wishes) = async_channel::unbounded();
+        let announcer = Announcer::new(move |wish| {
+            // Fails when nobody listens any more, and then the controls go as well.
+            let _ = sender.try_send(wish);
+        });
+        let hearing = cx.spawn(async move |cx| {
+            while let Ok(wish) = wishes.recv().await {
+                cx.update(|cx| {
+                    if let Some(playing) = playing(cx) {
+                        playing.update(cx, |view, cx| view.grant(wish, cx));
+                    }
+                });
+            }
+        });
+        Self {
+            announcer,
+            _hearing: hearing,
+        }
+    }
 }

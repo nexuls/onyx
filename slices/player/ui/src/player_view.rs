@@ -13,9 +13,12 @@ use onyx_core::AbsPath;
 use onyx_player::awake::Awake;
 use onyx_player::{Film, Player, Speed};
 
+use crate::habits;
+
 pub use self::left::SeenFilms;
 pub use self::types::{Extent, PlayerEvent, PlayerTool, Start};
 
+use self::announcing::Poster;
 use self::controls::Controls;
 use self::cover::Cover;
 use self::sign::Shown;
@@ -23,6 +26,7 @@ use self::small::Small;
 use self::walking::Walk;
 use self::words::Words;
 
+mod announcing;
 mod asking;
 mod bar;
 mod commands;
@@ -55,6 +59,8 @@ pub struct PlayerView {
     speed: Speed,
     /// Whether it goes on to the other files of the folder.
     walk: Walk,
+    /// What the desktop shows of it.
+    poster: Poster,
     extent: Extent,
     /// Where the film is drawn, and how many pixels of the screen one of ours has.
     room: Bounds<Pixels>,
@@ -106,12 +112,14 @@ impl PlayerView {
     /// Shows a file.
     pub fn new(path: AbsPath, start: Start, cx: &mut Context<Self>) -> Self {
         // The pictures lie on the graphics card too.
-        cx.on_release(|view, cx| {
+        let id = cx.entity_id();
+        cx.on_release(move |view, cx| {
             if let Some(player) = view.player() {
                 log::debug!("the film is over: {:?}", player.stats());
             }
             view.note_after(Duration::ZERO, cx);
             view.forget_pictures(cx);
+            habits::end(id, cx);
         })
         .detach();
         Self {
@@ -121,6 +129,7 @@ impl PlayerView {
             noted: Duration::ZERO,
             speed: Speed::NORMAL,
             walk: Walk::default(),
+            poster: Poster::default(),
             extent: Extent::Inside,
             room: Bounds::default(),
             density: 1.0,

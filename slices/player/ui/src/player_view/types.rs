@@ -38,6 +38,8 @@ pub enum PlayerEvent {
     FileChanged,
     /// Choose the next file or the one before, since the folder says which one it shows.
     StepWanted(Way),
+    /// Bring it before the user, who has clicked on the media controls of the desktop.
+    LookWanted,
 }
 
 /// A button that the app adds. It sends a command, which the app hears.

@@ -91,6 +91,7 @@ impl PlayerView {
                 if let Walk::Folder { beside, .. } = &mut view.walk {
                     *beside = found;
                 }
+                view.announce(cx);
                 cx.notify();
                 go_on(view, cx);
             });
@@ -104,6 +105,7 @@ impl PlayerView {
         self.content = Self::read(&path, cx);
         self.path = path;
         (self.start, self.noted) = (Start::AtOnce, Duration::ZERO);
+        self.poster = super::Poster::default();
         self.cover = Cover::default();
         self.words = Words::default();
         (self.sign, self.pressed, self.resizing) = (None, None, None);
@@ -125,8 +127,14 @@ impl PlayerView {
     pub(super) fn turn_end(&mut self, wanted: AtEnd, cx: &mut Context<Self>) {
         let is_on = habits::at_end(cx) == wanted;
         let next = if is_on { AtEnd::Stop } else { wanted };
-        habits::set_at_end(next, cx);
+        self.set_end(next, cx);
         self.show_sign(Sign::AtEnd(next), cx);
+    }
+
+    pub(super) fn set_end(&mut self, at_end: AtEnd, cx: &mut Context<Self>) {
+        habits::set_at_end(at_end, cx);
+        self.announce(cx);
+        cx.notify();
     }
 
     /// Remembers the speed for the files that follow.
