@@ -18,7 +18,8 @@ A slice is one user-facing capability with everything it needs: types, rules, si
 | `git` | Status, history and its graph, diffs, commits, branches, stash, pull and push | M4 |
 | `remote` | Connections to SFTP, S3 and FTP servers | M5 |
 | `properties` | What is known about files, an edit of their permissions until it is applied, checksums | M6 |
-| `preview` | Preview panel, quick look, viewers, thumbnails | M7 |
+| `preview` | Sidebar with the preview, quick preview, viewers, thumbnails, presenting | M7 |
+| `player` | Films and music: stream, clock, controls, subtitles | M7 |
 | `archive` | Create, extract and browse archives | M8 |
 | `search` | Recursive name and content search | M9 |
 | `palette` | Command palette | M9 |

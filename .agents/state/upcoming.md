@@ -53,6 +53,10 @@ The user put it before M5. Everything is built. What is left is trying it with r
 
 - [ ] 1. A USB stick and an encrypted drive, see [still open](../plans/m6-properties.md#still-open)
 
+## Next: [M7 preview](../plans/m7-preview.md)
+
+Planned on 2026-12-27, not started. It begins with prototypes for PDF, film and the process that decodes.
+
 ## Waiting for the user
 
 - Whether the limits proposed for the new features are right: an editor without autocomplete, and FTP last. See the [roadmap](../plans/roadmap.md).

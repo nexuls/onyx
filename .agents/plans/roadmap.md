@@ -12,7 +12,7 @@ Milestones are ordered so the app is usable as early as possible and data safety
 | **Checkpoint** | **Two weeks of daily use on Linux** | |
 | M6 Properties | Permissions, details and volume control | [plan](m6-properties.md) |
 | M5 Remote | Browse and copy over SFTP, S3 and FTP | below |
-| M7 Preview | See any common file without opening it | below |
+| M7 Preview | See any common file without opening it, present slides, and play films | [plan](m7-preview.md), [player](m7-player.md) |
 | M8 Archives | Create, extract and browse archives | below |
 | M9 Find and customise | Search, palette, settings | below |
 | M10 Release | Windows and macOS parity, packages, translations | below |
@@ -81,22 +81,13 @@ The user put this milestone before M5 on 2026-12-26. The numbers stay as they ar
 - Mixed values across a selection are their own state, not an empty field.
 - UDisks2 handles authorisation through polkit. We never ask for a password ourselves.
 
-## M7: Preview
-
-**Exit:** arrow through a mixed folder and see a correct preview for each type, without a stutter.
-
-- A `Viewer` interface: a viewer says which kinds it handles, loads in the background and can be cancelled. New formats plug in here.
-- Order: images, text and code, Markdown, PDF, audio, video.
-- **Prototype video first.** GPUI's surface element takes frames only on Apple systems. Compare libmpv (LGPL) and GStreamer, decoding to images uploaded each frame, on 1080p and 4K files. If neither is smooth, ship a poster frame with "open in player".
-- Files are untrusted input. Limit size, time and memory for every decoder, and consider a separate process for the risky ones.
-- Thumbnails on Linux follow the FreeDesktop spec, so the cache is shared with other apps.
-
 ## M8: Archives
 
 **Exit:** extract and create zip and tar.zst archives.
 
 - Extraction must refuse entries that escape the target (`../`, absolute paths, links pointing outside), and must limit expansion to stop archive bombs.
 - Extract to a temporary folder, then move into place through `transfer`'s safe primitives.
+- The preview of an archive lists what is in it (PRV-10).
 
 ## M9: Find and customise
 

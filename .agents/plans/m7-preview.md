@@ -1,0 +1,226 @@
+# M7: Preview
+
+**Goal:** know what a file is without opening another program, and present slides straight from the file manager.
+**Features:** PRV-01 to PRV-10, PRV-12 to PRV-15, and PLY-01 to PLY-10 in the [plan of the player](m7-player.md)
+
+**Status:** planned on 2026-12-27, not started. The user has [decided](#decided-by-the-user) what was open.
+
+## Exit criteria
+
+- [ ] A folder of 1000 photos shows thumbnails while it scrolls without a stutter, and at once on the second visit
+- [ ] One click on a file or folder opens the sidebar in its tab, with a preview and the most important properties
+- [ ] Holding the down arrow in a mixed folder never delays the list, and the sidebar ends at the right file
+- [ ] Two quick clicks open the file that was clicked, also when the first one opens the sidebar
+- [ ] Space opens a quick preview, the arrows go on to the next file, and Space closes it (films and music have the [keys of YouTube](m7-player.md#keys) instead)
+- [ ] Pictures, PDFs, music, films and slides open in a tab, which returns at the next start
+- [ ] A PDF and a `.pptx` are presented in full screen, with notes and a clock in a second window
+- [ ] A file made to crash or fill the memory costs its own preview and nothing else
+
+## How it looks
+
+There are four ways to see a file, from the lightest to the richest:
+
+| Where | Opened with | What it can do |
+| --- | --- | --- |
+| **Thumbnail** | nothing, it is there | replaces the icon in grid and list |
+| **Sidebar** | one click | shows only: a preview and properties |
+| **Quick preview** | Space | everything the viewer of that type can do, in a dialog |
+| **Tab** | Enter or two clicks | the same viewer, to stay |
+
+Quick preview and tab hold the same viewer, so every extra is built once.
+
+### The sidebar
+
+It lies inside the card of a folder tab, to the right of the files and below the path bar. It is not a pane: it takes no tabs, cannot be split off, and each folder tab has its own.
+
+```text
+╭─────────────╮──────────────────────────────────────────╮
+│ Pictures    ╰ Downloads   +                            │
+│ ‹ › ↑  / home / pictures                   ⌕ ◉ ▦ ◨     │
+│ ┌──────┐ ┌──────┐ ┌──────┐  ┊ ┌──────────────────────┐ │
+│ │▓▓▓▓▓▓│ │▓▓▓▓▓▓│ │▓▓▓▓▓▓│  ┊ │                      │ │
+│ │▓▓▓▓▓▓│ │▓▓▓▓▓▓│ │▓▓▓▓▓▓│  ┊ │       preview        │ │
+│ └──────┘ └──────┘ └──────┘  ┊ │                      │ │
+│ beach     forest   harbour  ┊ └──────────────────────┘ │
+│ ┌──────┐ ┌──────┐           ┊ beach.jpg                │
+│ │▓▓▓▓▓▓│ │▓▓▓▓▓▓│           ┊ Kind        JPEG picture │
+│ │▓▓▓▓▓▓│ │▓▓▓▓▓▓│           ┊ Size              2.1 MB │
+│ └──────┘ └──────┘           ┊ Dimensions   4032 × 3024 │
+│ lake      dunes             ┊ Taken         3 May 2026 │
+├────────────────────────────────────────────────────────┤
+│ main  2 changed        beach.jpg, 2.1 MB               │
+╰────────────────────────────────────────────────────────╯
+```
+
+- **Switching:** a button beside the path and Alt+P. It is on at first, and the choice is remembered for all folders. While it is off, a click only chooses.
+- **Opening:** while it is on, the first click or arrow key in a tab slides it in. It then stays, so that the files do not jump at every click. If nothing is chosen, it shows the folder itself.
+- **Size:** its edge is dragged, two clicks on the edge go back to the usual width, and pulling it far in switches it off, as with the left sidebar. The width is remembered.
+- **Narrow panes:** if the files would get too little room, it stays away. Space still works.
+- **Only for looking:** no zoom, no playing, no text selection, and no changes to the properties. Music shows its cover, a film one picture, a PDF its first page, a text its beginning, a folder the number of its items by kind. Several chosen files show how many there are and their size.
+- **Geode** has no folder tabs, and therefore no such sidebar. One click in its tree shows pictures, PDFs and the rest in the passing tab, as it does with texts today.
+
+### What each viewer can do
+
+| Type | In the tab and the quick preview |
+| --- | --- |
+| Every type | next and previous file in the folder, open with another app, properties, full screen |
+| Picture | zoom to the pointer, fit or real size, pan, rotate the view, play GIFs, slideshow, copy |
+| PDF | continuous pages, zoom, fit to width, strip of pages, outline, go to a page, find, choose and copy text, password, **present** |
+| Slides | the same as a PDF, with the notes of each slide, **present** |
+| Markdown | rendered, with an outline. In a tab, the editor gets a button that opens it rendered beside the text |
+| Text and code | the quick preview has colours, wrapping, find and "Edit". A tab is the editor, as today |
+| Music | the [player](m7-player.md) with cover and tags |
+| Film | the [player](m7-player.md): chapters, subtitles, speed, theatre, small player |
+| Anything else | bytes and letters side by side |
+
+### Presenting
+
+- F5 or a button starts at the current slide, in full screen. While a document is in front, F5 means this and not "read again".
+- Arrows, Space, Page Up and Page Down (which remotes send), Home and End. A number and Enter goes to that slide.
+- `B` and `W` make the screen black or white, `L` turns the pointer into a laser dot, `G` shows all slides as a grid, Escape ends.
+- The pointer hides after a moment, and the screen does not go to sleep.
+- **Presenter view:** a second window with the current slide, the next one, the notes, the time since the start and the clock. It is offered when there is more than one screen, and `P` opens it.
+- PDFs and slides with links inside of the document follow them.
+
+## How it is built
+
+- **Slice `preview`.** Logic: which viewer fits a file, decoding, limits, the cache of thumbnails, and the state of each viewer (page, zoom, slide). UI: the sidebar, the viewers, presenting.
+- **Slices stay apart.** The app puts the sidebar beside `BrowseView` in the folder tab. `browse` only says what is chosen, and gets thumbnails through a function that the app gives it, as it gets the marks of git. The lower half of the sidebar is a small view from `properties`.
+- **`Viewer` is a closed enum**, one variant for each type, not a trait with plugins. Adding a format means that the compiler lists every place that must know it.
+- **`TabContent` gets one more kind**, a file that is viewed. Restoring, closed tabs and passing tabs then work as they do for the others.
+- **What a file is** is decided once, from its content where that is cheap, and not only from its name.
+
+### Decoding in a process of its own
+
+Files come from anywhere, and thumbnails are made without the user asking. A thread is enough against a panic, but a stack overflow or a lack of memory ends the whole app, with unsaved texts in it. Therefore:
+
+- Onyx starts itself again as a helper that only decodes. It gets an opened file, and gives back pixels or text.
+- It has a limit of memory and of time, and on Linux neither network nor other files (Landlock and seccomp, as far as the kernel has them).
+- If it dies, the file gets its ordinary icon, a note prevents a second try, and a new helper starts.
+- Two or three helpers at most, on this machine with 8 cores and 13 GB. The file in view goes before thumbnails, and thumbnails in sight go before the others.
+
+### Thumbnails
+
+- The cache is the shared one of the desktop, `~/.cache/thumbnails`, by the FreeDesktop rules. What other file managers have made is used, and the other way round. It is written through `onyx-fs`.
+- Only for what is in sight, and cancelled when it scrolls away. Rows of the list use them from the size at which something can be recognised.
+- Not for files on network drives, unless the user switches it on, since each one would have to be fetched. Not above a size limit.
+- For drives that can be removed and encrypted ones, they stay in memory. Otherwise pictures of their files would be left behind in the home folder.
+- For types that Onyx cannot decode, such as HEIC, the thumbnailers installed on the system are asked, inside `bwrap`. Without `bwrap` they are not.
+
+## Tasks
+
+In order. Each one ends with the project building and tests passing. After task 4 the sidebar is useful, after task 5 the quick preview, after task 8 presenting.
+
+### 1. Prototypes, thrown away afterwards
+
+Three choices are costly to reverse. Each gets a record in `decisions/`.
+
+- **PDF:** `hayro` (Rust, MIT or Apache) against `pdfium-render` (needs a library of Google beside the app). Compare 20 real files: correct, speed, and whether the place of every letter can be had, which choosing text needs. MuPDF is out because of its license (AGPL).
+- **Film and sound:** the installed `ffmpeg` program, as we use the installed git ([0011](../decisions/0011-installed-git.md)). It writes pictures and sound into pipes. Onyx plays the sound through `cpal` (Apache) and shows each picture when the sound has got there. GPUI takes video surfaces only on Apple systems, so every frame is uploaded as a picture. Decoding is [fast enough](#measured); what is left to find out is the upload, whether sound and picture stay together, and how a jump feels. Try 1080p at 60 and 4K at 30 frames.
+- **Helper:** the time from a click to a picture through another process, with shared memory where a pipe is too slow.
+- **Done when:** the numbers are in this plan. If film is not smooth with FFmpeg, GStreamer is tried, which brings clock and sound of its own. If that is not smooth either, film gets a picture and "Open in player" instead, and the rest goes on.
+
+### 2. Safe decoding
+
+- The helper, its limits, the queue with priorities, and cancelling.
+- Pictures: PNG, JPEG, GIF, WebP, BMP, TIFF, ICO, AVIF if it can be had without a C library, and SVG without loading anything from outside. Large ones are made smaller while decoding, and turned as the camera says.
+- **Done when:** a set of broken and hostile files (a picture of 60 000 × 60 000, an endless GIF, an SVG that includes itself, a named pipe) leaves the app running and its memory where it was.
+
+### 3. Thumbnails
+
+- The cache, then pictures in `EntryTile` and `EntryRow`, and a setting: local drives, everywhere, never.
+- **Done when:** the example `draw` is as fast with thumbnails as without, and Nautilus or Dolphin shows those that Onyx made.
+
+### 4. The sidebar
+
+- The place in the folder tab, its edge, the button, Alt+P, and what is remembered.
+- Previews of pictures, the beginning of texts, and folders. The facts come from the `properties` slice, in a short form.
+- A new choice waits a moment before it is read, and only the last one counts. The old preview stays until the new one is there, so that nothing flashes.
+- **It slides in only when no second click can follow.** Otherwise the tiles would move between two clicks, and the second would open another file. The files are laid out once, not in every frame.
+- **Done when:** a test clicks twice at the edge of a grid and opens the right file, and holding an arrow key in a folder of 10 000 files skips no frame.
+
+### 5. Quick preview and tabs, with pictures
+
+- The frame around every viewer: title, buttons, next and previous. Then the picture viewer in it.
+- Space opens it as a card over the dimmed window, as large as its content allows. The choice in the folder behind goes along with the arrows. Enter turns it into a tab.
+- Enter and two clicks open supported types in a tab, unless another app is the usual one for the type. Onyx is an entry in the list of apps. If the file is already open, its tab comes to the front. Ctrl+Enter opens it behind.
+- Viewers follow files that are moved, read again what changed, and say so when a file is gone.
+
+### 6. Texts, Markdown and bytes
+
+- Texts use the colours of the editor, only for reading, and only the part in sight of a large one.
+- Markdown is drawn by the Kit. Pictures from the web are not loaded, because that would tell somebody that the file was opened. Links open only on a click.
+- Bytes of any file, read where the user scrolls.
+
+### 7. PDF
+
+- Pages are drawn when they are near, at the size they are shown, and forgotten afterwards. While zooming, the old picture is stretched until the sharp one is there.
+- First page as thumbnail and in the sidebar, then the viewer with everything in the table above.
+- **Done when:** a document of 1000 pages opens as fast as one of ten, and memory stays level while scrolling through it.
+
+### 8. Presenting
+
+- Full screen, the keys, black and white, laser, grid, and the second window. The next slide is always drawn in advance.
+- It works for every PDF, whatever its shape.
+- **Done when:** a talk is given with a PDF on two real screens.
+
+### 9. Slides and office documents
+
+- `.pptx`, `.ppt` and `.odp` are turned into a PDF by the installed LibreOffice, without a window, with a profile of its own and without macros. The PDF is kept in the cache of Onyx until the file changes. Notes are read from the file itself.
+- Documents and tables (`.docx`, `.odt`, `.xlsx`, `.ods`) take the same way at no extra cost, so PRV-12 moves here from "later".
+- It takes seconds, so the sidebar shows the picture stored in the file or made by the system, and converts nothing. The viewer says what it is doing and can be stopped.
+- Without LibreOffice, it says so and offers the usual app.
+
+### 10. The player for films and music
+
+It has a [plan of its own](m7-player.md), with the features and keys of YouTube, as the user wished on 2026-12-27. What concerns the rest of the preview:
+
+- Only one thing plays at a time. It stops when its tab closes.
+- Before a drive is ejected, Onyx lets go of files that it plays from there.
+- Thumbnails of films come from `ffmpeg` too, and covers from `lofty`. Without `ffmpeg`, the viewer says so and offers the usual app.
+
+### 11. Together
+
+- Pictures in both themes, the running app, the measurements, a line for each key in the list of shortcuts, and names for screen readers.
+
+## Decided by the user
+
+On 2026-12-27:
+
+1. **Enter and two clicks open supported files in a tab of Onyx.** Onyx is the default app for them, and is changed like any other: "Open with" and the properties list Onyx among the apps. If another one is made the usual app for a type, files of that type open there. That Onyx is the choice is noted in its own settings, for each type, because `mimeapps.list` speaks for the whole desktop and may name another app. Making another app the usual one changes both, as today. Texts follow the same rule.
+2. **LibreOffice** draws slides and office documents, if it is installed. Movements, and films inside of slides, are lost.
+3. **FFmpeg instead of GStreamer**, which was the first proposal. As a program it needs no library to link, so its license (LGPL or GPL, depending on the build) does not reach Onyx, a crash stays outside, and the same code can serve Windows and macOS. The price is that keeping sound and picture together, and jumping, are ours to build. Linking its libraries is out: they change with each major version, and distributions differ.
+4. **Thumbnails go into the shared cache**, with the exceptions above.
+
+## Measured
+
+On 2026-12-27, on the development machine with FFmpeg 9.1 and made-up noisy H.264, written into a pipe as raw pictures:
+
+| What | Time | Compared with playing |
+| --- | --- | --- |
+| 10 s of 1080p at 60 | 3.1 s | 3.2 times as fast |
+| 6 s of 4K at 30, shown at 1080p | 1.7 s | 3.5 times as fast |
+| 6 s of 4K at 30, in full size | 4.3 s | 1.4 times as fast |
+| First picture after a jump, 1080p | 0.3 s | |
+| First picture after a jump, 4K shown at 1080p | 0.9 s | |
+
+`-hwaccel auto` was not faster, but halved the work of the processor for 4K shown at 1080p. The jumps went far behind a key picture, which is the slow case. H.265 and AV1 are in the [plan of the player](m7-player.md#measured).
+
+## Risks
+
+| Risk | Plan |
+| --- | --- |
+| Film is not smooth, since every frame is uploaded, or the sound drifts away | A prototype first, with a way out that costs nothing else |
+| The sidebar moves files under the pointer | It waits for the second click, and then stays open |
+| Memory: a photo of 48 megapixels takes about 190 MB | Decoded at the size it is shown, a limit for all together, and `drop_image` for what is out of sight |
+| Hostile files | The helper, limits, and nothing is ever loaded from the web |
+| `hayro` draws some PDFs wrongly | Compared with real files first, and `pdfium` as the alternative |
+| On Wayland a window cannot choose its screen for certain | The presenter view can be moved by hand, and `P` swaps the two |
+| A viewer keeps a file open and blocks ejecting | Files are closed after reading. What plays is stopped first |
+
+## Not included
+
+- Changing anything: cropping, writing on PDFs, tags. Rotating turns only the view.
+- Tables from CSV files (PRV-11, [M9](roadmap.md#m9-find-and-customise)).
+- What is inside of archives. It needs the readers of [M8](roadmap.md#m8-archives), so this half of PRV-10 moves there.
+- Movements in slides, drawing on them, and presenting to another computer.

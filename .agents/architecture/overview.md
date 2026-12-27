@@ -83,7 +83,7 @@ Example: the user drops three files on a folder.
 | Git | the installed `git` program | decided, [0011](../decisions/0011-installed-git.md) |
 | SFTP, S3 and FTP | undecided | compare in M5 |
 | PDF | `hayro` (pure Rust), with `pdfium-render` as fallback | compare in M7 |
-| Audio and video | undecided | [prototype in M7](../plans/roadmap.md#m7-preview) |
+| Audio and video | the installed `ffmpeg` program, sound through `cpal` | [prototype in M7](../plans/m7-preview.md#1-prototypes-thrown-away-afterwards) |
 | Fuzzy matching | `nucleo-matcher` | planned |
 | Dates | `jiff` | planned |
 

@@ -95,8 +95,8 @@ Milestones are described in the [roadmap](../plans/roadmap.md).
 
 | ID | Feature | Milestone | Status |
 | --- | --- | --- | --- |
-| PRV-01 | Preview panel that follows the selection | M7 | planned |
-| PRV-02 | Quick look overlay on Space | M7 | planned |
+| PRV-01 | Sidebar inside a folder tab with preview and properties of what is chosen; switched, resized, only for looking | M7 | planned |
+| PRV-02 | Quick preview in a dialog on Space | M7 | planned |
 | PRV-03 | Images, including SVG and animated GIF: zoom, pan, rotate view | M7 | planned |
 | PRV-04 | Text and code with syntax highlighting | M7 | planned |
 | PRV-05 | Markdown, rendered | M7 | planned |
@@ -104,9 +104,27 @@ Milestones are described in the [roadmap](../plans/roadmap.md).
 | PRV-07 | Audio playback with cover art and tags | M7 | planned |
 | PRV-08 | Video playback | M7 | planned |
 | PRV-09 | Thumbnails for images, PDF and video, cached | M7 | planned |
-| PRV-10 | Folder and archive summaries; hex view for unknown files | M7 | planned |
+| PRV-10 | Folder summaries, hex view for unknown files (M7); archive summaries (M8) | M7 | planned |
 | PRV-11 | CSV as a table | M9 | planned |
-| PRV-12 | Office documents (docx, xlsx, odt), read-only | later | later |
+| PRV-12 | Office documents (docx, xlsx, odt), read-only, through LibreOffice | M7 | planned |
+| PRV-13 | Open supported files in a tab, with everything their viewer can do. Onyx is the default app for them, changed per type in "Open with" or the properties | M7 | planned |
+| PRV-14 | Present PDFs and slides: full screen, laser, black screen, grid, presenter view | M7 | planned |
+| PRV-15 | Slides (pptx, ppt, odp) with their notes, through LibreOffice | M7 | planned |
+
+## Player (`player`)
+
+| ID | Feature | Milestone | Status |
+| --- | --- | --- | --- |
+| PLY-01 | Play, pause and jump, with sound and picture together | M7 | planned |
+| PLY-02 | Keys, clicks and signs as on YouTube | M7 | planned |
+| PLY-03 | Bar with chapters and small pictures | M7 | planned |
+| PLY-04 | Speed from 0.25 to 2 with the right pitch | M7 | planned |
+| PLY-05 | Subtitles from the film or a file beside it; several sound tracks | M7 | planned |
+| PLY-06 | Theatre, full screen, small player in the corner of the window | M7 | planned |
+| PLY-07 | Next film or song of the folder, repeat | M7 | planned |
+| PLY-08 | Go on where a film was left | M7 | planned |
+| PLY-09 | Even volume, HDR on ordinary screens, single pictures | M7 | planned |
+| PLY-10 | Stats for nerds | M7 | planned |
 
 ## Editor (`editor`)
 
