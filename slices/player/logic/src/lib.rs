@@ -26,7 +26,7 @@ pub use film::{Chapter, Cover, Film, Rate, Size, SoundTrack, Turned, Vision};
 pub use player::{Look, Make, Player, State, Stats};
 pub use settings::{Speed, Volume};
 pub use speaker::Output;
-pub use still::{Still, cover_of};
+pub use still::{Still, Stills, cover_of, still_at};
 
 /// Keeps the screen on, for whoever shows a film.
 pub use onyx_platform::awake;

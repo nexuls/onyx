@@ -1,4 +1,4 @@
-//! Single pictures, such as the cover of a song.
+//! Single pictures: small ones for places in a film, and the cover of a song.
 
 use std::path::Path;
 use std::time::Duration;
@@ -18,8 +18,46 @@ pub struct Still {
     pub pixels: Vec<u8>,
 }
 
+/// Which small pictures a film has, so that each has to be made only once.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Stills {
+    step: Duration,
+}
+
+impl Stills {
+    /// More of them could not be told apart on the bar.
+    const MOST: u32 = 200;
+    /// Whole pictures are rarely closer together.
+    const LEAST: Duration = Duration::from_secs(2);
+
+    /// For a film that is so long.
+    #[must_use]
+    pub fn of(duration: Duration) -> Self {
+        Self {
+            step: (duration / Self::MOST).max(Self::LEAST),
+        }
+    }
+
+    /// The number of the picture for a place.
+    #[must_use]
+    pub fn number(self, place: Duration) -> u32 {
+        let number = place.as_millis() / self.step.as_millis().max(1);
+        u32::try_from(number).unwrap_or(u32::MAX)
+    }
+
+    /// The place that the picture is taken from.
+    #[must_use]
+    pub fn place(self, number: u32) -> Duration {
+        self.step.saturating_mul(number)
+    }
+}
+
 /// Takes a picture near a place of a film. Blocks for a part of a second.
-fn still_at(
+///
+/// # Errors
+///
+/// Fails when the file is gone or damaged.
+pub fn still_at(
     decoder: &dyn Decoder,
     (path, film): (&AbsPath, &Film),
     place: Duration,
@@ -85,6 +123,19 @@ mod tests {
     use onyx_testkit::Tree;
 
     use super::*;
+
+    #[test]
+    fn places_close_together_share_a_picture() {
+        let stills = Stills::of(Duration::from_secs(4000));
+        let number = |seconds| stills.number(Duration::from_secs(seconds));
+        assert_eq!(
+            (number(0), number(19), number(20), number(4000)),
+            (0, 0, 1, 200)
+        );
+        assert_eq!(stills.place(3), Duration::from_secs(60));
+        let short = Stills::of(Duration::from_secs(3));
+        assert_eq!(short.number(Duration::from_secs(3)), 1);
+    }
 
     #[test]
     fn a_song_finds_the_picture_of_its_album() {

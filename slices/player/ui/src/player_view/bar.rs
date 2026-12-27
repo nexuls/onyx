@@ -1,5 +1,5 @@
 //! The bar that shows how far the film is, cut into its chapters (PLY-03). It is clicked and
-//! dragged, and tells which time is below the pointer.
+//! dragged, and shows which time and which picture is below the pointer.
 
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::prelude::*;
@@ -93,7 +93,9 @@ impl PlayerView {
                 }
             }))
             .on_mouse_move(cx.listener(|view, event: &MouseMoveEvent, _, cx| {
-                view.controls.pointed = Some(part_at(view.controls.bar, event.position));
+                let part = part_at(view.controls.bar, event.position);
+                view.controls.pointed = Some(part);
+                view.want_small(part, cx);
                 cx.notify();
             }))
             .child(line.size_full())
@@ -118,6 +120,7 @@ impl PlayerView {
     fn drag_to(&mut self, at: Point<Pixels>, cx: &mut Context<Self>) {
         let part = part_at(self.controls.bar, at);
         self.controls.pointed = Some(part);
+        self.want_small(part, cx);
         self.go_to_part(part.into(), cx);
     }
 
@@ -129,7 +132,7 @@ impl PlayerView {
     /// The time below the pointer, and the chapter there.
     fn hint(&self, _: &Context<Self>) -> Option<AnyElement> {
         /// Wide enough for most names of chapters.
-        const WIDTH: Pixels = px(180.0);
+        const WIDTH: Pixels = px(192.0);
         let part = self.controls.pointed?;
         let film = self.player()?.film();
         let all = film.duration?;
@@ -147,11 +150,16 @@ impl PlayerView {
             .px(space::SMALL)
             .py(px(3.0))
             .rounded(px(6.0))
-            .bg(black().opacity(0.8))
+            .bg(black().opacity(0.92))
             .text_size(text::SMALL)
             .text_center()
             .max_w_full()
-            .children(chapter.map(|it| div().truncate().child(it)))
+            .flex()
+            .flex_col()
+            .items_center()
+            .gap(px(2.0))
+            .children(self.small_picture(part))
+            .children(chapter.map(|it| div().max_w_full().truncate().child(it)))
             .child(time);
         let hint = div()
             .absolute()

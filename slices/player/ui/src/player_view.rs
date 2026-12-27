@@ -18,6 +18,7 @@ pub use self::types::{Extent, PlayerEvent, PlayerTool, Start};
 use self::controls::Controls;
 use self::cover::Cover;
 use self::sign::Shown;
+use self::small::Small;
 
 mod bar;
 mod commands;
@@ -29,6 +30,7 @@ mod menu;
 mod pressing;
 mod render;
 mod sign;
+mod small;
 #[cfg(test)]
 mod tests;
 mod types;
@@ -56,8 +58,9 @@ pub struct PlayerView {
     drawn: Option<Instant>,
     refreshed: Option<Instant>,
     waits_for_screen: bool,
-    /// What a song shows.
+    /// What a song shows, and what lies over a film.
     cover: Cover,
+    small: Small,
     /// Waits until the size rests.
     resizing: Option<Task<()>>,
     /// Keeps the screen on while a film plays.
@@ -112,6 +115,7 @@ impl PlayerView {
             refreshed: None,
             waits_for_screen: false,
             cover: Cover::default(),
+            small: Small::default(),
             resizing: None,
             awake: None,
         }
@@ -250,11 +254,12 @@ impl PlayerView {
         cx.notify();
     }
 
-    fn forget_pictures(&self, cx: &mut App) {
+    fn forget_pictures(&mut self, cx: &mut App) {
         let all = [self.picture(), self.cover.picture().cloned()];
         for picture in all.into_iter().flatten() {
             cx.drop_image(picture, None);
         }
+        self.small.forget(cx);
     }
 }
 
