@@ -211,9 +211,9 @@ The user wished on 2026-12-27 that office documents work without LibreOffice too
 
 ### 9b. Word files and slides without LibreOffice
 
-On hold: on 2026-12-27 the user put the player before it, and wants to be reminded.
+Texts were built on 2026-12-28, after the player, see [0019](../decisions/0019-texts.md). Slides are left.
 
-- `.docx` and `.odt` as a plain page, like Markdown: headings, lists, tables, pictures.
+- `.docx` and `.odt` are one long page, like Markdown: headings, lists, tables, links, notes, pictures. LibreOffice shows their sheets, if it is installed.
 - `.pptx` and `.odp` with their texts, pictures and notes, only where LibreOffice is missing.
 
 ### 10. The player for films and music

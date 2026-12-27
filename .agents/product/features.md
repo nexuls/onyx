@@ -106,7 +106,7 @@ Milestones are described in the [roadmap](../plans/roadmap.md).
 | PRV-09 | Thumbnails for images, PDF and video, cached | M7 | building |
 | PRV-10 | Folder summaries, hex view for unknown files (M7); archive summaries (M8) | M7 | building |
 | PRV-11 | CSV and similar texts as a table: sort, find, copy, widths, also edited as text | M7 | done |
-| PRV-12 | Office documents, read-only: spreadsheets (xlsx, xls, xlsb, ods) as the same table with all sheets, texts (docx, doc, odt, rtf) through LibreOffice | M7 | done |
+| PRV-12 | Office documents, read-only: spreadsheets (xlsx, xls, xlsb, ods) as the same table with all sheets, texts (docx, odt) as one long page, with search. As pages, and doc and rtf, through LibreOffice | M7 | done |
 | PRV-13 | Open supported files in a tab, with everything their viewer can do. Onyx is the default app for them, changed per type in "Open with" or the properties | M7 | building |
 | PRV-14 | Present PDFs and slides: full screen, laser, black screen, grid, presenter view, drawing on slides. PDFs, slides and other documents | M7 | done |
 | PRV-15 | Slides (pptx, ppt, odp) with their notes, through LibreOffice | M7 | done |

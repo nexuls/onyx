@@ -174,6 +174,9 @@ Things that surprised us and would cost time again. One short entry each: the fa
 - **To try the loss of sound,** run `pipewire`, `wireplumber` and `pipewire-pulse` in `bwrap` with `--dev /dev`, which has no sound card, a runtime folder of their own and a null sink. ALSA's `default` may go through the Pulse layer. (Seen 2026-12-28)
 - **Test films made with `ffmpeg` can mislead.** One with a single key picture at the start makes every takeover slow, since the second decoder begins there (use `keyint=30`). HLG written by `zscale` comes out paler than the formulas say; test the numbers instead. (Seen 2026-12-28)
 - **Trying the app with D-Bus:** `dbus-run-session` with the usual configuration starts portals and `gvfs`, which reach for the mounts of the real session. Use a configuration without service folders.
+- **The Kit's HTML mode** drops empty cells of tables and has no search. Its Markdown mode has both.
+- **LibreOffice writes raised and lowered letters** in `.docx` as `w:position`, not as `w:vertAlign`.
+- **Files unpacked with `tar`** have old times, so cargo keeps the stale build. `touch` them.
 - **Times of pictures are rounded** in Matroska. `-ss` to exactly the time of a picture gives the next one.
 
 ## User preferences
