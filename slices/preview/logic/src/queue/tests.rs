@@ -162,7 +162,7 @@ fn a_bad_file_is_tried_again_only_when_it_changes_or_is_opened() {
 
     // As if it had ended the helper, so that the answer tells whether it was read.
     let remember = || {
-        let mut state = previews.0.lock();
+        let mut state = previews.shared.lock();
         state.failed.get_mut(&path).unwrap().1 = Unreadable::Harmful;
     };
     let reason = |urgency| {
@@ -177,7 +177,7 @@ fn a_bad_file_is_tried_again_only_when_it_changes_or_is_opened() {
     remember();
     tree.write("a.svg", DRAWING);
     assert!(read(&previews, &tree, "a.svg", Urgency::Visible).is_ok());
-    assert!(previews.0.lock().failed.is_empty());
+    assert!(previews.shared.lock().failed.is_empty());
 }
 
 #[test]
@@ -219,4 +219,24 @@ fn many_files_all_get_their_answer() {
     for (index, answer) in answers.into_iter().enumerate().filter(|(it, _)| it % 3 > 0) {
         assert_eq!(answer.recv_blocking().unwrap().is_ok(), index % 2 == 0);
     }
+}
+
+#[test]
+fn pictures_of_a_text_need_no_file() {
+    let tree = tree(&[]);
+    tree.write(
+        "a.svg",
+        r#"<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20"/>"#,
+    );
+    let previews = previews();
+    let bytes = std::fs::read(tree.at("a.svg")).unwrap();
+    let file = AbsPath::parse(tree.at("a.svg")).unwrap();
+    for origin in [Origin::Bytes(bytes), Origin::File(file)] {
+        let answer = previews.read_from(origin, Side::new(400));
+        let picture = answer.recv_blocking().unwrap().unwrap().in_own_size();
+        assert_eq!((picture.size().width, picture.size().height), (40, 20));
+    }
+    let nothing = previews.read_from(Origin::Bytes(b"no".to_vec()), Side::new(400));
+    let nothing = nothing.recv_blocking().unwrap();
+    assert!(matches!(nothing, Err(PreviewError::Unreadable(_))));
 }

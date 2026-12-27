@@ -5,14 +5,17 @@ use std::sync::Arc;
 use std::time::SystemTime;
 
 use async_channel::Receiver;
-use gpui_kit::{Context, RenderImage, Task};
+use gpui_kit::{AppContext as _, Context, RenderImage, Task};
 use onyx_core::AbsPath;
-use onyx_preview::{Answer, Reach, Side, Urgency};
+use onyx_preview::{Answer, Origin, Reach, Side, Urgency};
 
 use crate::maker::{Maker, to_image};
 
 /// Bytes of pixels to keep. Enough for several screens of large tiles.
 const ROOM: usize = 96 << 20;
+
+/// Wider than any text is shown.
+const WIDEST: u16 = 1800;
 
 /// A small picture of one state of a file.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
@@ -100,6 +103,28 @@ impl ThumbnailModel {
         Some(previews.read(path, side, Urgency::Opened))
     }
 
+    /// Reads a picture that a text shows. Whether it may is for the text to say. `None` inside if
+    /// there is none. Dropping the task gives it up.
+    pub fn read_from(
+        &mut self,
+        origin: Origin,
+        cx: &mut Context<Self>,
+    ) -> Task<Option<Arc<RenderImage>>> {
+        let Some(previews) = self.maker.awake() else {
+            return Task::ready(None);
+        };
+        let answer = previews.read_from(origin, Side::new(WIDEST));
+        cx.background_spawn(async move {
+            match answer.recv().await.ok()? {
+                Ok(decoded) => to_image(decoded.in_own_size()),
+                Err(error) => {
+                    log::info!("a picture of a text is missing: {error}");
+                    None
+                }
+            }
+        })
+    }
+
     fn make(&mut self, wanted: Wanted, reach: Reach, cx: &mut Context<Self>) -> Found {
         let Some(previews) = self.maker.awake() else {
             return Found::Nothing;
@@ -145,7 +170,7 @@ impl ThumbnailModel {
 
 #[cfg(test)]
 mod tests {
-    use gpui_kit::{AppContext as _, TestAppContext};
+    use gpui_kit::TestAppContext;
     use onyx_preview::{Picture, Size};
 
     use super::*;

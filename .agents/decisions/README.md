@@ -21,6 +21,7 @@ Do not rewrite an accepted decision. Write a new one, and mark the old one `Supe
 | [0013](0013-decoding-process.md) | Files from anywhere are decoded in a process of its own | Accepted | agent |
 | [0014](0014-hayro.md) | PDFs with `hayro` | Accepted | agent |
 | [0015](0015-ffmpeg.md) | Films and music through the installed `ffmpeg` | Accepted | `ffmpeg`: user; how: agent |
+| [0016](0016-curl.md) | Pictures from the web through the installed `curl` | Accepted | Only after a click for each file: user; how: agent |
 
 "Agent" marks a default the user has not reviewed in detail. Raise it again if it causes friction.
 

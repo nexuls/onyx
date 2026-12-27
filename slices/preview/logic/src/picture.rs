@@ -75,6 +75,17 @@ pub struct Decoded {
     pub original: Size,
 }
 
+impl Decoded {
+    /// The picture as large as the file says, or smaller. Drawings are drawn as large as
+    /// they were asked for, and would be giants in a text. Takes a moment.
+    #[must_use]
+    pub fn in_own_size(self) -> Picture {
+        let side = self.original.width.max(self.original.height);
+        let side = Side::new(u16::try_from(side).unwrap_or(u16::MAX));
+        crate::decode::smaller_picture(self.picture, side)
+    }
+}
+
 /// Why a file gives no picture. It stays so until the file changes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
 pub enum Unreadable {

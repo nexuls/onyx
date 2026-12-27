@@ -18,10 +18,14 @@ use onyx_platform::confined::{Confined, Program};
 use onyx_platform::thumbnail_folder;
 use onyx_platform::volumes::{Place, place_of};
 
+use self::given::Given;
+pub use self::given::Origin;
 use crate::helper;
 use crate::picture::{Decoded, Picture, Side, Unreadable};
 use crate::settings::Reach;
 
+mod asking;
+mod given;
 mod reading;
 #[cfg(test)]
 mod tests;
@@ -63,6 +67,9 @@ pub enum PreviewError {
     /// The file is on another computer, and those are left out.
     #[error("the file is on another computer")]
     FarAway,
+    /// The picture could not be brought here.
+    #[error("the picture did not come: {0}")]
+    NotFetched(#[source] io::Error),
     /// The file is to blame.
     #[error(transparent)]
     Unreadable(#[from] Unreadable),
@@ -73,7 +80,10 @@ pub type Answer = Result<Decoded, PreviewError>;
 
 /// Reads files for the whole app. Dropping it ends the helpers.
 #[derive(Debug)]
-pub struct Previews(Arc<Shared>);
+pub struct Previews {
+    shared: Arc<Shared>,
+    given: Sender<Given>,
+}
 
 #[derive(Debug)]
 struct Shared {
@@ -162,7 +172,10 @@ impl Previews {
                 log::error!("no thread for previews: {error}");
             }
         }
-        Self(shared)
+        Self {
+            shared,
+            given: given::start(program),
+        }
     }
 
     /// Asks for a picture that fits into a square. It never waits, and so may be called
@@ -195,7 +208,7 @@ impl Previews {
             urgency,
             wish,
         };
-        let mut state = self.0.lock();
+        let mut state = self.shared.lock();
         match urgency {
             Urgency::Opened => state.opened.push_back(work),
             Urgency::Visible => state.visible.push_back(work),
@@ -203,14 +216,14 @@ impl Previews {
         }
         drop(state);
         // Not every thread does all work.
-        self.0.changed.notify_all();
+        self.shared.changed.notify_all();
     }
 }
 
 impl Drop for Previews {
     fn drop(&mut self) {
-        self.0.lock().closed = true;
-        self.0.changed.notify_all();
+        self.shared.lock().closed = true;
+        self.shared.changed.notify_all();
     }
 }
 

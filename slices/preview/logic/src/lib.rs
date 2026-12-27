@@ -22,6 +22,7 @@ mod settings;
 mod sight;
 mod summary;
 mod turn;
+mod web;
 mod wire;
 
 pub use beginning::Beginning;
@@ -34,7 +35,7 @@ pub use onyx_fs::FolderWatch;
 pub use onyx_jobs::{Control, Event};
 pub use panel::Panel;
 pub use picture::{Decoded, Picture, Side, Size, Unreadable};
-pub use queue::{Answer, PreviewError, Previews, Urgency};
+pub use queue::{Answer, Origin, PreviewError, Previews, Urgency};
 pub use recognise::opens;
 pub use settings::{Reach, Settings};
 pub use sight::{Frame, Sight};

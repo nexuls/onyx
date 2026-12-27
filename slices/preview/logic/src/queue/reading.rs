@@ -4,15 +4,15 @@ use std::fs::{File, Metadata};
 
 use onyx_core::AbsPath;
 use onyx_fs::{ChangeError, open_file};
-use onyx_platform::confined::{AskError, Confined, Patience};
+use onyx_platform::confined::Confined;
 use onyx_platform::volumes::Place;
 
+use super::asking::{Asked, ask};
 use super::{Answer, PreviewError, Shared, Urgency, Work};
 use crate::cache::Entry;
 use crate::decode::smaller_picture;
 use crate::picture::{Decoded, Picture, Side, Unreadable};
 use crate::settings::Reach;
-use crate::wire;
 
 /// Nobody wants to wait for such files, or read them again and again, for a small picture.
 const LARGEST: u64 = 256 << 20;
@@ -109,26 +109,23 @@ impl Shared {
                 log::debug!("no picture of {}: {reason}", work.path.as_path().display());
                 state.failed.insert(work.path.clone(), (mark, *reason));
             }
-            Err(PreviewError::NotOpened(_) | PreviewError::NoHelper(_) | PreviewError::FarAway) => {
-            }
+            Err(
+                PreviewError::NotOpened(_)
+                | PreviewError::NotFetched(_)
+                | PreviewError::NoHelper(_)
+                | PreviewError::FarAway,
+            ) => {}
         }
         result
     }
 
     fn ask(&self, work: &Work, file: &File, side: Side, helper: &mut Confined) -> Answer {
         let given_up = || work.wish.is_given_up() || self.lock().closed;
-        let patience = Patience {
+        let asked = Asked {
+            file,
+            side,
             time: work.urgency.time(),
-            given_up: &given_up,
         };
-        match helper.ask(file, &wire::request(side), patience) {
-            Ok(reply) => Ok(wire::parse_reply(reply, side)?),
-            Err(AskError::NotStarted(error)) => {
-                log::warn!("no helper for previews: {error}");
-                Err(PreviewError::NoHelper(error))
-            }
-            Err(AskError::Died) => Err(Unreadable::Harmful.into()),
-            Err(AskError::Late | AskError::GivenUp) => Err(Unreadable::TooSlow.into()),
-        }
+        ask(asked, &given_up, helper)
     }
 }
