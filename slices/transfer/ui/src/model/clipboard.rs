@@ -7,11 +7,11 @@ use std::sync::Arc;
 
 use gpui_kit::{AppContext as _, Context};
 use onyx_core::{AbsPath, NonEmpty};
-use onyx_transfer::{FileClip, Intent, Request, intent_for};
-use onyx_ui::{FileDrop, Wish};
+use onyx_transfer::{Dragging, FileClip, Intent, Request, Settings, intent_for};
+use onyx_ui::{ActiveSettings as _, FileDrop, Wish};
 
-use super::TransferModel;
 use super::jobs::Purpose;
+use super::{Ask, Subject, TransferModel};
 use crate::notice::{Kind, Notice};
 use crate::titles::Title;
 
@@ -121,10 +121,31 @@ impl TransferModel {
         }
         cx.spawn(async move |model, cx| {
             if let Ok((items, into, intent)) = answer.recv().await {
-                let _ = model.update(cx, |model, cx| model.put(items, into, intent, cx));
+                let _ = model.update(cx, |model, cx| {
+                    let dragging = match intent {
+                        Intent::Copy => Dragging::Copy,
+                        Intent::Move => cx.settings::<Settings>().dragging,
+                    };
+                    match dragging {
+                        Dragging::Move => model.put(items, into, Intent::Move, cx),
+                        Dragging::Copy => model.put(items, into, Intent::Copy, cx),
+                        Dragging::Ask => model.ask(Subject::Dropped { items, into }, cx),
+                    }
+                });
             }
         })
         .detach();
+    }
+
+    /// Answers the question about files that were dropped.
+    pub(crate) fn bring_dropped(&mut self, intent: Intent, cx: &mut Context<Self>) {
+        let dropped = |ask: &mut Ask| matches!(ask.subject, Subject::Dropped { .. });
+        if let Some(Subject::Dropped { items, into }) =
+            self.asks.pop_front_if(dropped).map(|ask| ask.subject)
+        {
+            self.put(items, into, intent, cx);
+        }
+        cx.notify();
     }
 
     fn put(

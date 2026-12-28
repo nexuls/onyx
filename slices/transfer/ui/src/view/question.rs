@@ -41,6 +41,14 @@ impl TransferView {
                 conflict_title(&question.about),
                 self.conflict(&question.about, &palette, cx),
             ),
+            Subject::Trash(items) => (
+                format!("Move {} to the trash?", things(items)),
+                self.throw_away(names(items.count(), items.iter()), cx),
+            ),
+            Subject::Dropped { items, into } => (
+                format!("Move or copy {} to {}?", things(items), quoted(into)),
+                self.bring(cx),
+            ),
             Subject::Delete(items) => (
                 format!("Delete {} for good?", things(items)),
                 self.delete(names(items.count(), items.iter()), DELETE, &palette, cx),
@@ -224,7 +232,7 @@ impl TransferView {
     }
 
     /// Leaves the question, which for a job means to stop.
-    fn stop_button(label: &'static str, cx: &Context<Self>) -> Button {
+    pub(super) fn stop_button(label: &'static str, cx: &Context<Self>) -> Button {
         word_button("dismiss", label, Room::Open)
             .on_click(cx.listener(|view, _, _, cx| view.dismiss(cx)))
     }
@@ -268,11 +276,11 @@ fn side(label: &'static str, side: &Side, mark: &str, palette: &Palette) -> Div 
         .child(muted(format!("In {}", folder.as_path().display()), palette).truncate())
 }
 
-fn body() -> Div {
+pub(super) fn body() -> Div {
     div().flex().flex_col().gap(space::MEDIUM)
 }
 
-fn buttons() -> Div {
+pub(super) fn buttons() -> Div {
     div().flex().flex_wrap().items_center().gap(space::SMALL)
 }
 

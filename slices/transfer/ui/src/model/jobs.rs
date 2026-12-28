@@ -3,7 +3,11 @@
 use std::time::{Duration, Instant};
 
 use gpui_kit::{Context, Task};
-use onyx_transfer::{Control, Discard, Event, FileClip, Pace, Progress, Report, Request, State};
+use onyx_transfer::{
+    Answer, Conflict, Control, Discard, Event, FileClip, Pace, Progress, Question, Report, Request,
+    Settings, State,
+};
+use onyx_ui::ActiveSettings as _;
 
 use super::{Subject, TransferEvent, TransferModel};
 use crate::notice::{Kind, Notice, Offer};
@@ -13,6 +17,9 @@ use crate::titles::Title;
 const PATIENCE: Duration = Duration::from_millis(500);
 /// After this long the user has turned to something else.
 const ATTENTION: Duration = Duration::from_secs(2);
+
+/// After this long they may work in another app.
+const LONG: Duration = Duration::from_secs(10);
 
 /// A job, and what is known of it.
 pub(crate) struct Running {
@@ -121,11 +128,8 @@ impl TransferModel {
             let report = loop {
                 match events.recv().await {
                     Ok(Event::Asked(question)) => {
-                        let subject = Subject::Conflict { job: id, question };
-                        if model
-                            .update(cx, |model, cx| model.ask(subject, cx))
-                            .is_err()
-                        {
+                        let asked = model.update(cx, |model, cx| model.hear(id, question, cx));
+                        if asked.is_err() {
                             return;
                         }
                     }
@@ -148,6 +152,18 @@ impl TransferModel {
             _follow: follow,
         });
         cx.notify();
+    }
+
+    /// A job wants to know what to do about a name that is taken. The user may have said it
+    /// once for all.
+    fn hear(&mut self, job: u64, question: Question<Conflict, Answer>, cx: &mut Context<Self>) {
+        match cx.settings::<Settings>().taken_names.answer() {
+            Some(choice) => question.answer(Answer {
+                choice,
+                for_all: false,
+            }),
+            None => self.ask(Subject::Conflict { job, question }, cx),
+        }
     }
 
     fn advance(&mut self, id: u64, progress: Progress, cx: &mut Context<Self>) {
@@ -216,6 +232,10 @@ impl TransferModel {
         }
         let notice = Notice::about(&report, &job.title, job.purpose.kind(), job.visible);
         if let Some(mut notice) = notice {
+            if job.touched.elapsed() > LONG && !report.cancelled {
+                let title = notice.title.clone();
+                cx.emit(TransferEvent::LongJobEnded { title });
+            }
             if let (
                 Some(Offer::Delete(items)),
                 Purpose::New {

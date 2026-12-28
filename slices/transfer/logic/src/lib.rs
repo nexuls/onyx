@@ -18,6 +18,7 @@ mod pace;
 mod progress;
 mod report;
 mod request;
+mod settings;
 
 pub use conflict::{Answer, Choice, Conflict, Side};
 pub use discard::{Discard, Originals, Unwanted};
@@ -35,3 +36,4 @@ pub use pace::Pace;
 pub use progress::{Amount, Progress};
 pub use report::{Problem, Reason, Report};
 pub use request::Request;
+pub use settings::{Dragging, Settings, TakenNames};

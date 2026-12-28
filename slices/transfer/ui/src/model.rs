@@ -7,19 +7,22 @@
 use std::collections::{HashSet, VecDeque};
 use std::rc::Rc;
 use std::sync::Arc;
-use std::time::Instant;
 
 use gpui_kit::{Context, EventEmitter, Task};
 use onyx_core::{AbsPath, NonEmpty};
 use onyx_transfer::{
-    Answer, ClipboardService, ConfirmedDelete, ConfirmedErase, Conflict, Discard, History, Journal,
-    Past, Question, Request, Trash, TrashedItem,
+    Answer, ClipboardService, Conflict, Discard, History, Journal, Past, Question, Request,
+    Settings, Trash, TrashedItem,
 };
+use onyx_ui::ActiveSettings as _;
 
+pub use self::activity::Activity;
 use self::jobs::{Purpose, Running};
 use crate::notice::Notice;
 use crate::titles::Title;
 
+mod activity;
+mod asking;
 mod clipboard;
 pub(crate) mod jobs;
 mod notices;
@@ -41,6 +44,11 @@ pub enum TransferEvent {
         paths: Vec<AbsPath>,
         /// Whether the user made something new, which still needs a name.
         made: bool,
+    },
+    /// A job that took long is over. The user wants to hear of it also in other apps.
+    LongJobEnded {
+        /// What was done, or what went wrong.
+        title: String,
     },
     /// Every job is over, and the user wanted to close the window.
     ReadyToClose,
@@ -86,6 +94,13 @@ pub(crate) enum Subject {
         job: u64,
         question: Question<Conflict, Answer>,
     },
+    /// These would go to the trash. Only asked if the user wants that.
+    Trash(NonEmpty<AbsPath>),
+    /// These were dropped where moving and copying both make sense.
+    Dropped {
+        items: NonEmpty<AbsPath>,
+        into: AbsPath,
+    },
     /// These would be gone for good.
     Delete(NonEmpty<AbsPath>),
     /// The changes of these files would be.
@@ -128,6 +143,15 @@ impl TransferModel {
         let title = Title::of(&request);
         let purpose = Purpose::of(&request);
         self.start(request, title, purpose, cx);
+    }
+
+    /// Moves these to the trash. Asks before, if the user wants that.
+    pub fn throw_away(&mut self, items: NonEmpty<AbsPath>, cx: &mut Context<Self>) {
+        if cx.settings::<Settings>().asks_before_trash {
+            self.ask(Subject::Trash(items), cx);
+        } else {
+            self.run(Request::Trash(items), cx);
+        }
     }
 
     /// Asks whether these may be deleted for good, and does it if so.
@@ -196,90 +220,6 @@ impl TransferModel {
                 self.history.undone(past(rest));
                 self.history.redone(past(journal));
             }
-        }
-    }
-
-    /// The question to answer now.
-    pub(crate) fn asked(&self) -> Option<&Ask> {
-        self.asks.front()
-    }
-
-    fn ask(&mut self, subject: Subject, cx: &mut Context<Self>) {
-        let id = self.next();
-        self.asks.push_back(Ask { id, subject });
-        cx.notify();
-    }
-
-    /// Answers the question about a name that is taken.
-    pub(crate) fn answer(&mut self, answer: Answer, cx: &mut Context<Self>) {
-        let conflict = |ask: &mut Ask| matches!(ask.subject, Subject::Conflict { .. });
-        if let Some(Subject::Conflict { job, question }) =
-            self.asks.pop_front_if(conflict).map(|ask| ask.subject)
-        {
-            question.answer(answer);
-            if let Some(job) = self.job(job) {
-                job.touched = Instant::now();
-            }
-        }
-        cx.notify();
-    }
-
-    /// Does what the question is about: deletes, or stops and leaves.
-    pub(crate) fn confirm(&mut self, cx: &mut Context<Self>) {
-        let answered = |ask: &mut Ask| !matches!(ask.subject, Subject::Conflict { .. });
-        match self.asks.pop_front_if(answered).map(|ask| ask.subject) {
-            Some(Subject::Delete(items)) => {
-                self.run(Request::Delete(ConfirmedDelete::by_the_user(items)), cx);
-            }
-            Some(Subject::Discard(discard)) => {
-                self.run(Request::Discard(discard.for_good()), cx);
-            }
-            Some(Subject::Erase(items)) => {
-                self.run(Request::Erase(ConfirmedErase::by_the_user(items)), cx);
-            }
-            Some(Subject::Leave) => {
-                self.leaving = true;
-                for job in &self.jobs {
-                    job.control.cancel();
-                }
-                self.leave_if_ready(cx);
-            }
-            // The question about a name has other answers.
-            Some(Subject::Conflict { .. }) | None => {}
-        }
-        cx.notify();
-    }
-
-    /// Leaves the question. A job that asked cannot go on, and stops.
-    pub(crate) fn dismiss(&mut self, cx: &mut Context<Self>) {
-        if let Some(Ask {
-            subject: Subject::Conflict { job, .. },
-            ..
-        }) = self.asks.pop_front()
-        {
-            self.stop(job, cx);
-        }
-        cx.notify();
-    }
-
-    /// The jobs may end while the user is still asked whether to stop them. Then
-    /// the window closes, unless there is something to read.
-    fn settle_leaving(&mut self, trouble: bool, cx: &mut Context<Self>) {
-        let before = self.asks.len();
-        if self.jobs.is_empty() {
-            self.asks
-                .retain(|ask| !matches!(ask.subject, Subject::Leave));
-        }
-        if self.asks.len() < before && !trouble {
-            self.leaving = true;
-        }
-        cx.notify();
-    }
-
-    fn leave_if_ready(&mut self, cx: &mut Context<Self>) {
-        if self.leaving && self.jobs.is_empty() {
-            self.leaving = false;
-            cx.emit(TransferEvent::ReadyToClose);
         }
     }
 

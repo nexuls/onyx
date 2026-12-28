@@ -4,7 +4,6 @@ use gpui_kit::prelude::*;
 use gpui_kit::{Context, Entity, Focusable as _, Window};
 use onyx_core::DormantVolume;
 use onyx_places_ui::{PlaceEvent, PlacesView};
-use onyx_transfer::Request;
 
 use super::Shell;
 use super::dialog::Content;
@@ -30,9 +29,9 @@ impl Shell {
             }
             PlaceEvent::FilesDropped { files, into } => self.drop_files(files, into, cx),
             PlaceEvent::FilesThrownAway(files) => {
-                let request = Request::Trash(files.items.clone());
+                let items = files.items.clone();
                 self.transfers
-                    .update(cx, |model, cx| model.run(request, cx));
+                    .update(cx, |model, cx| model.throw_away(items, cx));
             }
             PlaceEvent::TrashWanted => self.open_trash(window, cx),
             PlaceEvent::PassphraseWanted(volume) => self.unlock(volume.clone(), window, cx),

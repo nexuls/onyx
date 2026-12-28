@@ -13,6 +13,7 @@ use onyx_ui::tokens::motion;
 
 use crate::TransferModel;
 
+mod asked_for;
 mod bell;
 mod body;
 mod cards;
@@ -105,7 +106,7 @@ impl TransferView {
     }
 
     /// Lists everything that was said lately, or goes back to the cards.
-    fn toggle_list(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    pub fn toggle_list(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.listed = !self.listed;
         if self.listed {
             self.model.update(cx, TransferModel::read_all);

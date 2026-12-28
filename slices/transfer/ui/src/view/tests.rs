@@ -8,7 +8,8 @@ use gpui_kit::{
     WindowOptions,
 };
 use onyx_core::{AbsPath, NonEmpty};
-use onyx_transfer::{Discard, Originals, Request, Unwanted};
+use onyx_transfer::{Discard, Dragging, Originals, Request, Unwanted};
+use onyx_ui::{FileDrop, Wish};
 
 use super::*;
 use crate::model::tests::Desk;
@@ -222,4 +223,39 @@ async fn a_long_story_scrolls_in_its_card(cx: &mut TestAppContext) {
     // The way out is in reach.
     click(&mut desk, window, "Close the notice");
     assert!(!is_shown(&mut desk, window, "Could not do it"));
+}
+
+#[gpui_kit::test]
+async fn the_user_can_be_asked_before_the_trash(cx: &mut TestAppContext) {
+    let mut desk = Desk::new(&["a = 1"], cx);
+    let (window, _) = open(&mut desk).await;
+    desk.set(|settings| settings.asks_before_trash = true);
+    let question = "Move “a” to the trash?";
+    for (key, left) in [("escape", vec!["a = 1".to_owned()]), ("enter", Vec::new())] {
+        let items = desk.items(&["a"]);
+        desk.act(|model, cx| model.throw_away(items, cx));
+        assert!(is_shown(&mut desk, window, question));
+        press(&mut desk, window, key);
+        desk.wait("end", |model| !model.is_busy());
+        assert_eq!(desk.list(), left, "{key}");
+    }
+}
+
+#[gpui_kit::test]
+async fn dropped_files_can_wait_for_an_answer(cx: &mut TestAppContext) {
+    let mut desk = Desk::new(&["docs/", "a = 1", "b = 1"], cx);
+    let (window, _) = open(&mut desk).await;
+    desk.set(|settings| settings.dragging = Dragging::Ask);
+    for (name, answer) in [("a", "Copy"), ("b", "Move")] {
+        let files = FileDrop {
+            items: desk.items(&[name]),
+            wish: Wish::Usual,
+        };
+        let into = desk.path("docs");
+        desk.act(|model, cx| model.drop_files(files, into, cx));
+        desk.wait("question", |model| model.asked().is_some());
+        click(&mut desk, window, answer);
+        desk.wait("end", |model| !model.is_busy());
+    }
+    assert_eq!(desk.list(), ["a = 1", "docs/", "docs/a = 1", "docs/b = 1"]);
 }

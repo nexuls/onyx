@@ -16,5 +16,5 @@ pub use actions::{
     Copy, CreateLink, Cut, DeleteForGood, Duplicate, MoveToTrash, NewFile, NewFolder, Paste,
     PasteAsLinks, Redo, Undo, init, shortcuts,
 };
-pub use model::{TransferEvent, TransferModel};
+pub use model::{Activity, TransferEvent, TransferModel};
 pub use view::{Settled, TransferView};

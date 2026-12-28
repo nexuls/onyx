@@ -4,15 +4,15 @@
 //! do with them. They meet here.
 
 use gpui_kit::prelude::*;
-use gpui_kit::{Context, Entity, Window};
+use gpui_kit::{App, Context, Entity, Window};
 use onyx_core::{AbsPath, NameRules, NewName, NonEmpty};
 use onyx_player_ui::PlayerEvent;
-use onyx_transfer::{Intent, Request};
+use onyx_transfer::{Intent, Request, Settings};
 use onyx_transfer_ui::{
     Copy, CreateLink, Cut, DeleteForGood, Duplicate, MoveToTrash, NewFile, NewFolder, Paste,
     PasteAsLinks, Redo, TransferEvent, TransferModel, Undo,
 };
-use onyx_ui::FileDrop;
+use onyx_ui::{ActiveSettings as _, FileDrop};
 
 use super::Shell;
 use super::closing::Leaving;
@@ -47,7 +47,7 @@ impl Shell {
         let frame = about_chosen!(frame,
             Copy => |model, items, cx| model.put_on_clipboard(items, Intent::Copy, cx);
             Cut => |model, items, cx| model.put_on_clipboard(items, Intent::Move, cx);
-            MoveToTrash => |model, items, cx| model.run(Request::Trash(items), cx);
+            MoveToTrash => TransferModel::throw_away;
             DeleteForGood => TransferModel::delete_for_good;
             Duplicate => |model, items, cx| {
                 if let Some(into) = items.first().parent() {
@@ -118,6 +118,12 @@ impl Shell {
                 self.refresh_trash(cx);
                 self.refresh_properties(window, cx);
             }
+            TransferEvent::LongJobEnded { title } => {
+                let is_wanted = cx.settings::<Settings>().tells_desktop;
+                if is_wanted && !window.is_window_active() {
+                    tell_desktop(title.clone(), cx);
+                }
+            }
             // There may be unsaved texts as well.
             TransferEvent::ReadyToClose => self.close(window, cx),
         }
@@ -167,6 +173,16 @@ impl Shell {
         self.transfers
             .update(cx, |model, cx| model.drop_files(files, into, cx));
     }
+}
+
+/// The desktop may take a moment to answer, and may have no notifications at all.
+fn tell_desktop(title: String, cx: &App) {
+    cx.background_spawn(async move {
+        if let Err(error) = onyx_platform::notify(&title) {
+            log::warn!("the desktop could not be told: {error}");
+        }
+    })
+    .detach();
 }
 
 pub(super) fn make_folder(model: &mut Model, folder: AbsPath, cx: &mut Context<Model>) {
