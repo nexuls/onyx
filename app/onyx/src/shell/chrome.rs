@@ -41,7 +41,7 @@ pub(super) fn chrome(shell: &WeakEntity<Shell>, place: Place) -> Chrome {
         footer: Rc::new(move |pane, _, cx| {
             let bar = footer.upgrade();
             let bar = bar.and_then(|shell| shell.read(cx).bars.of(&place, pane).cloned());
-            div().size_full().children(bar).into_any_element()
+            Some(div().size_full().children(bar).into_any_element())
         }),
         corner: Rc::new(move |_, cx| {
             let bell = corner.upgrade();

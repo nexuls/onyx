@@ -154,9 +154,11 @@ impl<V: Content> WorkspaceView<V> {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> impl IntoElement + use<V> {
+        let Some(about) = (self.chrome.footer)(placement.pane, window, cx) else {
+            return div().flex_none().h(radius::CARD);
+        };
         let last = corners(placement.area).bottom_right;
         let corner = last.then(|| (self.chrome.corner)(window, cx));
-        let about = (self.chrome.footer)(placement.pane, window, cx);
         div()
             .flex_none()
             .h(bar::FOOTER)

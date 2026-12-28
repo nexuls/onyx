@@ -62,7 +62,7 @@ impl Screen {
                 let chrome = Chrome {
                     leading: Rc::clone(&empty),
                     trailing: Rc::clone(&empty),
-                    footer: Rc::new(|_, _, _| div().into_any_element()),
+                    footer: Rc::new(|_, _, _| Some(div().into_any_element())),
                     corner: empty,
                 };
                 let label = |page: &Page, _: &App| TabLabel {

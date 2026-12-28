@@ -45,7 +45,7 @@ pub struct Chrome {
     pub leading: Slot,
     /// After the tabs of the pane at the top right.
     pub trailing: Slot,
-    /// Below the view of every pane: something about it.
+    /// Below the view of every pane: something about it. Without anything there is no line either.
     pub footer: PaneSlot,
     /// After that, only in the pane at the bottom right: something about the window.
     pub corner: Slot,
@@ -56,7 +56,7 @@ pub struct Chrome {
 type Slot = Rc<dyn Fn(&mut Window, &mut App) -> AnyElement>;
 
 /// The same for one pane.
-type PaneSlot = Rc<dyn Fn(PaneId, &mut Window, &mut App) -> AnyElement>;
+type PaneSlot = Rc<dyn Fn(PaneId, &mut Window, &mut App) -> Option<AnyElement>>;
 
 type Describe<V> = Rc<dyn Fn(&V, &App) -> TabLabel>;
 
