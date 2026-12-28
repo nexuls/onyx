@@ -6,20 +6,25 @@
 
 use std::rc::Rc;
 
-use gpui_kit::Pixels;
 use gpui_kit::component::ThemeConfig;
+use gpui_kit::{Pixels, SharedString};
+use onyx_theme::Fonts;
 use serde_json::{Map, Value, json};
 
-use crate::tokens::{Appearance, Color, Palette, Vein, radius, text};
+use crate::tokens::{Appearance, Color, Palette, Vein, radius};
 
 /// The Kit theme for a palette.
-pub(crate) fn config(palette: &Palette) -> Rc<ThemeConfig> {
-    let config = serde_json::from_value(describe(palette));
+pub(crate) fn config(
+    palette: &Palette,
+    fonts: &Fonts,
+    families: [SharedString; 2],
+) -> Rc<ThemeConfig> {
+    let config = serde_json::from_value(describe(palette, fonts, families));
     // Only the colour values differ between palettes, and all have one format.
     Rc::new(config.expect("a unit test parses both kinds of theme"))
 }
 
-fn describe(palette: &Palette) -> Value {
+fn describe(palette: &Palette, fonts: &Fonts, [words, letters]: [SharedString; 2]) -> Value {
     let mode = match palette.appearance {
         Appearance::Light => "light",
         Appearance::Dark => "dark",
@@ -27,7 +32,10 @@ fn describe(palette: &Palette) -> Value {
     json!({
         "name": "Onyx",
         "mode": mode,
-        "font.size": f32::from(text::BASE),
+        "font.family": words.as_ref(),
+        "font.size": fonts.interface_size.get(),
+        "mono_font.family": letters.as_ref(),
+        "mono_font.size": fonts.code_size.get(),
         "radius": whole_pixels(radius::CONTROL),
         "radius.lg": whole_pixels(radius::PANEL),
         "colors": colors(palette),
@@ -164,8 +172,16 @@ mod tests {
     fn the_kit_understands_every_key() {
         for appearance in [Appearance::Light, Appearance::Dark] {
             let palette = Palette::strata(appearance);
-            let ours = describe(palette);
-            let understood = serde_json::to_value(&*config(palette)).unwrap();
+            let fonts = Fonts::default();
+            let families = || ["Inter".into(), "Mono".into()];
+            let ours = describe(palette, &fonts, families());
+            let understood = serde_json::to_value(&*config(palette, &fonts, families())).unwrap();
+            for key in ["font.family", "mono_font.family"] {
+                assert_eq!(understood[key], ours[key], "{key}");
+            }
+            for key in ["font.size", "mono_font.size"] {
+                assert_eq!(understood[key].as_f64(), ours[key].as_f64(), "{key}");
+            }
             for (key, value) in ours["colors"].as_object().unwrap() {
                 assert_eq!(&understood["colors"][key], value, "{key}");
             }

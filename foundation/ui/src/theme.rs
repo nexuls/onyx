@@ -7,8 +7,8 @@
 use std::sync::Arc;
 
 use gpui_kit::component::{Theme as KitTheme, ThemeMode};
-use gpui_kit::{App, Global, Hsla, WindowAppearance, rgb};
-use onyx_theme::{Look, PackIcons};
+use gpui_kit::{App, Global, Hsla, SharedString, WindowAppearance, rgb};
+use onyx_theme::{Fonts, Look, PackIcons};
 
 use crate::kit_theme;
 use crate::tokens::{Appearance, Color, Density, Palette};
@@ -17,6 +17,9 @@ use crate::tokens::{Appearance, Color, Density, Palette};
 #[derive(Clone, Debug)]
 pub struct Strata {
     look: Look,
+    fonts: Fonts,
+    /// The families that the Kit has found for this system, for interface and code.
+    usual: [SharedString; 2],
     /// How tightly rows are packed.
     pub density: Density,
 }
@@ -64,8 +67,11 @@ impl ToHsla for Color {
 /// Starts with the look of Onyx itself. Call once, after `gpui_kit::init`.
 pub fn init(cx: &mut App) {
     let look = Look::strata(appearance_of(cx.window_appearance()));
+    let kit = KitTheme::global(cx);
     cx.set_global(Strata {
         look: look.clone(),
+        fonts: Fonts::default(),
+        usual: [kit.font_family.clone(), kit.mono_font_family.clone()],
         density: Density::default(),
     });
     set_look(look, cx);
@@ -73,12 +79,33 @@ pub fn init(cx: &mut App) {
 
 /// Changes colours and icons, and redraws every window.
 pub fn set_look(look: Look, cx: &mut App) {
-    let config = kit_theme::config(&look.palette);
+    cx.global_mut::<Strata>().look = look;
+    tell_the_kit(cx);
+}
+
+/// Changes the letters of the whole app, and redraws every window.
+pub fn set_fonts(fonts: Fonts, cx: &mut App) {
+    if cx.strata().fonts != fonts {
+        cx.global_mut::<Strata>().fonts = fonts;
+        tell_the_kit(cx);
+    }
+}
+
+fn tell_the_kit(cx: &mut App) {
+    let Strata {
+        look, fonts, usual, ..
+    } = cx.strata();
+    // The Kit keeps a family until another one is named.
+    let families = [&fonts.interface, &fonts.code];
+    let families = [0, 1].map(|at| match families[at] {
+        Some(family) => family.clone().into(),
+        None => usual[at].clone(),
+    });
+    let config = kit_theme::config(&look.palette, fonts, families);
     let mode = match look.palette.appearance {
         Appearance::Light => ThemeMode::Light,
         Appearance::Dark => ThemeMode::Dark,
     };
-    cx.global_mut::<Strata>().look = look;
     KitTheme::update(cx, |theme| match mode {
         ThemeMode::Light => theme.light_theme = config,
         ThemeMode::Dark => theme.dark_theme = config,
@@ -118,6 +145,28 @@ mod tests {
     use onyx_theme::BuiltIn;
 
     use super::*;
+
+    #[gpui_kit::test]
+    fn letters_change_and_go_back(cx: &mut TestAppContext) {
+        cx.update(|cx| {
+            gpui_kit::init(cx);
+            init(cx);
+            let read = |cx: &App| (cx.theme().font_size, cx.theme().mono_font_size);
+            let usual = read(cx);
+            assert_eq!(usual.0, crate::tokens::text::BASE);
+            let fonts = Fonts {
+                interface: Some("Inter".into()),
+                interface_size: onyx_core::Within::nearest(18),
+                ..Fonts::default()
+            };
+            set_fonts(fonts, cx);
+            assert_eq!(f32::from(read(cx).0), 18.0);
+            assert_eq!(cx.theme().font_family, "Inter");
+            set_fonts(Fonts::default(), cx);
+            assert_eq!(read(cx), usual);
+            assert_ne!(cx.theme().font_family, "Inter");
+        });
+    }
 
     /// Two dark themes in a row: the Kit must notice although its mode stays.
     #[gpui_kit::test]
