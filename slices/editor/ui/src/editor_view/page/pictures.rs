@@ -25,7 +25,7 @@ impl EditorView {
     pub(in super::super) fn offer_pictures(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
         let page = self.page.as_ref().filter(|_| self.is_page())?;
         let is_open = page.has_web_pictures && self.pictures.is_some();
-        if !is_open || pictures::are_wanted(&self.path, cx) {
+        if !is_open || !pictures::may_be_offered(&self.path, cx) {
             return None;
         }
         let palette = cx.strata().palette();

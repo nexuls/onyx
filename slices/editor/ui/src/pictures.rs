@@ -2,7 +2,8 @@
 //! them (PRV-05).
 //!
 //! Reading one from the web tells its owner that somebody has opened the text, so that waits
-//! for a click. The answer is about one file, and is forgotten when Onyx ends. Pictures on
+//! for a click, unless the settings have an answer for all files. That of a click is about
+//! one file, and is forgotten when Onyx ends. Pictures on
 //! this computer tell nobody, and are simply shown.
 
 use std::collections::{HashMap, HashSet};
@@ -11,7 +12,8 @@ use std::sync::Arc;
 
 use gpui_kit::{App, Global, RenderImage, SharedString, Task};
 use onyx_core::AbsPath;
-use onyx_editor::PictureSource;
+use onyx_editor::{PictureSource, Settings, WebPictures};
+use onyx_ui::ActiveSettings as _;
 
 /// Reads a picture for a text. The app hands it in, since this slice trusts no picture and
 /// cannot read one safely. Dropping the task gives the picture up.
@@ -24,8 +26,19 @@ struct Wanted(HashSet<AbsPath>);
 impl Global for Wanted {}
 
 pub(crate) fn are_wanted(file: &AbsPath, cx: &App) -> bool {
-    let wanted = cx.try_global::<Wanted>();
-    wanted.is_some_and(|wanted| wanted.0.contains(file))
+    match cx.settings::<Settings>().web_pictures {
+        WebPictures::Always => true,
+        WebPictures::Never => false,
+        WebPictures::Ask => {
+            let wanted = cx.try_global::<Wanted>();
+            wanted.is_some_and(|wanted| wanted.0.contains(file))
+        }
+    }
+}
+
+/// Whether the user may be asked about them.
+pub(crate) fn may_be_offered(file: &AbsPath, cx: &App) -> bool {
+    cx.settings::<Settings>().web_pictures == WebPictures::Ask && !are_wanted(file, cx)
 }
 
 pub(crate) fn want(file: AbsPath, cx: &mut App) {

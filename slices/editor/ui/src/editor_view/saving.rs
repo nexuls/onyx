@@ -12,11 +12,13 @@ impl EditorView {
     /// Saves the text, if it is still the file that was read. Tells whether it is
     /// safe on the disk now. If not, the view shows why.
     pub fn save(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Task<bool> {
+        self.tidy(window, cx);
         self.write(false, window, cx)
     }
 
     /// Saves the text whatever the file has become. Only after asking.
     pub(super) fn save_regardless(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.tidy(window, cx);
         self.write(true, window, cx).detach();
     }
 
@@ -28,7 +30,7 @@ impl EditorView {
         }
     }
 
-    fn write(
+    pub(super) fn write(
         &mut self,
         regardless: bool,
         window: &mut Window,

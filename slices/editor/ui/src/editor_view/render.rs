@@ -6,7 +6,7 @@ use gpui_kit::component::{Icon, Sizable as _};
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, Context, Pixels, Window, div, px};
 use onyx_editor::OpenError;
-use onyx_ui::components::{Room, word_button};
+use onyx_ui::components::{Loader, Room, word_button};
 use onyx_ui::tokens::space;
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
 
@@ -25,9 +25,15 @@ impl Render for EditorView {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.paint_italics(cx);
         let body = match &self.state {
-            // Nearly always shorter than anyone could read.
-            // The rest is there at once, so that nothing jumps when files change.
-            State::Opening => div().flex_1().child(self.toolbar(cx)).into_any_element(),
+            // All but the text is there at once, so that nothing jumps.
+            State::Opening => div()
+                .flex_1()
+                .min_h_0()
+                .flex()
+                .flex_col()
+                .child(self.toolbar(cx))
+                .child(div().flex_1().min_h_0().child(Loader::new("text-loader")))
+                .into_any_element(),
             State::Failed(error) => Self::failure(error, cx),
             State::Open(_) => div()
                 .flex_1()
@@ -53,9 +59,7 @@ impl Render for EditorView {
             .on_action(cx.listener(|view, _: &GoToLine, window, cx| {
                 view.ask_for_line(window, cx);
             }))
-            .on_action(cx.listener(|view, _: &ToggleWrap, window, cx| {
-                view.toggle_wrap(window, cx);
-            }))
+            .on_action(cx.listener(|_, _: &ToggleWrap, _, cx| Self::toggle_wrap(cx)))
             .on_action(cx.listener(|view, _: &TurnPage, window, cx| view.turn_page(window, cx)))
             .on_action(cx.listener(|view, _: &LineUp, _, cx| view.move_page(Move::By(-LINE), cx)))
             .on_action(cx.listener(|view, _: &LineDown, _, cx| view.move_page(Move::By(LINE), cx)))

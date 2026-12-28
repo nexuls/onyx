@@ -15,9 +15,9 @@ use gpui_kit::{
     AnyElement, App, Context, Entity, Hsla, ImageSource, Pixels, Role, SharedString, Subscription,
     Window, div, px,
 };
-use onyx_editor::{Link, ThemedPictures, find_heading, is_markdown};
+use onyx_editor::{Link, MarkdownSide, Settings, ThemedPictures, find_heading, is_markdown};
 use onyx_ui::page::{Space, bright, column, style, with_end};
-use onyx_ui::{ActiveStrata as _, ToHsla as _};
+use onyx_ui::{ActiveSettings as _, ActiveStrata as _, ToHsla as _};
 
 use super::{EditorEvent, EditorView, State};
 use crate::pictures::Album;
@@ -32,7 +32,7 @@ mod pictures;
 mod tests;
 
 pub(super) struct Page {
-    view: Entity<TextViewState>,
+    pub(super) view: Entity<TextViewState>,
     pub(super) side: Side,
     marks: Marks,
     end: Space,
@@ -76,7 +76,10 @@ impl Page {
         });
         Some(Self {
             view: text,
-            side: Side::Page,
+            side: match cx.settings::<Settings>().markdown {
+                MarkdownSide::Page => Side::Page,
+                MarkdownSide::Source => Side::Source,
+            },
             marks: Marks::default(),
             end: Space::default(),
             has_web_pictures: false,

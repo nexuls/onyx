@@ -5,15 +5,18 @@ use gpui_kit::prelude::*;
 use gpui_kit::{App, Context, Entity, EventEmitter, FocusHandle, Focusable, Subscription, Task};
 use gpui_kit::{SharedString, Window};
 use onyx_core::AbsPath;
-use onyx_editor::{Document, Form, Indent, Link, OpenError, Seen, language};
+use onyx_editor::{Document, Form, Indent, Link, OpenError, Seen, Settings, language};
+use onyx_ui::ActiveSettings as _;
 
 use self::notice::Notice;
 use self::page::Page;
 pub use self::status_line::{StatusLine, StatusParts};
 
+mod asking;
 mod crumbs;
 mod disk;
 mod edges;
+mod following;
 mod line;
 mod notice;
 mod page;
@@ -57,14 +60,17 @@ pub struct EditorView {
     pictures: Option<Pictures>,
     /// The field for the number of a line, while it is open.
     line: Option<(Entity<InputState>, Subscription)>,
-    wraps: bool,
+    /// Whether code has its colours now.
+    shows_colors: bool,
+    /// Saves what was typed, once nothing more is.
+    autosaving: Option<Task<()>>,
     /// Has the keys while there is no text.
     focus: FocusHandle,
     /// Hears of changes by other programs.
     #[allow(dead_code, reason = "kept because dropping it ends the task")]
     following: Task<()>,
     opening: Task<()>,
-    _edits: Subscription,
+    _subscriptions: [Subscription; 3],
 }
 
 /// What is said about where the file is.
@@ -114,16 +120,27 @@ impl Focusable for EditorView {
 impl EditorView {
     /// Opens a file. It is read in the background.
     pub fn new(path: AbsPath, window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let settings: Settings = cx.settings();
         let editor = cx.new(|cx| {
-            let mut editor = EditorState::new(window, cx).soft_wrap(true);
+            let mut editor = EditorState::new(window, cx)
+                .soft_wrap(settings.wraps)
+                .line_number(settings.line_numbers);
             editor.set_scrollbar_renderer(Some(edges::renderer(cx.weak_entity())));
             editor
         });
-        let edits = cx.subscribe(&editor, |view, _, event, cx| {
-            if matches!(event, InputEvent::Change) {
-                view.note_change(cx);
-            }
-        });
+        let focus = cx.focus_handle();
+        let subscriptions = [
+            cx.subscribe_in(&editor, window, |view, _, event, window, cx| {
+                if matches!(event, InputEvent::Change) {
+                    view.note_change(cx);
+                    view.autosave_soon(window, cx);
+                }
+            }),
+            cx.on_focus_out(&focus, window, |view, _, window, cx| {
+                view.autosave_on_leaving(window, cx);
+            }),
+            onyx_ui::follow_settings_in::<Settings, _>(window, cx, Self::follow_settings),
+        ];
         let mut view = Self {
             following: Self::follow(path.clone(), window, cx),
             path,
@@ -134,10 +151,11 @@ impl EditorView {
             page: None,
             pictures: None,
             line: None,
-            wraps: true,
-            focus: cx.focus_handle(),
+            shows_colors: settings.colors,
+            autosaving: None,
+            focus,
             opening: Task::ready(()),
-            _edits: edits,
+            _subscriptions: subscriptions,
         };
         view.page = Page::of(&view, cx);
         view.open(window, cx);
@@ -175,35 +193,6 @@ impl EditorView {
         self.pictures = pictures;
     }
 
-    /// Whether there are changes that were not saved. Unlike [`is_unsaved`](Self::is_unsaved),
-    /// a file that is gone does not count.
-    #[must_use]
-    pub fn is_changed(&self, cx: &App) -> bool {
-        // `changed` follows with the next event, which may be too late for a tab
-        // that is about to close. The lengths are always up to date.
-        matches!(&self.state, State::Open(open)
-            if open.changed || self.editor.read(cx).text().len() != open.saved.len())
-    }
-
-    /// Whether the text would be lost now.
-    #[must_use]
-    pub fn is_unsaved(&self, cx: &App) -> bool {
-        // A file that is gone leaves its text only here.
-        matches!(self.notice, Some(Notice::Gone)) || self.is_changed(cx)
-    }
-
-    /// Whether the file was read, or cannot be.
-    #[must_use]
-    pub const fn is_settled(&self) -> bool {
-        !matches!(self.state, State::Opening)
-    }
-
-    /// Whether the file cannot be shown as a text.
-    #[must_use]
-    pub const fn has_failed(&self) -> bool {
-        matches!(self.state, State::Failed(_))
-    }
-
     fn open(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.state = State::Opening;
         let path = self.path.clone();
@@ -226,8 +215,8 @@ impl EditorView {
     fn show(&mut self, document: Document, window: &mut Window, cx: &mut Context<Self>) {
         let Document { text, form, seen } = document;
         let language = language(&self.path, &text);
-        let indent = Indent::of(&text, language.as_deref());
-        let language = language.filter(|_| text.len() <= MOST_COLORED);
+        let indent = Indent::of(&text, language.as_deref(), cx.settings::<Settings>().indent);
+        let language = language.filter(|_| self.shows_colors && text.len() <= MOST_COLORED);
         let saved = Rope::from(text.as_str());
         let held = self.editor.update(cx, |editor, cx| {
             if let Some(language) = language {
@@ -286,14 +275,6 @@ impl EditorView {
             cx.emit(EditorEvent::UnsavedChanged);
         }
         self.fill_page(cx);
-        cx.notify();
-    }
-
-    fn toggle_wrap(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.wraps = !self.wraps;
-        let wraps = self.wraps;
-        self.editor
-            .update(cx, |editor, cx| editor.set_soft_wrap(wraps, window, cx));
         cx.notify();
     }
 }

@@ -2,8 +2,6 @@
 
 /// Enough lines to know, and few enough to look at while a file opens.
 const LINES: usize = 2000;
-/// Usual where a file gives no hint.
-const USUAL: Indent = Indent::Spaces(4);
 
 /// One step to the right.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -15,9 +13,12 @@ pub enum Indent {
 }
 
 impl Indent {
-    /// What most of the indented lines use.
+    /// What new files have, unless the user wants something else.
+    pub const USUAL: Self = Self::Spaces(4);
+
+    /// What most of the indented lines use, or `usual` where a file gives no hint.
     #[must_use]
-    pub fn of(text: &str, language: Option<&str>) -> Self {
+    pub fn of(text: &str, language: Option<&str>, usual: Self) -> Self {
         let (mut tabs, mut others) = (0, 0);
         // How often a line begins this much further right than the one above.
         let mut steps = [0; 9];
@@ -49,7 +50,7 @@ impl Indent {
             Some(by) if steps[by] > 0 => Self::Spaces(by),
             // These two do not work with spaces, or are never written with them.
             _ if matches!(language, Some("makefile" | "mk" | "go")) => Self::Tab,
-            _ => USUAL,
+            _ => usual,
         }
     }
 }
@@ -68,12 +69,16 @@ mod tests {
                 Indent::Spaces(4),
             ),
             ("all:\n\tcc a.c\n\tcc b.c\n", None, Indent::Tab),
-            ("/*\n * text\n */\nint a;\n", None, USUAL),
+            ("/*\n * text\n */\nint a;\n", None, Indent::USUAL),
             ("", Some("makefile"), Indent::Tab),
             ("a:\n  b\n", Some("go"), Indent::Spaces(2)),
-            ("", None, USUAL),
+            ("", None, Indent::USUAL),
         ] {
-            assert_eq!(Indent::of(text, language), wanted, "{text:?}");
+            assert_eq!(
+                Indent::of(text, language, Indent::USUAL),
+                wanted,
+                "{text:?}"
+            );
         }
     }
 }

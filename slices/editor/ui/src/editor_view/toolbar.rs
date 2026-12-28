@@ -10,9 +10,10 @@ use gpui_kit::component::input::{Indent, Outdent, Redo, Replace, Search, Undo};
 use gpui_kit::component::menu::{DropdownMenu as _, PopupMenu};
 use gpui_kit::prelude::*;
 use gpui_kit::{Action, Anchor, Context, Focusable as _, Role, WeakEntity, div, px};
+use onyx_editor::Settings;
 use onyx_ui::components::{Available as _, Room, icon_button};
 use onyx_ui::tokens::space;
-use onyx_ui::{MenuCommands as _, menu_row};
+use onyx_ui::{ActiveSettings as _, MenuCommands as _, menu_row};
 
 use super::{EditorEvent, EditorView, Way};
 use crate::actions::{CONTEXT, GoToLine, Save, ToggleWrap, TurnPage};
@@ -130,7 +131,7 @@ fn fill(menu: PopupMenu, view: &WeakEntity<EditorView>, cx: &mut Context<PopupMe
         .switch(
             "Break long lines",
             IconName::TextWrap,
-            editor.wraps,
+            cx.settings::<Settings>().wraps,
             ToggleWrap,
         )
         .separator()
