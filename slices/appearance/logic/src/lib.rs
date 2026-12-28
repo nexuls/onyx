@@ -10,11 +10,12 @@
 
 mod catalogue;
 mod choice;
+mod families;
 mod resolve;
 mod settings;
 
-pub use catalogue::{Catalogue, IconOption, ThemeGroup, ThemeOption};
-pub use choice::{ChoiceError, IconChoice, ThemeChoice};
+pub use catalogue::{Catalogue, IconOption, Sides, ThemeGroup, ThemeOption};
+pub use choice::{Brightness, ChoiceError, IconChoice, ThemeChoice};
 /// What the app must supply: access to the themes of the system.
 pub use onyx_platform::themes::{IconPack, InstalledTheme, NoThemes, ThemeError, ThemeService};
 pub use resolve::{Resolved, resolve};

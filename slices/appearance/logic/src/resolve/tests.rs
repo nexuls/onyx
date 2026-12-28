@@ -5,6 +5,7 @@ use onyx_platform::themes::{IconPack, InstalledTheme, NoThemes};
 use onyx_theme::{BuiltIn, Color, PackName, SystemColors, ThemeId};
 
 use super::*;
+use crate::Brightness;
 
 /// Has the theme `gtk:Sea`, which is also the system's, and the pack `Reef`.
 struct Sea;
@@ -79,12 +80,12 @@ fn elsewhere_the_system_choice_quietly_means_strata() {
 #[test]
 fn theme_and_icons_are_independent() {
     let resolved = resolve(
-        &settings("onyx:marble", "pack:Reef"),
+        &settings("onyx:basalt", "pack:Reef"),
         Appearance::Dark,
         &Sea,
     );
-    let marble = BuiltIn::Marble.palette(Appearance::Dark);
-    assert_eq!(*resolved.look.palette, marble);
+    let basalt = BuiltIn::Basalt.palette(Appearance::Dark);
+    assert_eq!(*resolved.look.palette, basalt);
     assert!(!resolved.look.icons.is_empty());
 
     let resolved = resolve(&settings("gtk:Sea", "onyx"), Appearance::Dark, &Sea);
@@ -103,4 +104,36 @@ fn what_is_missing_is_replaced_and_named() {
             "The icon pack “Lost” has nothing that Onyx can use. Showing the Onyx icons instead.",
         ]
     );
+}
+
+#[test]
+fn the_brightness_chooses_the_side_of_a_theme() {
+    let palette =
+        |settings: &Settings, system| (*resolve(settings, system, &Sea).look.palette).clone();
+    let mut wanted = settings("onyx:basalt", "onyx");
+    for system in [Appearance::Light, Appearance::Dark] {
+        assert_eq!(palette(&wanted, system), BuiltIn::Basalt.palette(system));
+    }
+    // Whatever the desktop says.
+    wanted.brightness = Brightness::Light;
+    let light = BuiltIn::Basalt.palette(Appearance::Light);
+    assert_eq!(palette(&wanted, Appearance::Dark), light);
+
+    wanted.theme = ThemeChoice::InstalledPair {
+        light: "gtk:Gone".parse().unwrap(),
+        dark: "gtk:Sea".parse().unwrap(),
+    };
+    let strata = Palette::strata(Appearance::Light);
+    assert_eq!(palette(&wanted, Appearance::Dark), *strata);
+    wanted.brightness = Brightness::Dark;
+    assert_eq!(palette(&wanted, Appearance::Light), Palette::derive(&sea()));
+}
+
+#[test]
+fn an_accent_of_its_own_changes_only_what_it_must() {
+    let mut wanted = settings("onyx:strata", "onyx");
+    wanted.accent = Some(Color::hex(0x88_C0D0));
+    let palette = resolve(&wanted, Appearance::Dark, &NoThemes).look.palette;
+    assert_eq!(palette.accent, Color::hex(0x88_C0D0));
+    assert_eq!(palette.sheet, Palette::strata(Appearance::Dark).sheet);
 }

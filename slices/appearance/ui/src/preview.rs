@@ -4,11 +4,12 @@ use std::sync::Arc;
 
 use gpui_kit::prelude::*;
 use gpui_kit::{Div, Pixels, div, px, relative};
+use onyx_appearance::Sides;
 use onyx_core::Category;
 use onyx_theme::{Color, PackIcons, Palette, Vein};
 use onyx_ui::ToHsla as _;
 use onyx_ui::components::FileIcon;
-use onyx_ui::tokens::space;
+use onyx_ui::tokens::{radius, space};
 
 pub(crate) const HEIGHT: Pixels = px(88.0);
 
@@ -20,8 +21,24 @@ const SAMPLE: [Category; 4] = [
     Category::Code,
 ];
 
+/// How a theme looks: light on the left and dark on the right, if it is both.
+pub(crate) fn theme(sides: &Sides) -> Div {
+    // Children are not cut at round corners.
+    let round = radius::PANEL - px(2.0);
+    match sides {
+        Sides::One(palette) => window(palette).rounded_t(round),
+        Sides::Both { light, dark } => {
+            let half = |palette| window(palette).flex_1().min_w_0();
+            div()
+                .flex()
+                .child(half(light).rounded_tl(round))
+                .child(half(dark).rounded_tr(round))
+        }
+    }
+}
+
 /// A sidebar and a list with one selected row, drawn with plain bars.
-pub(crate) fn theme(palette: &Palette) -> Div {
+fn window(palette: &Palette) -> Div {
     let place = |vein| bar(palette.vein(vein), 0.7);
     let row = |color, width| div().px(px(6.0)).py(px(5.0)).child(bar(color, width));
     div()

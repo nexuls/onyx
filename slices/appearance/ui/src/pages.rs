@@ -58,13 +58,13 @@ fn looking(text: &'static str, cx: &App) -> impl IntoElement + use<> {
 
 fn theme_card(model: &Entity<AppearanceModel>, option: &ThemeOption, cx: &App) -> AnyElement {
     let choice = option.choice.clone();
-    let chosen = model.read(cx).settings().theme == choice;
+    let chosen = choice.stands_for(&model.read(cx).settings().theme);
     let model = model.clone();
     card(
         SharedString::from(format!("theme {choice}")),
         option.title.clone(),
         chosen,
-        preview::theme(&option.palette),
+        preview::theme(&option.sides),
         &cx.strata().palette(),
         move |_, cx| model.update(cx, |model, cx| model.choose_theme(choice.clone(), cx)),
     )
@@ -81,6 +81,10 @@ fn icon_card(model: &Entity<AppearanceModel>, option: &IconOption, cx: &App) -> 
         chosen,
         preview::icons(&option.icons, &palette),
         &palette,
-        move |_, cx| model.update(cx, |model, cx| model.choose_icons(choice.clone(), cx)),
+        move |_, cx| {
+            model.update(cx, |model, cx| {
+                model.change(cx, |settings| settings.icons = choice.clone());
+            });
+        },
     )
 }

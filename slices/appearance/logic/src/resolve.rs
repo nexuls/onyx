@@ -6,7 +6,7 @@
 use std::sync::Arc;
 
 use onyx_platform::themes::{ThemeError, ThemeService};
-use onyx_theme::{Appearance, Look, PackIcons, Palette};
+use onyx_theme::{Appearance, Look, PackIcons, Palette, ThemeId};
 
 use crate::{IconChoice, Settings, ThemeChoice};
 
@@ -19,12 +19,22 @@ pub struct Resolved {
     pub problems: Vec<String>,
 }
 
-/// Finds the look for the settings. `system` is what the desktop prefers now.
+/// Finds the look for the settings. `system` is what the desktop prefers now. The settings
+/// can say something else.
 ///
 /// Reads files, so call it off the UI thread.
 #[must_use]
 pub fn resolve(settings: &Settings, system: Appearance, service: &dyn ThemeService) -> Resolved {
     let mut problems = Vec::new();
+    let system = settings.brightness.given(system);
+    let installed = |id: &ThemeId, problems: &mut Vec<String>| match service.theme(id) {
+        Ok(colors) => Some(colors),
+        Err(error) => {
+            let what = format!("{} theme “{}”", id.kind().title(), id.name());
+            problems.push(problem(&what, error, "Strata"));
+            None
+        }
+    };
     let palette = match &settings.theme {
         // A desktop without a theme of its own is normal, so it is no problem.
         ThemeChoice::System => service.system_theme(system).ok(),
@@ -32,18 +42,14 @@ pub fn resolve(settings: &Settings, system: Appearance, service: &dyn ThemeServi
             let look = Look::from(theme.palette(system));
             return with_icons(look, settings, service, problems);
         }
-        ThemeChoice::Installed(id) => match service.theme(id) {
-            Ok(colors) => Some(colors),
-            Err(error) => {
-                let kind = id.kind().title();
-                problems.push(problem(
-                    &format!("{kind} theme “{}”", id.name()),
-                    error,
-                    "Strata",
-                ));
-                None
-            }
-        },
+        ThemeChoice::Installed(id) => installed(id, &mut problems),
+        ThemeChoice::InstalledPair { light, dark } => {
+            let id = match system {
+                Appearance::Light => light,
+                Appearance::Dark => dark,
+            };
+            installed(id, &mut problems)
+        }
     };
     let look = palette.map_or_else(
         || Look::strata(system),
@@ -67,10 +73,14 @@ fn with_icons(
             PackIcons::default()
         }),
     };
+    let palette = match settings.accent {
+        Some(accent) => Arc::new(Palette::clone(&look.palette).with_accent(accent)),
+        None => look.palette,
+    };
     Resolved {
         look: Look {
+            palette,
             icons: Arc::new(icons),
-            ..look
         },
         problems,
     }

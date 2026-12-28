@@ -7,11 +7,9 @@
 use std::sync::{Arc, Mutex, PoisonError};
 
 use gpui_kit::{App, AppContext as _, Context, Entity, Task, Window};
-use onyx_appearance::{
-    Catalogue, IconChoice, Resolved, Settings, Store, ThemeChoice, ThemeService, resolve,
-};
+use onyx_appearance::{Catalogue, Resolved, Settings, Store, ThemeChoice, ThemeService, resolve};
 use onyx_core::AbsPath;
-use onyx_theme::{Appearance, Density};
+use onyx_theme::Appearance;
 use onyx_ui::appearance_of;
 
 /// The theme choices of the user, in effect.
@@ -96,6 +94,7 @@ impl AppearanceModel {
             saving: Task::ready(()),
         };
         onyx_ui::set_density(model.settings.density, cx);
+        onyx_ui::set_fonts(model.settings.fonts.clone(), cx);
         model.show(loaded.resolved, cx);
         model
     }
@@ -118,24 +117,36 @@ impl AppearanceModel {
         file.chain(&self.problems).map(String::as_str)
     }
 
-    /// Uses other colours, now and at the next start.
-    pub fn choose_theme(&mut self, theme: ThemeChoice, cx: &mut Context<Self>) {
-        self.settings.theme = theme;
-        self.changed(cx);
+    /// What is wanted, light or dark. A theme that is only one of them looks as it does.
+    #[must_use]
+    pub fn appearance(&self) -> Appearance {
+        self.settings.brightness.given(self.system)
     }
 
-    /// Uses other icons, now and at the next start.
-    pub fn choose_icons(&mut self, icons: IconChoice, cx: &mut Context<Self>) {
-        self.settings.icons = icons;
-        self.changed(cx);
-    }
-
-    /// Packs rows tighter or looser, now and at the next start.
-    pub fn choose_density(&mut self, density: Density, cx: &mut Context<Self>) {
-        self.settings.density = density;
-        onyx_ui::set_density(density, cx);
+    /// Changes the look, now and at the next start.
+    pub fn change(&mut self, cx: &mut Context<Self>, change: impl FnOnce(&mut Settings)) {
+        let before = self.settings.clone();
+        change(&mut self.settings);
+        if self.settings == before {
+            return;
+        }
+        onyx_ui::set_density(self.settings.density, cx);
+        onyx_ui::set_fonts(self.settings.fonts.clone(), cx);
+        // The mark on the chosen card moves at once, before the files are read.
         cx.notify();
+        self.refresh(cx);
         self.save(cx);
+    }
+
+    /// Uses other colours.
+    pub fn choose_theme(&mut self, theme: ThemeChoice, cx: &mut Context<Self>) {
+        self.change(cx, |settings| settings.theme = theme);
+    }
+
+    /// Goes from light to dark, or back.
+    pub fn switch_brightness(&mut self, cx: &mut Context<Self>) {
+        let system = self.system;
+        self.change(cx, |settings| settings.switch_brightness(system));
     }
 
     /// Follows the system while the window is open: light and dark at once, and
@@ -158,8 +169,8 @@ impl AppearanceModel {
 
     /// Looks for everything on offer. The last result stays until then.
     pub fn list(&mut self, cx: &mut Context<Self>) {
-        let (service, system) = (Arc::clone(&self.service), self.system);
-        let work = cx.background_spawn(async move { Catalogue::load(system, &*service) });
+        let service = Arc::clone(&self.service);
+        let work = cx.background_spawn(async move { Catalogue::load(&*service) });
         self.listing = cx.spawn(async move |model, cx| {
             let catalogue = work.await;
             // Fails only when the app is closing.
@@ -174,18 +185,7 @@ impl AppearanceModel {
         if self.system != system {
             self.system = system;
             self.refresh(cx);
-            // Its previews show what each theme gives in light or dark.
-            if self.catalogue.is_some() {
-                self.list(cx);
-            }
         }
-    }
-
-    fn changed(&mut self, cx: &mut Context<Self>) {
-        // The mark on the chosen card moves at once, before the files are read.
-        cx.notify();
-        self.refresh(cx);
-        self.save(cx);
     }
 
     /// Reads the chosen theme again and shows it if it differs.

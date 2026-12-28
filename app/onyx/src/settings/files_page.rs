@@ -92,7 +92,9 @@ impl SettingsView {
         let options = Density::ALL.map(|density| (density, density.title()));
         let appearance = self.appearance.clone();
         SettingsRow::new(title).child(Segments::new(title, now, options, move |density, _, cx| {
-            appearance.update(cx, |model, cx| model.choose_density(density, cx));
+            appearance.update(cx, |model, cx| {
+                model.change(cx, |looks| looks.density = density)
+            });
         }))
     }
 

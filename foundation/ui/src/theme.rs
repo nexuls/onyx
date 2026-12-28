@@ -174,7 +174,7 @@ mod tests {
         cx.update(|cx| {
             gpui_kit::init(cx);
             init(cx);
-            for theme in [BuiltIn::Strata, BuiltIn::Basalt, BuiltIn::Marble] {
+            for theme in [BuiltIn::Strata, BuiltIn::Basalt, BuiltIn::GitHub] {
                 let palette = theme.palette(Appearance::Dark);
                 let sheet = palette.sheet;
                 set_look(palette.into(), cx);

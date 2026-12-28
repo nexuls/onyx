@@ -1,29 +1,90 @@
 //! What the user can choose, and how each choice is written down.
 //!
 //! In the settings file a choice is one word: `system`, `onyx:basalt`,
-//! `gtk:Adwaita`, `pack:Papirus`. People edit such files by hand, so the words
+//! `gtk:Adwaita`, `pack:Papirus`. Only an installed theme for light and one for dark take two,
+//! see [`crate::Settings`]. People edit such files by hand, so the words
 //! are meant to be guessed.
 
 use std::fmt;
 use std::str::FromStr;
 
-use onyx_theme::{BuiltIn, PackName, ThemeId};
+use onyx_theme::{Appearance, BuiltIn, PackName, ThemeId};
 
-/// Where the colours come from.
+/// Where the colours come from. Which side of a theme is on screen, the light or the dark one,
+/// is up to [`Brightness`].
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ThemeChoice {
     /// The colours the desktop uses, now and after it changes.
     System,
     /// A theme that comes with Onyx.
     BuiltIn(BuiltIn),
-    /// A theme installed for another toolkit.
+    /// A theme installed for another toolkit, which is only light or only dark.
     Installed(ThemeId),
+    /// Two installed themes that are the sides of one.
+    InstalledPair {
+        /// While it is light.
+        light: ThemeId,
+        /// While it is dark.
+        dark: ThemeId,
+    },
 }
 
 impl Default for ThemeChoice {
     /// The look of Onyx itself.
     fn default() -> Self {
         Self::BuiltIn(BuiltIn::Strata)
+    }
+}
+
+impl ThemeChoice {
+    /// Whether light and dark look different. Many installed themes are only one of them.
+    #[must_use]
+    pub const fn has_both(&self) -> bool {
+        match self {
+            Self::Installed(_) => false,
+            Self::System | Self::BuiltIn(_) | Self::InstalledPair { .. } => true,
+        }
+    }
+
+    /// Whether this is the card for `chosen`. A single theme from a file belongs to its pair.
+    #[must_use]
+    pub fn stands_for(&self, chosen: &Self) -> bool {
+        match (self, chosen) {
+            (Self::InstalledPair { light, dark }, Self::Installed(one)) => {
+                light == one || dark == one
+            }
+            _ => self == chosen,
+        }
+    }
+}
+
+/// Light or dark, for all themes that come in both.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Brightness {
+    /// As the desktop wants it, now and after it changes.
+    #[default]
+    System,
+    /// Always light.
+    Light,
+    /// Always dark.
+    Dark,
+}
+
+onyx_fs::words!(Brightness {
+    Brightness::System => "system",
+    Brightness::Light => "light",
+    Brightness::Dark => "dark",
+});
+
+impl Brightness {
+    /// What to show while the desktop wants `system`.
+    #[must_use]
+    pub const fn given(self, system: Appearance) -> Appearance {
+        match self {
+            Self::System => system,
+            Self::Light => Appearance::Light,
+            Self::Dark => Appearance::Dark,
+        }
     }
 }
 
@@ -44,12 +105,14 @@ pub enum IconChoice {
 #[error("not a known choice")]
 pub struct ChoiceError;
 
+/// A pair is only for people, and not read again.
 impl fmt::Display for ThemeChoice {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::System => f.write_str("system"),
             Self::BuiltIn(theme) => write!(f, "onyx:{}", theme.key()),
             Self::Installed(id) => id.fmt(f),
+            Self::InstalledPair { light, dark } => write!(f, "{light} and {dark}"),
         }
     }
 }

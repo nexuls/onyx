@@ -5,7 +5,8 @@ use std::sync::Arc;
 use onyx_platform::themes::ThemeService;
 use onyx_theme::{Appearance, BuiltIn, PackIcons, Palette, ThemeKind};
 
-use crate::{IconChoice, Settings, ThemeChoice, resolve};
+use crate::families::families;
+use crate::{IconChoice, ThemeChoice};
 
 /// The themes and icon packs on offer, with what is needed to preview them.
 #[derive(Clone, Debug, PartialEq)]
@@ -33,7 +34,34 @@ pub struct ThemeOption {
     /// What choosing it means.
     pub choice: ThemeChoice,
     /// The colours it would give.
-    pub palette: Arc<Palette>,
+    pub sides: Sides,
+}
+
+/// The colours of a theme.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Sides {
+    /// It is only light or only dark.
+    One(Arc<Palette>),
+    /// It is both.
+    Both {
+        /// While it is light.
+        light: Arc<Palette>,
+        /// While it is dark.
+        dark: Arc<Palette>,
+    },
+}
+
+impl Sides {
+    fn of(palette: impl Fn(Appearance) -> Palette) -> Self {
+        let [light, dark] = [Appearance::Light, Appearance::Dark].map(palette);
+        if light.appearance == dark.appearance {
+            return Self::One(Arc::new(dark));
+        }
+        Self::Both {
+            light: Arc::new(light),
+            dark: Arc::new(dark),
+        }
+    }
 }
 
 /// An icon pack on offer.
@@ -51,62 +79,49 @@ impl Catalogue {
     /// Collects everything on offer. This reads every installed theme, so it can
     /// take a second or two: call it off the UI thread.
     #[must_use]
-    pub fn load(system: Appearance, service: &dyn ThemeService) -> Self {
-        let follow = Settings {
-            theme: ThemeChoice::System,
-            icons: IconChoice::System,
-            ..Settings::default()
-        };
-        let current = resolve(&follow, system, service).look;
-
+    pub fn load(service: &dyn ThemeService) -> Self {
         let mut own = vec![ThemeOption {
             title: "System".into(),
             choice: ThemeChoice::System,
-            palette: current.palette,
+            sides: Sides::of(|appearance| match service.system_theme(appearance) {
+                Ok(colors) => Palette::derive(&colors),
+                Err(_) => Palette::strata(appearance).clone(),
+            }),
         }];
         own.extend(BuiltIn::ALL.map(|theme| ThemeOption {
             title: theme.title().into(),
             choice: ThemeChoice::BuiltIn(theme),
-            palette: Arc::new(theme.palette(system)),
+            sides: Sides::of(|appearance| theme.palette(appearance)),
         }));
 
-        let mut groups = [
+        let mut found = service.themes();
+        let installed = [
             (ThemeKind::Gtk, "GTK themes"),
             (ThemeKind::Kde, "KDE colour schemes"),
             (ThemeKind::Qt, "Qt colour schemes"),
         ]
         .map(|(kind, title)| {
-            (
-                kind,
-                ThemeGroup {
-                    title,
-                    themes: Vec::new(),
-                },
-            )
+            let (these, others) = found.drain(..).partition(|theme| theme.id.kind() == kind);
+            found = others;
+            let themes = families(these);
+            ThemeGroup { title, themes }
         });
-        for theme in service.themes() {
-            let group = groups.iter_mut().find(|(kind, _)| *kind == theme.id.kind());
-            if let Some((_, group)) = group {
-                group.themes.push(ThemeOption {
-                    title: theme.title,
-                    choice: ThemeChoice::Installed(theme.id),
-                    palette: Arc::new(Palette::derive(&theme.colors)),
-                });
-            }
-        }
 
         let mut themes = vec![ThemeGroup {
             title: "Themes",
             themes: own,
         }];
-        let installed = groups.into_iter().map(|(_, group)| group);
-        themes.extend(installed.filter(|group| !group.themes.is_empty()));
+        themes.extend(
+            installed
+                .into_iter()
+                .filter(|group| !group.themes.is_empty()),
+        );
 
         let mut icons = vec![
             IconOption {
                 title: "System".into(),
                 choice: IconChoice::System,
-                icons: current.icons,
+                icons: Arc::new(service.system_icons().unwrap_or_default()),
             },
             IconOption {
                 title: "Onyx".into(),
@@ -131,9 +146,12 @@ mod tests {
 
     #[test]
     fn the_built_in_choices_are_there_on_every_system() {
-        let catalogue = Catalogue::load(Appearance::Dark, &NoThemes);
+        let catalogue = Catalogue::load(&NoThemes);
         assert_eq!(catalogue.themes.len(), 1);
         assert_eq!(catalogue.themes[0].themes.len(), 1 + BuiltIn::ALL.len());
+        for theme in &catalogue.themes[0].themes {
+            assert!(matches!(theme.sides, Sides::Both { .. }), "{}", theme.title);
+        }
         assert_eq!(catalogue.icons.len(), 2);
     }
 }

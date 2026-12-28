@@ -32,15 +32,15 @@ fn a_choice_is_drawn_and_remembered(cx: &mut TestAppContext) {
     // Two quick clicks: the last one counts, on screen and in the file.
     model.update(cx, |model, cx| {
         model.choose_theme(ThemeChoice::BuiltIn(BuiltIn::Basalt), cx);
-        model.choose_theme(ThemeChoice::BuiltIn(BuiltIn::Marble), cx);
+        model.choose_theme(ThemeChoice::BuiltIn(BuiltIn::Contrast), cx);
     });
     cx.run_until_parked();
-    let marble = BuiltIn::Marble.palette(Appearance::Dark);
-    assert_eq!(colours(cx), marble);
+    let contrast = BuiltIn::Contrast.palette(Appearance::Dark);
+    assert_eq!(colours(cx), contrast);
     model.read_with(cx, |model, _| assert_eq!(model.problems().count(), 0));
 
     let loaded = Loaded::read(Arc::new(NoThemes), Some(&folder), Appearance::Dark);
-    assert_eq!(*loaded.resolved.look.palette, marble);
+    assert_eq!(*loaded.resolved.look.palette, contrast);
 }
 
 #[gpui_kit::test]
@@ -127,4 +127,16 @@ fn a_new_desktop_theme_is_picked_up(cx: &mut TestAppContext) {
     model.update(cx, AppearanceModel::refresh);
     cx.run_until_parked();
     assert_ne!(colours(cx).base, red.base);
+}
+
+#[gpui_kit::test]
+fn light_and_dark_can_be_switched_by_hand(cx: &mut TestAppContext) {
+    let folder = tempfile::tempdir().unwrap();
+    let folder = AbsPath::parse(folder.path()).unwrap();
+    let model = start(&folder, cx);
+    for wanted in [Appearance::Light, Appearance::Dark] {
+        model.update(cx, AppearanceModel::switch_brightness);
+        cx.run_until_parked();
+        assert_eq!(colours(cx), *Palette::strata(wanted));
+    }
 }
