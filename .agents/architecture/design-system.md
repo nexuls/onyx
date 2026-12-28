@@ -35,9 +35,10 @@ Onyx  [◆|◇]  ⇤  ╭──────────╮───────�
 ```
 
 - **One base layer.** The sidebar lies directly on it, without a border. There is no title bar.
-- **The head of the sidebar** has the logo and the name in the letters of the brand (`wordmark`), the switch between Onyx and Geode, and the button that hides the sidebar. While it is hidden, the switch and the button are before the first tab.
+- **The head of the sidebar** has the switch between Onyx and Geode, the name in the usual font, and at the right the button that hides the sidebar. The user asked for this order on 2026-12-28. While it is hidden, the switch and the button are before the first tab.
 - **Panes are cards** on the base, with 14 px corners, a hairline and gaps of 8 px. The gap between two areas is also the handle that resizes them.
 - **Each pane has a status bar** inside its card, as the user asked on 2026-12-26. From left to right: branch, changes and distance to the server, fetch, pull and push; then items or what is chosen, permissions, place in the text and how it is stored. The bell belongs to the window, and stands in the pane at the bottom right. No view has a status line of its own.
+- **Tabs are 140 to 196 px wide.** If they need more room, the strip scrolls, and the button for a new one stays at its end. A new tab comes after all others; what is opened from a tab comes beside it.
 - **Lines divide the sidebar:** one below the icons for Files, Changes and History in Geode, where a mark in the accent colour shows which is in front, and one above Settings, which goes on in the line of the status bars. The user asked for icons with tooltips there on 2026-12-26.
 - **A narrow bar leaves out what matters least,** whole parts and never pieces of them (`FittedRow`). The order is the `Rank` in `shell/status_bar.rs`: items or place in the text, whether it is saved, branch, work with the server, changes, permissions, fetch and its neighbours, encoding, indentation, line endings.
 - **Each card has a header:** a strip of tabs. The current tab is joined to the content under it. The strip is also where the window is dragged, and the outermost strips hold the window buttons.

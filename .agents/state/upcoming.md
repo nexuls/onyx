@@ -99,13 +99,14 @@ The other tasks are in the plan.
 | Choosing part of a line in a diff, and searching whole messages of commits | when someone misses it |
 | Search and links in a terminal | when someone misses them |
 | Steps of the path bar shrink to "…" in very narrow panes | when someone is bothered |
+| Does opening a large file in a tab, starting a shell or unfolding a large folder in Geode hold up a frame? | before the daily use checkpoint |
 | Do the system colours look right in real Plasma and GNOME sessions? | before the daily use checkpoint |
 
 ## Bugs
 
 - The test `files_travel_between_folders` failed once on 2026-12-26 while everything else was being built: after pasting, the files were still where they had been. It passed in 90 further runs, 72 of them with six programs at once. Probably the test does not wait for something.
 
-- The test `changes_go_to_the_trash_and_come_back` fails in about one of twenty runs while the computer is busy (seen 2026-12-26). After `git reset`, "Discard all changes" does nothing, and the changes are still there 20 seconds later. Not looked into yet; perhaps the click comes before Onyx has noticed the reset.
+- The test `changes_go_to_the_trash_and_come_back` fails in about one of twenty runs while the computer is busy (seen 2026-12-26; 6 of 42 on 2026-12-28, also without the changes of that day). After `git reset`, "Discard all changes" does nothing, and the changes are still there 20 seconds later. Not looked into yet; perhaps the click comes before Onyx has noticed the reset.
 - The test `every_area_is_named_for_screen_readers` fails in about one of a hundred runs while the computer is busy (seen 2026-12-26). It looks for the status before the folder was read, and should wait for it.
 - Onyx can crash in the NVIDIA driver while it closes, after everything was saved (seen once on 2026-12-28, with a film playing). A thread of GPUI, `WgpuAtlas::schedule_reclaim_poll_with`, lets the last hold on the graphics card go while the program already ends. To be reported to GPUI, or avoided by keeping the device until the end.
 

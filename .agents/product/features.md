@@ -202,12 +202,12 @@ Milestones are described in the [roadmap](../plans/roadmap.md).
 | ID | Feature | Milestone | Status |
 | --- | --- | --- | --- |
 | APP-01 | Light and dark themes that follow the system | M1 | done |
-| APP-02 | Settings dialog with search, and readable config files | M9 | building |
+| APP-02 | Settings dialog with search, reset, export and import, and readable config files | M9 | done |
 | APP-03 | Command palette | M9 | planned |
-| APP-04 | Custom key bindings | M9 | planned |
+| APP-04 | Custom key bindings, with a warning when a key is taken | M9 | done |
 | APP-05 | Custom themes, written by the user | M9 | planned |
 | APP-06 | Open with the default app; choose another app (Linux) | M1 | done |
-| APP-07 | Open a terminal here | M2 | done |
+| APP-07 | Open a terminal here, in a tab or in the terminal app of the user | M2 | done |
 | APP-08 | Screen-reader labels and full keyboard use | every | planned |
 | APP-09 | Act as the default file manager on Linux | M10 | planned |
 | APP-10 | Translations | M10 | planned |
@@ -219,6 +219,8 @@ Milestones are described in the [roadmap](../plans/roadmap.md).
 | APP-16 | Icons per file type from the pack, not only per category (Linux) | M1 | done |
 | APP-17 | Use the interface font of the system | M9 | planned |
 | APP-18 | List of all keyboard shortcuts, read from the keys in use | M1 | done |
+| APP-19 | A line at the bottom of the sidebar: jobs, what plays, free space, light and dark, shortcuts | M9 | done |
+| APP-20 | Themes with a light and a dark side, an accent colour, and fonts of the user's choice | M9 | done |
 
 ## Ideas, not scheduled
 

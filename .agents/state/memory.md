@@ -178,6 +178,12 @@ Things that surprised us and would cost time again. One short entry each: the fa
 - **LibreOffice writes raised and lowered letters** in `.docx` as `w:position`, not as `w:vertAlign`.
 - **Files unpacked with `tar`** have old times, so cargo keeps the stale build. `touch` them.
 - **Times of pictures are rounded** in Matroska. `-ss` to exactly the time of a picture gives the next one.
+- **`observe_global` does not tell of a change made in the same update** in which somebody began to follow. Tests put the change into an update of its own. (Seen 2026-12-28)
+- **Settings hold for the whole app,** so a second window in a test sees what the first has changed.
+- **Who waits for a view inside of another** hears nothing when only the inner one changes. The outer one has to observe it and call `notify`; the preview of bytes never came without that. (Seen 2026-12-28)
+- **A key goes to the innermost place that knows it,** and GPUI does not know which places can lie in others. `keys/nesting.rs` has the list; add new `key_context` names there.
+- **Testing a few crates by name rebuilds GPUI,** since the features differ. Build the tests of the workspace once, and start their programs from `target/debug/deps`. (Seen 2026-12-28)
+- **`xdotool key F5` in `Xvfb` arrives as `alt-f5`.** Use `key f5` of the driver. Labels with spaces need quotes there, and it ends with 1 if any command failed.
 
 ## User preferences
 

@@ -1,12 +1,36 @@
 # Progress
 
-**Now:** Onyx browses files: panes with draggable tabs, list and grid, sidebar with drives, live updates. Files open with the usual app or another one. It copies, moves, links, renames, trashes and deletes them, and takes that back. In a git repository it marks changed files, shows the changes, commits and the history with its graph, stages files, hunks and single lines, commits and amends, discards changes, switches and edits branches, puts changes aside, fetches, pulls, merges and pushes. A status bar in each pane tells about what is in it. Text files are edited in tabs, and shells run in others. Geode turns the window into a workspace for one folder. The properties of files show everything about them, change permissions, compare checksums and choose the usual app. Drives are mounted, unlocked and ejected from the sidebar. Films go on in a small player in the corner. A sidebar in each folder tab previews what is chosen and has its properties. Texts can be changed right there, and Markdown is shown as a page. Space shows it large on a card, and pictures, PDFs, tables, office documents, films and music open in tabs. PDFs and slides are presented. Open tabs and pinned folders return at the next start.
+**Now:** Onyx browses files: panes with draggable tabs, list and grid, sidebar with drives, live updates. Files open with the usual app or another one. It copies, moves, links, renames, trashes and deletes them, and takes that back. In a git repository it marks changed files, shows the changes, commits and the history with its graph, stages files, hunks and single lines, commits and amends, discards changes, switches and edits branches, puts changes aside, fetches, pulls, merges and pushes. A status bar in each pane tells about what is in it. Text files are edited in tabs, and shells run in others. Geode turns the window into a workspace for one folder. The properties of files show everything about them, change permissions, compare checksums and choose the usual app. Drives are mounted, unlocked and ejected from the sidebar. Films go on in a small player in the corner. A sidebar in each folder tab previews what is chosen and has its properties. Texts can be changed right there, and Markdown is shown as a page. Space shows it large on a card, and pictures, PDFs, tables, office documents, films and music open in tabs. PDFs and slides are presented. Open tabs and pinned folders return at the next start. Nearly everything can be set in a dialog with search, also the keys, and the foot of the sidebar tells what is going on.
 **Milestone:** [M6](../plans/m6-properties.md), built, before M5 as the user wished. [M1](../plans/m1-browse.md), [M2](../plans/m2-transfer.md) [M3](../plans/m3-workspace-tools.md) and [M4](../plans/m4-git.md) are built as well; M2 was not yet tried with other file managers. CI from M0 is paused, and not all of it passes, see [bugs](upcoming.md#bugs).
 **Next step:** slides without LibreOffice, the second half of [9b](../plans/m7-preview.md#9b-word-files-and-slides-without-libreoffice). For the player, real films on a real screen are left, and its [exit criteria](../plans/m7-player.md#exit-criteria). Also a talk with a PDF on two real screens. Also open: a real USB stick and an encrypted drive, using git in Onyx for a day of real work, or trying M2 with other file managers, see [upcoming](upcoming.md).
 
 Newest entry first. Each entry says what changed, how it was checked, and what was left open.
 
 ## Log
+
+### 2026-12-28: Tabs, themes with two sides, and the terminal setting
+
+Nine wishes of the user after trying the settings.
+
+- **Tabs:** the button closes a tab without showing it first, and the only tab has it too. "+" and `Ctrl+T` open at the end. Tabs are at least 140 px wide; then the strip scrolls with the wheel, goes to the tab that is chosen, and is pulled along by a tab held at its end.
+- **A theme is light and dark in one** (APP-20): "Light or dark" chooses the side, and the card shows both. Strata Light, GitHub Dark and Light and Marble are sides now, and old settings files are still read. Installed themes are paired by name and colour, such as `adw-gtk3` with `adw-gtk3-dark`. "A theme each for light and dark" is gone.
+- **"Open a terminal here"** (APP-07) follows its setting. It was named after the menu entry, but only `Shift+F4` obeyed it. `F4` and the menu open a tab or the terminal app; `Shift+F4` always the app. "Terminal app" can name it.
+- **Looks:** the foot of the sidebar and the status bars are 36 px high, the switch stands where the logo was, with the name in the usual font, and the button to reset a setting stays beside its control.
+- **Checked:** `cargo xtask check`, pictures, and the running app: scrolling tabs, theme cards with the themes of this computer, and a named program started with `F4`.
+- **Not checked:** dragging a tab along a scrolled strip with a real mouse, Windows and macOS. A real terminal app was not started from the test window.
+
+### 2026-12-28: Settings for nearly everything, no waiting, and a lively foot of the sidebar
+
+- **The settings are a large dialog** (APP-02): 14 pages in four groups, a search over every line, "Reset page", and export and import in one file. Changes hold at once and in every window. How it is built is in [0020](../decisions/0020-shared-settings.md). What was usual before is still what Onyx starts with.
+- **Keys can be changed** (APP-04). One that another command has in the same place is only taken after a yes. Tooltips show the keys in use.
+- **New because they can be set:** each folder keeps its own view if wanted, texts save by themselves, repositories ask their servers now and then, a theme each for light and dark, an accent colour, fonts (APP-20), dates and sizes in other forms, a notice when a long job ends.
+- **Not to be set on purpose:** the question before deleting for good, and replacing files without asking.
+- **What is chosen shows at once.** The sidebar beside the files and the quick preview let go of the old file, show the name and a loader, and fill in when it was read. They waited 100 to 550 ms before, with the old file on screen.
+- **The foot of the sidebar** (APP-19) shows running jobs, or what plays with a button to stop it, or the free space of the current drive, and has buttons for light and dark and for the keys.
+- **Found by looking and trying, and fixed:** the preview of bytes never came, two lines called "Rename" opened together, and `F5` could be taken from "Refresh" without a question.
+- **Checked:** `cargo xtask check`, pictures of every page, and the running app on a virtual screen with a home of its own: settings that hold after a new start, a changed key with its question, the preview of bytes, and the foot while 30,000 files were copied.
+- **Not checked:** the choices in the running app one by one, a server that is asked by itself, notices of a real desktop, Windows and macOS.
+- **Left open:** nobody measured whether opening a large file in a tab, starting a shell or unfolding a large folder in Geode holds up a frame.
 
 ### 2026-12-28: Pictures for dark and light themes in Markdown
 
