@@ -109,6 +109,10 @@ The other tasks are in the plan.
 - The test `every_area_is_named_for_screen_readers` fails in about one of a hundred runs while the computer is busy (seen 2026-12-26). It looks for the status before the folder was read, and should wait for it.
 - Onyx can crash in the NVIDIA driver while it closes, after everything was saved (seen once on 2026-12-28, with a film playing). A thread of GPUI, `WgpuAtlas::schedule_reclaim_poll_with`, lets the last hold on the graphics card go while the program already ends. To be reported to GPUI, or avoided by keeping the device until the end.
 
+- `zbus` has a known vulnerability, [RUSTSEC-2026-0724](https://rustsec.org/advisories/RUSTSEC-2026-0724): another program on the bus can cut Onyx off from it. `cargo update -p zbus@6.8.0` brings 6.9.0, which is fixed. Version 5.19.0 comes with GPUI (`accesskit_unix`) and has to be fixed there. Found by running `cargo deny` by hand on 2026-12-28, since `cargo xtask check` does not run it.
+- The slowest frames of `draw` are slower than on 2026-12-25: 3.5 to 3.9 ms instead of 1.6 ms for rows while scrolling slowly, and up to 9.7 ms for tiles with pictures. Usual frames are as fast as before. Seen in two runs on 2026-12-28, with the processor in `powersave`. Not looked into yet.
+- `ci.yml` leaves out five crates of the interface by name on Windows and macOS. There are more now, which would be tested there.
+
 From CI on 2026-12-24, not looked into yet:
 
 - Windows: the test `ids_survive_a_round_trip` in `onyx-theme` fails with `ThemeIdError`.
