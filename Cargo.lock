@@ -6287,6 +6287,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "onyx-settings"
+version = "0.1.0"
+dependencies = [
+ "onyx-core",
+ "onyx-fs",
+ "serde_json",
+ "thiserror 2.0.24",
+]
+
+[[package]]
 name = "onyx-terminal"
 version = "0.1.0"
 dependencies = [

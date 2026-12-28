@@ -1,0 +1,18 @@
+[package]
+name = "onyx-settings"
+description = "The settings of Onyx as a whole: how it starts, the keys, and taking settings along"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+onyx-core.workspace = true
+onyx-fs.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+
