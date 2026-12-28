@@ -4,6 +4,12 @@ Where things are **today**. The intended layout is in the [overview](../architec
 
 ```text
 onyx/
+├── README.md            what Onyx is, for people
+├── CONTRIBUTING.md      how to help
+├── docs/                documents for people; a dated snapshot. Pages are named `01-name.md`, in reading order
+│   ├── guide/           using the app, without code
+│   ├── project/         the code: architecture, security, tests, measurements
+│   └── images/          pictures for both
 ├── AGENTS.md            guide for agents, read first
 ├── CLAUDE.md            symlink to AGENTS.md
 ├── Cargo.toml           crates, dependency versions, lint levels

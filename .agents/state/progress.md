@@ -8,6 +8,15 @@ Newest entry first. Each entry says what changed, how it was checked, and what w
 
 ## Log
 
+### 2026-12-28: Documents for people
+
+- **`README.md`, `CONTRIBUTING.md` and `docs/`** are new. `docs/guide` explains the app to those who use it, without code; `docs/project` is for those who read or judge the code. They are a dated snapshot; the facts keep their home in `.agents`.
+- **Checked** for them, on `094296b`: `cargo xtask check` (1304 tests), the tests on a volume of 1 MB, all pictures of the app, the logic compiled for Windows and macOS, and the release build started in `Xvfb`.
+- **Found:** a vulnerability in `zbus`, slower worst frames than on 2026-12-25, and a list in the CI file that is out of date. All are in [upcoming](upcoming.md#bugs).
+- **Measured** in a release build: 100,000 files show first rows after 58 to 64 ms and are complete after 0.35 to 0.38 s. A warm start takes 0.3 s until the window is there. The rest is in [performance](../../docs/project/05-performance.md).
+- **Tried for the guide** in the release build on a virtual screen with made-up files: tables, a Word text, a PDF, a talk, films, Geode, a diff and a terminal. The rest of the guide follows the code, the texts of the interface and this log.
+- **Not checked:** a cold start, and why the worst frames are slower.
+
 ### 2026-12-28: Word and Writer texts without LibreOffice (M7, 9b)
 
 - **`.docx` and `.odt` open at once as one long page** (PRV-12), in the sidebar, the quick preview and tabs: headings, lists, tables, links, notes and pictures. `Ctrl+F` finds words. Read by Onyx itself in the confined helper, see [0019](../decisions/0019-texts.md).
