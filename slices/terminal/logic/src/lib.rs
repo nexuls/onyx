@@ -12,6 +12,7 @@ mod listener;
 mod mouse;
 mod quoting;
 mod screen;
+mod settings;
 mod shell;
 mod terminal;
 
@@ -20,5 +21,6 @@ pub use keys::{Held, Press};
 pub use listener::Note;
 pub use mouse::{MouseAct, MouseKey};
 pub use screen::{Cursor, CursorShape, Row, Run, Screen, Style};
+pub use settings::{OpenHere, Settings};
 pub use shell::{Activity, Program};
 pub use terminal::{Place, ScreenSize, SelectBy, StartError, Terminal};

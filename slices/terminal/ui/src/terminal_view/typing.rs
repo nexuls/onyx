@@ -18,6 +18,7 @@ impl TerminalView {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        self.keep_cursor();
         let stroke = &event.keystroke;
         let held = stroke.modifiers;
         // Alt and Control together are how some keyboards reach a character, as

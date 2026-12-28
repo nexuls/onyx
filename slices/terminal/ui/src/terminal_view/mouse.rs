@@ -3,7 +3,8 @@
 
 use gpui_kit::{ClipboardItem, Context, Modifiers, MouseButton, MouseDownEvent, MouseMoveEvent};
 use gpui_kit::{MouseUpEvent, Pixels, Point, ScrollEvent, Window};
-use onyx_terminal::{Held, MouseAct, MouseKey, Place, SelectBy};
+use onyx_terminal::{Held, MouseAct, MouseKey, Place, SelectBy, Settings};
+use onyx_ui::ActiveSettings as _;
 
 use super::TerminalView;
 
@@ -73,14 +74,15 @@ impl TerminalView {
 
     pub(super) fn mouse_up(&mut self, event: &MouseUpEvent, cx: &mut Context<Self>) {
         if std::mem::take(&mut self.selecting) {
-            // Everywhere on Linux, chosen text can be pasted with the middle
-            // button.
-            #[cfg(target_os = "linux")]
-            if let Some(text) = self.terminal().and_then(onyx_terminal::Terminal::selected) {
-                cx.write_to_primary(ClipboardItem::new_string(text));
+            let Some(text) = self.terminal().and_then(onyx_terminal::Terminal::selected) else {
+                return;
+            };
+            if cx.settings::<Settings>().copies_chosen && !text.is_empty() {
+                cx.write_to_clipboard(ClipboardItem::new_string(text.clone()));
             }
-            #[cfg(not(target_os = "linux"))]
-            let _ = (cx, ClipboardItem::new_string);
+            // Everywhere on Linux, chosen text can be pasted with the middle button.
+            #[cfg(target_os = "linux")]
+            cx.write_to_primary(ClipboardItem::new_string(text));
         } else if let Some(place) = self.place_of(event.position) {
             self.report(event.button, MouseAct::Release, place, event.modifiers);
         }

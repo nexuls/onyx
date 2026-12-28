@@ -13,6 +13,7 @@ workspace = true
 [dependencies]
 alacritty_terminal.workspace = true
 onyx-core.workspace = true
+onyx-fs.workspace = true
 onyx-theme.workspace = true
 thiserror.workspace = true
 

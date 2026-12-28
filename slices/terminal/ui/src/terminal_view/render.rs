@@ -34,6 +34,7 @@ impl Render for TerminalView {
                 self.stale = false;
             }
         }
+        self.blink(window, cx);
         let body = match &self.state {
             State::Failed(error) => Self::failure(error.clone(), &palette, cx),
             State::Starting(_) | State::Running { .. } | State::Ended => {
@@ -111,6 +112,7 @@ impl TerminalView {
         let screen = Rc::clone(&self.screen);
         let focused = self.focus.is_focused(window) && window.is_window_active();
         let composed = self.composed.clone();
+        let cursor_is_off = self.cursor_is_off;
         let surface = palette.sheet.hsla();
         let palette = palette.clone();
         let focus = self.focus.clone();
@@ -135,7 +137,7 @@ impl TerminalView {
                     window,
                     cx,
                 };
-                paint.screen(&screen, focused, composed.as_ref());
+                paint.screen(&screen, focused, cursor_is_off, composed.as_ref());
                 // Heard everywhere, since the mouse may leave while it chooses.
                 let moved = painted.clone();
                 window.on_mouse_event(move |event: &MouseMoveEvent, phase, _, cx| {

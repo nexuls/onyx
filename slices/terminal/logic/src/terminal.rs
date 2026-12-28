@@ -6,12 +6,12 @@ use std::io;
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 
 use alacritty_terminal::Term;
-use alacritty_terminal::event::WindowSize;
 use alacritty_terminal::event_loop::{EventLoop, EventLoopSender, Msg};
-use alacritty_terminal::grid::{Dimensions, Scroll};
+use alacritty_terminal::grid::Scroll;
 use alacritty_terminal::sync::FairMutex;
 use alacritty_terminal::term::{Config, TermMode};
 use alacritty_terminal::tty;
+use alacritty_terminal::vte::ansi::{CursorShape, CursorStyle};
 use onyx_core::AbsPath;
 
 use crate::keys::pasted;
@@ -19,64 +19,16 @@ use crate::listener::{Known, Listener};
 use crate::mouse::report;
 use crate::quoting::quoted;
 use crate::shell::{Watched, hold_open};
-use crate::{Activity, Colors, Held, MouseAct, MouseKey, Note, Press, Program, Screen};
+use crate::{Activity, Colors, Held, MouseAct, MouseKey, Note, Press, Program, Screen, Settings};
 
 mod selecting;
+mod size;
 #[cfg(test)]
 #[cfg(unix)]
 mod tests;
 
 pub use selecting::{Place, SelectBy};
-
-/// How many lines can be looked back at.
-const HISTORY: usize = 10_000;
-
-/// How much fits on the screen.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct ScreenSize {
-    columns: u16,
-    rows: u16,
-    /// The size of a cell in pixels, for programs that show pictures.
-    cell: (u16, u16),
-}
-
-impl ScreenSize {
-    /// As many as fit, but never less than a program can bear.
-    #[must_use]
-    pub fn new(columns: usize, rows: usize, cell: (u16, u16)) -> Self {
-        // A screen of thousands would only be a mistake, and takes much memory.
-        let fit =
-            |count: usize, least: u16| u16::try_from(count).unwrap_or(1000).clamp(least, 1000);
-        Self {
-            columns: fit(columns, 2),
-            rows: fit(rows, 1),
-            cell,
-        }
-    }
-
-    const fn window(self) -> WindowSize {
-        WindowSize {
-            num_lines: self.rows,
-            num_cols: self.columns,
-            cell_width: self.cell.0,
-            cell_height: self.cell.1,
-        }
-    }
-}
-
-impl Dimensions for ScreenSize {
-    fn total_lines(&self) -> usize {
-        self.screen_lines()
-    }
-
-    fn screen_lines(&self) -> usize {
-        self.rows.into()
-    }
-
-    fn columns(&self) -> usize {
-        self.columns.into()
-    }
-}
+pub use size::ScreenSize;
 
 /// The shell could not be started.
 #[derive(Debug, thiserror::Error)]
@@ -92,6 +44,23 @@ pub struct Terminal {
     _held_open: Option<File>,
 }
 
+fn config(settings: &Settings) -> Config {
+    let shape = match settings.cursor {
+        crate::CursorShape::Block => CursorShape::Block,
+        crate::CursorShape::Beam => CursorShape::Beam,
+        crate::CursorShape::Underline => CursorShape::Underline,
+    };
+    Config {
+        scrolling_history: settings.history.get() as usize,
+        default_cursor_style: CursorStyle {
+            shape,
+            // Views let it blink, since only they know whether somebody looks.
+            blinking: false,
+        },
+        ..Config::default()
+    }
+}
+
 impl Terminal {
     /// Starts a program in a folder. Takes a moment, so not for the thread of the
     /// interface. `tell` is called by another thread, and must not wait for
@@ -105,6 +74,7 @@ impl Terminal {
         folder: &AbsPath,
         size: ScreenSize,
         colors: Colors,
+        settings: &Settings,
         tell: impl Fn(Note) + Send + Sync + 'static,
     ) -> Result<Self, StartError> {
         let window = size.window();
@@ -133,14 +103,14 @@ impl Terminal {
             #[cfg(windows)]
             escape_args: true,
         };
-        let config = Config {
-            scrolling_history: HISTORY,
-            ..Config::default()
-        };
         let pty = tty::new(&options, window, 0)?;
         let watched = Arc::new(Watched::new(&pty));
         let held_open = hold_open(&pty);
-        let screen = Arc::new(FairMutex::new(Term::new(config, &size, listener.clone())));
+        let screen = Arc::new(FairMutex::new(Term::new(
+            config(settings),
+            &size,
+            listener.clone(),
+        )));
         let events = EventLoop::new(Arc::clone(&screen), listener.clone(), pty, true, false)?;
         let shell = events.channel();
         // Nobody else has it, so this cannot fail.
@@ -154,6 +124,11 @@ impl Terminal {
             watched,
             _held_open: held_open,
         })
+    }
+
+    /// Follows the settings that can change while the program runs.
+    pub fn follow(&self, settings: &Settings) {
+        self.screen.lock().set_options(config(settings));
     }
 
     fn known(&self) -> MutexGuard<'_, Known> {

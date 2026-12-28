@@ -26,6 +26,7 @@ impl Paint<'_> {
         &mut self,
         screen: &Screen,
         focused: bool,
+        cursor_is_off: bool,
         composed: Option<&SharedString>,
     ) {
         // All grounds first, so that no letter is cut off by the next cell.
@@ -50,6 +51,7 @@ impl Paint<'_> {
         if let Some(cursor) = &screen.cursor {
             match composed {
                 Some(text) => self.composed(cursor, text.clone()),
+                None if cursor_is_off => {}
                 None => self.cursor(cursor, focused),
             }
         }

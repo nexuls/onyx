@@ -6,15 +6,16 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use gpui_kit::prelude::*;
 use gpui_kit::{App, ClipboardItem, Context, EventEmitter, FocusHandle, Focusable, Pixels};
-use gpui_kit::{SharedString, Task, Window};
+use gpui_kit::{SharedString, Subscription, Task, Window};
 use onyx_core::AbsPath;
-use onyx_terminal::{Activity, Note, Program, Screen, ScreenSize, Terminal};
-use onyx_ui::ActiveStrata as _;
+use onyx_terminal::{Activity, Note, Program, Screen, ScreenSize, Settings, Terminal};
+use onyx_ui::{ActiveSettings as _, ActiveStrata as _, follow_settings};
 
 use self::grid::Grid;
 use crate::looks;
 
 mod activity;
+mod blinking;
 mod grid;
 mod mouse;
 mod paint;
@@ -54,7 +55,12 @@ pub struct TerminalView {
     selecting: bool,
     /// What is left of a turn of the wheel after whole lines.
     scrolled: Pixels,
+    /// Lets the cursor blink while somebody types here.
+    blinking: Option<Task<()>>,
+    /// Whether it is out of sight at the moment.
+    cursor_is_off: bool,
     focus: FocusHandle,
+    _settings: Subscription,
 }
 
 enum State {
@@ -107,7 +113,16 @@ impl TerminalView {
             composed: None,
             selecting: false,
             scrolled: Pixels::ZERO,
+            blinking: None,
+            cursor_is_off: false,
             focus: cx.focus_handle(),
+            _settings: follow_settings::<Settings, _>(cx, |view, cx| {
+                if let Some(terminal) = view.terminal() {
+                    terminal.follow(&cx.settings());
+                    view.stale = true;
+                    cx.notify();
+                }
+            }),
         }
     }
 
@@ -169,10 +184,10 @@ impl TerminalView {
                 let _ = sender.try_send(note);
             }
         };
-        let start =
-            cx.background_spawn(
-                async move { Terminal::start(&program, &folder, size, colors, tell) },
-            );
+        let settings: Settings = cx.settings();
+        let start = cx.background_spawn(async move {
+            Terminal::start(&program, &folder, size, colors, &settings, tell)
+        });
         let starting = cx.spawn_in(window, async move |view, cx| {
             let started = start.await;
             // Fails when the tab has been closed, and that ends the shell.

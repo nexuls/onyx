@@ -20,9 +20,16 @@ fn run(script: &str) -> Desk {
     let (sender, notes) = channel();
     let program = Program::Other("/bin/sh".into(), vec!["-c".into(), script.into()]);
     let size = ScreenSize::new(20, 4, (8, 16));
-    let terminal = Terminal::start(&program, &tree.path(), size, colors(), move |note| {
-        let _ = sender.send(note);
-    });
+    let terminal = Terminal::start(
+        &program,
+        &tree.path(),
+        size,
+        colors(),
+        &Settings::default(),
+        move |note| {
+            let _ = sender.send(note);
+        },
+    );
     Desk {
         terminal: terminal.unwrap(),
         notes,
@@ -133,7 +140,15 @@ fn a_running_program_has_a_name() {
     let tree = Tree::new(&["inside/"]);
     let program = Program::Other("/bin/sh".into(), vec!["-i".into()]);
     let size = ScreenSize::new(40, 10, (8, 16));
-    let terminal = Terminal::start(&program, &tree.path(), size, colors(), |_| {}).unwrap();
+    let terminal = Terminal::start(
+        &program,
+        &tree.path(),
+        size,
+        colors(),
+        &Settings::default(),
+        |_| {},
+    )
+    .unwrap();
     let desk = Desk {
         terminal,
         notes: channel().1,

@@ -6302,6 +6302,7 @@ version = "0.1.0"
 dependencies = [
  "alacritty_terminal",
  "onyx-core",
+ "onyx-fs",
  "onyx-testkit",
  "onyx-theme",
  "rustix",
