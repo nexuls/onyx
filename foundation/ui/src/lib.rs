@@ -13,6 +13,7 @@ mod dates;
 mod fade;
 mod glide;
 mod hover;
+mod in_use;
 mod keys;
 mod kit_theme;
 mod line;
@@ -33,6 +34,10 @@ pub use dates::{date_in_full, date_in_words, moment_in_full, time_ago, time_of_d
 pub use fade::{edge_fade, scroll_fade};
 pub use glide::Glide;
 pub use hover::{Hover, hover_on_base};
+pub use in_use::{
+    ActiveSettings, change_settings, follow_settings, follow_settings_everywhere,
+    follow_settings_in,
+};
 pub use line::{figures, fitted_line, shaped_line};
 pub use logo::{Assets, Logo, Symbol, logo, wordmark, wordmark_width};
 pub use menu::{MenuCommands, menu_row};
@@ -40,4 +45,4 @@ pub use shortcuts::{Shortcut, ShortcutGroup};
 pub use theme::{
     ActiveStrata, Strata, ToHsla, appearance_of, init, set_density, set_fonts, set_look, shows,
 };
-pub use wheel::smooth_wheel;
+pub use wheel::{SmoothScrolling, smooth_wheel};

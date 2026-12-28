@@ -21,6 +21,8 @@ mod coast;
 mod touchpad;
 mod track;
 
+use crate::ActiveSettings as _;
+
 use coast::Coast;
 use touchpad::Swipe;
 use track::Track;
@@ -55,6 +57,16 @@ pub fn smooth_wheel(window: &mut Window, cx: &mut App) -> impl IntoElement + use
     )
     .absolute()
     .size_0()
+}
+
+/// Whether scrolling runs smoothly. Turned off, content follows the hand and nothing else.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SmoothScrolling(pub bool);
+
+impl Default for SmoothScrolling {
+    fn default() -> Self {
+        Self(true)
+    }
 }
 
 struct Wheel {
@@ -103,7 +115,7 @@ impl Wheel {
         cx: &mut App,
     ) -> bool {
         let now = cx.background_executor().now();
-        let still = cx.reduce_motion();
+        let still = cx.reduce_motion() || !cx.settings::<SmoothScrolling>().0;
         if still || does_more(event) {
             this.update(cx, |wheel, _| wheel.way = None);
             return false;
@@ -133,7 +145,7 @@ impl Wheel {
         cx: &mut App,
     ) -> bool {
         let now = cx.background_executor().now();
-        let still = cx.reduce_motion();
+        let still = cx.reduce_motion() || !cx.settings::<SmoothScrolling>().0;
         // A finger on the screen holds the content itself, which must not run away. Other
         // systems send longer steps already, and more of them after the last.
         let is_touchpad = event.source == ScrollSource::Pointer && cfg!(target_os = "linux");
