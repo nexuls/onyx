@@ -1,6 +1,7 @@
 //! Tests of going on to the other files, and of what the controls of the desktop want.
 
-use onyx_player::now_playing::{AtEnd, Wish};
+use onyx_player::AtEnd;
+use onyx_player::now_playing::{self, Wish};
 use onyx_player::{Speed, Way};
 
 use super::*;
@@ -60,7 +61,7 @@ async fn at_the_end_it_does_what_was_chosen(cx: &mut TestAppContext) {
     film.press("end");
     film.wait(|view| view.player().is_some_and(|it| it.state() == State::Ended));
 
-    film.grant(Wish::AtEnd(AtEnd::Repeat));
+    film.grant(Wish::AtEnd(now_playing::AtEnd::Repeat));
     film.press("k end");
     film.wait(|view| {
         let player = view.player().unwrap();
@@ -76,7 +77,7 @@ async fn at_the_end_it_does_what_was_chosen(cx: &mut TestAppContext) {
     film.press("end");
     film.wait(is_file("z.mp4"));
     view.update(&mut film.hand, |view, cx| view.turn_end(AtEnd::Next, cx));
-    assert_eq!(film.hand.read(habits::at_end), AtEnd::Stop);
+    assert_eq!(film.hand.read(habits::now).at_end, AtEnd::Stop);
 }
 
 #[gpui_kit::test]

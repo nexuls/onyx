@@ -11,7 +11,8 @@ use gpui_kit::{
 };
 use onyx_core::AbsPath;
 use onyx_player::awake::Awake;
-use onyx_player::{Film, Player, Speed};
+use onyx_player::{Film, Habits, Player, Speed};
+use onyx_ui::follow_settings;
 
 use crate::habits;
 
@@ -129,12 +130,24 @@ impl PlayerView {
         })
         .detach();
         Self::mind_drives(cx);
+        // Another player or the settings may have changed them.
+        follow_settings::<Habits, _>(cx, |view: &mut Self, cx| {
+            let Habits {
+                volume, loudness, ..
+            } = habits::now(cx);
+            if let Some(player) = view.player_mut() {
+                player.set_volume(volume);
+                player.set_loudness(loudness);
+            }
+            cx.notify();
+        })
+        .detach();
         Self {
             content: Self::read(&path, cx),
             path,
             start,
             noted: Duration::ZERO,
-            speed: Speed::NORMAL,
+            speed: habits::now(cx).speed,
             walk: Walk::default(),
             poster: Poster::default(),
             extent: Extent::Inside,

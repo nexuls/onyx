@@ -30,7 +30,7 @@ impl PlayerView {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> impl IntoElement + use<> {
-        let volume = habits::volume(cx);
+        let volume = habits::now(cx).volume;
         let (icon, words) = match volume.hundredths() {
             _ if volume.is_silent() => (IconName::VolumeX, "Sound on"),
             ..50 => (IconName::Volume1, "Sound off"),

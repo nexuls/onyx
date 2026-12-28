@@ -6,7 +6,7 @@ use gpui_kit::component::button::ButtonVariants as _;
 use gpui_kit::component::menu::DropdownMenu as _;
 use gpui_kit::prelude::*;
 use gpui_kit::{Anchor, Context};
-use onyx_player::now_playing::AtEnd;
+use onyx_player::AtEnd;
 use onyx_player::{Loudness, SoundTrack, Speed};
 use onyx_ui::components::{Room, icon_button};
 use onyx_ui::{MenuCommands as _, menu_row};
@@ -31,8 +31,8 @@ impl PlayerView {
         let shown = self.words.chosen.as_ref();
         let shown = shown.and_then(|it| choices.iter().position(|choice| choice.source == *it));
         let words: Vec<_> = choices.into_iter().map(|choice| choice.name).collect();
-        let (loudness, has_sound) = (habits::loudness(cx), !sounds.is_empty());
-        let (at_end, walks) = (habits::at_end(cx), self.walks());
+        let (loudness, has_sound) = (habits::now(cx).loudness, !sounds.is_empty());
+        let (at_end, walks) = (habits::now(cx).at_end, self.walks());
         let (is_small, has_stats) = (self.extent == Extent::Small, self.stats.is_some());
         let focus = self.focus.clone();
         icon_button("player-settings", IconName::Settings, Room::Open)

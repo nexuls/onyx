@@ -31,21 +31,21 @@ async fn subtitles_come_when_asked_and_stay_for_the_next_film(cx: &mut TestAppCo
     let mut next = next;
     next.wait(|view| view.words.chosen == Some(onyx_player::Source::Inside(1)));
     next.hand.dispatch_action(ChooseSubtitles(None));
-    assert!(!cx.update(|cx| habits::captions(cx).is_on));
+    assert!(!cx.update(|cx| habits::now(cx).has_words));
 }
 
 #[gpui_kit::test]
 async fn keys_change_how_subtitles_look(cx: &mut TestAppContext) {
     let mut film = open(SPOKEN, Start::WhenAsked, cx).await;
-    let before = cx.update(|cx| habits::captions(cx));
+    let before = cx.update(|cx| habits::now(cx));
     film.press("+ + - o w w");
-    let after = cx.update(|cx| habits::captions(cx));
-    assert!(after.scale() > before.scale());
-    assert_eq!((after.letters, after.ground), (25, 0));
+    let after = cx.update(|cx| habits::now(cx));
+    assert!(after.words_size > before.words_size);
+    assert_eq!((after.letters.get(), after.ground.get()), (25, 0));
     film.press("- = o o o w w w");
-    let last = cx.update(|cx| habits::captions(cx));
+    let last = cx.update(|cx| habits::now(cx));
     assert_eq!((last.letters, last.ground), (before.letters, before.ground));
-    assert_eq!(last.size(), after.size());
+    assert_eq!(last.words_size, after.words_size);
 }
 
 #[gpui_kit::test]

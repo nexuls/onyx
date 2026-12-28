@@ -37,6 +37,13 @@ impl PlayerView {
             .is_some_and(|player| matches!(player.state(), State::Playing | State::Waiting))
     }
 
+    /// Whether the user has stopped it on the way, and may let it go on.
+    #[must_use]
+    pub fn is_paused(&self) -> bool {
+        self.player()
+            .is_some_and(|player| player.state() == State::Paused)
+    }
+
     /// Whether there is nothing to see. Until the file is read, its name tells.
     #[must_use]
     pub fn is_song(&self) -> bool {

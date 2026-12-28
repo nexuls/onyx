@@ -12,6 +12,7 @@ mod decoder;
 mod dimmer;
 mod film;
 mod growing;
+mod habits;
 mod mixer;
 mod player;
 mod probe;
@@ -32,6 +33,7 @@ pub use film::{
     Chapter, Cover, Film, Rate, Script, Size, SoundTrack, SubtitleTrack, Turned, Vision,
 };
 pub use growing::Growing;
+pub use habits::{AtEnd, Habits};
 pub use player::{Look, Make, Player, State, Stats};
 pub use seen::Seen;
 pub use settings::{Loudness, Speed, Volume};

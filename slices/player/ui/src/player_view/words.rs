@@ -9,7 +9,9 @@ use gpui_kit::{
     AnyElement, Context, FontStyle, FontWeight, HighlightStyle, Pixels, Role, SharedString,
     StyledText, Task, UnderlineStyle, Window, black, div, px, white,
 };
-use onyx_player::{Cue, Script, Side, Source, SubtitleFile, Subtitles, decoder, subtitles_beside};
+use onyx_player::{
+    Cue, Habits, Script, Side, Source, SubtitleFile, Subtitles, decoder, subtitles_beside,
+};
 use onyx_ui::tokens::motion;
 
 use super::PlayerView;
@@ -53,7 +55,7 @@ impl PlayerView {
             // Fails when the view is gone.
             let _ = view.update(cx, |view, cx| {
                 view.words.beside = beside;
-                if view.words.chosen.is_none() && habits::captions(cx).is_on {
+                if view.words.chosen.is_none() && habits::now(cx).has_words {
                     view.show_words(view.best_words(cx), cx);
                 }
                 cx.notify();
@@ -90,7 +92,7 @@ impl PlayerView {
 
     /// In the language that was chosen last, or else the first ones.
     fn best_words(&self, cx: &gpui_kit::App) -> Option<Source> {
-        let wanted = habits::captions(cx).language;
+        let wanted = habits::now(cx).language;
         let is_wanted = |choice: &Choice| {
             let name = choice.letters.as_deref().map(language);
             name.is_some() && name == wanted.as_deref()
@@ -106,7 +108,7 @@ impl PlayerView {
             (None, Some(source)) => (Some(source), Sign::WordsOn),
             (None, None) => return self.show_sign(Sign::NoWords, cx),
         };
-        habits::set_captions(cx, |captions| captions.is_on = source.is_some());
+        habits::change(cx, |habits| habits.has_words = source.is_some());
         self.show_words(source, cx);
         self.show_sign(sign, cx);
     }
@@ -114,10 +116,10 @@ impl PlayerView {
     /// The user takes one from the menu, or none.
     pub(super) fn choose_words(&mut self, at: Option<usize>, cx: &mut Context<Self>) {
         let choice = at.and_then(|at| self.choices().into_iter().nth(at));
-        habits::set_captions(cx, |captions| {
-            captions.is_on = choice.is_some();
+        habits::change(cx, |habits| {
+            habits.has_words = choice.is_some();
             if let Some(letters) = choice.as_ref().and_then(|it| it.letters.as_deref()) {
-                captions.language = Some(language(letters).to_owned());
+                habits.language = Some(language(letters).to_owned());
             }
         });
         self.show_words(choice.map(|it| it.source), cx);
@@ -200,9 +202,10 @@ impl PlayerView {
         };
         let below = transition("words-below", below, motion::fast(), window, cx);
         let above = transition("words-above", above, motion::fast(), window, cx);
-        let look = habits::captions(cx);
+        let look = habits::now(cx);
         // The same part of the picture in a small and in a large room.
-        let size = (room.height * 0.045).max(px(13.0)).min(px(64.0)) * look.scale();
+        let size =
+            (room.height * 0.045).max(px(13.0)).min(px(64.0)) * percent(look.words_size.get());
         let on_side = |side: Side| {
             let cues: Vec<_> = self.cues().filter(|cue| cue.side == side).collect();
             if cues.is_empty() {
@@ -236,7 +239,12 @@ impl PlayerView {
     }
 }
 
-fn line(at: usize, cue: &Cue, look: &habits::Captions) -> impl IntoElement + use<> {
+#[allow(clippy::cast_precision_loss, reason = "at most a few hundred")]
+fn percent(hundredths: u32) -> f32 {
+    hundredths as f32 / 100.0
+}
+
+fn line(at: usize, cue: &Cue, look: &Habits) -> impl IntoElement + use<> {
     let (mut words, mut looks) = (String::new(), Vec::new());
     for run in &cue.runs {
         let from = words.len();
@@ -255,7 +263,7 @@ fn line(at: usize, cue: &Cue, look: &habits::Captions) -> impl IntoElement + use
     let words = SharedString::from(words);
     let text = StyledText::new(words.clone()).with_highlights(looks.clone());
     // Without a ground, white letters need something dark to stand on.
-    let shadow = (look.ground < 50).then(|| {
+    let shadow = (look.ground.get() < 50).then(|| {
         let shadow = StyledText::new(words.clone()).with_highlights(looks);
         // Just as wide as the words, so that its lines end at the same places.
         let place = div().absolute().top(px(1.5)).left(px(1.5)).size_full();
@@ -270,13 +278,13 @@ fn line(at: usize, cue: &Cue, look: &habits::Captions) -> impl IntoElement + use
         .max_w_full()
         .px(px(8.0))
         .rounded(px(4.0))
-        .bg(black().opacity(f32::from(look.ground) / 100.0))
+        .bg(black().opacity(percent(look.ground.get())))
         .text_center()
         .child(
             div().relative().children(shadow).child(
                 div()
                     .relative()
-                    .text_color(white().opacity(f32::from(look.letters) / 100.0))
+                    .text_color(white().opacity(percent(look.letters.get())))
                     .child(text),
             ),
         )

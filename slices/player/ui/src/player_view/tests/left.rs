@@ -1,7 +1,7 @@
 //! Tests of going on where a film was left.
 
+use onyx_player::AtEnd;
 use onyx_player::Seen;
-use onyx_player::now_playing::AtEnd;
 
 use super::*;
 

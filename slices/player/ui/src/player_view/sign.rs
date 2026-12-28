@@ -8,8 +8,8 @@ use gpui_kit::base::motion::transition;
 use gpui_kit::component::Icon;
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, Context, Role, SharedString, Task, Window, black, div, px, white};
+use onyx_player::AtEnd;
 use onyx_player::Loudness;
-use onyx_player::now_playing::AtEnd;
 use onyx_ui::tokens::{motion, space};
 
 use super::PlayerView;
@@ -34,10 +34,10 @@ pub(super) enum Sign {
     /// The film has no subtitles.
     NoWords,
     /// Hundredths of the usual size.
-    WordsSize(u16),
+    WordsSize(u32),
     /// Hundredths.
-    Letters(u8),
-    Ground(u8),
+    Letters(u32),
+    Ground(u32),
     AtEnd(AtEnd),
     Loudness(Loudness),
 }

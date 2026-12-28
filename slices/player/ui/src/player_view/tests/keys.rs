@@ -67,7 +67,7 @@ async fn keys_change_the_speed_and_the_loudness(cx: &mut TestAppContext) {
     // The next film is as loud as this one.
     let next = open(FILM, Start::WhenAsked, cx).await;
     assert_eq!(volume(&next), quieter);
-    cx.update(|cx| habits::set_volume(Volume::default(), cx));
+    cx.update(|cx| habits::change(cx, |habits| habits.volume = Volume::default()));
 }
 
 #[gpui_kit::test]

@@ -36,6 +36,9 @@ impl SeenFilms {
 impl PlayerView {
     /// Where this film goes on.
     pub(super) fn left_at(&self, whole: Option<Duration>, cx: &App) -> Duration {
+        if !habits::now(cx).goes_on {
+            return Duration::ZERO;
+        }
         let seen = cx.try_global::<SeenFilms>();
         seen.map_or(Duration::ZERO, |seen| seen.0.at(&self.path, whole))
     }

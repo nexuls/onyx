@@ -100,7 +100,8 @@ impl PlayerView {
         }
     }
 
-    pub(super) fn toggle_play(&mut self, cx: &mut Context<Self>) {
+    /// Stops it, or lets it go on.
+    pub fn toggle_play(&mut self, cx: &mut Context<Self>) {
         let Some(state) = self.player().map(onyx_player::Player::state) else {
             return;
         };

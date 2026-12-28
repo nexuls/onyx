@@ -2,8 +2,8 @@
 
 use gpui_kit::prelude::*;
 use gpui_kit::{Context, Window};
-use onyx_player::now_playing::AtEnd;
-use onyx_player::{Speed, Volume, Way};
+use onyx_player::AtEnd;
+use onyx_player::{Habits, Speed, Volume, Way};
 
 use super::sign::Sign;
 use super::{Extent, PlayerEvent, PlayerView};
@@ -14,7 +14,7 @@ use crate::actions::{
     SmallerSubtitles, ToggleEven, ToggleFullScreen, ToggleNext, TogglePlay, ToggleRepeat,
     ToggleSmall, ToggleSound, ToggleStats, ToggleSubtitles, ToggleTheatre, TurnGround, TurnLetters,
 };
-use crate::habits::{self, Captions};
+use crate::habits;
 
 /// How much a key changes the loudness, in hundredths.
 const LOUDER: i8 = 5;
@@ -54,13 +54,13 @@ impl PlayerView {
             ToggleStats => Self::toggle_stats;
             ToggleNext => |view, cx| view.turn_end(AtEnd::Next, cx);
             ToggleSubtitles => Self::toggle_words;
-            LargerSubtitles => |view, cx| view.turn_words(Captions::grow, size_sign, cx);
-            SmallerSubtitles => |view, cx| view.turn_words(Captions::shrink, size_sign, cx);
+            LargerSubtitles => |view, cx| view.turn_words(Habits::grow_words, size_sign, cx);
+            SmallerSubtitles => |view, cx| view.turn_words(Habits::shrink_words, size_sign, cx);
             TurnLetters => |view, cx| {
-                view.turn_words(Captions::turn_letters, |it| Sign::Letters(it.letters), cx);
+                view.turn_words(Habits::turn_letters, |it| Sign::Letters(it.letters.get()), cx);
             };
             TurnGround => |view, cx| {
-                view.turn_words(Captions::turn_ground, |it| Sign::Ground(it.ground), cx);
+                view.turn_words(Habits::turn_ground, |it| Sign::Ground(it.ground.get()), cx);
             };
             ToggleTheatre => |view, cx| view.toggle_extent(Extent::Theatre, cx);
             ToggleFullScreen => Self::toggle_full_screen;
@@ -118,7 +118,7 @@ impl PlayerView {
         turn: impl FnOnce(Volume) -> Volume,
         cx: &mut Context<Self>,
     ) {
-        let volume = turn(habits::volume(cx));
+        let volume = turn(habits::now(cx).volume);
         self.set_volume(volume, cx);
         self.show_sign(
             if volume.is_silent() {
@@ -131,13 +131,13 @@ impl PlayerView {
     }
 
     pub(super) fn set_volume(&mut self, volume: Volume, cx: &mut Context<Self>) {
-        habits::set_volume(volume, cx);
+        habits::change(cx, |habits| habits.volume = volume);
         self.act(cx, |player| player.set_volume(volume));
     }
 
     fn toggle_even(&mut self, cx: &mut Context<Self>) {
-        let loudness = habits::loudness(cx).toggled();
-        habits::set_loudness(loudness, cx);
+        let loudness = habits::now(cx).loudness.toggled();
+        habits::change(cx, |habits| habits.loudness = loudness);
         self.act(cx, |player| player.set_loudness(loudness));
         self.show_sign(Sign::Loudness(loudness), cx);
     }
@@ -158,12 +158,12 @@ impl PlayerView {
     /// Changes how subtitles look, also in the next film.
     fn turn_words(
         &mut self,
-        turn: impl FnOnce(&mut Captions),
-        sign: impl FnOnce(&Captions) -> Sign,
+        turn: impl FnOnce(&mut Habits),
+        sign: impl FnOnce(&Habits) -> Sign,
         cx: &mut Context<Self>,
     ) {
-        habits::set_captions(cx, turn);
-        self.show_sign(sign(&habits::captions(cx)), cx);
+        habits::change(cx, turn);
+        self.show_sign(sign(&habits::now(cx)), cx);
     }
 
     pub(super) fn toggle_full_screen(&mut self, cx: &mut Context<Self>) {
@@ -180,6 +180,6 @@ impl PlayerView {
     }
 }
 
-fn size_sign(captions: &Captions) -> Sign {
-    Sign::WordsSize(captions.size())
+fn size_sign(habits: &Habits) -> Sign {
+    Sign::WordsSize(habits.words_size.get())
 }

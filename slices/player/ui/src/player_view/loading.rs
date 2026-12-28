@@ -93,8 +93,8 @@ impl PlayerView {
         let look = Look {
             size,
             speed: self.speed,
-            volume: habits::volume(cx),
-            loudness: habits::loudness(cx),
+            volume: habits::now(cx).volume,
+            loudness: habits::now(cx).loudness,
         };
         let from = self.left_at(film.duration, cx);
         let source = (decoder, self.path.clone(), Arc::clone(film));
@@ -119,7 +119,7 @@ impl PlayerView {
             // Later, since that one may be what has just called this.
             cx.defer(move |cx| other.update(cx, PlayerView::pause));
         }
-        let (volume, loudness) = (habits::volume(cx), habits::loudness(cx));
+        let (volume, loudness) = (habits::now(cx).volume, habits::now(cx).loudness);
         self.open_words(cx);
         self.act(cx, |player| {
             player.set_volume(volume);

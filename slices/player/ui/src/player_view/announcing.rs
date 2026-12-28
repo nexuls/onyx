@@ -52,7 +52,7 @@ impl PlayerView {
             State::Paused | State::Cut => Motion::Paused,
             State::Ended | State::Failed => Motion::Ended,
         };
-        let volume = habits::volume(cx);
+        let volume = habits::now(cx).volume;
         let hundredths = if volume.is_silent() {
             0
         } else {
@@ -74,7 +74,7 @@ impl PlayerView {
             place: player.place(),
             speed: player.speed().factor(),
             volume: f64::from(hundredths) / 100.0,
-            at_end: habits::at_end(cx),
+            at_end: habits::now(cx).at_end.into(),
             has_previous: self.beside(Way::Back).is_some(),
             has_next: self.beside(Way::On).is_some(),
         })
@@ -118,7 +118,7 @@ impl PlayerView {
                 self.set_volume(Volume::at(part as f32), cx);
             }
             Wish::Speed(factor) => self.set_speed(Speed::near(factor), cx),
-            Wish::AtEnd(at_end) => self.set_end(at_end, cx),
+            Wish::AtEnd(at_end) => self.set_end(at_end.into(), cx),
             Wish::Show => cx.emit(PlayerEvent::LookWanted),
         }
     }

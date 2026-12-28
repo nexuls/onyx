@@ -8,7 +8,7 @@ use std::time::Duration;
 use gpui_kit::prelude::*;
 use gpui_kit::{Context, Task};
 use onyx_core::AbsPath;
-use onyx_player::now_playing::AtEnd;
+use onyx_player::AtEnd;
 use onyx_player::{Beside, Speed, Way};
 
 use super::cover::Cover;
@@ -116,7 +116,7 @@ impl PlayerView {
 
     /// The film is over, and the user may want more.
     pub(super) fn ended(&mut self, cx: &mut Context<Self>) {
-        match habits::at_end(cx) {
+        match habits::now(cx).at_end {
             AtEnd::Stop => {}
             AtEnd::Repeat => self.play(cx),
             AtEnd::Next => self.go_beside(Way::On, cx),
@@ -125,14 +125,14 @@ impl PlayerView {
 
     /// Chooses what happens at the end, or takes that back.
     pub(super) fn turn_end(&mut self, wanted: AtEnd, cx: &mut Context<Self>) {
-        let is_on = habits::at_end(cx) == wanted;
+        let is_on = habits::now(cx).at_end == wanted;
         let next = if is_on { AtEnd::Stop } else { wanted };
         self.set_end(next, cx);
         self.show_sign(Sign::AtEnd(next), cx);
     }
 
     pub(super) fn set_end(&mut self, at_end: AtEnd, cx: &mut Context<Self>) {
-        habits::set_at_end(at_end, cx);
+        habits::change(cx, |habits| habits.at_end = at_end);
         self.announce(cx);
         cx.notify();
     }
