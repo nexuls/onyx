@@ -7,6 +7,7 @@ use std::env;
 
 use gpui_kit::{App, Bounds, Pixels, Size, Window, WindowBounds, px, size};
 use onyx_core::AbsPath;
+use onyx_settings::General;
 use onyx_workbench::{TabContent, WindowSize, Workspace};
 
 use crate::memory::Memory;
@@ -29,15 +30,19 @@ impl Start {
     }
 
     /// The tabs to begin with.
-    pub(crate) fn tabs(self, memory: &mut Memory) -> Workspace<TabContent> {
+    pub(crate) fn tabs(self, memory: &mut Memory, general: &General) -> Workspace<TabContent> {
         match self {
             Self::Named(folder) => {
                 memory.keep_session();
                 Workspace::new(TabContent::Folder(folder))
             }
-            Self::Usual(folder) => {
+            Self::Usual(home) => {
+                if let Some(folder) = general.start_in(&home) {
+                    memory.start_anew();
+                    return Workspace::new(TabContent::Folder(folder.clone()));
+                }
                 let left = memory.session().tabs.clone();
-                left.unwrap_or_else(|| Workspace::new(TabContent::Folder(folder)))
+                left.unwrap_or_else(|| Workspace::new(TabContent::Folder(home)))
             }
         }
     }

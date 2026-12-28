@@ -4,6 +4,8 @@ use std::rc::Rc;
 
 use gpui_kit::{App, AppContext as _, Context, Entity, Window};
 use onyx_core::AbsPath;
+use onyx_settings::General;
+use onyx_ui::ActiveSettings as _;
 use onyx_workbench::{Side, TabContent, Tabs};
 
 use super::{Files, FilesEvent, Links, Place, player_tools, viewer_tools};
@@ -38,8 +40,8 @@ impl Files {
     ) -> TabView {
         let surroundings = Surroundings {
             home: self.home.clone(),
-            settings: self.settings(cx),
-            shell: self.shell.clone(),
+            settings: self.view_for(content, cx),
+            shell: self.program(cx),
             repositories: self.repositories.clone(),
             layout: Self::layout(&self.place),
         };
@@ -195,11 +197,15 @@ impl Files {
         }
     }
 
-    /// What a new tab shows: the current folder, to go two ways from it, or the
-    /// start page.
+    /// What a new tab shows: a folder, usually the current one, to go two ways from it,
+    /// or the start page.
     fn beginning(&self, cx: &App) -> TabContent {
         match &self.place {
-            Place::Explorer => TabContent::Folder(self.folder(cx)),
+            Place::Explorer => {
+                let general = cx.settings::<General>();
+                let folder = general.new_tab_in(self.home.as_ref()).cloned();
+                TabContent::Folder(folder.unwrap_or_else(|| self.folder(cx)))
+            }
             Place::Geode(folder) => TabContent::Start(folder.clone()),
         }
     }
@@ -249,8 +255,12 @@ impl Files {
 
     /// Opens a pane beside the focused one.
     pub(crate) fn split(&mut self, side: Side, window: &mut Window, cx: &mut Context<Self>) {
-        let beginning = self.beginning(cx);
-        let tab = self.open(&beginning, window, cx);
+        // Beside each other is where two views of one folder are most useful.
+        let beside = match &self.place {
+            Place::Explorer => TabContent::Folder(self.folder(cx)),
+            Place::Geode(_) => self.beginning(cx),
+        };
+        let tab = self.open(&beside, window, cx);
         self.change(window, cx, |workspace| {
             workspace.split(workspace.focused().id(), side, tab);
         });

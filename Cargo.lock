@@ -5928,6 +5928,7 @@ dependencies = [
  "onyx-preview-ui",
  "onyx-properties",
  "onyx-properties-ui",
+ "onyx-settings",
  "onyx-terminal",
  "onyx-terminal-ui",
  "onyx-testkit",

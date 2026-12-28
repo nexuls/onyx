@@ -143,11 +143,7 @@ impl Shell {
         let settled = cx.subscribe_in(&questions, window, |shell, _, _: &Settled, window, cx| {
             shell.focus_top(window, cx);
         });
-        let shell = cx.weak_entity();
-        window.on_window_should_close(cx, move |window, cx| {
-            let may_close = shell.update(cx, |shell, cx| shell.may_close(window, cx));
-            may_close.unwrap_or(true)
-        });
+        Self::ask_before_closing(window, cx);
         let chrome = chrome::chrome(&cx.weak_entity(), Place::Explorer);
         let files = cx.new(|cx| {
             let supplies = Supplies {
@@ -167,6 +163,7 @@ impl Shell {
             shell.focus_top(window, cx);
         });
         let sidebar = memory.read(cx).sidebar();
+        let bars = Bars::new(repositories.clone(), questions.clone(), cx);
         let mut shell = Self {
             file_events: Self::hear(&files, window, cx),
             _subscriptions: [
@@ -208,7 +205,7 @@ impl Shell {
             trash,
             terminal,
             apps,
-            bars: Bars::new(repositories.clone(), questions.clone(), cx),
+            bars,
             repositories,
             home,
             questions,

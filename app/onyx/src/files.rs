@@ -38,6 +38,7 @@ mod viewing;
 
 pub(crate) use editing::losses;
 pub(crate) use reading::Spot;
+use shells::program;
 pub(crate) use viewing::{open_with, player_tools, viewer_tools};
 
 /// What the tabs are for.
@@ -109,6 +110,8 @@ pub(crate) enum FilesEvent {
     PropertiesWanted(PropertiesEvent),
     /// A film shall have more room than its tab or sidebar, or less again, for example.
     FilmWants(Entity<PlayerView>, PlayerEvent),
+    /// A film is no longer on screen, and still plays.
+    FilmLeft(Entity<PlayerView>),
     /// The user closed the last tab.
     CloseWanted,
 }
@@ -132,12 +135,16 @@ impl Files {
             repositories,
             apps,
         } = supplies;
-        let settings = memory.read(cx).view();
+        let program = program(&shell, cx);
         let views = tabs.map(|content| {
             let surroundings = Surroundings {
                 home: home.clone(),
-                settings,
-                shell: shell.clone(),
+                settings: if let TabContent::Folder(folder) = content {
+                    memory.read(cx).view_of(folder, cx)
+                } else {
+                    memory.read(cx).view()
+                },
+                shell: program.clone(),
                 repositories: repositories.clone(),
                 layout: Self::layout(&place),
             };

@@ -241,3 +241,15 @@ async fn the_card_is_put_anywhere(cx: &mut TestAppContext) {
     cx.executor().advance_clock(Duration::from_secs(1));
     assert_eq!(place(&mut hand), there);
 }
+
+#[gpui_kit::test]
+async fn a_film_can_go_to_the_corner_by_itself(cx: &mut TestAppContext) {
+    let tree = Tree::new(FILES);
+    let (window, _, film) = playing(&tree, cx).await;
+    cx.update(|cx| onyx_ui::change_settings::<onyx_player::Habits>(cx, |it| it.shrinks = true));
+    press(window, "ctrl-tab", cx);
+    assert_eq!(extent(&film, cx), Extent::Small);
+    assert!(plays(&film, cx));
+    press(window, "ctrl-tab", cx);
+    assert_eq!(extent(&film, cx), Extent::Inside);
+}

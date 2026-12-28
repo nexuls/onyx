@@ -1,9 +1,12 @@
 //! Films that go on outside of their tab. Each of them has one all the same, which is where
 //! it comes back to, and closing that ends it (PLY-06).
 
-use gpui_kit::{App, AppContext as _, Context, Entity, Window};
+use gpui_kit::{App, AppContext as _, Context, Entity, EntityId, Window};
 use onyx_core::AbsPath;
+use onyx_player::Habits;
 use onyx_player_ui::{Extent, PlayerEvent, PlayerView};
+
+use onyx_ui::ActiveSettings as _;
 
 use super::{Files, FilesEvent};
 use crate::own_app::View;
@@ -32,6 +35,30 @@ impl Files {
             | PlayerEvent::LookWanted => {
                 cx.emit(FilesEvent::FilmWants(film.clone(), event));
             }
+        }
+    }
+
+    /// The tab in front was this one before. A film in it may go on in the corner, and one in
+    /// the new tab comes back from there.
+    pub(super) fn note_film(&self, before: Option<EntityId>, cx: &mut Context<Self>) {
+        if !cx.settings::<Habits>().shrinks {
+            return;
+        }
+        Self::fetch_film(&self.current(cx).clone(), cx);
+        let mut tabs = self.tabs(cx).into_iter();
+        let left = tabs.find(|tab| Some(tab.entity_id()) == before);
+        // Another pane may have the keys now, and the film is still there.
+        let left = left.filter(|left| {
+            let mut panes = self.workspace.read(cx).workspace().panes();
+            panes.all(|pane| pane.tabs.current() != left)
+        });
+        let film = left.and_then(|tab| tab.read(cx).player().cloned());
+        let film = film.filter(|film| {
+            let film = film.read(cx);
+            film.is_playing() && !film.is_song() && film.extent() == Extent::Inside
+        });
+        if let Some(film) = film {
+            cx.emit(FilesEvent::FilmLeft(film));
         }
     }
 

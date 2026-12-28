@@ -57,14 +57,14 @@ impl<S: Stored + Clone + PartialEq + Send + 'static> Kept<S> {
     }
 
     /// Writes what is not written yet. Blocks.
-    pub(super) fn writer(&self) -> impl FnOnce() + Send + use<S> {
+    pub(super) fn writer(&self) -> impl Fn() + Send + Sync + use<S> {
         let (unsaved, file) = (Arc::clone(&self.unsaved), self.file.clone());
         move || {
-            let Some(file) = file else {
+            let Some(file) = &file else {
                 return;
             };
             // The file first: whoever waits for it then finds the latest value.
-            let mut file = lock(&file);
+            let mut file = lock(file);
             let Some(settings) = lock(&unsaved).take() else {
                 return;
             };

@@ -10,16 +10,15 @@ use onyx_browse_ui::{PictureFound, PictureWanted, Pictures};
 use onyx_editor::PictureSource;
 use onyx_preview::{Origin, Reach, Side};
 use onyx_preview_ui::{Found, ThumbnailModel, Wanted};
-
-use crate::memory::Memory;
+use onyx_ui::ActiveSettings as _;
 
 struct Shared(Entity<ThumbnailModel>);
 
 impl Global for Shared {}
 
 /// Has to come before the first folder is shown. Without it all files have icons.
-pub(crate) fn init(memory: &Entity<Memory>, cx: &mut App) {
-    let reach = memory.read(cx).preview().thumbnails;
+pub(crate) fn init(cx: &mut App) {
+    let reach = cx.settings::<onyx_preview::Settings>().thumbnails;
     let model = cx.new(|_| ThumbnailModel::new(reach));
     cx.set_global(Shared(model));
 }
@@ -66,14 +65,8 @@ pub(crate) fn for_texts(cx: &App) -> Option<onyx_editor_ui::Pictures> {
 }
 
 /// Shows pictures of other files from now on.
-pub(crate) fn choose(reach: Option<Reach>, memory: &Entity<Memory>, cx: &mut App) {
-    memory.update(cx, |memory, cx| {
-        let mut settings = memory.preview();
-        settings.thumbnails = reach;
-        memory.remember_preview(settings, cx);
-    });
+pub(crate) fn choose(reach: Option<Reach>, cx: &mut App) {
     if let Some(model) = model(cx) {
         model.update(cx, |model, cx| model.choose(reach, cx));
-        cx.refresh_windows();
     }
 }

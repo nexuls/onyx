@@ -4,29 +4,39 @@
 //! are written: shortly after the last change, since dragging the sidebar
 //! changes it many times each second, and at the latest when Onyx is closed.
 
+use std::sync::Arc;
+
 use gpui_kit::{App, AppContext as _, Context, Task};
 use onyx_apps::Elsewhere;
-use onyx_browse::ViewSettings;
+use onyx_browse::{FolderViews, Habits, ViewSettings};
 use onyx_core::AbsPath;
 use onyx_git::Known;
 use onyx_places::Pins;
 use onyx_player::Seen;
+use onyx_ui::ActiveSettings as _;
 use onyx_workbench::{Geode, Session, SidePart, Sidebar, TabContent, WindowSize, Workspace};
 
-use kept::Kept;
+use self::kept::Kept;
+use self::shared::{Unshared, Writer};
 
 mod kept;
+pub(crate) mod shared;
 
-/// The settings that change by using Onyx, without a dialog.
+/// What changes by using Onyx, and the files of all settings.
 pub(crate) struct Memory {
     view: Kept<ViewSettings>,
-    preview: Kept<onyx_preview::Settings>,
+    /// How single folders were left, if the user wants that.
+    views: Kept<FolderViews>,
     apps: Kept<Elsewhere>,
     repositories: Kept<Known>,
     sidebar: Kept<Sidebar>,
     pins: Kept<Pins>,
     session: Kept<Session>,
     films: Kept<Seen>,
+    /// Read, but not in use yet.
+    unshared: Vec<Unshared>,
+    /// The files of those in use.
+    shared: Vec<Writer>,
 }
 
 impl Memory {
@@ -34,20 +44,35 @@ impl Memory {
     pub(crate) fn read(folder: Option<&AbsPath>) -> Self {
         Self {
             view: Kept::read(folder),
-            preview: Kept::read(folder),
+            views: Kept::read(folder),
             apps: Kept::read(folder),
             repositories: Kept::read(folder),
             sidebar: Kept::read(folder),
             pins: Kept::read(folder),
             session: Kept::read(folder),
             films: Kept::read(folder),
+            unshared: shared::read(folder),
+            shared: Vec::new(),
         }
+    }
+
+    /// Lets everything in Onyx use the settings that were read. Has to come before the
+    /// window is made.
+    pub(crate) fn share(&mut self, cx: &mut App) {
+        let unshared = self.unshared.drain(..);
+        self.shared.extend(unshared.map(|share| share(cx)));
     }
 
     /// Leaves the session of the last start as it is, for a window that was opened
     /// to look at one folder. It would take the place of all other tabs.
     pub(crate) fn keep_session(&mut self) {
         self.session.file = None;
+        self.session.now.geodes.hide();
+    }
+
+    /// Forgets the tabs of the last start, because the user wants to begin elsewhere. The
+    /// folders in Geode stay open.
+    pub(crate) fn start_anew(&mut self) {
         self.session.now.geodes.hide();
     }
 
@@ -60,9 +85,16 @@ impl Memory {
         self.view.now
     }
 
-    /// Which files get a small picture, and the preview beside them.
-    pub(crate) const fn preview(&self) -> onyx_preview::Settings {
-        self.preview.now
+    /// How this folder is shown when the user goes there.
+    pub(crate) fn view_of(&self, folder: &AbsPath, cx: &App) -> ViewSettings {
+        let own = self.own_view(folder, cx);
+        own.unwrap_or(self.view.now)
+    }
+
+    /// The same, if it was changed for this folder and the user wants that.
+    pub(crate) fn own_view(&self, folder: &AbsPath, cx: &App) -> Option<ViewSettings> {
+        let remembers = cx.settings::<Habits>().remembers;
+        self.views.now.get(folder).filter(|_| remembers)
     }
 
     /// What other apps open, although Onyx could.
@@ -97,17 +129,27 @@ impl Memory {
         cx.notify();
     }
 
-    pub(crate) fn remember_preview(
-        &mut self,
-        settings: onyx_preview::Settings,
-        cx: &mut Context<Self>,
-    ) {
-        self.preview.change(settings, cx);
+    /// Notes how one folder is shown.
+    pub(crate) fn remember_view_of(&mut self, folder: AbsPath, view: ViewSettings, cx: &App) {
+        let mut views = self.views.now.clone();
+        views.set(folder, view);
+        self.views.change(views, cx);
+    }
+
+    /// Forgets how single folders are shown.
+    pub(crate) fn forget_views(&mut self, cx: &mut Context<Self>) {
+        self.views.change(FolderViews::default(), cx);
         cx.notify();
     }
 
-    pub(crate) fn remember_apps(&mut self, elsewhere: Elsewhere, cx: &App) {
+    /// Whether some folder is shown in its own way.
+    pub(crate) fn has_views(&self) -> bool {
+        !self.views.now.is_empty()
+    }
+
+    pub(crate) fn remember_apps(&mut self, elsewhere: Elsewhere, cx: &mut Context<Self>) {
         self.apps.change(elsewhere, cx);
+        cx.notify();
     }
 
     pub(crate) fn remember_repositories(&mut self, known: Known, cx: &App) {
@@ -187,66 +229,24 @@ impl Memory {
 
     /// Writes at once what still waits, because Onyx is about to end.
     pub(crate) fn write_now(&self, cx: &App) -> Task<()> {
-        let (view, sidebar) = (self.view.writer(), self.sidebar.writer());
-        let (preview, apps) = (self.preview.writer(), self.apps.writer());
-        let repositories = self.repositories.writer();
-        let (pins, session) = (self.pins.writer(), self.session.writer());
-        let films = self.films.writer();
+        let mut writers: Vec<Writer> = vec![
+            Arc::new(self.view.writer()),
+            Arc::new(self.views.writer()),
+            Arc::new(self.apps.writer()),
+            Arc::new(self.repositories.writer()),
+            Arc::new(self.sidebar.writer()),
+            Arc::new(self.pins.writer()),
+            Arc::new(self.session.writer()),
+            Arc::new(self.films.writer()),
+        ];
+        writers.extend(self.shared.iter().cloned());
         cx.background_spawn(async move {
-            view();
-            preview();
-            apps();
-            repositories();
-            sidebar();
-            pins();
-            session();
-            films();
+            for write in writers {
+                write();
+            }
         })
     }
 }
 
 #[cfg(test)]
-mod tests {
-    use gpui_kit::TestAppContext;
-    use onyx_browse::Layout;
-    use onyx_testkit::Tree;
-
-    use super::kept::REST;
-    use super::*;
-
-    #[gpui_kit::test]
-    fn changes_are_written_once_things_rest(cx: &mut TestAppContext) {
-        let tree = Tree::new(&[]);
-        let folder = tree.path();
-        let memory = cx.new(|_| Memory::read(Some(&folder)));
-        let mut sidebar = Sidebar::default();
-        for width in [300.0, 310.0, 320.0] {
-            sidebar.drag_to(width);
-            memory.update(cx, |memory, cx| memory.remember_sidebar(sidebar, cx));
-        }
-        cx.run_until_parked();
-        let read = || Memory::read(Some(&folder)).sidebar();
-        assert_eq!(read(), Sidebar::default());
-        cx.executor().advance_clock(REST);
-        cx.run_until_parked();
-        assert_eq!(read(), sidebar);
-    }
-
-    #[gpui_kit::test]
-    async fn closing_does_not_lose_the_last_change(cx: &mut TestAppContext) {
-        let tree = Tree::new(&[]);
-        let folder = tree.path();
-        let memory = cx.new(|_| Memory::read(Some(&folder)));
-        let view = ViewSettings {
-            layout: Layout::Grid,
-            ..ViewSettings::default()
-        };
-        memory
-            .update(cx, |memory, cx| {
-                memory.remember_view(view, cx);
-                memory.write_now(cx)
-            })
-            .await;
-        assert_eq!(Memory::read(Some(&folder)).view(), view);
-    }
-}
+mod tests;

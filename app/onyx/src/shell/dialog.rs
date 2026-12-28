@@ -17,7 +17,7 @@ use super::Shell;
 use crate::closing::ClosingView;
 use crate::doubt::DoubtView;
 use crate::reader::Reader;
-use crate::settings::{Page, SettingsEvent, SettingsView};
+use crate::settings::{Owners, Page, SettingsEvent, SettingsView};
 use crate::trust::TrustView;
 use crate::unlock::UnlockView;
 
@@ -78,7 +78,8 @@ impl Content {
     /// tall as its content.
     const fn size(&self) -> (Pixels, Option<Pixels>) {
         match self {
-            Self::Settings(_) | Self::Trash(_) => (px(800.0), Some(px(640.0))),
+            Self::Settings(_) => (px(1120.0), Some(px(780.0))),
+            Self::Trash(_) => (px(800.0), Some(px(640.0))),
             Self::Apps(_) => (px(440.0), Some(px(520.0))),
             Self::Properties(_) => (px(480.0), Some(px(540.0))),
             // Nearly all of the window, unless that is very large.
@@ -119,8 +120,14 @@ impl Shell {
         }
         let page = page.unwrap_or(self.settings_page);
         let view = cx.new(|cx| {
-            let (appearance, files) = (self.appearance.clone(), self.explorer.clone());
-            SettingsView::new(page, appearance, files, self.memory.clone(), window, cx)
+            let owners = Owners {
+                appearance: self.appearance.clone(),
+                files: self.explorer.clone(),
+                memory: self.memory.clone(),
+                apps: self.apps.clone(),
+                repositories: self.repositories.clone(),
+            };
+            SettingsView::new(page, owners, window, cx)
         });
         view.update(cx, |view, cx| view.focus_search(window, cx));
         let events = cx.subscribe_in(&view, window, |shell, _, event, window, cx| match event {

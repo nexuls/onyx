@@ -10,13 +10,16 @@ use super::*;
 
 mod small;
 
-const FILES: &[&str] = &[
+pub(super) const FILES: &[&str] = &[
     "a.mp4 = seconds 50\npicture 64 36\nsound",
     "b.txt = hello",
     "c.mp3 = seconds 50\nsound",
 ];
 
-async fn open_cinema(tree: &Tree, cx: &mut TestAppContext) -> (AnyWindowHandle, Entity<Shell>) {
+pub(super) async fn open_cinema(
+    tree: &Tree,
+    cx: &mut TestAppContext,
+) -> (AnyWindowHandle, Entity<Shell>) {
     onyx_player::testing::make_up();
     let (window, shell) = open(tree.path(), cx).await;
     wait_for_status(&shell, "3 items", cx);
@@ -25,7 +28,7 @@ async fn open_cinema(tree: &Tree, cx: &mut TestAppContext) -> (AnyWindowHandle, 
 
 /// Draws and goes on until something is there.
 #[track_caller]
-fn wait_for<T>(
+pub(super) fn wait_for<T>(
     window: AnyWindowHandle,
     cx: &mut TestAppContext,
     find: impl Fn(&App) -> Option<T>,
@@ -44,7 +47,7 @@ fn wait_for<T>(
     }
 }
 
-fn in_tab(shell: &Entity<Shell>, cx: &App) -> Option<Entity<PlayerView>> {
+pub(super) fn in_tab(shell: &Entity<Shell>, cx: &App) -> Option<Entity<PlayerView>> {
     let tab = shell.read(cx).files.read(cx).current(cx).read(cx);
     let film = tab.player().cloned()?;
     film.read(cx).is_settled().then_some(film)

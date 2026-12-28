@@ -1,6 +1,7 @@
 //! Tests of what the next start brings back.
 
 use onyx_fs::Stored as _;
+use onyx_settings::General;
 use onyx_workbench::Session;
 
 use super::transfers::press;
@@ -52,7 +53,7 @@ fn a_window_for_one_folder_leaves_the_session_alone(cx: &mut TestAppContext) {
     let path = |name| AbsPath::parse(tree.at(name)).unwrap();
     let read = || Memory::read(Some(&path("settings")));
     let mut memory = read();
-    let usual = crate::start::Start::Usual(tree.path()).tabs(&mut memory);
+    let usual = crate::start::Start::Usual(tree.path()).tabs(&mut memory, &General::default());
     assert_eq!(usual, Workspace::new(TabContent::Folder(tree.path())));
     let two = {
         let mut folders = usual;
@@ -70,7 +71,7 @@ fn a_window_for_one_folder_leaves_the_session_alone(cx: &mut TestAppContext) {
     cx.run_until_parked();
 
     let mut memory = read();
-    let named = crate::start::Start::Named(path("docs")).tabs(&mut memory);
+    let named = crate::start::Start::Named(path("docs")).tabs(&mut memory, &General::default());
     assert_eq!(named, Workspace::new(TabContent::Folder(path("docs"))));
     cx.update(|cx| {
         memory.remember_tabs(named, cx);
@@ -78,6 +79,6 @@ fn a_window_for_one_folder_leaves_the_session_alone(cx: &mut TestAppContext) {
     })
     .detach();
     cx.run_until_parked();
-    let left = crate::start::Start::Usual(tree.path()).tabs(&mut read());
+    let left = crate::start::Start::Usual(tree.path()).tabs(&mut read(), &General::default());
     assert_eq!(left, two);
 }

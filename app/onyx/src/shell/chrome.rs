@@ -8,9 +8,10 @@ use gpui_kit::assets::IconName;
 use gpui_kit::component::button::Button;
 use gpui_kit::prelude::*;
 use gpui_kit::{App, Context, MouseButton, Pixels, SharedString, WeakEntity, Window, div, px};
+use onyx_settings::General;
 use onyx_ui::components::{Room, WindowControls, WindowEdge};
 use onyx_ui::tokens::space;
-use onyx_ui::{Logo, with_key};
+use onyx_ui::{ActiveSettings as _, Logo, with_key};
 use onyx_workbench_ui::Chrome;
 
 use super::switcher::{sidebar_button, switch};
@@ -34,6 +35,9 @@ pub(super) fn chrome(shell: &WeakEntity<Shell>, place: Place) -> Chrome {
         leading: Rc::new(move |window, cx| leading_part(&leading, window, cx).into_any_element()),
         trailing: Rc::new(move |_, cx| trailing_part(&trailing, cx).into_any_element()),
         footer: Rc::new(move |pane, _, cx| {
+            if !cx.settings::<General>().status_bars {
+                return None;
+            }
             let bar = footer.upgrade();
             let bar = bar.and_then(|shell| shell.read(cx).bars.of(&place, pane).cloned());
             Some(div().size_full().children(bar).into_any_element())

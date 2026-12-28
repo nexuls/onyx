@@ -79,7 +79,11 @@ fn places(folder: &AbsPath) -> Places {
     Places {
         folders,
         volumes: vec![
-            volume("File system", VolumeKind::System, Some((512, 180))),
+            Volume {
+                // All others are in it, so the foot of the sidebar has something to tell.
+                folder: AbsPath::parse("/").unwrap_or_else(|_| folder.clone()),
+                ..volume("File system", VolumeKind::System, Some((512, 180)))
+            },
             volume("Backup", VolumeKind::Internal, Some((2000, 90))),
             volume("Camera", VolumeKind::Removable, Some((64, 41))),
             volume("nas", VolumeKind::Network, None),
@@ -179,7 +183,7 @@ fn three_panes(shell: &mut Shell, window: &mut Window, cx: &mut Context<Shell>) 
 fn save_screenshots_of_one_pane() {
     let tree = Tree::new(FILES);
     save(
-        "shell-dark",
+        "window-dark",
         Appearance::Dark,
         &tree.path(),
         |shell, window, cx| {
@@ -188,7 +192,22 @@ fn save_screenshots_of_one_pane() {
             }
         },
     );
-    save("shell-light", Appearance::Light, &tree.path(), |_, _, _| {});
+    save(
+        "window-light",
+        Appearance::Light,
+        &tree.path(),
+        |_, _, _| {},
+    );
+    save(
+        "many-tabs",
+        Appearance::Dark,
+        &tree.path(),
+        |shell, window, cx| {
+            for _ in 0..11 {
+                shell.with_files(window, cx, Files::new_tab);
+            }
+        },
+    );
     save("grid", Appearance::Light, &tree.path(), |shell, _, cx| {
         let view = shell.files.read(cx).view(cx).unwrap().clone();
         view.update(cx, BrowseView::show_grid);

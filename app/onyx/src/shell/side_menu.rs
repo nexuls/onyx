@@ -11,20 +11,15 @@ use gpui_kit::{
     App, ElementId, EntityId, Pixels, Role, Toggled, WeakEntity, Window, div, px, relative,
     transparent_black,
 };
+use onyx_git_ui::OpenRepository;
 use onyx_ui::tokens::{button, motion, radius, space};
-use onyx_ui::{ActiveStrata as _, ToHsla as _, hover_on_base};
+use onyx_ui::{ActiveStrata as _, ToHsla as _, hover_on_base, with_key};
 use onyx_workbench::SidePart;
 
 use super::Shell;
 
 /// How thick the mark is on the line.
 const MARK: Pixels = px(2.0);
-
-const KEY: &str = if cfg!(target_os = "macos") {
-    "⌥⌘G"
-} else {
-    "Ctrl+Alt+G"
-};
 
 #[derive(Clone, Copy)]
 struct Part {
@@ -144,9 +139,9 @@ fn item(
         .cursor_pointer()
         .tooltip(move |window, cx| {
             let tip = if has_key {
-                format!("{about} ({KEY})")
+                with_key(about, &OpenRepository, cx)
             } else {
-                about.to_owned()
+                about.into()
             };
             Tooltip::new(tip).build(window, cx)
         })

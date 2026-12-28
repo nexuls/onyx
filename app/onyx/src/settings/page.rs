@@ -4,69 +4,125 @@ use gpui_kit::App;
 use gpui_kit::assets::IconName;
 use onyx_ui::ShortcutGroup;
 
-use super::SettingsView;
+use super::setting::{Section, count, narrowed, starts_words};
+use super::{SettingsView, pages};
 
 /// One page of the dialog.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(crate) enum Page {
-    /// Themes.
+    /// The start, new tabs, and how things are written.
     #[default]
+    General,
+    /// Themes, letters and movement.
     Appearance,
     /// Icon packs.
     Icons,
+    /// The places, and what is around the files.
+    Sidebar,
     /// How folders are shown.
     Files,
+    /// What is asked before files are changed.
+    Operations,
+    /// Which files open elsewhere.
+    Apps,
+    /// The preview and the small pictures.
+    Preview,
+    /// Texts.
+    Editor,
+    /// Shells.
+    Terminal,
+    /// Films and music.
+    Player,
+    /// Repositories.
+    Git,
     /// Every key and what it does.
     Shortcuts,
+    /// The files behind all this.
+    Advanced,
 }
 
 /// The pages in their order, below quiet headings.
-pub(super) const GROUPS: [(&str, &[Page]); 2] = [
-    ("Preferences", &[Page::Appearance, Page::Icons, Page::Files]),
-    ("Help", &[Page::Shortcuts]),
+pub(super) const GROUPS: [(&str, &[Page]); 4] = [
+    (
+        "Onyx",
+        &[Page::General, Page::Appearance, Page::Icons, Page::Sidebar],
+    ),
+    ("Files", &[Page::Files, Page::Operations, Page::Apps]),
+    (
+        "Contents",
+        &[
+            Page::Preview,
+            Page::Editor,
+            Page::Terminal,
+            Page::Player,
+            Page::Git,
+        ],
+    ),
+    ("More", &[Page::Shortcuts, Page::Advanced]),
 ];
 
 impl Page {
     pub(super) const fn title(self) -> &'static str {
         match self {
+            Self::General => "General",
             Self::Appearance => "Appearance",
             Self::Icons => "Icons",
-            Self::Files => "Files",
+            Self::Sidebar => "Sidebar and layout",
+            Self::Files => "Folders",
+            Self::Operations => "File operations",
+            Self::Apps => "Default apps",
+            Self::Preview => "Preview",
+            Self::Editor => "Editor",
+            Self::Terminal => "Terminal",
+            Self::Player => "Player",
+            Self::Git => "Git",
             Self::Shortcuts => "Keyboard shortcuts",
+            Self::Advanced => "Advanced",
         }
     }
 
     pub(super) const fn icon(self) -> IconName {
         match self {
+            Self::General => IconName::SlidersHorizontal,
             Self::Appearance => IconName::Palette,
             Self::Icons => IconName::Shapes,
+            Self::Sidebar => IconName::PanelLeft,
             Self::Files => IconName::Folder,
+            Self::Operations => IconName::Copy,
+            Self::Apps => IconName::AppWindow,
+            Self::Preview => IconName::Eye,
+            Self::Editor => IconName::SquarePen,
+            Self::Terminal => IconName::SquareTerminal,
+            Self::Player => IconName::Film,
+            Self::Git => IconName::GitBranch,
             Self::Shortcuts => IconName::Keyboard,
+            Self::Advanced => IconName::Wrench,
         }
     }
 
-    /// What people may call the things on the page. Lower case.
+    /// What people may call the page as a whole. Lower case.
     const fn words(self) -> &'static str {
         match self {
-            Self::Appearance => "themes colours colors dark light system gtk kde look",
+            Self::General => "settings startup",
+            Self::Appearance => "themes theme colours colors look",
             Self::Icons => "icon packs theme files folders system look",
-            Self::Files => {
-                "folders list grid view layout height of rows density compact regular \
-                 comfortable size of tiles sort by name modified order direction \
-                 ascending descending show hidden files sidebar"
-            }
+            Self::Sidebar => "places window",
+            Self::Files => "files view",
+            Self::Operations => "copy move delete",
+            Self::Apps => "open with applications types",
+            Self::Preview => "thumbnails documents",
+            Self::Editor => "text code",
+            Self::Terminal => "shell console",
+            Self::Player => "films videos music",
+            Self::Git => "repositories versions",
             Self::Shortcuts => "keys keybindings hotkeys help",
+            Self::Advanced => "expert",
         }
     }
 
     /// Whether the page itself is about `query`, which is trimmed lower case.
-    /// Only starts of words count, or "tab" would find "comfortable".
     pub(super) fn is_about(self, query: &str) -> bool {
-        let title = self.title().to_lowercase();
-        query.split_whitespace().all(|start| {
-            let mut words = title.split(' ').chain(self.words().split(' '));
-            words.any(|word| word.starts_with(start))
-        })
+        starts_words(query, &[&self.title().to_lowercase(), self.words()])
     }
 }
 
@@ -76,35 +132,50 @@ impl SettingsView {
         self.search.read(cx).value().trim().to_lowercase()
     }
 
-    pub(super) fn is_found(&self, page: Page, query: &str, cx: &App) -> bool {
-        page.is_about(query)
-            || (page == Page::Shortcuts
-                && self
-                    .shortcuts
-                    .iter()
-                    .any(|group| group_is_about(group, query, cx)))
+    /// The lines of a page that a search leaves. All of them if it is for the page.
+    pub(super) fn sections(&self, page: Page, query: &str, cx: &App) -> Vec<Section> {
+        let sections = pages::sections(self, page, cx);
+        if page.is_about(query) {
+            sections
+        } else {
+            narrowed(sections, query)
+        }
     }
 
-    /// The pages that a search leaves, in their order.
-    pub(super) fn found(&self, cx: &App) -> Vec<Page> {
+    /// How many lines a search finds on a page, or `None` for the page as a whole.
+    pub(super) fn found_on(&self, page: Page, query: &str, cx: &App) -> Option<usize> {
+        if page.is_about(query) {
+            return None;
+        }
+        let shortcuts = self.shortcuts.iter().filter(|_| page == Page::Shortcuts);
+        let shortcuts = shortcuts.map(|group| shortcuts_about(group, query, cx));
+        Some(count(&self.sections(page, query, cx)) + shortcuts.sum::<usize>())
+    }
+
+    /// The pages that a search leaves, in their order, with how much it finds there.
+    pub(super) fn found(&self, cx: &App) -> Vec<(Page, Option<usize>)> {
         let query = self.query(cx);
         let pages = GROUPS.iter().flat_map(|(_, pages)| *pages).copied();
-        pages
-            .filter(|page| self.is_found(*page, &query, cx))
-            .collect()
+        let pages = pages.map(|page| (page, self.found_on(page, &query, cx)));
+        pages.filter(|(_, found)| *found != Some(0)).collect()
     }
 
     /// The page on screen: the chosen one, or the first that was found if the
     /// search hides it. Clearing the search thus leads back.
-    pub(super) fn page(&self, cx: &App) -> Option<Page> {
-        let found = self.found(cx);
-        let chosen = found.iter().find(|page| **page == self.chosen);
-        chosen.or(found.first()).copied()
+    pub(super) fn page(&self, found: &[(Page, Option<usize>)]) -> Option<Page> {
+        let mut pages = found.iter().map(|(page, _)| *page);
+        let chosen = pages.clone().find(|page| *page == self.chosen);
+        chosen.or_else(|| pages.next())
     }
 }
 
-fn group_is_about(group: &ShortcutGroup, query: &str, cx: &App) -> bool {
-    let mut shortcuts = group.shortcuts.iter();
-    group.title.to_lowercase().contains(query)
-        || shortcuts.any(|shortcut| shortcut.is_about(query, cx))
+/// How many lines of the group are about it. All of them if the group is.
+pub(super) fn shortcuts_about(group: &ShortcutGroup, query: &str, cx: &App) -> usize {
+    if group.title.to_lowercase().contains(query) {
+        return group.shortcuts.len();
+    }
+    let shortcuts = group.shortcuts.iter();
+    shortcuts
+        .filter(|shortcut| shortcut.is_about(query, cx))
+        .count()
 }

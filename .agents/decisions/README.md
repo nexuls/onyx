@@ -25,6 +25,7 @@ Do not rewrite an accepted decision. Write a new one, and mark the old one `Supe
 | [0017](0017-libreoffice.md) | Office documents through the installed LibreOffice, locked in with `bwrap` | Accepted | LibreOffice: user; how: agent |
 | [0018](0018-tables.md) | Spreadsheets and CSV files read by Onyx itself, shown in one table | Accepted | Wish: user; how: agent |
 | [0019](0019-texts.md) | Word and Writer texts read by Onyx itself, shown as one long page | Accepted | Wish: user; how: agent |
+| [0020](0020-shared-settings.md) | Each slice defines its settings, and the app shares and keeps them | Accepted | What can be set: user; how: agent |
 
 "Agent" marks a default the user has not reviewed in detail. Raise it again if it causes friction.
 

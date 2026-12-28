@@ -21,6 +21,7 @@ gpui-kit.workspace = true
 log.workspace = true
 onyx-apps.workspace = true
 onyx-apps-ui.workspace = true
+onyx-appearance.workspace = true
 onyx-appearance-ui.workspace = true
 onyx-browse.workspace = true
 onyx-browse-ui.workspace = true
@@ -40,8 +41,10 @@ onyx-preview.workspace = true
 onyx-preview-ui.workspace = true
 onyx-properties.workspace = true
 onyx-properties-ui.workspace = true
+onyx-settings.workspace = true
 onyx-terminal.workspace = true
 onyx-terminal-ui.workspace = true
+onyx-theme.workspace = true
 onyx-transfer.workspace = true
 onyx-transfer-ui.workspace = true
 onyx-trash.workspace = true
@@ -52,9 +55,7 @@ onyx-workbench-ui.workspace = true
 
 [dev-dependencies]
 gpui-kit = { workspace = true, features = ["test-support"] }
-onyx-appearance.workspace = true
 onyx-testkit.workspace = true
-onyx-theme.workspace = true
 onyx-player = { workspace = true, features = ["test-support"] }
 onyx-preview = { workspace = true, features = ["test-support"] }
 onyx-ui = { workspace = true, features = ["test-support"] }

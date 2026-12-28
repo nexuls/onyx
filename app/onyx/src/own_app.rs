@@ -70,6 +70,16 @@ impl OwnApp {
         self.lock().clone()
     }
 
+    /// Onyx opens files of this type again.
+    pub(crate) fn take_back(&self, name: &str) {
+        self.lock().remove_name(name);
+    }
+
+    /// Uses other choices from now on.
+    pub(crate) fn choose(&self, elsewhere: Elsewhere) {
+        *self.lock() = elsewhere;
+    }
+
     /// The view that opens a file if nobody chooses. `None` leaves it to the system. Blocks.
     pub(crate) fn usual_view(&self, file: &AbsPath) -> Option<View> {
         let view = View::of(file)?;

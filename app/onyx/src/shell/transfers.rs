@@ -160,6 +160,7 @@ impl Shell {
                 PlayerEvent::FileChanged => {}
                 PlayerEvent::KeysLeft => self.files.update(cx, |it, cx| it.focus(window, cx)),
             },
+            FilesEvent::FilmLeft(film) => self.make_small(film, window, cx),
             FilesEvent::CloseWanted => match &self.geode {
                 Some(geode) => self.close_geode(&geode.folder.clone(), window, cx),
                 None => self.close(window, cx),

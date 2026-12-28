@@ -17,6 +17,11 @@ fn save_screenshots_of_the_settings_in_the_dark() {
     for (name, page) in [
         ("settings-appearance", Page::Appearance),
         ("settings-shortcuts", Page::Shortcuts),
+        ("settings-general", Page::General),
+        ("settings-sidebar", Page::Sidebar),
+        ("settings-editor", Page::Editor),
+        ("settings-preview", Page::Preview),
+        ("settings-advanced", Page::Advanced),
     ] {
         save(name, Appearance::Dark, &tree.path(), open_at(page));
     }
@@ -29,6 +34,12 @@ fn save_screenshots_of_the_settings_in_the_light() {
     for (name, page) in [
         ("settings-files", Page::Files),
         ("settings-icons", Page::Icons),
+        ("settings-appearance-light", Page::Appearance),
+        ("settings-operations", Page::Operations),
+        ("settings-apps", Page::Apps),
+        ("settings-terminal", Page::Terminal),
+        ("settings-player", Page::Player),
+        ("settings-git", Page::Git),
     ] {
         save(name, Appearance::Light, &tree.path(), open_at(page));
     }
@@ -38,12 +49,38 @@ fn save_screenshots_of_the_settings_in_the_light() {
         &tree.path(),
         open_at(Page::Appearance),
         |window, cx| {
-            for key in ["t", "a", "b", "enter"] {
+            for key in ["t", "a", "b"] {
                 window.dispatch_keystroke(Keystroke::parse(key).unwrap(), cx);
                 window.draw(cx).clear(cx);
             }
         },
     );
+}
+
+/// A tall window, so that the themes below the lines are seen too.
+#[test]
+#[ignore = "writes files, and needs a graphics driver"]
+fn save_screenshots_of_the_themes_on_offer() {
+    let tree = Tree::new(FILES);
+    for (name, look) in [
+        ("settings-themes-dark", Appearance::Dark),
+        ("settings-themes-light", Appearance::Light),
+    ] {
+        let tall = size(px(1100.0), px(1300.0));
+        let prepare = |shell: &mut Shell, window: &mut Window, cx: &mut Context<Shell>| {
+            shell.appearance.update(cx, |model, cx| {
+                model.change(cx, |looks| {
+                    looks.brightness = match look {
+                        Appearance::Light => onyx_appearance::Brightness::Light,
+                        Appearance::Dark => onyx_appearance::Brightness::Dark,
+                    };
+                    looks.fonts.code = Some("JetBrainsMono Nerd Font Mono Medium".into());
+                });
+            });
+            open_at(Page::Appearance)(shell, window, cx);
+        };
+        save_sized(name, tall, look, &tree.path(), prepare, |_, _| {});
+    }
 }
 
 #[test]

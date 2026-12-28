@@ -7,7 +7,11 @@ use onyx_theme::Density;
 
 use super::*;
 
-const PAGES: [&str; 4] = ["Appearance", "Icons", "Files", "Keyboard shortcuts"];
+mod changes;
+mod keys;
+mod lines;
+
+const PAGES: [&str; 4] = ["Appearance", "Icons", "Folders", "Keyboard shortcuts"];
 
 /// The files behind the dialog may have something with the same name, and are
 /// drawn first.
@@ -20,7 +24,7 @@ fn in_dialog(window: &Window, label: &str) -> Option<ElementSnapshot> {
 
 /// Draws, and says whether something with this name is on screen.
 #[track_caller]
-fn shows(window: AnyWindowHandle, label: &str, cx: &mut TestAppContext) -> bool {
+pub(super) fn shows(window: AnyWindowHandle, label: &str, cx: &mut TestAppContext) -> bool {
     cx.run_until_parked();
     cx.update_window(window, |_, window, cx| {
         window.draw(cx).clear(cx);
@@ -29,7 +33,7 @@ fn shows(window: AnyWindowHandle, label: &str, cx: &mut TestAppContext) -> bool 
     .unwrap()
 }
 
-fn click(window: AnyWindowHandle, label: &str, cx: &mut TestAppContext) {
+pub(super) fn click(window: AnyWindowHandle, label: &str, cx: &mut TestAppContext) {
     assert!(shows(window, label, cx), "{label}");
     let mut cx = VisualTestContext::from_window(window, cx);
     let spot = cx.update(|window, _| in_dialog(window, label).unwrap().bounds().center());
@@ -78,7 +82,7 @@ async fn the_dialog_opens_where_it_was_left(cx: &mut TestAppContext) {
     let page = |cx: &mut TestAppContext| cx.update(|cx| shell.read(cx).settings_page);
     // Enter goes from the search to the pages, where the arrow keys work.
     cx.simulate_keystrokes(window, main_key!(","));
-    cx.simulate_keystrokes(window, "enter down down escape");
+    cx.simulate_keystrokes(window, "enter down down down down escape");
     assert_eq!(page(cx), Page::Files);
     cx.simulate_keystrokes(window, main_key!(","));
     assert!(shows(window, "Sort by", cx));
@@ -95,9 +99,10 @@ async fn changes_reach_every_open_folder_and_are_remembered(cx: &mut TestAppCont
     cx.simulate_keystrokes(window, main_key!("t"));
     cx.simulate_keystrokes(window, "f3");
     cx.simulate_keystrokes(window, main_key!(","));
-    click(window, "Files", cx);
+    click(window, "Folders", cx);
     click(window, "Grid", cx);
     click(window, "Show hidden files", cx);
+    click(window, "Sidebar and layout", cx);
     click(window, "Show the sidebar", cx);
     cx.update(|cx| {
         let shell = shell.read(cx);
@@ -113,6 +118,7 @@ async fn changes_reach_every_open_folder_and_are_remembered(cx: &mut TestAppCont
         assert_eq!(memory.view().layout, Layout::Grid);
         assert!(!memory.sidebar().is_open());
     });
+    click(window, "Appearance", cx);
     click(window, "Compact", cx);
     let density = cx.update(|cx| shell.read(cx).appearance.read(cx).settings().density);
     assert_eq!(density, Density::Compact);

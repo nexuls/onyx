@@ -8,7 +8,9 @@ mod begun;
 mod closing;
 mod doubt;
 mod files;
+mod in_effect;
 mod keys;
+mod log_lines;
 mod memory;
 mod menu;
 mod own_app;
@@ -40,6 +42,7 @@ use onyx_terminal::Program;
 use onyx_transfer::FileClipboard;
 use onyx_transfer_ui::TransferModel;
 use onyx_trash::{Source, Trash};
+use onyx_ui::ActiveSettings as _;
 use onyx_workbench::{TabContent, WindowSize, Workspace};
 
 use memory::Memory;
@@ -60,8 +63,7 @@ fn main() {
         return onyx_properties::serve();
     }
 
-    // `ONYX_LOG=debug` shows more. Warnings are always worth seeing.
-    env_logger::init_from_env(env_logger::Env::new().filter_or("ONYX_LOG", "warn"));
+    log_lines::init();
 
     gpui_kit::application()
         .with_assets(onyx_ui::Assets)
@@ -95,7 +97,9 @@ fn main() {
                 let memory = memory.await;
                 let window = cx.update(|cx| {
                     let mut memory = memory;
-                    let tabs = start.tabs(&mut memory);
+                    memory.share(cx);
+                    in_effect::init(cx);
+                    let tabs = start.tabs(&mut memory, &cx.settings());
                     let memory = cx.new(|_| memory);
                     let remembered = memory.clone();
                     cx.on_app_quit(move |cx| {
@@ -148,7 +152,7 @@ fn open_window(
     };
     gpui_kit::open_window(options, cx, move |window, cx| {
         appearance.update(cx, |model, cx| model.follow(window, cx));
-        thumbnails::init(&memory, cx);
+        thumbnails::init(cx);
         follow_films(&memory, cx);
         let home = onyx_platform::home_folder();
         let places = cx.new(|cx| {

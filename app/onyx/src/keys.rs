@@ -13,6 +13,11 @@ use onyx_transfer_ui::{Redo, Undo};
 use onyx_ui::main_key;
 use onyx_workbench_ui::{CloseTab, NextPane, ToggleSidebar};
 
+pub(crate) use chosen::{check, choose, commands_with, usual_keys, written};
+
+mod chosen;
+mod nesting;
+
 pub(crate) fn init(cx: &mut App) {
     onyx_browse_ui::init(cx);
     onyx_transfer_ui::init(LIST_KEYS, VIEW_KEYS, cx);
@@ -37,6 +42,7 @@ pub(crate) fn init(cx: &mut App) {
     share_with_the_tree(cx);
     undo_among_changes(cx);
     leave_keys_to_the_shell(cx);
+    chosen::note_usual(cx);
 }
 
 /// In the tree of Geode, files have the same keys as in a folder.

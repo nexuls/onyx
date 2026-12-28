@@ -26,6 +26,15 @@ pub(super) enum Leaving {
 }
 
 impl Shell {
+    /// Lets the desktop close the window only if nothing would be lost.
+    pub(super) fn ask_before_closing(window: &Window, cx: &Context<Self>) {
+        let shell = cx.weak_entity();
+        window.on_window_should_close(cx, move |window, cx| {
+            let may_close = shell.update(cx, |shell, cx| shell.may_close(window, cx));
+            may_close.unwrap_or(true)
+        });
+    }
+
     /// Closes the window, unless something would be lost. Then the user is asked.
     pub(super) fn close(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.may_close(window, cx) {

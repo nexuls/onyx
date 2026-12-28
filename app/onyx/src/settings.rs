@@ -6,21 +6,36 @@
 
 use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::prelude::*;
-use gpui_kit::{Context, Entity, EventEmitter, FocusHandle, Subscription, Window};
+use gpui_kit::{
+    Context, Entity, EventEmitter, FocusHandle, SharedString, Subscription, Task, WeakEntity,
+    Window,
+};
 use onyx_appearance_ui::AppearanceModel;
+use onyx_git_ui::Repositories;
 use onyx_ui::ShortcutGroup;
 
 use crate::files::Files;
 use crate::memory::Memory;
+use crate::own_app::OwnApp;
 
+mod accent;
 mod actions;
-mod files_page;
+mod asking;
+mod choices;
+mod font_lists;
+mod inputs;
+mod key_editor;
 mod navigation;
 mod page;
+mod pages;
 mod render;
+mod setting;
 mod shortcuts_page;
 
 pub(crate) use self::actions::{OpenSettings, ShowShortcuts, init};
+use self::font_lists::FontLists;
+use self::inputs::Inputs;
+use self::key_editor::KeyEditor;
 pub(crate) use self::page::Page;
 
 /// What the dialog cannot do on its own.
@@ -32,19 +47,45 @@ pub(crate) enum SettingsEvent {
     SidebarToggled,
 }
 
+/// Whose settings these are, where more than the value itself has to change.
+pub(crate) struct Owners {
+    pub(crate) appearance: Entity<AppearanceModel>,
+    pub(crate) files: Entity<Files>,
+    pub(crate) memory: Entity<Memory>,
+    pub(crate) apps: OwnApp,
+    pub(crate) repositories: Entity<Repositories>,
+}
+
+/// What came of something that took a moment.
+enum Said {
+    Done(SharedString),
+    Problem(SharedString),
+}
+
 /// The dialog, as long as it is open.
 pub(crate) struct SettingsView {
+    this: WeakEntity<Self>,
     appearance: Entity<AppearanceModel>,
     files: Entity<Files>,
     memory: Entity<Memory>,
+    apps: OwnApp,
+    repositories: Entity<Repositories>,
     /// The page the user chose. While they search, another may be on screen; see
     /// [`Self::page`].
     chosen: Page,
     search: Entity<InputState>,
+    inputs: Inputs,
+    fonts: FontLists,
     shortcuts: Vec<ShortcutGroup>,
+    /// The line of the shortcuts that is being changed.
+    editor: Option<KeyEditor>,
+    /// The user has pressed the button that resets everything once.
+    is_sure: bool,
+    said: Option<Said>,
+    waiting: Task<()>,
     focus: FocusHandle,
     navigation: FocusHandle,
-    _subscriptions: [Subscription; 4],
+    _subscriptions: [Subscription; 5],
 }
 
 impl EventEmitter<SettingsEvent> for SettingsView {}
@@ -52,12 +93,17 @@ impl EventEmitter<SettingsEvent> for SettingsView {}
 impl SettingsView {
     pub(crate) fn new(
         page: Page,
-        appearance: Entity<AppearanceModel>,
-        files: Entity<Files>,
-        memory: Entity<Memory>,
+        owners: Owners,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
+        let Owners {
+            appearance,
+            files,
+            memory,
+            apps,
+            repositories,
+        } = owners;
         // Themes may have been installed since the last time.
         appearance.update(cx, AppearanceModel::list);
         let search = cx.new(|cx| {
@@ -79,13 +125,23 @@ impl SettingsView {
                 cx.observe(&appearance, |_, _, cx| cx.notify()),
                 cx.observe(&files, |_, _, cx| cx.notify()),
                 cx.observe(&memory, |_, _, cx| cx.notify()),
+                cx.observe(&repositories, |_, _, cx| cx.notify()),
             ],
+            this: cx.weak_entity(),
+            inputs: Inputs::new(&appearance, window, cx),
+            fonts: FontLists::new(&appearance, window, cx),
             appearance,
             files,
             memory,
+            apps,
+            repositories,
             chosen: page,
             search,
             shortcuts: actions::all_shortcuts(),
+            editor: None,
+            is_sure: false,
+            said: None,
+            waiting: Task::ready(()),
             focus: cx.focus_handle(),
             navigation: cx.focus_handle(),
         }
@@ -109,9 +165,16 @@ impl SettingsView {
 
     /// Goes to a page, whatever was searched for.
     pub(crate) fn show(&mut self, page: Page, window: &mut Window, cx: &mut Context<Self>) {
-        self.chosen = page;
         self.search
             .update(cx, |search, cx| search.set_value("", window, cx));
+        self.choose(page, cx);
+    }
+
+    /// Goes to a page of those that were found.
+    fn choose(&mut self, page: Page, cx: &mut Context<Self>) {
+        self.chosen = page;
+        // What was asked or said belongs to the page before.
+        (self.editor, self.is_sure, self.said) = (None, false, None);
         cx.notify();
     }
 }

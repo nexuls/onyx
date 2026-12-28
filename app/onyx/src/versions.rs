@@ -3,16 +3,20 @@
 //! The `git` slice follows repositories, and the views draw marks. Neither knows the
 //! other, and no view waits: it shows its files, and is told about them later.
 
+use std::rc::Rc;
+
 use gpui_kit::{App, AppContext as _, Entity, Subscription};
 use onyx_browse_ui::BrowseView;
 use onyx_core::{AbsPath, Marks};
 use onyx_geode_ui::TreeView;
+use onyx_git::Looks;
 use onyx_git_ui::{FolderModel, Repositories};
+use onyx_ui::{ActiveSettings as _, follow_settings_everywhere};
 
 /// Keeps the marks of one view current, for as long as this is kept.
 pub(crate) struct Versioned {
     folder: Entity<FolderModel>,
-    _changes: Subscription,
+    _changes: [Subscription; 2],
 }
 
 impl Versioned {
@@ -52,10 +56,21 @@ impl Versioned {
     ) -> Self {
         let repositories = repositories.clone();
         let folder = cx.new(|cx| FolderModel::new(folder, repositories, cx));
-        let changes = cx.observe(&folder, move |folder, cx| {
-            let marks = folder.read(cx).marks(cx);
+        let show = Rc::new(show);
+        let show_now = move |folder: &Entity<FolderModel>, cx: &mut App| {
+            let are_wanted = cx.settings::<Looks>().marks;
+            let marks = folder.read(cx).marks(cx).filter(|_| are_wanted);
             show(marks, cx);
-        });
+        };
+        let (again, model) = (show_now.clone(), folder.downgrade());
+        let changes = [
+            cx.observe(&folder, move |folder, cx| show_now(&folder, cx)),
+            follow_settings_everywhere::<Looks>(cx, move |_, cx| {
+                if let Some(folder) = model.upgrade() {
+                    again(&folder, cx);
+                }
+            }),
+        ];
         Self {
             folder,
             _changes: changes,

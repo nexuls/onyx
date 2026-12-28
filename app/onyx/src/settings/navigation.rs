@@ -8,7 +8,7 @@ use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::input::Input;
 use gpui_kit::component::{Icon, Sizable as _};
 use gpui_kit::prelude::*;
-use gpui_kit::{Context, Div, Role, Window, div, px, transparent_black};
+use gpui_kit::{Context, Div, Role, SharedString, Window, div, px, transparent_black};
 use onyx_ui::tokens::{radius, space, text};
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
 
@@ -26,7 +26,8 @@ impl SettingsView {
             .small()
             .prefix(icon.text_color(muted))
             .aria_label("Search the settings");
-        let nothing = self.found(cx).is_empty();
+        let found = self.found(cx);
+        let nothing = found.is_empty();
         div()
             .flex_none()
             .p(space::SMALL)
@@ -45,7 +46,7 @@ impl SettingsView {
                 }
             })
             .child(search)
-            .child(self.pages(narrow, window, cx))
+            .child(self.pages(&found, narrow, window, cx))
             .when(nothing, |navigation| {
                 navigation.child(
                     div()
@@ -59,17 +60,20 @@ impl SettingsView {
 
     fn pages(
         &self,
+        found: &[(Page, Option<usize>)],
         narrow: bool,
         window: &Window,
         cx: &mut Context<Self>,
     ) -> impl IntoElement + use<> {
         let muted = cx.strata().palette().muted.hsla();
-        let (found, current) = (self.found(cx), self.page(cx));
+        let current = self.page(found);
+        let searches = !self.query(cx).is_empty();
         // A mouse user knows where they clicked and needs no second mark.
         let outlined = self.navigation.is_focused(window) && window.last_input_was_keyboard();
         let mut items = Vec::new();
         for (title, pages) in GROUPS {
-            let pages: Vec<_> = pages.iter().filter(|page| found.contains(page)).collect();
+            let pages = found.iter().filter(|(page, _)| pages.contains(page));
+            let pages: Vec<_> = pages.collect();
             if pages.is_empty() {
                 continue;
             }
@@ -81,9 +85,10 @@ impl SettingsView {
                     .text_color(muted);
                 items.push(title.into_any_element());
             }
-            for page in pages {
+            for (page, count) in pages {
                 let is_current = current == Some(*page);
-                let item = Self::page_button(*page, is_current, is_current && outlined, cx);
+                let count = count.filter(|_| searches);
+                let item = Self::page_button(*page, count, is_current, is_current && outlined, cx);
                 items.push(item.into_any_element());
             }
         }
@@ -102,7 +107,8 @@ impl SettingsView {
                 if narrow {
                     pages.flex_wrap()
                 } else {
-                    pages.flex_col()
+                    // A low window cannot show them all.
+                    pages.flex_col().flex_1().min_h_0().overflow_y_scroll()
                 }
             })
             .gap(px(2.0))
@@ -111,12 +117,13 @@ impl SettingsView {
 
     fn page_button(
         page: Page,
+        count: Option<usize>,
         current: bool,
         outlined: bool,
         cx: &mut Context<Self>,
     ) -> impl IntoElement + use<> {
         let palette = cx.strata().palette();
-        let (text, hover) = (palette.text.hsla(), palette.hover.hsla());
+        let (ink, hover) = (palette.text.hsla(), palette.hover.hsla());
         let outline = if outlined {
             palette.accent.hsla()
         } else {
@@ -141,26 +148,27 @@ impl SettingsView {
             .text_sm()
             .map(|item| {
                 if current {
-                    item.bg(palette.selection.hsla()).text_color(text)
+                    item.bg(palette.selection.hsla()).text_color(ink)
                 } else {
                     item.text_color(palette.muted.hsla())
-                        .hover(|item| item.bg(hover).text_color(text))
+                        .hover(|item| item.bg(hover).text_color(ink))
                 }
             })
             .on_click(cx.listener(move |view, _, _, cx| view.choose(page, cx)))
             .child(Icon::new(page.icon()).with_size(px(16.0)))
-            .child(page.title())
-    }
-
-    fn choose(&mut self, page: Page, cx: &mut Context<Self>) {
-        self.chosen = page;
-        cx.notify();
+            .child(div().flex_1().child(page.title()))
+            // How much the search finds there.
+            .children(count.map(|count| {
+                let count = SharedString::from(count.to_string());
+                div().text_size(text::SMALL).child(count)
+            }))
     }
 
     /// Goes to the page before or after, and stays at the ends.
     fn step(&mut self, forward: bool, cx: &mut Context<Self>) {
-        let (found, current) = (self.found(cx), self.page(cx));
-        let Some(position) = found.iter().position(|page| Some(*page) == current) else {
+        let found = self.found(cx);
+        let current = self.page(&found);
+        let Some(position) = found.iter().position(|(page, _)| Some(*page) == current) else {
             return;
         };
         let next = if forward {
@@ -168,7 +176,7 @@ impl SettingsView {
         } else {
             position.saturating_sub(1)
         };
-        if let Some(page) = found.get(next) {
+        if let Some((page, _)) = found.get(next) {
             self.choose(*page, cx);
         }
     }

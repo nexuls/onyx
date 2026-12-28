@@ -70,8 +70,9 @@ fn no_key_does_two_things_in_one_place(cx: &mut TestAppContext) {
 }
 
 #[test]
-fn a_search_looks_at_the_starts_of_words() {
-    let found = |query| Page::Files.is_about(query);
-    assert!(found("") && found("hid") && found("files hidden") && found("comfortable"));
-    assert!(!found("tab") && !found("hidden themes"));
+fn a_page_is_found_by_its_name_and_other_names() {
+    assert!(Page::Files.is_about("folders") && Page::Files.is_about("view"));
+    assert!(Page::Appearance.is_about("theme"));
+    // Its lines are found one by one.
+    assert!(!Page::Files.is_about("hidden"));
 }

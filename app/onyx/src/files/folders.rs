@@ -4,9 +4,10 @@ use std::collections::HashSet;
 use std::rc::Rc;
 
 use gpui_kit::{App, Context, Entity, Window};
-use onyx_browse::ViewSettings;
+use onyx_browse::{Habits, ViewSettings};
 use onyx_browse_ui::{BrowseEvent, BrowseView};
 use onyx_core::AbsPath;
+use onyx_ui::ActiveSettings as _;
 use onyx_workbench::TabContent;
 
 use super::git::look_again;
@@ -26,7 +27,11 @@ impl Files {
             BrowseEvent::FolderChanged => {
                 let folder = view.read(cx).folder().clone();
                 if let Some(versions) = self.versions(view, cx) {
-                    versions.go_to(folder, cx);
+                    versions.go_to(folder.clone(), cx);
+                }
+                if cx.settings::<Habits>().remembers {
+                    let settings = self.memory.read(cx).view_of(&folder, cx);
+                    view.update(cx, |view, cx| view.show_as(settings, cx));
                 }
                 // The tab says something else now.
                 self.workspace.update(cx, |_, cx| cx.notify());
@@ -38,8 +43,15 @@ impl Files {
             }
             BrowseEvent::SettingsChanged => {
                 let settings = view.read(cx).settings();
-                self.memory
-                    .update(cx, |memory, cx| memory.remember_view(settings, cx));
+                let folder = view.read(cx).folder().clone();
+                let is_own = cx.settings::<Habits>().remembers;
+                self.memory.update(cx, |memory, cx| {
+                    if is_own {
+                        memory.remember_view_of(folder, settings, cx);
+                    } else {
+                        memory.remember_view(settings, cx);
+                    }
+                });
             }
             BrowseEvent::FileOpened(file) => self.open_file(file.clone(), window, cx),
             BrowseEvent::FileOpenedBehind(file) => {
@@ -101,9 +113,11 @@ impl Files {
     pub(super) fn note_front(&mut self, cx: &mut Context<Self>) {
         let tab = self.current(cx).clone();
         let front = tab.entity_id();
-        if self.front.replace(front) == Some(front) {
+        let before = self.front.replace(front);
+        if before == Some(front) {
             return;
         }
+        self.note_film(before, cx);
         look_again(&tab, cx);
         let links = self.links.get(&front);
         if let Some(versions) = links.and_then(|links| links.versions.as_ref()) {
@@ -166,13 +180,27 @@ impl Files {
             .collect()
     }
 
-    /// How folders are shown: as the current one, or as the one changed last.
+    /// How folders are shown: as the current one, or as the one changed last. If each has
+    /// its own way, as those that have none.
     pub(crate) fn settings(&self, cx: &App) -> ViewSettings {
-        let view = self.view(cx).map(|view| view.read(cx).settings());
+        let is_same = !cx.settings::<Habits>().remembers;
+        let view = self.view(cx).filter(|_| is_same);
+        let view = view.map(|view| view.read(cx).settings());
         view.unwrap_or_else(|| self.memory.read(cx).view())
     }
 
-    /// Changes how every open folder is shown, and those opened later.
+    /// How a new tab shows its files, if it has any.
+    pub(super) fn view_for(&self, content: &TabContent, cx: &App) -> ViewSettings {
+        if let TabContent::Folder(folder) = content
+            && cx.settings::<Habits>().remembers
+        {
+            return self.memory.read(cx).view_of(folder, cx);
+        }
+        self.settings(cx)
+    }
+
+    /// Changes how every open folder is shown, and those opened later. Folders with a way of
+    /// their own keep it.
     pub(crate) fn change_settings(
         &mut self,
         cx: &mut Context<Self>,
@@ -181,6 +209,10 @@ impl Files {
         let mut settings = self.settings(cx);
         change(&mut settings);
         for view in self.all(cx) {
+            let folder = view.read(cx).folder().clone();
+            if self.memory.read(cx).own_view(&folder, cx).is_some() {
+                continue;
+            }
             view.update(cx, |view, cx| {
                 let mut settings = view.settings();
                 change(&mut settings);
