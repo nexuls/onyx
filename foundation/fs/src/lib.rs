@@ -8,6 +8,7 @@ mod category;
 mod change;
 mod count;
 mod details;
+mod fields;
 mod measure;
 pub mod own_file;
 mod read;
@@ -17,6 +18,7 @@ mod trash;
 mod watch;
 mod watch_many;
 mod watch_paths;
+mod wording;
 
 pub use category::category_by_name;
 pub use change::{
@@ -28,6 +30,7 @@ pub use change::{
 };
 pub use count::count_children;
 pub use details::{Details, Inode, read_details};
+pub use fields::{Field, Fields};
 pub use measure::{Measured, measure};
 pub use read::{FolderError, read_entry, read_folder};
 pub use settings_file::{SettingsFile, SettingsProblem, Stored};
@@ -36,3 +39,7 @@ pub use trash::{ConfirmedErase, Trash, TrashEntry, TrashFolder, TrashedItem, era
 pub use watch::{FolderWatch, Hint, WatchError};
 pub use watch_many::FoldersWatch;
 pub use watch_paths::{Change, PathsWatch, Reach};
+
+/// The JSON of settings files, for the macros of this crate.
+#[doc(hidden)]
+pub use serde_json::Value as Json;

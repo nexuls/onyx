@@ -14,6 +14,7 @@ workspace = true
 log.workspace = true
 notify.workspace = true
 onyx-core.workspace = true
+serde_json.workspace = true
 tempfile.workspace = true
 thiserror.workspace = true
 
