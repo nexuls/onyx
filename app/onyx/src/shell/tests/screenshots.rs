@@ -19,6 +19,7 @@ mod aside;
 mod dragging;
 mod drives;
 mod editing;
+mod foot;
 mod geode;
 mod git;
 mod properties;

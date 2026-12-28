@@ -1,17 +1,16 @@
 //! The sidebar: the switch between Onyx and Geode, the places or the tree of Geode,
-//! and the way to the settings.
+//! and below them the line of [`super::foot`].
 
-use gpui_kit::assets::IconName;
 use gpui_kit::base::TestSupportExt as _;
-use gpui_kit::component::{Icon, Sizable as _, TitleBar};
+use gpui_kit::component::TitleBar;
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, Axis, ClickEvent, Context, DragMoveEvent, IntoElement, MouseButton, Pixels, Render,
     Role, StyleRefinement, Window, div, px, transparent_black,
 };
+use onyx_ui::Logo;
 use onyx_ui::components::{ResizeHandle, WindowEdge};
-use onyx_ui::tokens::{bar, button, radius, space};
-use onyx_ui::{ActiveStrata as _, Hover, Logo, ToHsla as _, hover_on_base};
+use onyx_ui::tokens::{bar, space};
 use onyx_workbench::Sidebar;
 
 use super::chrome::{TRAFFIC_LIGHTS, window_controls};
@@ -53,7 +52,7 @@ impl Shell {
             .flex_col()
             .child(self.head(window, cx))
             .child(self.passing_pages(window, cx))
-            .child(Self::foot(window, cx));
+            .child(self.foot.clone());
         div()
             .id("sidebar")
             .role(Role::Navigation)
@@ -112,46 +111,6 @@ impl Shell {
                     .child(name)
                     .child(button().child(sidebar_button(true, &shell, cx))),
             )
-    }
-
-    /// The way to the settings. The line above it goes on in that of the status bars.
-    fn foot(window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement + use<> {
-        let palette = cx.strata().palette();
-        let accent = palette.accent.hsla();
-        let hover = Hover::new("settings-row", window, cx);
-        let foot = div()
-            .flex_none()
-            .h(bar::FOOTER + px(1.0))
-            .pl(space::SMALL)
-            .flex()
-            .items_center()
-            .border_t_1()
-            .border_color(palette.hairline.hsla());
-        foot.child(
-            div()
-                .id("settings-row")
-                .role(Role::Button)
-                .aria_label("Settings")
-                .tab_index(0)
-                .h(button::ROW)
-                .px(space::SMALL - px(1.0))
-                .border_1()
-                .border_color(transparent_black())
-                .focus_visible(|row| row.border_color(accent))
-                .flex()
-                .items_center()
-                .gap(space::SMALL)
-                .rounded(radius::CONTROL)
-                .bg(hover_on_base(&palette).opacity(hover.amount()))
-                .text_sm()
-                .text_color(palette.muted.hsla())
-                .cursor_pointer()
-                .on_hover(hover.listener())
-                .on_click(cx.listener(|shell, _, window, cx| shell.toggle_settings(window, cx)))
-                .child(Icon::new(IconName::Settings).with_size(px(16.0)))
-                .child("Settings")
-                .test_support(),
-        )
     }
 
     /// The gap beside the sidebar. It can be dragged, also to pull a closed

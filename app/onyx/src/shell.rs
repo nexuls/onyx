@@ -20,6 +20,7 @@ use onyx_trash::Source;
 use onyx_workbench::{Sidebar, TabContent, Workspace};
 
 use self::dialog::Dialog;
+use self::foot::{Foot, Sources};
 use self::geode_folder::Geode;
 use self::passage::Passage;
 use self::small::Small;
@@ -37,6 +38,7 @@ mod chrome;
 mod closing;
 mod commands;
 mod dialog;
+mod foot;
 mod geode;
 mod geode_folder;
 mod geode_menu;
@@ -101,6 +103,8 @@ pub(crate) struct Shell {
     /// The lines at the bottom of the panes.
     bars: Bars,
     sidebar: Sidebar,
+    /// The line at the bottom of it.
+    foot: Entity<Foot>,
     memory: Entity<Memory>,
     /// How far the sidebar is open at the moment, from 0 to 1.
     sidebar_shown: f32,
@@ -164,7 +168,15 @@ impl Shell {
         });
         let sidebar = memory.read(cx).sidebar();
         let bars = Bars::new(repositories.clone(), questions.clone(), cx);
+        let sources = Sources {
+            appearance: appearance.clone(),
+            places: places.clone(),
+            transfers: transfers.clone(),
+            questions: questions.clone(),
+            bell: bars.bell.clone(),
+        };
         let mut shell = Self {
+            foot: Foot::below(cx.weak_entity(), sources, cx),
             file_events: Self::hear(&files, window, cx),
             _subscriptions: [
                 place_events,

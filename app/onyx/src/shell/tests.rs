@@ -28,6 +28,7 @@ mod dragging;
 mod drives;
 mod editing;
 mod films;
+mod foot;
 mod geode;
 mod geodes;
 mod git;

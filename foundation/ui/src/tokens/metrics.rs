@@ -64,7 +64,7 @@ pub mod bar {
     /// Tabs, and the head of the sidebar beside them.
     pub const HEADER: Pixels = px(36.0);
     /// Quiet information at the bottom.
-    pub const FOOTER: Pixels = px(28.0);
+    pub const FOOTER: Pixels = px(36.0);
 }
 
 /// Heights of buttons. Each leaves space around its icon or words.

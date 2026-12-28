@@ -50,10 +50,13 @@ impl Shell {
                 | TabContent::Commit { .. } => None,
             };
             geode.tree.update(cx, |tree, cx| tree.set_current(file, cx));
+            let folder = geode.folder.clone();
+            self.foot.update(cx, |foot, cx| foot.set_folder(folder, cx));
         } else {
             let folder = files.folder(cx);
             let places = &self.places;
             places.update(cx, |places, cx| places.set_folder(&folder, cx));
+            self.foot.update(cx, |foot, cx| foot.set_folder(folder, cx));
         }
         let tree = self.geode.as_ref().map(|geode| &geode.tree);
         self.files
