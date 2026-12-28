@@ -1,0 +1,282 @@
+# M11: Guests in a talk
+
+**Goal:** somebody in another place controls a talk that is given with Onyx, from Onyx or from a browser, without an account and without a server that costs money.
+**Features:** TLK-01 to TLK-10, listed [below](#features). They are in [features](../product/features.md) as well.
+
+**Status:** planned on 2026-12-28, and its open questions are [decided](#decided-by-the-user). [Task 1](#1-the-speaker-view-in-the-tab) is built; nothing about guests is. Separate from [M7](m7-preview.md), which it builds on. The numbers of the milestones stay as they are and say nothing about the order. No voice. A chat is looked at again when everything here is done.
+
+## Exit criteria
+
+- [x] F5 in a tab opens the slides in a window of their own, and the tab becomes the speaker view
+- [ ] A guest in another network joins with the link in a browser, and another with the code in Onyx. Both wait until the host admits them
+- [ ] Everybody sees who is there and who has control. Never more than one guest has it
+- [ ] What a guest does is seen on the host's slides first, and only then on the guest's screen, also on a slow line
+- [ ] It works between home Wi-Fi, a phone on mobile data and the network of a college or company
+- [ ] Pulling the host's network cable does not disturb the slides for the audience
+- [ ] The status bar tells how good the connection is, on both sides
+- [ ] A hostile guest can do nothing but what is in the [list of commands](#what-a-guest-can-send)
+
+## How it goes
+
+1. **The host presents** a document from its tab. The slides open in their window, and the tab becomes the speaker view.
+2. **The host presses "Remote control".** Onyx shows a code, a link and the link as a QR code.
+3. **The guest joins** in one of two ways, and gives a name:
+   - The link opens the speaker view in a browser, also on a phone.
+   - The code goes into "Join a presentation" in Onyx, which opens a tab.
+4. **The guest waits.** The host sees "Asha wants to join" with *Admit* and *Refuse*. The audience never sees it.
+5. **The guest sees the speaker view** with the same slides, notes and time, and with fewer controls. Without control, they only watch.
+6. **The host hands control to one guest,** or to nobody. Giving it to another takes it from the first. Only the host decides this: a guest can ask for control, but not pass it on. The host can always act too, and take it back at any moment.
+7. **Everybody sees** the list of guests, who has control, and what was done last: "Asha went to slide 12".
+8. **A guest with control acts.** The host is not asked again. The host's Onyx does it first, and the guest's screen follows.
+
+## The speaker view in a tab
+
+"Speaker view" stays the name. Other programs call the same thing presenter view: the slide, the next one, notes and time. Guests are one more part of it, not a reason for a second panel.
+
+```text
+╭ Slides.pdf ╮──────────────────────────────────────────────────╮
+│ 0:12:31 ❚❚ ↺   14:05              ⌁ Remote control    ■ End   │
+│ ┌───────────────────────────────────┐  Next · 13              │
+│ │                                   │ ┌─────────────────┐     │
+│ │                                   │ │                 │     │
+│ │          the slide that is on     │ └─────────────────┘     │
+│ │                                   │  Notes │ Guests 3       │
+│ │                                   │  Begin with the harbour │
+│ │                                   │  and name the two …     │
+│ └───────────────────────────────────┘                         │
+│  ‹ 12 / 44 ›  │ ➤ ◉ ✎ ⌫ T ▢ │ ▦ ◧ ⬓ ● ○                       │
+├───────────────────────────────────────────────────────────────┤
+│ 3 guests · Asha has control            42 ms · direct · 0 lost│
+╰───────────────────────────────────────────────────────────────╯
+```
+
+- **Above:** what concerns the whole talk: time, clock, remote control, end.
+- **Left:** the slide, as large as possible, with its tools right below it.
+- **Right:** the next slide, then notes or guests. Somebody who asks to join shows above both, whichever is open.
+- **Narrow panes:** the right side goes below the slide. If that is too narrow as well, the next slide goes first, then the tools. The slide, the steps and "End" always stay.
+
+### What changes for presenting
+
+| Today | Then |
+| --- | --- |
+| Starts from a tab, the quick preview and the sidebar | Only from a tab, also in Geode. The other two have no button, and F5 does nothing there |
+| The speaker view is a window, opened with a second screen or with `P` | It is the tab, always |
+| `P` opens and closes the speaker view | `P` goes back and forth between the slides and the tab |
+| `X` swaps the two windows | Moves the slides to another screen, where the system allows it |
+| Escape ends the talk, in both windows | Escape in the slides ends it. In the tab it only puts a tool away, so that nobody ends a talk by accident. "End" ends it |
+| The grid is hidden from the audience if there is a speaker window | It opens where it was asked for: in the slides or in the tab |
+
+- **With one screen** the slides cover Onyx, as today, with the floating toolbox. `P` brings the tab to the front.
+- **The talk belongs to its tab.** Other tabs can be opened meanwhile, and the foot of the sidebar shows "Presenting 12 / 44" with the way back. The tab is kept, so that no other file takes its place.
+- **Closing** the tab or the window during a talk asks first, as for a running terminal.
+- **At the end** the tab is the document again, at the last slide. After a restart it is only the document.
+
+## Features
+
+| ID | Feature | Task |
+| --- | --- | --- |
+| TLK-01 | Speaker view in the tab, presenting only from tabs | 1 |
+| TLK-02 | Remote control with code, link and QR code | 4 |
+| TLK-03 | Asking to join, admitting, refusing and removing | 4 |
+| TLK-04 | Speaker view in a browser, on computers and phones | 4 |
+| TLK-05 | Handing control to one guest or to nobody, with a list that all see | 4 |
+| TLK-06 | Quality of the connection in the status bar | 5 |
+| TLK-07 | Joining from Onyx with the code | 6 |
+| TLK-08 | Buttons of the host that send a signal | 7 |
+| TLK-09 | Laser and drawing by the guest | 8 |
+| TLK-10 | Chat | later |
+
+## The host acts first
+
+A guest who sees the slide change knows that it has changed for the audience. Nobody on the host's side approves an action: whoever has control was trusted when they got it, and Onyx carries it out at once. The rule holds for everything a guest does, not only for changing slides.
+
+```text
+guest: Next, seen on 12 ─► host: has control? still on 12? ─► slide 13 is drawn
+guest: shows 13 ◄──────────── state 57: slide 13 ◄──────────── for the audience
+```
+
+- **A guest's Onyx or page cannot change its own state.** It can only send a command and take the state that the host sends. This is in the types: the model of a guest has no function that goes to a slide.
+- **The host answers when the slide is drawn** in the window of the audience, not when the command arrives. If a slide cannot be drawn, the answer says so.
+- **Meanwhile** the button shows that it waits. After one second it says "Waiting for the host".
+- **Nothing is skipped.** Each command says which slide it was meant for, and one that comes too late is dropped. Each has a number, so sending it again does not do it twice.
+- **The state is sent whole** (slide, scene, time, guests, control) with a growing number. A guest who missed something is right again with the next one.
+- **It stays fast,** because the pictures of the slides are already there. Only a few bytes travel, once there and once back.
+
+### What a guest can send
+
+| Command | Who |
+| --- | --- |
+| Ask to join, ask for control, leave | every guest |
+| Send a signal | every admitted guest |
+| Next, back, first, last, go to a slide | the one who has it |
+| Black, white, back to the slide | the one who has it |
+| Laser, then pen, shapes, text and undo | the one who has it, with task 8 |
+
+Only the host can end the talk, admit, remove, hand over control, change the time and change the buttons. No command names a file or a program.
+
+## The connection
+
+```text
+1. Meeting    host ◄── small free Worker ──► guest    a few messages
+2. The talk   host ◄════════ direct ═══════► guest    WebRTC data channels
+3. Otherwise  host ◄──── same Worker ──────► guest    if 2 cannot be had
+```
+
+- **WebRTC,** because browsers have it and it goes straight from one computer to the other. The host talks to each guest, and guests never to each other.
+- **The meeting point** is a Cloudflare Worker with a Durable Object for each talk, on the free plan. It passes messages on and cannot read them. A Redis would need such a function in front of it anyway, since its password would be public in our source.
+- **No TURN server.** Where a direct way is impossible, often on mobile and company networks, the Worker passes on the talk as well. Commands and slides are small enough for that.
+- **Two addresses are settings:** the meeting point and the page. Whoever wants can run their own.
+
+### Free, and its limits
+
+The free plan allows 100,000 requests and 13,000 GB-s [each day](https://developers.cloudflare.com/durable-objects/platform/pricing/). 20 incoming messages count as one request, outgoing ones are free, and a sleeping room uses no time.
+
+- Direct talks need only a few requests for each guest.
+- Talks through the Worker keep their room awake. At 128 MB, the limit is about 28 hours a day for all users of Onyx together.
+- Above that, new guests cannot join until 00:00 UTC. Onyx says so. Direct talks go on.
+- Anybody can call a public Worker, so it limits the size of messages, guests in a room and attempts from one address. That slows down abuse, but cannot rule it out.
+
+### Safety
+
+- **The code** has 12 letters and digits, such as `7K4M-Q2XP-9TRD`. The room and a key are made from it with Argon2id. The link has the same code behind a `#`, which browsers do not send to the server.
+- **The code only opens the door.** The host still admits everybody. Host and guest agree on a key of their own, so that guests cannot speak for each other when the Worker passes messages on.
+- The code ends with the talk. The host can make a new one, or let nobody else in.
+- **Guests never get the file,** only pictures of the slides, and the notes. "Guests see my notes" is beside the code, and on.
+- What comes from outside is parsed once into the types of the protocol, with limits of size and number. In Onyx, pictures from the host are decoded by a helper process ([0013](../decisions/0013-decoding-process.md)).
+- **A direct connection shows both sides the IP address of the other.** "Never connect directly" is a setting.
+- Nothing touches the network before "Remote control" or "Join" is pressed.
+
+### When something fails
+
+| What | Then |
+| --- | --- |
+| A guest loses the connection | They see "Reconnecting", and controls are off. They return without being admitted again |
+| It was the one with control | The place is kept for 20 seconds, then nobody has control |
+| The host loses the network | The slides go on. Guests are told, and get the state when it is back |
+| The meeting point is down | Nobody new can join. Direct guests stay |
+| Onyx and page speak different versions | Said in words. Pages for old versions stay online |
+
+## The status bar
+
+The status bar of the pane tells about the connection while the speaker view is in front. A click opens the details, on the host's side with a line for each guest.
+
+| Shown | What it is |
+| --- | --- |
+| **Latency** (42 ms) | there and back, measured every few seconds |
+| **Action delay** (68 ms) | from pressing a button until the host has shown the slide and said so. This is what is felt |
+| **Way** | direct, or through the meeting point |
+| **Loss and jitter** | answers that never came, and how much the latency varies |
+| **Speed** | what really goes up and down now. There is no speed test, which would only use up the line |
+| **Slides loaded** | 18 of 44, on the guest's side |
+
+- The host's bar shows the guest with control, otherwise the slowest one. Good, fair and poor differ in words, not only in colour.
+- One-way delay cannot be measured without equal clocks, so it is not claimed.
+- If status bars are turned off, a sign for the quality stands beside "Remote control". The page has the same line at its foot.
+
+## Signals
+
+- The host makes buttons in the settings, each with words, an icon and a colour. Onyx brings a few: "5 minutes left", "Louder, please", "Question".
+- A press shows it large in the speaker view for a moment, with the name of the guest, and all guests see it. The audience never does.
+- A guest can send one every few seconds.
+- **They run no programs.** A code that got into wrong hands would otherwise open the host's computer.
+
+## How it is built
+
+| Part | Owns |
+| --- | --- |
+| `foundation/talk` | The protocol: commands, state, versions, limits and encryption. No GPUI and no network, so that it also builds as WebAssembly for the page |
+| `slices/guests/logic` | Who is there, who has control, what a command may do, reconnecting, measuring. Behind it the network |
+| `slices/guests/ui` | Code and QR code, list of guests, the question at the door, the dialog for joining, the parts of the status bar |
+| `slices/preview` | The talk and the speaker view, for the host's own document and for slides from elsewhere |
+| `app/onyx` | Connects the two, since slices do not know each other |
+| `web/page` | The page. HTML, CSS and a little TypeScript around `foundation/talk` |
+| `web/meeting` | The Worker |
+
+The slice is not called `remote`, which is the name for [servers](roadmap.md#m5-remote).
+
+- **One way for all commands.** Keys, buttons and guests turn into one `TalkCommand`. Built with task 1, in `show/command.rs` of `preview`.
+- **Slides from two sources.** `Presentation` and its views hold a `Document`. They get an enum instead: a document of our own, or pictures that arrive. This is the largest change to code that exists.
+- **`Presentation` is the talk,** and `TalkView` shows it in the window for the audience or in the tab. Built with task 1.
+- **str0m** for WebRTC. It has no threads and no runtime of its own, so [0005](../decisions/0005-blocking-io-threads.md) holds: one thread for each shared talk owns the sockets. It does not look for our public address, so we ask a public STUN server.
+- **Pictures** are about 1600 pixels wide. The slide that is on comes first, then its neighbours, then small pictures of all for the grid, then the rest.
+
+## Tasks
+
+In order. Each one ends with the project building and tests passing. Task 1 is useful without any guest.
+
+### 1. The speaker view in the tab
+
+- Everything in [the speaker view in a tab](#the-speaker-view-in-a-tab), with `TalkCommand` as the only way to change a talk.
+- The guide, its pictures and the list of shortcuts follow.
+- **Done when:** a talk is given with one screen and with two, on Wayland and X11, and the tests of today pass in their new form.
+
+Built on 2026-12-28, see [0021](../decisions/0021-speaker-view-in-the-tab.md). Tried on virtual X11 screens, one and two. **Still open:** Wayland, and real screens.
+
+- A row of tools that is too wide takes two lines, instead of moving into a menu.
+
+### 2. Prototype of the connection, thrown away afterwards
+
+- Onyx to Chrome, Firefox and Safari, and Onyx to Onyx. Between home Wi-Fi, mobile data and a college or company network.
+- Measure: how often it is direct, latency, time until the first slide, and the same through the Worker.
+- **Done when:** the numbers are in a decision record. If str0m does not hold, another WebRTC library is tried. The rest of this plan stays.
+
+### 3. Protocol and rules
+
+- `foundation/talk` and the logic of `guests`, tested with a network made of channels that delays, loses and repeats messages.
+- Slides from two sources in `preview`.
+- **Done when:** tests show that two guests can never have control together, that a late "Next" does nothing, and that a guest never shows a slide before the host.
+
+### 4. Guests in the browser
+
+- The Worker, the page, the code, the door, the list and control. The layout for phones has large buttons for back and next, notes and time.
+- **Done when:** the workflow above works from step 1 to 8 with a browser in another network.
+
+### 5. The status bar
+
+- Measuring on both sides, the line and its details.
+- **Done when:** a line that is made slow on purpose shows the right numbers.
+
+### 6. Guests in Onyx
+
+- "Join a presentation" in the menu, with a shortcut and its own tab. That tab does not return at the next start.
+- **Done when:** a guest in Onyx and one in a browser see the same, and control goes from one to the other.
+
+### 7. Signals
+
+### 8. Laser and drawing by the guest
+
+- The same rule: a line appears for the guest when the host has drawn it. On slow lines it follows the hand late, so the action delay stays in sight.
+
+### 9. Together
+
+- A real talk with a guest in another place. Guide, limitations, and hostile messages against host and page.
+
+## Risks
+
+| Risk | Answer |
+| --- | --- |
+| str0m is made for servers, and less tested between two computers | Task 2 comes before everything that depends on it |
+| Slides open on the wrong screen on Wayland, and `X` no longer helps | The slides can leave full screen, be moved and return to it. Tried in task 1, before the old way is removed |
+| Rebuilding the speaker view breaks presenting, which works today | Task 1 stands alone, with the tests of today |
+| The free plan changes or ends | The Worker is small, its address is a setting, and direct talks hardly need it |
+| New libraries have licences that we do not allow | `cargo deny` in task 2, before the choice |
+
+## Decision records to write
+
+- With task 1: the speaker view is a tab, [0021](../decisions/0021-speaker-view-in-the-tab.md).
+- With task 2: WebRTC, str0m, and the meeting point on a free plan.
+
+## Decided by the user
+
+On 2026-12-28:
+
+1. **Only the host manages control.** Guests can neither take it nor pass it on.
+2. **Guests see the notes,** unless the host turns that off.
+3. **Up to 20 guests.** Each slide is sent to each of them, so the host's upload is the limit.
+
+## Not included
+
+- Voice and pictures of people.
+- Sharing the screen, films, or the movements in slides.
+- Showing the talk to a large audience through the link.
+- Buttons that run programs.
