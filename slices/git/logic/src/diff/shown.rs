@@ -6,8 +6,8 @@
 
 use std::fmt::Write as _;
 
-/// Tabs go on to the next multiple of this.
-const TAB: usize = 4;
+/// Tabs go on to the next multiple of this, unless the user wants something else.
+pub(crate) const TAB: usize = 4;
 /// Longer lines are cut, since nobody reads them and drawing them would take long.
 const LONGEST: usize = 2_000;
 const CUT: char = '…';
@@ -23,6 +23,11 @@ pub(crate) enum LineEnds {
 
 /// The text of a line. Bytes that are no UTF-8 are replaced by a sign.
 pub(crate) fn shown(bytes: &[u8], ends: LineEnds) -> String {
+    shown_with(bytes, ends, TAB)
+}
+
+/// The same with tabs that go on to the next multiple of `tab`.
+pub(crate) fn shown_with(bytes: &[u8], ends: LineEnds, tab: usize) -> String {
     let (bytes, end) = match bytes.strip_suffix(b"\r") {
         Some(bytes) => (bytes, ends == LineEnds::Mixed),
         None => (bytes, false),
@@ -38,7 +43,7 @@ pub(crate) fn shown(bytes: &[u8], ends: LineEnds) -> String {
         }
         match sign {
             '\t' => {
-                let spaces = TAB - column % TAB;
+                let spaces = tab - column % tab;
                 text.extend(std::iter::repeat_n(' ', spaces));
                 column += spaces - 1;
             }
@@ -82,6 +87,12 @@ const fn is_invisible(sign: char) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn tabs_are_as_wide_as_wanted() {
+        let shown = |tab| shown_with(b"a\tb", LineEnds::Alike, tab);
+        assert_eq!([shown(1), shown(2), shown(8)], ["a b", "a b", "a       b"]);
+    }
 
     #[test]
     fn everything_in_a_line_can_be_seen() {

@@ -24,6 +24,8 @@ pub(super) struct Style {
     pub(super) widths: Widths,
     /// How far the code is scrolled to the side.
     pub(super) across: Pixels,
+    /// How wide a piece of code is, if long lines are broken.
+    pub(super) wrap: Option<Pixels>,
 }
 
 /// A line with its colours, which may not be known yet.
@@ -54,6 +56,8 @@ enum Numbers {
 
 pub(super) struct Painter<'a> {
     pub(super) style: &'a Style,
+    /// Which piece of a broken line it is.
+    pub(super) piece: usize,
     pub(super) window: &'a mut Window,
     pub(super) cx: &'a mut App,
 }
@@ -106,7 +110,7 @@ impl Painter<'_> {
         let mut left = area.left();
         for number in columns {
             left += style.widths.number;
-            if let Some(number) = number {
+            if let Some(number) = number.filter(|_| self.piece == 0) {
                 let number = SharedString::from(number.to_string());
                 let run = self.run(number.len(), inks.quiet);
                 let width = style.widths.letter * number.len();
@@ -118,21 +122,33 @@ impl Painter<'_> {
             Side::New(_) => "+",
             Side::Both { .. } => "",
         };
-        if !sign.is_empty() {
+        if !sign.is_empty() && self.piece == 0 {
             let run = self.run(sign.len(), inks.sign);
             self.text(sign.into(), &[run], left, area);
         }
         let start = point(left + style.widths.sign(), area.top());
-        let bounds = Bounds::from_corners(start, area.bottom_right());
+        let mut bounds = Bounds::from_corners(start, area.bottom_right());
+        if let Some(room) = style.wrap {
+            // What does not fit is on the next row.
+            bounds.size.width = bounds.size.width.min(room);
+        }
+        let piece = self.piece;
         self.window
             .with_content_mask(Some(ContentMask { bounds }), |window| {
                 let cx = &mut *self.cx;
-                Painter { style, window, cx }.code(code, inks, bounds);
+                let mut painter = Painter {
+                    style,
+                    piece,
+                    window,
+                    cx,
+                };
+                painter.code(code, inks, bounds);
             });
     }
 
     fn code(&mut self, code: &Code, inks: &Inkwell, area: Bounds<Pixels>) {
-        let left = area.left() - self.style.across;
+        let before = self.style.wrap.unwrap_or_default() * self.piece;
+        let left = area.left() - self.style.across - before;
         let text = SharedString::from(std::sync::Arc::clone(&code.line.text));
         let mut runs = Vec::new();
         let mut from = 0;

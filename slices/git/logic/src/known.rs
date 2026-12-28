@@ -43,6 +43,17 @@ impl Known {
         entry.map_or_else(Programs::default, |entry| entry.accepted.clone())
     }
 
+    /// The repositories in which some programs may run.
+    pub fn trusted(&self) -> impl Iterator<Item = &AbsPath> {
+        let trusted = self.0.iter().filter(|entry| !entry.accepted.is_empty());
+        trusted.map(|entry| &entry.root)
+    }
+
+    /// Allows no program there any more. The user is asked again when one is needed.
+    pub fn distrust(&mut self, root: &AbsPath) {
+        self.change(root, |entry| entry.accepted = Programs::default());
+    }
+
     /// Allows these programs, and still those from before.
     pub fn accept(&mut self, root: &AbsPath, programs: Programs) {
         self.change(root, |entry| {

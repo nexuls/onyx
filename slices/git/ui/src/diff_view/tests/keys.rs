@@ -1,7 +1,7 @@
 //! Tests of the keys, and of choosing lines.
 
 use gpui_kit::{Pixels, Point, point, px};
-use onyx_git::Area;
+use onyx_git::{Area, Columns};
 
 use super::*;
 
@@ -124,11 +124,7 @@ async fn chosen_lines_are_copied_as_they_are_in_the_file(cx: &mut TestAppContext
     };
     assert_eq!(press(row(0, 300.0), cx), "zero\n\tone\ntwo");
     assert_eq!(press(row(1, 300.0), cx), "zero\ntwo");
-    let two = |view: &mut DiffView, cx: &mut Context<DiffView>| {
-        view.set_columns(Columns::Two, cx);
-    };
-    setup.view.update(cx, two);
-    setup.draw(cx);
+    setup.look(cx, |looks| looks.columns = Columns::Two);
     let right = setup
         .view
         .read_with(cx, |view, _| view.bounds.unwrap().size.width)

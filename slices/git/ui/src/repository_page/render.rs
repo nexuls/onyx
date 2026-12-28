@@ -20,7 +20,6 @@ impl Render for RepositoryPage {
             tabs(part, cx),
             self.panel.clone(),
             shown,
-            &self.repositories,
             cx,
         )
     }

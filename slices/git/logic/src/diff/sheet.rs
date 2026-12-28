@@ -7,7 +7,7 @@
 use std::ops::Range;
 use std::sync::Arc;
 
-use super::shown::{LineEnds, shown};
+use super::shown::{LineEnds, TAB, shown, shown_with};
 use super::words::{Differences, differences};
 use super::{Line, Patch, Side};
 
@@ -21,6 +21,8 @@ pub struct Sheet {
     pub lines: Vec<SheetLine>,
     /// Where they belong to.
     pub hunks: Vec<SheetHunk>,
+    /// How wide its tabs are.
+    pub tab: usize,
 }
 
 /// A run of lines without gaps.
@@ -52,6 +54,12 @@ impl Sheet {
     /// Prepares the lines of a file. Takes a while for a large one.
     #[must_use]
     pub fn new(patch: &Patch) -> Self {
+        Self::with_tab(patch, TAB)
+    }
+
+    /// The same with tabs that go on to the next multiple of `tab`, which is not zero.
+    #[must_use]
+    pub fn with_tab(patch: &Patch, tab: usize) -> Self {
         let ends = line_ends(patch);
         let mut lines = Vec::new();
         let mut hunks = Vec::new();
@@ -60,7 +68,7 @@ impl Sheet {
             lines.extend(hunk.lines.iter().map(|line| SheetLine {
                 side: line.side,
                 ended: line.ended,
-                text: shown(patch.text(line), ends).into(),
+                text: shown_with(patch.text(line), ends, tab).into(),
                 differences: Vec::new(),
                 partner: None,
             }));
@@ -69,7 +77,7 @@ impl Sheet {
                 heading: shown(patch.heading(hunk), LineEnds::Alike).into(),
             });
         }
-        let mut sheet = Self { lines, hunks };
+        let mut sheet = Self { lines, hunks, tab };
         for hunk in 0..sheet.hunks.len() {
             for change in sheet.changes(hunk) {
                 sheet.find_partners(&change);

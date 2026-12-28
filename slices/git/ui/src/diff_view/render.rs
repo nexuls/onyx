@@ -10,17 +10,19 @@ use gpui_kit::{
     AnyElement, Axis, Context, Div, MouseButton, Pixels, Role, SharedString, Window, canvas, div,
     relative,
 };
-use onyx_git::{Columns, Way};
+use onyx_git::{Columns, Looks, Way};
+use onyx_ui::components::Loader;
 use onyx_ui::tokens::space;
-use onyx_ui::{ActiveStrata as _, ToHsla as _, edge_fade};
+use onyx_ui::{ActiveSettings as _, ActiveStrata as _, ToHsla as _, edge_fade};
 
+use super::file::Lay;
 use super::heading::note;
 use super::inks::Inks;
 use super::metrics::{Heights, Widths};
 use super::page::{Page, Sight};
 use super::paint::Style;
 use super::row::row;
-use super::{DiffView, Loading, State};
+use super::{DiffView, State};
 use crate::actions::{
     ChooseDown, ChooseUp, CopyLines, DIFF, FoldFile, LineDown, LineUp, LookLeft, LookRight,
     NextChange, NextFile, OpenFile, PageDown, PageUp, PreviousChange, PreviousFile, StageLines,
@@ -31,10 +33,9 @@ impl Render for DiffView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let palette = cx.strata().palette();
         let content = match &self.state {
-            State::Loading(Loading::Long) => Some("Reading the changes…".into()),
             State::Failed(words) => Some(words.clone()),
             State::Ready(page) if page.files.is_empty() => Some("Nothing has changed.".into()),
-            State::Loading(Loading::Quietly) | State::Ready(_) => None,
+            State::Loading | State::Ready(_) => None,
         };
         let view = div()
             .id("diff")
@@ -50,6 +51,10 @@ impl Render for DiffView {
         let view = with_commands(view, cx);
         match content {
             Some(words) => view.child(message(words).text_color(palette.muted.hsla())),
+            // The keys belong here also while the loader is there.
+            None if matches!(self.state, State::Loading) => {
+                view.child(Loader::new("diff-loader").words("Reading the changes…"))
+            }
             None => view.children(self.draw_page(window, cx)),
         }
     }
@@ -87,6 +92,7 @@ impl DiffView {
         let height = self.bounds.map(|bounds| bounds.size.height);
         let height = height.unwrap_or(window.viewport_size().height);
         let all = page.height(&heights);
+        let wrap = self.wrap_at(&widths, cx);
         // The offset is corrected only after this, for example when a file was folded.
         let most = (all - height).max(Pixels::ZERO);
         let from = (-self.scroll.offset().y).clamp(Pixels::ZERO, most);
@@ -107,6 +113,7 @@ impl DiffView {
             inks,
             widths,
             across,
+            wrap,
         });
         let files = sights.iter().filter_map(|sight| {
             self.draw_file(page, sight, sight.top - from, &heights, &style, cx)
@@ -148,12 +155,42 @@ impl DiffView {
         Some(page.into_any_element())
     }
 
+    /// How wide the code may be, if long lines are broken. When that is another width than
+    /// before, the lines are laid out anew after this frame.
+    fn wrap_at(&self, widths: &Widths, cx: &mut Context<Self>) -> Option<Pixels> {
+        let bounds = self.bounds.filter(|_| cx.settings::<Looks>().wraps)?;
+        let (part, numbers) = match self.lay.columns {
+            Columns::One => (1.0, 2.0),
+            Columns::Two => (0.5, 1.0),
+        };
+        let room = bounds.size.width * part - widths.before_code(numbers) - space::SMALL;
+        #[expect(
+            clippy::cast_possible_truncation,
+            clippy::cast_sign_loss,
+            reason = "at least ten, and far fewer than any limit"
+        )]
+        let letters = (room / widths.letter).max(10.0) as usize;
+        if self.lay.wrap != Some(letters) {
+            let lay = Lay {
+                wrap: Some(letters),
+                ..self.lay
+            };
+            let view = cx.weak_entity();
+            // Fails when the view is gone.
+            cx.defer(move |cx| drop(view.update(cx, |view, cx| view.lay_out(lay, cx))));
+        }
+        self.lay.wrap.map(|letters| widths.letter * letters)
+    }
+
     /// Something as large as everything, only to be scrolled.
     #[expect(clippy::cast_precision_loss, reason = "lines are cut long before")]
     fn room(&self, page: &Page, widths: &Widths, height: Pixels) -> Div {
-        let code = widths.letter * page.longest as f32 + space::LARGE;
+        let code = match self.lay.wrap {
+            Some(_) => Pixels::ZERO,
+            None => widths.letter * page.longest as f32 + space::LARGE,
+        };
         let room = div().h(height).min_w_full().flex().flex_none();
-        match self.columns {
+        match self.lay.columns {
             Columns::One => room.w(widths.before_code(2.0) + code),
             // The right half begins in the middle, however wide the view is.
             Columns::Two => {
@@ -195,7 +232,10 @@ impl DiffView {
             sight.rows.clone().filter_map(|place| {
                 let top = heights.heading + heights.row * place;
                 let chosen = self.chosen.as_ref();
-                let chosen = chosen.and_then(|chosen| chosen.part_of(&part.file, place));
+                let chosen = chosen.and_then(|chosen| {
+                    let mut rows = lines.rows_of_line(place);
+                    rows.find_map(|row| chosen.part_of(&part.file, row))
+                });
                 row(lines, place, top, heights.row, chosen, style)
             })
         });

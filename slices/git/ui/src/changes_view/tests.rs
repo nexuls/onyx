@@ -6,6 +6,7 @@ use std::rc::Rc;
 use gpui_kit::TestAppContext;
 use onyx_git::{Columns, CommitId};
 use onyx_testkit::Repo;
+use onyx_ui::ActiveSettings as _;
 
 use super::*;
 use crate::testing::Shown;
@@ -65,8 +66,8 @@ async fn a_commit_says_who_and_why_and_how_much(cx: &mut TestAppContext) {
     // One choice holds for all pages, also for those opened later.
     shown.click("Side by side", 1, cx);
     let columns = cx.update(|cx| {
-        let looks = shown.repositories.read(cx).looks();
-        (looks.columns, shown.view.read(cx).diff.read(cx).columns())
+        let columns = shown.view.read(cx).diff.read(cx).columns();
+        (cx.settings::<Looks>().columns, columns)
     });
     assert_eq!(columns, (Columns::Two, Columns::Two));
 }

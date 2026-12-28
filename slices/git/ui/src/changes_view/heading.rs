@@ -9,10 +9,12 @@ use gpui_kit::{
     AnyElement, ClipboardItem, Context, FontWeight, Role, SharedString, Window, div, px,
 };
 use jiff::ZonedDateTime;
-use onyx_git::{Columns, Details, DiffOf};
+use onyx_git::{Columns, Details, DiffOf, Looks};
 use onyx_ui::components::Segments;
 use onyx_ui::tokens::{space, text};
-use onyx_ui::{ActiveStrata as _, ToHsla as _, date_in_words};
+use onyx_ui::{
+    ActiveSettings as _, ActiveStrata as _, ToHsla as _, change_settings, date_in_words,
+};
 
 use super::{ChangesView, Layout};
 use crate::numbers::Numbers;
@@ -65,7 +67,7 @@ impl ChangesView {
                     .gap(space::MEDIUM)
                     // In line with the choice beside it.
                     .child(title.pt(px(5.0)))
-                    .child(self.layout(cx)),
+                    .child(Self::layout(cx)),
             )
             .child(
                 div()
@@ -96,20 +98,15 @@ impl ChangesView {
             .border_b_1()
             .border_color(palette.hairline.hsla())
             .child(div().children(self.numbers(cx)))
-            .child(self.layout(cx))
+            .child(Self::layout(cx))
             .into_any_element()
     }
 
-    fn layout(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
+    fn layout(cx: &Context<Self>) -> impl IntoElement + use<> {
         let options = [(Columns::One, "One column"), (Columns::Two, "Side by side")];
-        let repositories = self.repositories.clone();
-        let chosen = repositories.read(cx).looks().columns;
+        let chosen = cx.settings::<Looks>().columns;
         Segments::new("Layout", chosen, options, move |columns, _, cx| {
-            repositories.update(cx, |repositories, cx| {
-                let mut looks = repositories.looks();
-                looks.columns = columns;
-                repositories.set_looks(looks, cx);
-            });
+            change_settings::<Looks>(cx, |looks| looks.columns = columns);
         })
     }
 

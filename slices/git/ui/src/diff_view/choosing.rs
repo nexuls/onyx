@@ -34,7 +34,7 @@ impl DiffView {
         if covered.contains(&into) || row >= count {
             return None;
         }
-        let half = match self.columns {
+        let half = match self.lay.columns {
             Columns::One => Half::Whole,
             Columns::Two if within.x < bounds.size.width / 2.0 => Half::Old,
             Columns::Two => Half::New,

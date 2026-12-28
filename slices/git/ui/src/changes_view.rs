@@ -10,7 +10,8 @@ use gpui_kit::{
     Task, Window,
 };
 use onyx_core::AbsPath;
-use onyx_git::{Action, Area, CommitId, Details, DiffOf, RepoPath};
+use onyx_git::{Action, Area, CommitId, Details, DiffOf, Looks, RepoPath};
+use onyx_ui::follow_settings;
 
 use crate::diff_view::{Arrangement, DiffEvent, DiffView, FileKey};
 use crate::file_list::{FileList, FileListEvent, Purpose};
@@ -54,7 +55,6 @@ pub struct ChangesView {
     of: DiffOf,
     layout: Layout,
     folder: Entity<FolderModel>,
-    repositories: Entity<Repositories>,
     source: Option<Source>,
     details: Option<Details>,
     diff: Entity<DiffView>,
@@ -100,13 +100,12 @@ impl ChangesView {
         window: &Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let looks = repositories.read(cx).looks();
-        let folder = cx.new(|cx| FolderModel::new(root.clone(), repositories.clone(), cx));
+        let folder = cx.new(|cx| FolderModel::new(root.clone(), repositories, cx));
         let arrangement = match layout {
             Layout::Below | Layout::Only(_) => Arrangement::Below,
             Layout::List | Layout::Chosen => Arrangement::Beside,
         };
-        let diff = cx.new(|cx| DiffView::new(looks.columns, arrangement, cx));
+        let diff = cx.new(|cx| DiffView::new(arrangement, cx));
         let list = match layout {
             Layout::Below | Layout::Chosen | Layout::Only(_) => None,
             Layout::List => {
@@ -121,10 +120,10 @@ impl ChangesView {
         Self {
             _subscriptions: [
                 cx.observe(&folder, |view, _, cx| view.find_source(cx)),
-                cx.observe(&repositories, |view, repositories, cx| {
-                    let columns = repositories.read(cx).looks().columns;
-                    view.diff
-                        .update(cx, |diff, cx| diff.set_columns(columns, cx));
+                follow_settings::<Looks, _>(cx, |view: &mut Self, cx| {
+                    let is_as_wanted = view.diff.update(cx, DiffView::follow_looks);
+                    // Its text has to be prepared once more.
+                    view.outdated |= !is_as_wanted && view.source.is_some();
                     cx.notify();
                 }),
                 cx.subscribe(&diff, |view, _, event, cx| view.on_diff_event(event, cx)),
@@ -133,7 +132,6 @@ impl ChangesView {
             of,
             layout,
             folder,
-            repositories,
             source: None,
             details: None,
             diff,
@@ -164,14 +162,15 @@ impl ChangesView {
         }
     }
 
-    /// Goes on to another commit. The one on screen stays until that is read.
+    /// Goes on to another commit. The one on screen goes at once.
     pub(crate) fn show_commit(&mut self, id: CommitId, cx: &mut Context<Self>) {
         let of = DiffOf::Commit(id);
         if self.of != of {
             self.of = of;
             self.reading = None;
             self.outdated = self.source.is_some();
-            self.diff.update(cx, |diff, _| diff.begin_anew());
+            self.details = None;
+            self.diff.update(cx, DiffView::begin_anew);
             cx.notify();
         }
     }

@@ -8,6 +8,7 @@ use onyx_git::{Feed, GitError, Programs, Repository, Snapshot, State};
 use self::acting::Acting;
 
 mod acting;
+mod fetching;
 
 pub(crate) use self::acting::{Answered, Verdict, WillRewrite};
 
@@ -19,7 +20,10 @@ pub(crate) struct RepositoryModel {
     /// The programs of the repository that the user has allowed.
     accepted: Programs,
     acting: Acting,
+    /// Whether the server is asked without a wish of the user.
+    is_fetching_quietly: bool,
     _updates: Task<()>,
+    _fetching: Task<()>,
 }
 
 /// Something changed in the repository. Its state can still be the same, for example
@@ -53,6 +57,8 @@ impl RepositoryModel {
             snapshot: None,
             accepted,
             acting: Acting::default(),
+            is_fetching_quietly: false,
+            _fetching: Self::fetch_now_and_then(cx),
             _updates: updates,
         }
     }

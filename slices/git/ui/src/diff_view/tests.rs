@@ -1,14 +1,13 @@
 //! Tests of the view with real diffs, simulated clicks and a turning wheel.
 
-use std::time::Duration;
-
 use gpui_kit::test::TestQueryExt as _;
 use gpui_kit::{
     AnyWindowHandle, Entity, Modifiers, Role, TestAppContext, VisualTestContext, Window,
     WindowOptions,
 };
-use onyx_git::{Comparison, DiffOf, Git, Look};
+use onyx_git::{Columns, Comparison, DiffOf, Git, Look};
 use onyx_testkit::Repo;
+use onyx_ui::change_settings;
 use std::sync::Arc;
 
 use super::file::{Body, LARGE};
@@ -46,13 +45,22 @@ impl Setup {
             onyx_ui::init(cx);
             crate::init(cx);
             gpui_kit::open_window(WindowOptions::default(), cx, move |_, cx| {
-                cx.new(|cx| DiffView::new(Columns::One, arrangement, cx))
+                cx.new(|cx| DiffView::new(arrangement, cx))
             })
         });
         let (window, view) = opening.await.unwrap();
         let setup = Self { repo, window, view };
         setup.open(cx);
         setup
+    }
+
+    /// Changes how diffs look. Tells whether the text can stay as it is.
+    pub(super) fn look(&self, cx: &mut TestAppContext, change: impl FnOnce(&mut Looks)) -> bool {
+        cx.update(|cx| change_settings(cx, change));
+        let same = self.view.update(cx, DiffView::follow_looks);
+        self.draw(cx);
+        self.draw(cx);
+        same
     }
 
     /// Reads the changes, and waits until they are on screen.
@@ -167,10 +175,7 @@ async fn the_line_at_the_top_stays_there(cx: &mut TestAppContext) {
     let before = setup.place(cx);
     assert!(before.is_some());
     for columns in [Columns::Two, Columns::One] {
-        setup
-            .view
-            .update(cx, |view, cx| view.set_columns(columns, cx));
-        setup.draw(cx);
+        setup.look(cx, |looks| looks.columns = columns);
         assert_eq!(setup.place(cx), before, "{columns:?}");
     }
     // The file above has no changes any more.
@@ -178,6 +183,43 @@ async fn the_line_at_the_top_stays_there(cx: &mut TestAppContext) {
     setup.open(cx);
     assert_eq!(setup.page(cx, |page| page.files.len()), 2);
     assert_eq!(setup.place(cx), before);
+}
+
+#[gpui_kit::test]
+async fn long_lines_are_broken_if_wanted(cx: &mut TestAppContext) {
+    let setup = Setup::new(cx).await;
+    let long = "word ".repeat(200);
+    setup.repo.write("a.rs", &code(&long));
+    setup.open(cx);
+    let rows =
+        |cx: &TestAppContext| setup.page(cx, |page| page.files[0].lines().unwrap().rows.len());
+    let before = rows(cx);
+    assert!(setup.look(cx, |looks| looks.wraps = true));
+    let broken = rows(cx);
+    assert!(broken > before, "{before} rows became {broken}");
+    // Each piece belongs to the whole line.
+    let of_line = setup.page(cx, |page| {
+        let lines = page.files[0].lines().unwrap();
+        let row = (0..broken).find(|row| lines.piece(*row) == 1).unwrap();
+        lines.rows_of_line(row)
+    });
+    assert!(of_line.len() > 1, "{of_line:?}");
+    setup.look(cx, |looks| looks.wraps = false);
+    assert_eq!(rows(cx), before);
+}
+
+#[gpui_kit::test]
+async fn tabs_are_as_wide_as_the_user_wants(cx: &mut TestAppContext) {
+    let setup = Setup::new(cx).await;
+    setup.repo.write("a.rs", "\tone\n");
+    setup.open(cx);
+    let width =
+        |cx: &TestAppContext| setup.page(cx, |page| page.files[0].lines().unwrap().sheet.tab);
+    assert_eq!(width(cx), 4);
+    // The text has to be prepared again.
+    assert!(!setup.look(cx, |looks| looks.tab = Within::nearest(8)));
+    setup.open(cx);
+    assert_eq!(width(cx), 8);
 }
 
 #[gpui_kit::test]
@@ -226,24 +268,4 @@ async fn colours_come_for_what_is_in_sight(cx: &mut TestAppContext) {
         std::thread::yield_now();
     }
     assert!(!setup.page(cx, colored(2)));
-}
-
-#[gpui_kit::test]
-fn waiting_is_only_mentioned_after_a_while(cx: &mut TestAppContext) {
-    let view = cx.update(|cx| {
-        gpui_kit::init(cx);
-        onyx_ui::init(cx);
-        cx.new(|cx| DiffView::new(Columns::One, Arrangement::Below, cx))
-    });
-    let loading = |cx: &TestAppContext| {
-        view.read_with(cx, |view, _| match view.state {
-            State::Loading(loading) => loading,
-            State::Failed(_) | State::Ready(_) => panic!("nothing was opened"),
-        })
-    };
-    assert_eq!(loading(cx), Loading::Quietly);
-    cx.executor()
-        .advance_clock(PATIENCE + Duration::from_millis(1));
-    cx.run_until_parked();
-    assert_eq!(loading(cx), Loading::Long);
 }

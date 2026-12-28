@@ -40,6 +40,17 @@ pub enum Head {
     Detached(CommitId),
 }
 
+impl Head {
+    /// Whether the branch is compared with one that can be fetched.
+    #[must_use]
+    pub fn has_upstream(&self) -> bool {
+        match self {
+            Self::Branch { upstream, .. } => upstream.is_some(),
+            Self::Detached(_) => false,
+        }
+    }
+}
+
 /// The branch that another one is pushed to and pulled from.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Upstream {

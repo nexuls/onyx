@@ -2,9 +2,10 @@
 
 use gpui_kit::{Modifiers, MouseButton, VisualTestContext, px};
 use onyx_fs::Stored as _;
-use onyx_git::{Area, RepoPath};
+use onyx_git::{Area, Looks, RepoPath};
 use onyx_git_ui::{Choice, RepositoryEvent, RepositoryPage};
 use onyx_testkit::Repo;
+use onyx_ui::ActiveSettings as _;
 use onyx_workbench::{Session, SidePart};
 
 use super::geode::{titles, wait_for_tree};
@@ -162,8 +163,8 @@ async fn tabs_of_git_come_back(cx: &mut TestAppContext) {
 async fn how_diffs_are_shown_is_remembered(cx: &mut TestAppContext) {
     let repo = repo();
     let content = Workspace::new(TabContent::Changes(repo.path()));
-    let (window, shell) = open_with(repo.path(), content, cx).await;
-    let looks = |cx: &mut TestAppContext| cx.update(|cx| shell.read(cx).memory.read(cx).git());
+    let (window, _) = open_with(repo.path(), content, cx).await;
+    let looks = |cx: &mut TestAppContext| cx.update(|cx| cx.settings::<Looks>());
     let before = looks(cx);
     click(window, "Side by side", cx);
     assert_ne!(looks(cx), before);

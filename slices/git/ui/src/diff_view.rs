@@ -4,17 +4,17 @@
 //! them happens once, off the UI thread. A frame only finds out which rows are in
 //! sight and draws those.
 
-use std::time::Duration;
-
 use gpui_kit::prelude::*;
 use gpui_kit::{
     App, Bounds, Context, EventEmitter, FocusHandle, Focusable, Pixels, ScrollHandle, SharedString,
     Task,
 };
-use onyx_git::{Area, Changed, ChosenLines, Columns, Diff, RepoPath};
+use onyx_core::Within;
+use onyx_git::{Area, Changed, ChosenLines, Diff, Looks, RepoPath};
+use onyx_ui::ActiveSettings as _;
 
 use self::chosen::Chosen;
-use self::file::{Large, Prepared};
+use self::file::{Large, Lay, Prepared};
 use self::inks::Inks;
 use self::moving::Stop;
 use self::page::Page;
@@ -37,9 +37,6 @@ mod staging;
 #[cfg(test)]
 mod tests;
 mod words;
-
-/// Quicker answers never show that they are awaited.
-const PATIENCE: Duration = Duration::from_millis(150);
 
 /// How the files of a diff are laid out.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -85,7 +82,9 @@ pub struct DiffView {
     fresh: bool,
     /// What will be shown next, while it is read or prepared.
     next: Option<Task<()>>,
-    columns: Columns,
+    lay: Lay,
+    /// How wide tabs are.
+    tab: Within<1, 8>,
     /// How far everything is scrolled. The lines are drawn above what it scrolls.
     scroll: ScrollHandle,
     /// Where the last frame was.
@@ -97,18 +96,10 @@ pub struct DiffView {
 
 enum State {
     /// The lines are being read or prepared.
-    Loading(Loading),
+    Loading,
     /// The words say why there is nothing to see.
     Failed(SharedString),
     Ready(Page),
-}
-
-/// Whether the user should hear that they have to wait. A quick answer would only
-/// make the words flicker.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Loading {
-    Quietly,
-    Long,
 }
 
 impl EventEmitter<DiffEvent> for DiffView {}
@@ -122,21 +113,10 @@ impl Focusable for DiffView {
 impl DiffView {
     /// A view that waits for a diff.
     #[must_use]
-    pub fn new(columns: Columns, arrangement: Arrangement, cx: &mut Context<Self>) -> Self {
-        let patience = cx.background_executor().timer(PATIENCE);
-        cx.spawn(async move |view, cx| {
-            patience.await;
-            // Fails when the view is gone.
-            let _ = view.update(cx, |view, cx| {
-                if let State::Loading(loading) = &mut view.state {
-                    *loading = Loading::Long;
-                    cx.notify();
-                }
-            });
-        })
-        .detach();
+    pub fn new(arrangement: Arrangement, cx: &mut Context<Self>) -> Self {
+        let looks: Looks = cx.settings();
         Self {
-            state: State::Loading(Loading::Quietly),
+            state: State::Loading,
             arrangement,
             changed: Vec::new(),
             wanted: None,
@@ -145,7 +125,11 @@ impl DiffView {
             wanted_lines: Vec::new(),
             fresh: false,
             next: None,
-            columns,
+            lay: Lay {
+                columns: looks.columns,
+                wrap: None,
+            },
+            tab: looks.tab,
             scroll: ScrollHandle::new(),
             bounds: None,
             inks: None,
@@ -158,11 +142,12 @@ impl DiffView {
     pub fn show(&mut self, diff: Diff, cx: &mut Context<Self>) {
         let known = match &self.state {
             State::Ready(page) => page.sheets(),
-            State::Loading(_) | State::Failed(_) => Vec::new(),
+            State::Loading | State::Failed(_) => Vec::new(),
         };
+        let tab = self.tab.get() as usize;
         let work = cx.background_spawn(async move {
             let changed = diff.changed();
-            (changed, Prepared::all(diff, &known, Large::Folded))
+            (changed, Prepared::all(diff, &known, Large::Folded, tab))
         });
         self.next = Some(cx.spawn(async move |view, cx| {
             let (changed, files) = work.await;
@@ -171,10 +156,13 @@ impl DiffView {
         }));
     }
 
-    /// Says that the next diff is about something else. It begins at its start, but what is
-    /// on screen stays until then.
-    pub(crate) const fn begin_anew(&mut self) {
+    /// Says that the next diff is about something else. It begins at its start, and what is
+    /// on screen goes at once.
+    pub(crate) fn begin_anew(&mut self, cx: &mut Context<Self>) {
         self.fresh = true;
+        self.next = None;
+        self.state = State::Loading;
+        cx.notify();
     }
 
     /// The next diff begins at this file.
@@ -192,19 +180,19 @@ impl DiffView {
     }
 
     fn take(&mut self, changed: Vec<Changed>, files: &[Prepared], cx: &mut Context<Self>) {
-        let columns = self.columns;
+        let lay = self.lay;
         self.next = None;
         self.wanted_lines.clear();
         let fresh = std::mem::take(&mut self.fresh);
         let on_screen = self.file_on_screen().filter(|_| !fresh);
         self.changed = changed;
         self.keep_place(cx, |view| {
-            let nothing = State::Loading(Loading::Quietly);
+            let nothing = State::Loading;
             let old = match std::mem::replace(&mut view.state, nothing) {
                 State::Ready(page) => page.files,
-                State::Loading(_) | State::Failed(_) => Vec::new(),
+                State::Loading | State::Failed(_) => Vec::new(),
             };
-            let mut page = Page::new(files, old, columns);
+            let mut page = Page::new(files, old, lay);
             if view.arrangement == Arrangement::Beside {
                 page.only = Some(on_screen.map_or(0, |file| view.nearest(&file)));
             }
@@ -227,28 +215,41 @@ impl DiffView {
         &self.changed
     }
 
+    /// How its lines are laid out.
+    #[cfg(test)]
+    pub(crate) const fn columns(&self) -> onyx_git::Columns {
+        self.lay.columns
+    }
+
     /// Whether the diff is on screen, or the reason why there is none.
     #[must_use]
     pub const fn is_settled(&self) -> bool {
-        self.next.is_none() && !matches!(self.state, State::Loading(_))
+        self.next.is_none() && !matches!(self.state, State::Loading)
     }
 
-    /// How the lines are laid out.
-    #[must_use]
-    pub const fn columns(&self) -> Columns {
-        self.columns
+    /// Lays the lines out as the settings say. False if the diff has to be shown again for
+    /// that, because its text was prepared for others.
+    pub fn follow_looks(&mut self, cx: &mut Context<Self>) -> bool {
+        let looks: Looks = cx.settings();
+        // How many letters fit is only known when it is drawn.
+        let wrap = self.lay.wrap.filter(|_| looks.wraps);
+        let columns = looks.columns;
+        self.lay_out(Lay { columns, wrap }, cx);
+        cx.notify();
+        std::mem::replace(&mut self.tab, looks.tab) == looks.tab
     }
 
-    /// Lays the lines out in another way. What was at the top stays there.
-    pub fn set_columns(&mut self, columns: Columns, cx: &mut Context<Self>) {
-        if self.columns == columns {
+    /// What was at the top stays there.
+    fn lay_out(&mut self, lay: Lay, cx: &mut Context<Self>) {
+        if self.lay == lay {
             return;
         }
-        self.columns = columns;
+        self.lay = lay;
+        // Its rows are others now.
         self.chosen = None;
         self.keep_place(cx, |view| {
             if let State::Ready(page) = &mut view.state {
-                page.lay_out(columns);
+                page.lay_out(lay);
             }
         });
     }
@@ -264,7 +265,7 @@ impl DiffView {
                 let stop = stop.and_then(|stop| page.place_at(stop, &heights));
                 (page.place_at(-offset, &heights), stop)
             }
-            State::Loading(_) | State::Failed(_) => (None, None),
+            State::Loading | State::Failed(_) => (None, None),
         };
         change(self);
         if let (State::Ready(page), Some(place)) = (&self.state, place) {

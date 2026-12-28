@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use gpui_kit::{AppContext as _, Context, Entity, EventEmitter, WeakEntity};
 use onyx_core::AbsPath;
-use onyx_git::{Action, ActionError, Draft, FindGit, GitError, Known, Looks, Programs, Repository};
+use onyx_git::{Action, ActionError, Draft, FindGit, GitError, Known, Programs, Repository};
 
 use crate::repository_model::{Answered, RepositoryModel, WillRewrite};
 use crate::words;
@@ -26,7 +26,6 @@ pub use question::{Next, Question};
 /// as somebody has its model.
 pub struct Repositories {
     find_git: FindGit,
-    looks: Looks,
     known: Known,
     open: HashMap<AbsPath, WeakEntity<RepositoryModel>>,
 }
@@ -34,29 +33,14 @@ pub struct Repositories {
 impl EventEmitter<RepositoriesEvent> for Repositories {}
 
 impl Repositories {
-    /// None are open yet. `looks` say how they are shown, and `known` is what the user
-    /// has said about single ones before.
+    /// None are open yet. `known` is what the user has said about single ones
+    /// before.
     #[must_use]
-    pub fn new(find_git: FindGit, looks: Looks, known: Known) -> Self {
+    pub fn new(find_git: FindGit, known: Known) -> Self {
         Self {
             find_git,
-            looks,
             known,
             open: HashMap::new(),
-        }
-    }
-
-    /// How git is shown, everywhere.
-    #[must_use]
-    pub const fn looks(&self) -> Looks {
-        self.looks
-    }
-
-    /// Changes how git is shown, in everything that is open.
-    pub(crate) fn set_looks(&mut self, looks: Looks, cx: &mut Context<Self>) {
-        if self.looks != looks {
-            self.looks = looks;
-            cx.notify();
         }
     }
 
@@ -151,6 +135,16 @@ impl Repositories {
                 self.discard(&model, files, cx);
             }
         }
+    }
+
+    /// The user takes back what they have allowed there.
+    pub fn distrust(&mut self, root: &AbsPath, cx: &mut Context<Self>) {
+        self.known.distrust(root);
+        cx.emit(RepositoriesEvent::KnownChanged);
+        if let Some(model) = self.model(root) {
+            model.update(cx, |model, _| model.accept(Programs::default()));
+        }
+        cx.notify();
     }
 
     /// The text in the files is safe, or the user has decided, so it can go on.

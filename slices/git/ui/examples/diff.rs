@@ -11,15 +11,15 @@ use std::path::Path;
 use std::sync::Arc;
 
 use gpui_kit::prelude::*;
-use gpui_kit::{Context, Entity, Window, WindowBounds, WindowOptions, div, px, size};
+use gpui_kit::{App, Context, Entity, Window, WindowBounds, WindowOptions, div, px, size};
 use onyx_core::AbsPath;
-use onyx_git::{Columns, CommitId, Comparison, Diff, DiffOf, Git, Look, Repository};
+use onyx_git::{Columns, CommitId, Comparison, Diff, DiffOf, Git, Look, Looks, Repository};
 use onyx_git_ui::{Arrangement, DiffView};
 use onyx_theme::Look as Theme;
 use onyx_ui::components::Segments;
 use onyx_ui::testing::save_screenshot_when;
 use onyx_ui::tokens::{Appearance, space};
-use onyx_ui::{ActiveStrata as _, ToHsla as _};
+use onyx_ui::{ActiveSettings as _, ActiveStrata as _, ToHsla as _, change_settings};
 
 type Failure = Box<dyn std::error::Error>;
 
@@ -28,8 +28,9 @@ struct Example(Entity<DiffView>);
 
 impl Example {
     fn new(diff: Diff, columns: Columns, cx: &mut Context<Self>) -> Self {
+        change_settings::<Looks>(cx, |looks| looks.columns = columns);
         Self(cx.new(|cx| {
-            let mut view = DiffView::new(columns, Arrangement::Below, cx);
+            let mut view = DiffView::new(Arrangement::Below, cx);
             view.show(diff, cx);
             view
         }))
@@ -41,9 +42,10 @@ impl Render for Example {
         let palette = cx.strata().palette();
         let view = self.0.clone();
         let options = [(Columns::One, "One column"), (Columns::Two, "Side by side")];
-        let chosen = view.read(cx).columns();
-        let choose = move |columns, _: &mut Window, cx: &mut _| {
-            view.update(cx, |view, cx| view.set_columns(columns, cx));
+        let chosen = cx.settings::<Looks>().columns;
+        let choose = move |columns, _: &mut Window, cx: &mut App| {
+            change_settings::<Looks>(cx, |looks| looks.columns = columns);
+            view.update(cx, DiffView::follow_looks);
         };
         let bar = div().p(space::SMALL).flex().justify_end();
         div()

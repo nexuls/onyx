@@ -8,7 +8,7 @@ use gpui_kit::{App, AppContext as _, Context, Task};
 use onyx_apps::Elsewhere;
 use onyx_browse::ViewSettings;
 use onyx_core::AbsPath;
-use onyx_git::{Known, Looks};
+use onyx_git::Known;
 use onyx_places::Pins;
 use onyx_player::Seen;
 use onyx_workbench::{Geode, Session, SidePart, Sidebar, TabContent, WindowSize, Workspace};
@@ -22,7 +22,6 @@ pub(crate) struct Memory {
     view: Kept<ViewSettings>,
     preview: Kept<onyx_preview::Settings>,
     apps: Kept<Elsewhere>,
-    git: Kept<Looks>,
     repositories: Kept<Known>,
     sidebar: Kept<Sidebar>,
     pins: Kept<Pins>,
@@ -37,7 +36,6 @@ impl Memory {
             view: Kept::read(folder),
             preview: Kept::read(folder),
             apps: Kept::read(folder),
-            git: Kept::read(folder),
             repositories: Kept::read(folder),
             sidebar: Kept::read(folder),
             pins: Kept::read(folder),
@@ -70,11 +68,6 @@ impl Memory {
     /// What other apps open, although Onyx could.
     pub(crate) const fn apps(&self) -> &Elsewhere {
         &self.apps.now
-    }
-
-    /// How git is shown.
-    pub(crate) const fn git(&self) -> Looks {
-        self.git.now
     }
 
     /// What the user has said about single repositories.
@@ -115,11 +108,6 @@ impl Memory {
 
     pub(crate) fn remember_apps(&mut self, elsewhere: Elsewhere, cx: &App) {
         self.apps.change(elsewhere, cx);
-    }
-
-    /// The views have told each other already.
-    pub(crate) fn remember_git(&mut self, looks: Looks, cx: &App) {
-        self.git.change(looks, cx);
     }
 
     pub(crate) fn remember_repositories(&mut self, known: Known, cx: &App) {
@@ -201,14 +189,13 @@ impl Memory {
     pub(crate) fn write_now(&self, cx: &App) -> Task<()> {
         let (view, sidebar) = (self.view.writer(), self.sidebar.writer());
         let (preview, apps) = (self.preview.writer(), self.apps.writer());
-        let (git, repositories) = (self.git.writer(), self.repositories.writer());
+        let repositories = self.repositories.writer();
         let (pins, session) = (self.pins.writer(), self.session.writer());
         let films = self.films.writer();
         cx.background_spawn(async move {
             view();
             preview();
             apps();
-            git();
             repositories();
             sidebar();
             pins();

@@ -1,115 +1,104 @@
 //! [`Looks`]: how git is shown, and its JSON form.
 
-use onyx_fs::Stored;
-use serde_json::{Value, json};
+use std::time::Duration;
+
+use onyx_core::Within;
 
 use crate::Columns;
 
-/// The version this build writes. Raise it when the meaning of a key changes.
-const VERSION: u64 = 1;
-
-/// The choices of the user about how git looks. They hold for all repositories.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Looks {
-    /// How the lines of a diff are laid out.
-    pub columns: Columns,
-    panel: u16,
+/// How often servers are asked for news by themselves.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Fetching {
+    /// Only when the user asks.
+    #[default]
+    Never,
+    /// Every five minutes.
+    Often,
+    /// Every quarter of an hour.
+    Sometimes,
+    /// Every half hour.
+    Rarely,
 }
 
-impl Default for Looks {
-    fn default() -> Self {
-        Self {
-            columns: Columns::One,
-            panel: 320,
-        }
+impl Fetching {
+    /// The time between two times.
+    #[must_use]
+    pub const fn every(self) -> Option<Duration> {
+        let minutes = match self {
+            Self::Never => return None,
+            Self::Often => 5,
+            Self::Sometimes => 15,
+            Self::Rarely => 30,
+        };
+        Some(Duration::from_secs(minutes * 60))
+    }
+}
+
+onyx_fs::words!(Fetching {
+    Fetching::Never => "never",
+    Fetching::Often => "5 minutes",
+    Fetching::Sometimes => "15 minutes",
+    Fetching::Rarely => "30 minutes",
+});
+
+onyx_fs::words!(Columns {
+    Columns::One => "one",
+    Columns::Two => "two",
+});
+
+onyx_fs::stored! {
+    /// The choices of the user about how git looks. They hold for all repositories.
+    pub struct Looks in "git.json", "The settings of git" {
+        /// How the lines of a diff are laid out.
+        columns: Columns = Columns::One, "columns";
+        /// How wide the list of changes or commits is in a tab, in pixels. Subjects can still
+        /// be told apart, and the files need room as well.
+        panel: Within<220, 640> = Within::nearest(320), "panel";
+        /// Whether files in folders have marks that say what git knows of them.
+        marks: bool = true, "marks";
+        /// Tabs in a diff go on to the next multiple of this.
+        tab: Within<1, 8> = Within::nearest(4), "tab";
+        /// Whether long lines of a diff are broken.
+        wraps: bool = false, "wrap";
+        /// How often servers are asked for news by themselves.
+        fetching: Fetching = Fetching::Never, "fetch";
     }
 }
 
 impl Looks {
-    /// Subjects can still be told apart.
-    const LEAST: u16 = 220;
-    /// The files need room as well.
-    const MOST: u16 = 640;
-
-    /// How wide the list of changes or commits is in a tab, in pixels.
-    #[must_use]
-    pub fn panel(self) -> f32 {
-        f32::from(self.panel)
-    }
-
-    /// Follows the pointer that drags the edge of that list.
-    #[must_use]
-    pub fn with_panel(self, width: f32) -> Self {
-        let width = width.round();
+    /// Follows the pointer that drags the edge of the list.
+    pub fn drag_panel(&mut self, width: f32) {
         #[expect(
             clippy::cast_possible_truncation,
             clippy::cast_sign_loss,
-            reason = "within the limits above"
+            reason = "less than nothing becomes nothing, and the limits come after"
         )]
-        let panel = width.clamp(f32::from(Self::LEAST), f32::from(Self::MOST)) as u16;
-        Self { panel, ..self }
-    }
-}
-
-impl Stored for Looks {
-    const FILE_NAME: &'static str = "git.json";
-    const TITLE: &'static str = "The settings of git";
-
-    fn parse(text: &str) -> (Self, bool) {
-        let json: Value = serde_json::from_str(text).unwrap_or_default();
-        let usual = Self::default();
-        let columns = match json.get("columns").map(Value::as_str) {
-            None => Some(usual.columns),
-            Some(Some("one")) => Some(Columns::One),
-            Some(Some("two")) => Some(Columns::Two),
-            Some(_) => None,
-        };
-        let panel = match json.get("panel") {
-            None => Some(usual.panel),
-            Some(panel) => panel.as_u64().and_then(|panel| u16::try_from(panel).ok()),
-        };
-        let understood = json["version"] == VERSION && columns.is_some() && panel.is_some();
-        let looks = Self {
-            columns: columns.unwrap_or(usual.columns),
-            // One from another version may no longer be allowed.
-            panel: panel.unwrap_or(usual.panel).clamp(Self::LEAST, Self::MOST),
-        };
-        (looks, understood)
-    }
-
-    fn to_text(&self) -> String {
-        let json = json!({
-            "version": VERSION,
-            "columns": match self.columns {
-                Columns::One => "one",
-                Columns::Two => "two",
-            },
-            "panel": self.panel,
-        });
-        format!("{json:#}\n")
+        let width = width.round() as u32;
+        self.panel = Within::nearest(width);
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use onyx_fs::Stored as _;
+
     use super::*;
 
     #[test]
     fn choices_come_back_and_stay_within_limits() {
         for columns in [Columns::One, Columns::Two] {
-            for width in [0.0, 333.3, 9000.0] {
-                let looks = Looks {
+            for (width, wanted) in [(-9.0, 220), (333.3, 333), (9000.0, 640)] {
+                let mut looks = Looks {
                     columns,
                     ..Looks::default()
                 };
-                let looks = looks.with_panel(width);
-                assert!((200.0..700.0).contains(&looks.panel()));
+                looks.drag_panel(width);
+                assert_eq!(looks.panel.get(), wanted);
                 assert_eq!(Looks::parse(&looks.to_text()), (looks, true));
             }
         }
         let (looks, understood) = Looks::parse(r#"{"version": 1, "columns": 3, "panel": 300}"#);
-        assert_eq!((looks.columns, looks.panel), (Columns::One, 300));
+        assert_eq!((looks.columns, looks.panel.get()), (Columns::One, 300));
         assert!(!understood);
-        assert!(!Looks::parse("").1);
     }
 }

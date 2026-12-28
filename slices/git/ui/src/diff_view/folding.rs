@@ -39,7 +39,8 @@ impl DiffView {
             files: vec![Arc::clone(&part.file)],
             staged: None,
         };
-        let work = cx.background_spawn(async move { Prepared::all(diff, &[], Large::Shown) });
+        let tab = self.tab.get() as usize;
+        let work = cx.background_spawn(async move { Prepared::all(diff, &[], Large::Shown, tab) });
         let task = cx.spawn(async move |view, cx| {
             let mut files = work.await;
             // Fails when the view is gone.
@@ -54,12 +55,12 @@ impl DiffView {
     }
 
     fn replace(&mut self, prepared: &Prepared, cx: &mut Context<Self>) {
-        let columns = self.columns;
+        let lay = self.lay;
         if let State::Ready(page) = &mut self.state {
             // The diff may be another one by now.
             let mut parts = page.files.iter_mut();
             if let Some(part) = parts.find(|part| Arc::ptr_eq(&part.file, &prepared.file)) {
-                *part = FilePart::new(prepared, None, columns);
+                *part = FilePart::new(prepared, None, lay);
                 page.measure();
             }
         }

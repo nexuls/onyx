@@ -31,7 +31,11 @@ pub(super) fn sheet(hunks: &str) -> Sheet {
     let Content::Text(patch) = &diff.files[0].content else {
         // Without hunks there is no text.
         let (lines, hunks) = (Vec::new(), Vec::new());
-        return Sheet { lines, hunks };
+        return Sheet {
+            lines,
+            hunks,
+            tab: 4,
+        };
     };
     Sheet::new(patch)
 }

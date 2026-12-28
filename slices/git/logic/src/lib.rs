@@ -59,7 +59,7 @@ pub use history::{
 };
 pub use known::{Draft, Known};
 pub use look::{FindGit, Look};
-pub use looks::Looks;
+pub use looks::{Fetching, Looks};
 pub use programs::Programs;
 pub use read::{Files, Merging, Read};
 pub use repo_path::{RepoPath, RepoPathError};

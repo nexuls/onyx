@@ -8,7 +8,7 @@ use gpui_kit::{AnyWindowHandle, App, SharedString, TestAppContext, WindowOptions
 use onyx_appearance::{NoThemes, ThemeService};
 use onyx_appearance_ui::Loaded;
 use onyx_core::{AbsPath, EntryName, StandardFolder};
-use onyx_git::{Git, Known, Looks};
+use onyx_git::{Git, Known};
 use onyx_places::{Pins, Places};
 use onyx_places_ui::PlaceEvent;
 use onyx_testkit::Tree;
@@ -100,8 +100,7 @@ fn shell_with(
         Some(git.with_users_settings(no_settings.clone()))
     };
     let models = Models {
-        repositories: cx
-            .new(|_| Repositories::new(Arc::new(find_git), Looks::default(), Known::default())),
+        repositories: cx.new(|_| Repositories::new(Arc::new(find_git), Known::default())),
         appearance: model,
         places,
         memory,

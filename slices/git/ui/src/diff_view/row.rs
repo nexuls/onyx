@@ -21,6 +21,7 @@ pub(super) fn row(
     style: &Rc<Style>,
 ) -> Option<AnyElement> {
     let row = *lines.rows.get(place)?;
+    let piece = lines.piece(place);
     let drawing = drawing(lines, row)?;
     // Above the text, so it has to let it through.
     let chosen_ink = style.inks.palette.accent.hsla().opacity(0.16);
@@ -45,7 +46,13 @@ pub(super) fn row(
         .h(height);
     let paint = move |bounds, (), window: &mut _, cx: &mut _| {
         let style = &*style;
-        Painter { style, window, cx }.draw(&drawing, bounds);
+        let mut painter = Painter {
+            style,
+            piece,
+            window,
+            cx,
+        };
+        painter.draw(&drawing, bounds);
     };
     let canvas = canvas(|_, _, _| {}, paint).size_full();
     Some(element.child(canvas).children(ground).into_any_element())

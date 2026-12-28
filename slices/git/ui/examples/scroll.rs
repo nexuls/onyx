@@ -13,9 +13,10 @@ use gpui_kit::{
     App, HeadlessAppContext, PlatformInput, Result, ScrollDelta, ScrollEvent, WindowHandle, point,
     px, size,
 };
-use onyx_git::{Columns, Comparison, Diff, DiffOf, Git, Look, Repository};
+use onyx_git::{Columns, Comparison, Diff, DiffOf, Git, Look, Looks, Repository};
 use onyx_git_ui::{Arrangement, DiffView};
 use onyx_testkit::Repo;
+use onyx_ui::change_settings;
 
 const FILES: usize = 25;
 /// Each of them is removed and added again, so there are twice as many in the diff.
@@ -58,7 +59,7 @@ fn main() -> Result<()> {
     println!("read after {:.0?}", start.elapsed());
     let window = cx.open_window(size(px(1400.0), px(1000.0)), |_, cx| {
         cx.new(|cx| {
-            let mut view = DiffView::new(Columns::One, Arrangement::Below, cx);
+            let mut view = DiffView::new(Arrangement::Below, cx);
             view.show(diff, cx);
             view
         })
@@ -73,7 +74,8 @@ fn main() -> Result<()> {
 
     println!("half of the frames, 99 of 100, and the slowest:");
     for (columns, layout) in [(Columns::One, "one column"), (Columns::Two, "side by side")] {
-        window.update(&mut cx, |view, _, cx| view.set_columns(columns, cx))?;
+        cx.update(|cx| change_settings::<Looks>(cx, |looks| looks.columns = columns));
+        window.update(&mut cx, |view, _, cx| view.follow_looks(cx))?;
         for (by, name) in [
             (0.0, "standing still"),
             (12.0, "slowly"),

@@ -8,7 +8,7 @@ use gpui_kit::{
     AnyWindowHandle, App, AppContext as _, Context, Entity, Modifiers, Render, TestAppContext,
     VisualTestContext, Window, WindowOptions,
 };
-use onyx_git::{Git, Known, Looks};
+use onyx_git::{Git, Known};
 use onyx_testkit::Repo;
 
 use crate::{Next, Repositories, RepositoriesEvent};
@@ -35,8 +35,7 @@ impl<V: Render> Shown<V> {
             gpui_kit::init(cx);
             onyx_ui::init(cx);
             crate::init(cx);
-            let repositories = cx
-                .new(|_| Repositories::new(Arc::new(find_git), Looks::default(), Known::default()));
+            let repositories = cx.new(|_| Repositories::new(Arc::new(find_git), Known::default()));
             let go_on = |all: Entity<Repositories>, event: &_, cx: &mut App| {
                 // As the app does when nothing is being edited.
                 if let RepositoriesEvent::FilesWillChange { root, action } = event {

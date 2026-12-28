@@ -114,7 +114,7 @@ pub(crate) struct Shell {
     settings_page: Page,
     #[allow(dead_code, reason = "kept because dropping them ends them")]
     file_events: [Subscription; 2],
-    _subscriptions: [Subscription; 10],
+    _subscriptions: [Subscription; 9],
 }
 
 impl Shell {
@@ -196,9 +196,6 @@ impl Shell {
                 cx.subscribe_in(&transfers, window, Self::on_transfer_event),
                 cx.observe(&appearance, |_, _, cx| cx.notify()),
                 cx.subscribe_in(&repositories, window, Self::on_repositories_event),
-                cx.observe(&repositories, |shell, repositories, cx| {
-                    shell.remember_git(&repositories, cx);
-                }),
             ],
             explorer: files.clone(),
             files,

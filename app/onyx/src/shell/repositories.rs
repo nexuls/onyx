@@ -15,17 +15,6 @@ use crate::tab::name_of;
 use crate::trust::{TrustAnswer, TrustView};
 
 impl Shell {
-    /// Keeps how git is shown for the next start.
-    pub(super) fn remember_git(
-        &mut self,
-        repositories: &Entity<Repositories>,
-        cx: &mut Context<Self>,
-    ) {
-        let looks = repositories.read(cx).looks();
-        self.memory
-            .update(cx, |memory, cx| memory.remember_git(looks, cx));
-    }
-
     pub(super) fn on_repositories_event(
         &mut self,
         repositories: &Entity<Repositories>,

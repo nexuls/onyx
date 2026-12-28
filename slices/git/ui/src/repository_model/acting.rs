@@ -151,6 +151,17 @@ impl RepositoryModel {
         }
     }
 
+    /// Whether anything is being done, or waits for that.
+    pub(super) fn is_acting(&self) -> bool {
+        let Acting {
+            waiting,
+            local,
+            remote,
+            ..
+        } = &self.acting;
+        !waiting.is_empty() || local.is_some() || remote.is_some()
+    }
+
     /// Whether a commit is being made. Hooks can take a while.
     pub(crate) fn is_committing(&self) -> bool {
         let running = self.acting.local.iter().map(|running| &running.action);
@@ -226,6 +237,12 @@ impl RepositoryModel {
         // This runs in its task, which must not end in the middle.
         if let Some(running) = ended {
             running.news.detach();
+        }
+        if self.was_quiet(&action, &result) {
+            self.refresh();
+            self.start_next(cx);
+            cx.notify();
+            return;
         }
         match &result {
             Ok(words) => {

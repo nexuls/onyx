@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 
 use gpui_kit::{AppContext as _, Entity, TestAppContext};
 use onyx_core::Mark;
-use onyx_git::{Git, Known, Looks};
+use onyx_git::{Git, Known};
 use onyx_testkit::{Repo, Tree};
 
 use super::*;
@@ -17,9 +17,7 @@ fn repositories(repo: &Repo, cx: &mut TestAppContext) -> Entity<Repositories> {
     cx.executor().allow_parking();
     let settings = repo.settings();
     let find_git = move || Some(Git::find()?.with_users_settings(settings.clone()));
-    cx.update(|cx| {
-        cx.new(|_| Repositories::new(Arc::new(find_git), Looks::default(), Known::default()))
-    })
+    cx.update(|cx| cx.new(|_| Repositories::new(Arc::new(find_git), Known::default())))
 }
 
 fn at(folder: impl AsRef<std::path::Path>) -> AbsPath {

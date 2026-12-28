@@ -13,7 +13,7 @@ use gpui_kit::{
 };
 use jiff::ZonedDateTime;
 use onyx_git::HistoryOf;
-use onyx_ui::components::Segments;
+use onyx_ui::components::{Loader, Segments};
 use onyx_ui::tokens::{button, radius, space, text};
 use onyx_ui::{ActiveStrata as _, ToHsla as _, date_in_words, scroll_fade};
 
@@ -99,6 +99,13 @@ impl HistoryView {
         let place = div().flex_1().min_h_0();
         if self.count() > 0 {
             return place.child(self.list(window, cx)).into_any_element();
+        }
+        if matches!(self.progress, Progress::Quietly | Progress::Long) && self.finding.is_none() {
+            let loader = Loader::new("history-loader").words("Reading the history…");
+            return place
+                .track_focus(&self.focus)
+                .child(loader)
+                .into_any_element();
         }
         let words: Option<SharedString> = match (&self.progress, &self.finding) {
             (Progress::Failed(words), _) => Some(words.clone()),

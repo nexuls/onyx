@@ -3,14 +3,11 @@
 //! All such pages share one width, which is remembered.
 
 use gpui_kit::prelude::*;
-use gpui_kit::{
-    AnyElement, App, Axis, Context, DragMoveEvent, Entity, Pixels, Stateful, Window, div, px,
-};
+use gpui_kit::{AnyElement, App, Axis, Context, DragMoveEvent, Pixels, Stateful, Window, div, px};
+use onyx_git::Looks;
 use onyx_ui::components::ResizeHandle;
 use onyx_ui::tokens::space;
-use onyx_ui::{ActiveStrata as _, ToHsla as _};
-
-use crate::Repositories;
+use onyx_ui::{ActiveSettings as _, ActiveStrata as _, ToHsla as _, change_settings};
 
 /// The rest is needed for what is chosen.
 const LEFT_BESIDE: Pixels = px(240.0);
@@ -30,12 +27,12 @@ pub(crate) fn beside(
     above: impl IntoElement,
     list: impl IntoElement,
     shown: Option<AnyElement>,
-    repositories: &Entity<Repositories>,
     cx: &App,
 ) -> Stateful<gpui_kit::Div> {
     let palette = cx.strata().palette();
-    let width = px(repositories.read(cx).looks().panel());
-    let repositories = repositories.clone();
+    let width = px(f32::from(
+        u16::try_from(cx.settings::<Looks>().panel.get()).unwrap_or(u16::MAX),
+    ));
     let panel = div()
         .flex_none()
         .w(width)
@@ -61,10 +58,7 @@ pub(crate) fn beside(
         .on_drag_move(move |event: &DragMoveEvent<DraggedEdge>, _, cx| {
             let width = event.event.position.x - event.bounds.left();
             let width = width.min(event.bounds.size.width - LEFT_BESIDE);
-            repositories.update(cx, |repositories, cx| {
-                let looks = repositories.looks().with_panel(width.into());
-                repositories.set_looks(looks, cx);
-            });
+            change_settings::<Looks>(cx, |looks| looks.drag_panel(width.into()));
         })
         .child(panel)
         .child(edge)

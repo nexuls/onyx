@@ -29,15 +29,8 @@ impl Render for PathHistory {
         };
         let shown = self.commit.as_ref();
         let shown = shown.map(|shown| shown.view.clone().into_any_element());
-        beside(
-            "path-history",
-            self.title(cx),
-            list,
-            shown,
-            &self.repositories,
-            cx,
-        )
-        .on_action(cx.listener(|page, _: &ReadAgain, _, cx| page.refresh(cx)))
+        beside("path-history", self.title(cx), list, shown, cx)
+            .on_action(cx.listener(|page, _: &ReadAgain, _, cx| page.refresh(cx)))
     }
 }
 

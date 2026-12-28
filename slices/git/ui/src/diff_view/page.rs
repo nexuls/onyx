@@ -5,10 +5,10 @@ use std::ops::Range;
 use std::sync::Arc;
 
 use gpui_kit::Pixels;
-use onyx_git::{Area, Columns, FileDiff, Sheet};
+use onyx_git::{Area, FileDiff, Sheet};
 
 use super::FileKey;
-use super::file::{Body, FilePart, Prepared};
+use super::file::{Body, FilePart, Lay, Prepared};
 use super::metrics::Heights;
 use super::moving::Position;
 
@@ -37,7 +37,7 @@ pub(super) struct Sight {
 
 impl Page {
     /// Files that were there before stay folded, and keep their colours.
-    pub(super) fn new(files: &[Prepared], old: Vec<FilePart>, columns: Columns) -> Self {
+    pub(super) fn new(files: &[Prepared], old: Vec<FilePart>, lay: Lay) -> Self {
         // The same file is there twice if it has become a link. The last one is taken
         // first, so the list is turned around.
         let mut known: HashMap<FileKey, Vec<FilePart>> = HashMap::new();
@@ -55,7 +55,7 @@ impl Page {
                 let mut areas = [Area::Files, Area::Staged].into_iter();
                 areas.find_map(|area| known.get_mut(&(area, path.clone()))?.pop())
             });
-            FilePart::new(prepared, old, columns)
+            FilePart::new(prepared, old, lay)
         });
         let mut page = Self {
             files: files.collect(),
@@ -80,9 +80,9 @@ impl Page {
         self.longest = longest;
     }
 
-    pub(super) fn lay_out(&mut self, columns: Columns) {
+    pub(super) fn lay_out(&mut self, lay: Lay) {
         for part in &mut self.files {
-            part.lay_out(columns);
+            part.lay_out(lay);
         }
     }
 
