@@ -184,6 +184,10 @@ Things that surprised us and would cost time again. One short entry each: the fa
 - **A key goes to the innermost place that knows it,** and GPUI does not know which places can lie in others. `keys/nesting.rs` has the list; add new `key_context` names there.
 - **Testing a few crates by name rebuilds GPUI,** since the features differ. Build the tests of the workspace once, and start their programs from `target/debug/deps`. (Seen 2026-12-28)
 - **`xdotool key F5` in `Xvfb` arrives as `alt-f5`.** Use `key f5` of the driver. Labels with spaces need quotes there, and it ends with 1 if any command failed.
+- **A view can outlive its tab** until the window draws again. What has to end with a tab belongs into `on_release` of the view that the tab itself holds; the talk hung on `DocumentView` and went on. (Seen 2026-12-28)
+- **`XDG_CONFIG_HOME` must be an absolute path.** A relative one is ignored, and the app then uses the real settings. (Seen 2026-12-28)
+- **Off-screen pictures bind no keys** unless the test calls `keys::init`. Keys sent there do nothing, and nothing says so.
+- **Checkouts that share `target`** can leave a test program that looks for files in the other checkout. `touch` the source. (Seen 2026-12-28)
 
 ## User preferences
 

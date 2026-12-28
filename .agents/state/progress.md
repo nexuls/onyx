@@ -1,12 +1,28 @@
 # Progress
 
-**Now:** Onyx browses files: panes with draggable tabs, list and grid, sidebar with drives, live updates. Files open with the usual app or another one. It copies, moves, links, renames, trashes and deletes them, and takes that back. In a git repository it marks changed files, shows the changes, commits and the history with its graph, stages files, hunks and single lines, commits and amends, discards changes, switches and edits branches, puts changes aside, fetches, pulls, merges and pushes. A status bar in each pane tells about what is in it. Text files are edited in tabs, and shells run in others. Geode turns the window into a workspace for one folder. The properties of files show everything about them, change permissions, compare checksums and choose the usual app. Drives are mounted, unlocked and ejected from the sidebar. Films go on in a small player in the corner. A sidebar in each folder tab previews what is chosen and has its properties. Texts can be changed right there, and Markdown is shown as a page. Space shows it large on a card, and pictures, PDFs, tables, office documents, films and music open in tabs. PDFs and slides are presented. Open tabs and pinned folders return at the next start. Nearly everything can be set in a dialog with search, also the keys, and the foot of the sidebar tells what is going on.
+**Now:** Onyx browses files: panes with draggable tabs, list and grid, sidebar with drives, live updates. Files open with the usual app or another one. It copies, moves, links, renames, trashes and deletes them, and takes that back. In a git repository it marks changed files, shows the changes, commits and the history with its graph, stages files, hunks and single lines, commits and amends, discards changes, switches and edits branches, puts changes aside, fetches, pulls, merges and pushes. A status bar in each pane tells about what is in it. Text files are edited in tabs, and shells run in others. Geode turns the window into a workspace for one folder. The properties of files show everything about them, change permissions, compare checksums and choose the usual app. Drives are mounted, unlocked and ejected from the sidebar. Films go on in a small player in the corner. A sidebar in each folder tab previews what is chosen and has its properties. Texts can be changed right there, and Markdown is shown as a page. Space shows it large on a card, and pictures, PDFs, tables, office documents, films and music open in tabs. PDFs and slides are presented from tabs, which become the speaker view. Open tabs and pinned folders return at the next start. Nearly everything can be set in a dialog with search, also the keys, and the foot of the sidebar tells what is going on.
 **Milestone:** [M6](../plans/m6-properties.md), built, before M5 as the user wished. [M1](../plans/m1-browse.md), [M2](../plans/m2-transfer.md) [M3](../plans/m3-workspace-tools.md) and [M4](../plans/m4-git.md) are built as well; M2 was not yet tried with other file managers. CI from M0 is paused, and not all of it passes, see [bugs](upcoming.md#bugs).
 **Next step:** slides without LibreOffice, the second half of [9b](../plans/m7-preview.md#9b-word-files-and-slides-without-libreoffice). For the player, real films on a real screen are left, and its [exit criteria](../plans/m7-player.md#exit-criteria). Also a talk with a PDF on two real screens. Also open: a real USB stick and an encrypted drive, using git in Onyx for a day of real work, or trying M2 with other file managers, see [upcoming](upcoming.md).
 
 Newest entry first. Each entry says what changed, how it was checked, and what was left open.
 
 ## Log
+
+### 2026-12-28: The speaker view is the tab
+
+Task 1 of [guests in a talk](../plans/m11-guests.md), useful without any guest. Why it is built so is in [0021](../decisions/0021-speaker-view-in-the-tab.md).
+
+- **A talk starts only from tabs** (TLK-01). The slides open in their window, on the other screen if there is one, and the tab becomes the speaker view: time and "End" above, the slide with its tools, the next slide, the notes. Small panes leave out what matters least.
+- **Keys:** `P` goes between slides and tab, `X` moves the slides to another screen, `F` takes them out of full screen. Escape in the tab only puts a tool away.
+- **The app knows of the talk:** a sign on the tab, "Presenting 2 / 9" in the foot of the sidebar with the way back, and a question before the tab or the window closes.
+- **`TalkCommand`** is the only way to change a show, ready for guests.
+- **Checked:** `cargo xtask check` (1398 tests), pictures in light and dark and in small panes, and the running app on virtual X11 screens, one and two: starting, `X` there and back, the question before closing, Escape in both places, "End".
+- **Not checked:** Wayland, real screens, `F` with a window manager, Windows and macOS.
+- **Left open:** after `X` the new window is white for a moment, until its slide is drawn.
+
+### 2026-12-28: A plan for guests in a talk
+
+Only a [plan](../plans/m11-guests.md). The speaker view moves into the tab, and guests control a talk from Onyx or a browser. The user has decided its open questions.
 
 ### 2026-12-28: Tabs, themes with two sides, and the terminal setting
 
