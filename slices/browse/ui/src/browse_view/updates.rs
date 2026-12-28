@@ -1,16 +1,14 @@
-//! Brings what the thread of the folder publishes onto the screen.
+//! Brings what comes from elsewhere onto the screen: from the thread of the folder, the path
+//! bar and the settings.
 
-use std::time::Duration;
-
-use gpui_kit::{Context, ScrollStrategy, Task, px};
-use onyx_browse::{Feed, FolderError, Listing, Options, Snapshot, Visit};
+use gpui_kit::{Context, Entity, ScrollStrategy, Task, Window, px};
+use onyx_browse::{Feed, FolderError, Habits, Listing, Options, Snapshot, Visit};
 use onyx_core::AbsPath;
+use onyx_ui::ActiveSettings as _;
 
 use super::{BrowseView, Screen};
-use crate::BrowseEvent;
-
-/// Quicker folders never show that they are loading, which would only flicker.
-const PATIENCE: Duration = Duration::from_millis(150);
+use crate::path_bar::{PathBar, PathBarEvent};
+use crate::{BrowseEvent, words};
 
 impl BrowseView {
     pub(super) fn open(folder: AbsPath, options: Options, cx: &Context<Self>) -> (Feed, Task<()>) {
@@ -22,20 +20,7 @@ impl BrowseView {
             let _ = sender.force_send(snapshot);
         });
         let updates = cx.spawn(async move |view, cx| {
-            let patience = cx.background_executor().timer(PATIENCE);
-            let waiting = cx.spawn({
-                let view = view.clone();
-                async move |cx| {
-                    patience.await;
-                    let _ = view.update(cx, |view, cx| {
-                        view.screen = Screen::Opening { long: true };
-                        cx.notify();
-                    });
-                }
-            });
-            let mut waiting = Some(waiting);
             while let Ok(snapshot) = snapshots.recv().await {
-                waiting.take();
                 if view
                     .update(cx, |view, cx| view.receive(snapshot, cx))
                     .is_err()
@@ -50,7 +35,7 @@ impl BrowseView {
     fn receive(&mut self, snapshot: Snapshot, cx: &mut Context<Self>) {
         // Someone typed the path of a file: show it where it lies.
         if let Listing::Failed(FolderError::NotAFolder) = snapshot.listing
-            && matches!(self.screen, Screen::Opening { .. })
+            && matches!(self.screen, Screen::Opening)
             && let (Some(parent), cursor) = (self.folder().parent(), self.folder().name())
         {
             self.history.replace(Visit {
@@ -84,6 +69,47 @@ impl BrowseView {
         self.rename_awaited(cx);
         self.update_status();
         cx.emit(BrowseEvent::FilesChanged);
+        cx.notify();
+    }
+
+    pub(super) fn on_path_bar_event(
+        &mut self,
+        _: &Entity<PathBar>,
+        event: &PathBarEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        match event {
+            PathBarEvent::Chosen(folder) => self.go_to(folder.clone(), cx),
+            PathBarEvent::FilesDropped { files, into } => {
+                let (files, into) = (files.clone(), into.clone());
+                // The files stay in focus, and so do the keys.
+                return cx.emit(BrowseEvent::FilesDropped { files, into });
+            }
+            PathBarEvent::Closed => {}
+        }
+        window.focus(&self.focus, cx);
+    }
+
+    pub(super) fn update_status(&mut self) {
+        let status = self.rows().map(|rows| words::status(rows, &self.selection));
+        let live = !matches!(&self.screen, Screen::Showing(snapshot) if !snapshot.live);
+        self.status = match status {
+            // Better to say so than to show old files as if they were current.
+            Some(status) if !live => {
+                format!("{status} (changes do not appear here by themselves, F5 updates)").into()
+            }
+            status => status.unwrap_or_default().into(),
+        };
+    }
+
+    /// Names and clicks are looked up when they are needed, but counting takes time.
+    pub(super) fn follow_habits(&mut self, cx: &mut Context<Self>) {
+        let uncounted = !cx.settings::<Habits>().counts;
+        if self.options.uncounted != uncounted {
+            self.options.uncounted = uncounted;
+            self.feed.set_options(self.options.clone());
+        }
         cx.notify();
     }
 }

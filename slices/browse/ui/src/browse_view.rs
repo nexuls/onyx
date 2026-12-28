@@ -9,10 +9,11 @@ use gpui_kit::{
     MouseDownEvent, Pixels, SharedString, Subscription, Task, UniformListScrollHandle, Window, px,
 };
 use onyx_browse::{
-    ColumnWidths, Feed, Filter, History, Listing, Options, Selection, Snapshot, TileSize,
+    ColumnWidths, Feed, Filter, Habits, History, Listing, Options, Selection, Snapshot, TileSize,
     ViewSettings, Visit,
 };
 use onyx_core::{AbsPath, EntryName, Marks};
+use onyx_ui::{ActiveSettings as _, follow_settings};
 
 pub use self::handed::Begun;
 
@@ -23,11 +24,11 @@ use self::dropping::Aim;
 use self::filter::FilterField;
 use self::menu::FillMenu;
 use self::naming::Naming;
-use crate::path_bar::{PathBar, PathBarEvent};
+use crate::BrowseEvent;
+use crate::path_bar::PathBar;
 use crate::pictures::{Awaited, Pictures};
 use crate::toolbar::Tool;
 use crate::typing::Typing;
-use crate::{BrowseEvent, words};
 
 mod arrangement;
 mod band;
@@ -61,6 +62,11 @@ pub struct BrowseView {
     typing: Typing,
     /// Where the mouse was pressed last.
     pressed: MouseDownEvent,
+    /// The files made room for something since the last click, so the next one may meet
+    /// another file although it belongs to the first.
+    made_room: bool,
+    /// The press of a second click has done what the click would do.
+    finished_clicks: bool,
     /// Files were carried away from there, so letting go is no click.
     strayed: bool,
     /// The box drawn with the mouse, while it is.
@@ -103,13 +109,13 @@ pub struct BrowseView {
     /// one, so a slow folder can never show up in place of a later one.
     #[allow(dead_code, reason = "kept because dropping it ends the task")]
     updates: Task<()>,
-    _path_bar_events: Subscription,
+    _subscriptions: [Subscription; 2],
 }
 
 /// What there is to draw.
 enum Screen {
-    /// Nothing has arrived. `long` once the user should be told.
-    Opening { long: bool },
+    /// Nothing has arrived.
+    Opening,
     /// The latest state of the folder.
     Showing(Snapshot),
 }
@@ -132,21 +138,11 @@ impl BrowseView {
         cx: &mut Context<Self>,
     ) -> Self {
         let path_bar = cx.new(|_| PathBar::new(folder.clone(), home));
-        let events = cx.subscribe_in(&path_bar, window, |view, _, event, window, cx| {
-            match event {
-                PathBarEvent::Chosen(folder) => view.go_to(folder.clone(), cx),
-                PathBarEvent::FilesDropped { files, into } => {
-                    let (files, into) = (files.clone(), into.clone());
-                    // The files stay in focus, and so do the keys.
-                    return cx.emit(BrowseEvent::FilesDropped { files, into });
-                }
-                PathBarEvent::Closed => {}
-            }
-            window.focus(&view.focus, cx);
-        });
+        let events = cx.subscribe_in(&path_bar, window, Self::on_path_bar_event);
         let options = Options {
             order: settings.order,
             show_hidden: settings.show_hidden,
+            uncounted: !cx.settings::<Habits>().counts,
             filter: Filter::default(),
         };
         let (feed, updates) = Self::open(folder.clone(), options.clone(), cx);
@@ -154,12 +150,14 @@ impl BrowseView {
             history: History::new(folder),
             options,
             feed,
-            screen: Screen::Opening { long: false },
+            screen: Screen::Opening,
             selection: Selection::default(),
             awaited_top: None,
             status: SharedString::default(),
             typing: Typing::default(),
             pressed: MouseDownEvent::default(),
+            made_room: false,
+            finished_clicks: false,
             strayed: false,
             band: None,
             aim: None,
@@ -186,7 +184,10 @@ impl BrowseView {
             awaited: Awaited::default(),
             window: window.window_handle(),
             updates,
-            _path_bar_events: events,
+            _subscriptions: [
+                events,
+                follow_settings::<Habits, _>(cx, Self::follow_habits),
+            ],
         }
     }
 
@@ -212,7 +213,7 @@ impl BrowseView {
     #[must_use]
     pub fn is_settled(&self) -> bool {
         match &self.screen {
-            Screen::Opening { .. } => false,
+            Screen::Opening => false,
             Screen::Showing(snapshot) => !matches!(snapshot.listing, Listing::Loading(_)),
         }
     }
@@ -261,7 +262,7 @@ impl BrowseView {
         self.naming = None;
         self.naming_next = None;
         (self.feed, self.updates) = Self::open(visit.folder.clone(), self.options.clone(), cx);
-        self.screen = Screen::Opening { long: false };
+        self.screen = Screen::Opening;
         self.selection = Selection::starting_at(visit.cursor);
         self.awaited_top = visit.top;
         self.band = None;
@@ -274,22 +275,10 @@ impl BrowseView {
         cx.notify();
     }
 
-    fn update_status(&mut self) {
-        let status = self.rows().map(|rows| words::status(rows, &self.selection));
-        let live = !matches!(&self.screen, Screen::Showing(snapshot) if !snapshot.live);
-        self.status = match status {
-            // Better to say so than to show old files as if they were current.
-            Some(status) if !live => {
-                format!("{status} (changes do not appear here by themselves, F5 updates)").into()
-            }
-            status => status.unwrap_or_default().into(),
-        };
-    }
-
     pub(crate) fn rows(&self) -> Option<&onyx_browse::Rows> {
         match &self.screen {
             Screen::Showing(snapshot) => snapshot.listing.rows(),
-            Screen::Opening { .. } => None,
+            Screen::Opening => None,
         }
     }
 }

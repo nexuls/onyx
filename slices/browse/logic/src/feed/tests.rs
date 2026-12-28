@@ -153,3 +153,21 @@ fn closing_ends_the_thread() {
     while open.snapshots.recv_timeout(Duration::from_secs(5)).is_ok() {}
     assert!(start.elapsed() < Duration::from_secs(5));
 }
+
+#[test]
+fn folders_are_counted_once_that_is_wanted() {
+    let tree = Tree::new(&["docs/a", "docs/b"]);
+    let (sender, snapshots) = channel();
+    let uncounted = Options {
+        uncounted: true,
+        ..Options::default()
+    };
+    let feed = Feed::open(tree.path(), uncounted, move |snapshot| {
+        let _ = sender.send(snapshot);
+    });
+    let open = Open { feed, snapshots };
+    let items = |listing: &Listing| listing.rows().and_then(|rows| rows.get(0)?.items());
+    assert_eq!(items(&open.until_names(&["docs"]).listing), None);
+    open.feed.set_options(Options::default());
+    open.until(|listing| items(listing) == Some(2));
+}

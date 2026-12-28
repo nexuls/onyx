@@ -47,6 +47,17 @@ impl Row {
         &self.folded
     }
 
+    /// What the name of a file ends in, without the dot and in lower case. `None` for
+    /// folders, whose names have no such meaning, and for names that only begin with a dot.
+    #[must_use]
+    pub fn ending(&self) -> Option<&str> {
+        if self.kind.opens_as_folder() {
+            return None;
+        }
+        let (name, ending) = self.folded.rsplit_once('.')?;
+        (!name.is_empty() && !ending.is_empty()).then_some(ending)
+    }
+
     /// The entry itself.
     #[must_use]
     pub fn entry(&self) -> &Entry {

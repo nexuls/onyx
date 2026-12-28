@@ -148,7 +148,7 @@ async fn two_clicks_open_the_file_below_the_pointer(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
-async fn a_second_click_on_another_file_opens_nothing(cx: &mut TestAppContext) {
+async fn a_second_click_opens_the_first_file_although_the_files_made_room(cx: &mut TestAppContext) {
     let tree = many();
     let mut look = Look::at(&tree, "40 items", cx).await;
     look.keys("alt-2");
@@ -157,9 +157,9 @@ async fn a_second_click_on_another_file_opens_nothing(cx: &mut TestAppContext) {
     look.pass(600);
     assert!(look.shows(PREVIEW));
     assert_ne!(look.center(&name), edge, "the files made room");
-    // The system still counts it as a second one, whatever lies there now.
+    // It belongs to the first click, whatever lies there now.
     look.click(edge, 2);
-    assert_eq!(look.tabs().len(), 1);
+    assert_eq!(look.tabs()[1], name);
 }
 
 #[gpui_kit::test]

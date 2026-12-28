@@ -41,8 +41,7 @@ impl Render for BrowseView {
         });
         let tools: Vec<_> = tools.collect();
         let body = match &self.screen {
-            Screen::Opening { long: false } => div().flex_1().into_any_element(),
-            Screen::Opening { long: true } => status::loading(cx),
+            Screen::Opening => status::loading(self.folder()),
             Screen::Showing(snapshot) => match &snapshot.listing {
                 Listing::Failed(error) => status::failed(error, cx),
                 Listing::Ready(rows) if rows.is_empty() => {

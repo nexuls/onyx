@@ -97,6 +97,9 @@ impl BrowseView {
         window.focus(&self.focus, cx);
         self.pressed = event.clone();
         self.strayed = false;
+        if self.finish_clicks(event, cx) {
+            return;
+        }
         let on_entry = self.lattice(cx).at(self.on_page(event.position)).is_some();
         if !on_entry && how(event.modifiers, cx) == Click::Only {
             self.clear_selection(Means::Mouse, cx);

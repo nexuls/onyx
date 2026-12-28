@@ -67,7 +67,7 @@ impl<P: FnMut(Snapshot)> Worker<P> {
             return;
         }
         self.publish_all();
-        self.counter.count(self.contents.folders());
+        self.count_all();
         loop {
             let work = self.inbox.next();
             if work.close {
@@ -85,7 +85,11 @@ impl<P: FnMut(Snapshot)> Worker<P> {
     fn act(&mut self, work: Work) -> Result<bool, Closed> {
         let mut changed = false;
         if let Some(options) = work.options {
+            let was_counted = self.contents.is_counted();
             self.contents.set_options(options);
+            if !was_counted {
+                self.count_all();
+            }
             changed = true;
         }
         if work.watch || (work.list && self.watch.is_none()) {
@@ -98,7 +102,7 @@ impl<P: FnMut(Snapshot)> Worker<P> {
         }
         if work.list {
             changed |= self.list_again()?;
-            self.counter.count(self.contents.folders());
+            self.count_all();
             return Ok(changed);
         }
         let news = work.names.into_iter().map(|name| {
@@ -110,9 +114,17 @@ impl<P: FnMut(Snapshot)> Worker<P> {
         let folders = news
             .iter()
             .filter(|news| news.1.as_ref().is_some_and(is_folder));
-        self.counter
-            .count(folders.map(|news| news.0.clone()).collect());
+        if self.contents.is_counted() {
+            self.counter
+                .count(folders.map(|news| news.0.clone()).collect());
+        }
         Ok(self.contents.update(news) || changed)
+    }
+
+    fn count_all(&self) {
+        if self.contents.is_counted() {
+            self.counter.count(self.contents.folders());
+        }
     }
 
     fn renew_watch(&mut self) {

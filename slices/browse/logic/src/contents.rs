@@ -18,6 +18,8 @@ pub struct Options {
     pub order: Order,
     /// Whether hidden entries are shown.
     pub show_hidden: bool,
+    /// Leaves out how many entries folders have, which has to be read from each.
+    pub uncounted: bool,
     /// Shows only names that contain a text.
     pub filter: Filter,
 }
@@ -64,7 +66,8 @@ impl Contents {
 
     pub(crate) fn set_options(&mut self, options: Options) {
         let same_order = self.options.order == options.order;
-        let same_items = self.options.show_hidden == options.show_hidden;
+        let same_items = self.options.show_hidden == options.show_hidden
+            && self.options.uncounted == options.uncounted;
         self.options = options;
         if !same_items {
             self.renew_items();
@@ -72,6 +75,11 @@ impl Contents {
         if !same_order || !same_items {
             self.sort();
         }
+    }
+
+    /// Whether anybody wants to know what is in the folders.
+    pub(crate) const fn is_counted(&self) -> bool {
+        !self.options.uncounted
     }
 
     /// The folders in here, in the order in which people see them. Links and hidden
@@ -178,7 +186,8 @@ impl Contents {
 
 fn items(row: &Row, counted: &HashMap<EntryName, Children>, options: &Options) -> Option<usize> {
     let children = counted.get(&row.name);
-    let children = children.filter(|_| row.kind.opens_as_folder())?;
+    let is_wanted = !options.uncounted && row.kind.opens_as_folder();
+    let children = children.filter(|_| is_wanted)?;
     Some(children.seen(options.show_hidden))
 }
 

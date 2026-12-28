@@ -6,14 +6,18 @@ use gpui_kit::component::{Icon, Sizable as _};
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, Context, Div, SharedString, div, px};
 use onyx_browse::FolderError;
-use onyx_ui::components::{Room, word_button};
+use onyx_core::AbsPath;
+use onyx_ui::components::{Loader, Room, word_button};
 use onyx_ui::tokens::space;
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
 
 use crate::{BrowseView, words};
 
-pub(crate) fn loading(cx: &Context<BrowseView>) -> AnyElement {
-    message(IconName::LoaderCircle, "Opening the folder…", None, cx).into_any_element()
+/// Fades in by itself, so quick folders never show it.
+pub(crate) fn loading(folder: &AbsPath) -> AnyElement {
+    let loader = Loader::new(folder.as_path().display().to_string());
+    let loader = loader.words("Opening the folder…");
+    div().flex_1().min_h_0().child(loader).into_any_element()
 }
 
 pub(crate) fn empty(filtered: bool, hidden: usize, cx: &mut Context<BrowseView>) -> AnyElement {

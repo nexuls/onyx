@@ -1,10 +1,17 @@
-//! The filter field: narrows the folder to names that contain a text.
+//! The filter field, which narrows the folder to names that contain a text, and finding a
+//! name by typing its first letters.
+
+use std::time::Instant;
 
 use gpui_kit::component::input::{InputEvent, InputState};
-use gpui_kit::{AppContext as _, Context, Entity, Subscription, Window};
-use onyx_browse::Filter;
+use gpui_kit::{
+    AppContext as _, Context, Entity, KeyDownEvent, ScrollStrategy, Subscription, Window,
+};
+use onyx_browse::{Click, Filter};
 
 use super::BrowseView;
+use crate::typing::Find;
+use crate::{BrowseEvent, Means};
 
 pub(super) struct FilterField {
     pub(super) input: Entity<InputState>,
@@ -41,5 +48,46 @@ impl BrowseView {
             self.feed.set_options(self.options.clone());
             cx.notify();
         }
+    }
+
+    /// A letter jumps to the next name that starts with it.
+    pub(super) fn type_to_find(
+        &mut self,
+        event: &KeyDownEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        // The header lies in the list, but its keys are its own.
+        if !self.focus.is_focused(window) {
+            return;
+        }
+        let Self {
+            typing,
+            screen,
+            selection,
+            ..
+        } = self;
+        let super::Screen::Showing(snapshot) = screen else {
+            return;
+        };
+        let Some(rows) = snapshot.listing.rows() else {
+            return;
+        };
+        let Some(find) = typing.press(&event.keystroke, Instant::now()) else {
+            return;
+        };
+        let cursor = selection.cursor().and_then(|row| rows.locate(row).ok());
+        let found = match find {
+            Find::Here(text) => rows.find(text, cursor.unwrap_or(0)),
+            Find::Next(text) => rows.find(text, cursor.map_or(0, |cursor| cursor + 1)),
+        };
+        if let Some(position) = found {
+            selection.click(rows, position, Click::Only);
+            self.reveal(position, ScrollStrategy::Center);
+            self.update_status();
+            cx.emit(BrowseEvent::Chosen(Means::Keys));
+            cx.notify();
+        }
+        cx.stop_propagation();
     }
 }

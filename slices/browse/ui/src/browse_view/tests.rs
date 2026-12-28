@@ -15,6 +15,7 @@ use super::*;
 
 mod band;
 mod columns;
+mod habits;
 mod looking;
 mod naming;
 mod paths;

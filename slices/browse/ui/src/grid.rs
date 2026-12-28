@@ -5,11 +5,13 @@ use std::sync::Arc;
 
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, Context, Pixels, RenderImage, Window, div, uniform_list};
+use onyx_browse::Habits;
+use onyx_ui::ActiveSettings as _;
 use onyx_ui::components::EntryTile;
 use onyx_ui::tokens::space;
 
-use crate::BrowseView;
 use crate::entries::{entry_id, with_handlers};
+use crate::{BrowseView, words};
 
 /// Lines of tiles, to put into the scroll area.
 pub(crate) fn grid(
@@ -74,7 +76,10 @@ fn tile(
     let cursor = view.selection.cursor().map(|row| &row.name);
     let name = entry_id(row);
     let target = view.is_target(&row.name);
+    let shows_endings = cx.settings::<Habits>().extensions;
+    let short = words::short_name(row).filter(|_| !shows_endings);
     let tile = EntryTile::new(name.clone(), row.category, name, icon)
+        .when_some(short, EntryTile::shown_as)
         .selected(target || view.selection.contains(&row.name))
         .cursor(target || focused && cursor == Some(&row.name))
         .faint(row.hidden || view.is_cut(&row.name))

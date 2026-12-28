@@ -2,7 +2,7 @@
 //!
 //! The filter is not part of it, because it belongs to one visit of a folder.
 
-use onyx_fs::Stored;
+use onyx_fs::{Field, Stored};
 use serde_json::{Value, json};
 
 use crate::{Column, ColumnWidths, Direction, Order, SortBy};
@@ -85,6 +85,12 @@ const COLUMNS: Words<SortBy> = &[
     (SortBy::Name, "name"),
     (SortBy::Size, "size"),
     (SortBy::Modified, "modified"),
+    (SortBy::Kind, "type"),
+];
+const KEYS: Words<Column> = &[
+    (Column::Kind, "type"),
+    (Column::Size, "size"),
+    (Column::Modified, "modified"),
 ];
 const DIRECTIONS: Words<Direction> = &[
     (Direction::Ascending, "ascending"),
@@ -97,48 +103,86 @@ impl Stored for ViewSettings {
 
     fn parse(text: &str) -> (Self, bool) {
         let json: Value = serde_json::from_str(text).unwrap_or_default();
-        let mut understood = json["version"] == VERSION;
+        let (settings, understood) = Self::from_json(&json);
+        (settings, understood && json["version"] == VERSION)
+    }
+
+    fn to_text(&self) -> String {
+        let mut json = self.to_json();
+        json["version"] = VERSION.into();
+        format!("{json:#}\n")
+    }
+}
+
+/// As a part of another file. It is good enough if some of it is not understood.
+impl Field for ViewSettings {
+    fn read(json: &Value) -> Option<Self> {
+        json.is_object().then(|| Self::from_json(json).0)
+    }
+
+    fn write(&self) -> Value {
+        self.to_json()
+    }
+}
+
+impl ViewSettings {
+    fn from_json(json: &Value) -> (Self, bool) {
+        let mut understood = true;
         let usual = Self::default();
         let settings = Self {
-            layout: read(&json, "layout", LAYOUTS, usual.layout, &mut understood),
-            tile_size: read(&json, "tiles", SIZES, usual.tile_size, &mut understood),
+            layout: read(json, "layout", LAYOUTS, usual.layout, &mut understood),
+            tile_size: read(json, "tiles", SIZES, usual.tile_size, &mut understood),
             order: Order {
-                by: read(&json, "sort", COLUMNS, usual.order.by, &mut understood),
+                by: read(json, "sort", COLUMNS, usual.order.by, &mut understood),
                 direction: read(
-                    &json,
+                    json,
                     "direction",
                     DIRECTIONS,
                     usual.order.direction,
                     &mut understood,
                 ),
+                folders_first: switch(
+                    json,
+                    "folders first",
+                    usual.order.folders_first,
+                    &mut understood,
+                ),
             },
-            show_hidden: match json.get("hidden") {
-                None => usual.show_hidden,
-                Some(value) => value.as_bool().unwrap_or_else(|| {
-                    understood = false;
-                    usual.show_hidden
-                }),
-            },
-            columns: read_columns(&json, &mut understood),
+            show_hidden: switch(json, "hidden", usual.show_hidden, &mut understood),
+            columns: read_columns(json, &mut understood),
         };
         (settings, understood)
     }
 
-    fn to_text(&self) -> String {
-        let json = json!({
-            "version": VERSION,
+    fn to_json(self) -> Value {
+        let shown = Column::ALL.map(|column| (column, self.columns.is_wanted(column)));
+        let shown = shown.iter().filter(|(_, is_wanted)| *is_wanted);
+        let shown: Vec<_> = shown
+            .filter_map(|(column, _)| word(KEYS, *column))
+            .collect();
+        json!({
             "layout": word(LAYOUTS, self.layout),
             "tiles": word(SIZES, self.tile_size),
             "sort": word(COLUMNS, self.order.by),
             "direction": word(DIRECTIONS, self.order.direction),
+            "folders first": self.order.folders_first,
             "hidden": self.show_hidden,
+            "shown": shown,
             "columns": {
+                "type": self.columns.get(Column::Kind),
                 "size": self.columns.get(Column::Size),
                 "modified": self.columns.get(Column::Modified),
             },
-        });
-        format!("{json:#}\n")
+        })
     }
+}
+
+fn switch(json: &Value, key: &str, usual: bool, understood: &mut bool) -> bool {
+    let Some(value) = json.get(key) else {
+        return usual;
+    };
+    *understood &= value.is_boolean();
+    value.as_bool().unwrap_or(usual)
 }
 
 /// A choice from the file. A missing one is a normal way to ask for the usual.
@@ -153,13 +197,22 @@ fn read<T: Copy>(json: &Value, key: &str, words: Words<T>, usual: T, understood:
 
 fn read_columns(json: &Value, understood: &mut bool) -> ColumnWidths {
     let mut widths = ColumnWidths::default();
-    for (column, key) in [(Column::Size, "size"), (Column::Modified, "modified")] {
+    if let Some(shown) = json.get("shown") {
+        let shown = shown.as_array();
+        *understood &= shown.is_some();
+        for (column, key) in KEYS {
+            if let Some(shown) = shown {
+                widths = widths.show(*column, shown.iter().any(|word| word == key));
+            }
+        }
+    }
+    for (column, key) in KEYS {
         let Some(value) = json.get("columns").and_then(|columns| columns.get(key)) else {
             continue;
         };
         let width = value.as_u64().and_then(|width| u16::try_from(width).ok());
         *understood &= width.is_some();
-        widths = width.map_or(widths, |width| widths.with(column, width));
+        widths = width.map_or(widths, |width| widths.with(*column, width));
     }
     widths
 }
@@ -178,17 +231,21 @@ mod tests {
     fn every_choice_survives_a_round_trip() {
         for (layout, _) in LAYOUTS {
             for (tile_size, _) in SIZES {
-                for by in [SortBy::Name, SortBy::Size, SortBy::Modified] {
+                for (by, _) in COLUMNS {
                     for (direction, _) in DIRECTIONS {
                         let settings = ViewSettings {
                             layout: *layout,
                             tile_size: *tile_size,
                             order: Order {
-                                by,
+                                by: *by,
                                 direction: *direction,
+                                folders_first: *layout == Layout::List,
                             },
                             show_hidden: *layout == Layout::Grid,
-                            columns: ColumnWidths::default().with(Column::Size, 120),
+                            columns: ColumnWidths::default()
+                                .with(Column::Size, 120)
+                                .show(Column::Kind, *layout == Layout::Grid)
+                                .show(Column::Modified, false),
                         };
                         let text = settings.to_text();
                         assert_eq!(ViewSettings::parse(&text), (settings, true), "{text}");

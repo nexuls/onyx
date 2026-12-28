@@ -1,6 +1,6 @@
 //! [`Order`]: how rows are sorted.
 //!
-//! Folders always come first. Every order ends by comparing the exact names,
+//! Folders come first, unless the user wants them among the files. Every order ends by comparing the exact names,
 //! which are unique in a folder, so no two rows are ever equal. Binary search
 //! depends on that.
 
@@ -17,6 +17,8 @@ pub enum SortBy {
     Size,
     /// Time of the last change.
     Modified,
+    /// What the names end in, so that files of one kind lie together.
+    Kind,
 }
 
 /// Which end comes first.
@@ -35,6 +37,8 @@ pub struct Order {
     pub by: SortBy,
     /// Which end comes first.
     pub direction: Direction,
+    /// Whether folders come before all files.
+    pub folders_first: bool,
 }
 
 impl Default for Order {
@@ -42,6 +46,7 @@ impl Default for Order {
         Self {
             by: SortBy::Name,
             direction: Direction::Ascending,
+            folders_first: true,
         }
     }
 }
@@ -59,22 +64,31 @@ impl Order {
             }
         } else {
             match by {
-                SortBy::Name => Direction::Ascending,
+                SortBy::Name | SortBy::Kind => Direction::Ascending,
                 SortBy::Size | SortBy::Modified => Direction::Descending,
             }
         };
-        Self { by, direction }
+        Self {
+            by,
+            direction,
+            ..self
+        }
     }
 
     /// Compares two rows. Equal only for rows of the same name.
     #[must_use]
     pub fn compare(self, a: &Row, b: &Row) -> Ordering {
-        let folders_first = b.kind.opens_as_folder().cmp(&a.kind.opens_as_folder());
+        let folders_first = if self.folders_first {
+            b.kind.opens_as_folder().cmp(&a.kind.opens_as_folder())
+        } else {
+            Ordering::Equal
+        };
         let by_name = || a.key().cmp(b.key()).then_with(|| a.name.cmp(&b.name));
         let decided = match self.by {
             SortBy::Name => by_name(),
             SortBy::Size => (a.kind.size(), a.items()).cmp(&(b.kind.size(), b.items())),
             SortBy::Modified => a.modified.cmp(&b.modified),
+            SortBy::Kind => a.ending().cmp(&b.ending()),
         };
         let directed = match self.direction {
             Direction::Ascending => decided,
@@ -147,6 +161,25 @@ mod tests {
         assert_eq!(names, ["c", "b", "a", "d"]);
     }
 
+    #[test]
+    fn folders_can_lie_among_the_files() {
+        let mixed = Order {
+            folders_first: false,
+            ..Order::default()
+        };
+        assert_eq!(names(mixed), ["a2", "a10", "b", "lib", "zoo"]);
+    }
+
+    #[test]
+    fn files_of_one_kind_lie_together() {
+        let order = Order::default().after_click(SortBy::Kind);
+        let mut rows =
+            ["b.txt", "a", "z.PNG", "c.png", ".bashrc"].map(|name| row(name, Some(1), 0));
+        rows.sort_by(|a, b| order.compare(a, b));
+        let names = rows.map(|row| row.name.display().to_string());
+        assert_eq!(names, [".bashrc", "a", "c.png", "z.PNG", "b.txt"]);
+    }
+
     fn any_row() -> impl Strategy<Value = Row> {
         ("[aA01]{1,4}", prop::option::of(0..3_u64), 0..3_u64)
             .prop_map(|(name, size, modified)| row(&name, size, modified))
@@ -155,9 +188,12 @@ mod tests {
     proptest! {
         #[test]
         fn every_order_is_total(a in any_row(), b in any_row(), c in any_row()) {
-            for by in [SortBy::Name, SortBy::Size, SortBy::Modified] {
-                for direction in [Direction::Ascending, Direction::Descending] {
-                    let order = Order { by, direction };
+            for by in [SortBy::Name, SortBy::Size, SortBy::Modified, SortBy::Kind] {
+                for (direction, folders_first) in [
+                    (Direction::Ascending, true),
+                    (Direction::Descending, false),
+                ] {
+                    let order = Order { by, direction, folders_first };
                     let compare = |x, y| order.compare(x, y);
                     prop_assert_eq!(compare(&a, &b), compare(&b, &a).reverse());
                     if compare(&a, &b).is_le() && compare(&b, &c).is_le() {

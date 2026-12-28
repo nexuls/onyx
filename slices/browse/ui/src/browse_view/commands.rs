@@ -1,16 +1,14 @@
 //! What keys and clicks do in a folder view.
 
 use std::sync::Arc;
-use std::time::Instant;
 
-use gpui_kit::{Context, KeyDownEvent, Modifiers, ScrollStrategy, Window};
-use onyx_browse::{Click, Row, SortBy, Step, Visit};
+use gpui_kit::{Context, Modifiers, MouseButton, MouseDownEvent, ScrollStrategy, Window};
+use onyx_browse::{Click, Habits, Opening, Row, SortBy, Step, Visit};
 use onyx_core::{AbsPath, EntryName, NonEmpty, Permissions};
-use onyx_ui::let_go_of_files;
+use onyx_ui::{ActiveSettings as _, let_go_of_files};
 
 use super::BrowseView;
 use super::band::how;
-use crate::typing::Find;
 use crate::{BrowseEvent, Means};
 
 impl BrowseView {
@@ -110,6 +108,19 @@ impl BrowseView {
         fits.then(|| self.folder().join(&rows.first().name))
     }
 
+    /// Opens what the first of two clicks chose, if the files have made room in between.
+    /// The pointer stands still, but another file may lie below it, or none.
+    pub(super) fn finish_clicks(&mut self, event: &MouseDownEvent, cx: &mut Context<Self>) -> bool {
+        let is_second = event.click_count == 2 && event.button == MouseButton::Left;
+        let made_room = std::mem::take(&mut self.made_room);
+        let opens = is_second && made_room && how(event.modifiers, cx) == Click::Only;
+        if opens {
+            self.finished_clicks = true;
+            self.open_cursor(cx);
+        }
+        opens
+    }
+
     pub(crate) fn click_row(
         &mut self,
         position: usize,
@@ -117,6 +128,10 @@ impl BrowseView {
         count: usize,
         cx: &mut Context<Self>,
     ) {
+        // The press has opened the file already.
+        if std::mem::take(&mut self.finished_clicks) && count == 2 {
+            return;
+        }
         let click = how(held, cx);
         // The files may have moved between two clicks. Then the second one is on another
         // file, which nobody wants to open.
@@ -124,7 +139,12 @@ impl BrowseView {
         self.with_rows(Means::Mouse, cx, |view, rows| {
             view.selection.click(rows, position, click);
         });
-        if count == 2 && click == Click::Only && same {
+        let opens = match cx.settings::<Habits>().opening {
+            Opening::DoubleClick => count == 2 && same,
+            // The second of two clicks meant what the first one did.
+            Opening::SingleClick => count == 1,
+        };
+        if opens && click == Click::Only {
             self.open_cursor(cx);
         }
     }
@@ -217,47 +237,6 @@ impl BrowseView {
         } else {
             self.open_filter(window, cx);
         }
-    }
-
-    /// A letter jumps to the next name that starts with it.
-    pub(super) fn type_to_find(
-        &mut self,
-        event: &KeyDownEvent,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        // The header lies in the list, but its keys are its own.
-        if !self.focus.is_focused(window) {
-            return;
-        }
-        let Self {
-            typing,
-            screen,
-            selection,
-            ..
-        } = self;
-        let super::Screen::Showing(snapshot) = screen else {
-            return;
-        };
-        let Some(rows) = snapshot.listing.rows() else {
-            return;
-        };
-        let Some(find) = typing.press(&event.keystroke, Instant::now()) else {
-            return;
-        };
-        let cursor = selection.cursor().and_then(|row| rows.locate(row).ok());
-        let found = match find {
-            Find::Here(text) => rows.find(text, cursor.unwrap_or(0)),
-            Find::Next(text) => rows.find(text, cursor.map_or(0, |cursor| cursor + 1)),
-        };
-        if let Some(position) = found {
-            selection.click(rows, position, Click::Only);
-            self.reveal(position, ScrollStrategy::Center);
-            self.update_status();
-            cx.emit(BrowseEvent::Chosen(Means::Keys));
-            cx.notify();
-        }
-        cx.stop_propagation();
     }
 
     /// Changes the selection, which needs the rows of the same view.

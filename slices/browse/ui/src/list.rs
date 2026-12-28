@@ -6,10 +6,10 @@ use gpui_kit::component::scroll::ScrollableElement as _;
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, Axis, Context, Window, canvas, div, px, uniform_list};
 use jiff::ZonedDateTime;
-use onyx_browse::Order;
+use onyx_browse::{Habits, Order};
 use onyx_ui::components::EntryRow;
 use onyx_ui::tokens::{Density, space};
-use onyx_ui::{ActiveStrata as _, ToHsla as _, date_in_words, scroll_fade};
+use onyx_ui::{ActiveSettings as _, ActiveStrata as _, ToHsla as _, date_in_words, scroll_fade};
 
 use crate::browse_view::{Arrangement, icon_side};
 use crate::entries::{entry_id, with_handlers};
@@ -83,6 +83,7 @@ fn rows(
     };
     let columns = view.shown_columns();
     let now = ZonedDateTime::now();
+    let shows_endings = cx.settings::<Habits>().extensions;
     let cursor = view.selection.cursor().map(|row| &row.name);
     // The rows may have changed since the list was measured.
     let visible = range.zip(pictures);
@@ -94,6 +95,13 @@ fn rows(
             let name = entry_id(row);
             let target = view.is_target(&row.name);
             let element = EntryRow::new(name.clone(), row.category, name)
+                .when_some(
+                    words::short_name(row).filter(|_| !shows_endings),
+                    EntryRow::shown_as,
+                )
+                .when_some(columns.kind, |line, width| {
+                    line.kind(px(width.into()), words::kind(row))
+                })
                 .when_some(columns.size, |line, width| {
                     line.size(px(width.into()), words::size(row))
                 })

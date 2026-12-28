@@ -17,6 +17,28 @@ pub(crate) fn size(row: &Row) -> String {
     }
 }
 
+/// The column with the kind of file. The ending says more to most people than a long name
+/// for it would.
+pub(crate) fn kind(row: &Row) -> String {
+    match row.kind {
+        EntryKind::Folder => "Folder".into(),
+        EntryKind::Link(_) => "Link".into(),
+        EntryKind::Special => "Device".into(),
+        EntryKind::File { .. } | EntryKind::Unreadable => row
+            .ending()
+            .map_or_else(|| "File".into(), str::to_uppercase),
+    }
+}
+
+/// The name without what it ends in, if it can be left out.
+pub(crate) fn short_name(row: &Row) -> Option<String> {
+    let ending = row.ending()?;
+    let name = row.name.display().to_string();
+    // Lower case can have another length than the name itself.
+    let (short, last) = name.rsplit_once('.')?;
+    (last.to_lowercase() == ending).then(|| short.to_owned())
+}
+
 /// What is selected, or else what is there.
 pub(crate) fn status(rows: &Rows, selection: &Selection) -> String {
     let Some(chosen) = selection.rows(rows) else {
@@ -73,7 +95,30 @@ pub(crate) fn failure(error: &FolderError) -> (&'static str, String) {
 
 #[cfg(test)]
 mod tests {
+    use onyx_core::{Category, Entry, EntryName};
+
     use super::*;
+
+    #[test]
+    fn endings_can_be_left_out_and_say_what_a_file_is() {
+        let said = |name: &str, kind| {
+            let row = Row::new(Entry {
+                name: EntryName::parse(name).unwrap(),
+                kind,
+                category: Category::Other,
+                modified: None,
+                permissions: None,
+                hidden: false,
+            });
+            (short_name(&row), super::kind(&row))
+        };
+        let size = ByteSize::new(1);
+        let file = |name| said(name, EntryKind::File { size });
+        assert_eq!(file("a.b.pdf"), (Some("a.b".into()), "PDF".into()));
+        assert_eq!(file(".profile"), (None, "File".into()));
+        assert_eq!(file("README"), (None, "File".into()));
+        assert_eq!(said("v1.2", EntryKind::Folder), (None, "Folder".into()));
+    }
 
     #[test]
     fn counts_agree_with_their_noun() {

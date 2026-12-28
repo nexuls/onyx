@@ -37,6 +37,7 @@ impl BrowseView {
         if let Some(beside) = &mut self.beside {
             beside.room = room;
         }
+        self.made_room = true;
         self.set_width(width, cx);
         cx.notify();
     }
@@ -75,6 +76,12 @@ impl BrowseView {
         );
         let beside = self.beside.as_ref().map(|beside| {
             let place = div().absolute().top_0().bottom_0().right_0();
+            // It may have come between two clicks, right below the pointer.
+            let place = place.capture_any_mouse_down(cx.listener(|view, event, _, cx| {
+                if view.finish_clicks(event, cx) {
+                    cx.stop_propagation();
+                }
+            }));
             place.child(beside.view.clone())
         });
         div()

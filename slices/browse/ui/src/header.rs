@@ -48,6 +48,10 @@ pub(crate) fn header(
     let name = title("Name", SortBy::Name, order, cx)
         .flex_1()
         .test_support();
+    let kind = columns.kind.map(|width| {
+        let title = title("Type", SortBy::Kind, order, cx);
+        beside(Column::Kind, px(width.into()), title, "Resize type", cx)
+    });
     let size = columns.size.map(|width| {
         let title = title("Size", SortBy::Size, order, cx);
         beside(Column::Size, px(width.into()), title, "Resize size", cx)
@@ -83,8 +87,12 @@ pub(crate) fn header(
                 // Where the column ends does not change, because the name gives
                 // and takes the room.
                 let mut end = event.bounds.right() - padding();
-                if let (Column::Size, Some(date)) = (column, columns.modified) {
-                    end -= px(date.into()) + space::SMALL;
+                let after = Column::ALL
+                    .into_iter()
+                    .rev()
+                    .take_while(|other| *other != column);
+                for width in after.filter_map(|column| columns.get(column)) {
+                    end -= px(width.into()) + space::SMALL;
                 }
                 let start = event.event.position.x + space::SMALL / 2.0;
                 view.drag_column(column, end - start, cx);
@@ -99,6 +107,7 @@ pub(crate) fn header(
         .text_size(text::SMALL)
         .text_color(muted)
         .child(name)
+        .children(kind)
         .children(size)
         .children(modified)
 }
