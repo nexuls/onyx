@@ -23,6 +23,16 @@ impl Elsewhere {
         self.0.is_empty()
     }
 
+    /// The names of all of them, such as `image/png`.
+    pub fn names(&self) -> impl Iterator<Item = &str> {
+        self.0.iter().map(String::as_str)
+    }
+
+    /// From now on Onyx opens files of this type again.
+    pub fn remove_name(&mut self, name: &str) {
+        self.0.remove(name);
+    }
+
     /// Whether another app opens these files.
     #[must_use]
     pub fn has(&self, kind: &FileKind) -> bool {
