@@ -10,6 +10,7 @@ use gpui_kit::{
     TestAppContext, VisualTestContext, point, px,
 };
 use onyx_editor::PictureSource;
+use onyx_theme::{Appearance, Look};
 use onyx_ui::main_key;
 use onyx_ui::tokens::space;
 
@@ -69,6 +70,38 @@ async fn pictures_from_the_web_wait_for_a_click_in_each_file(cx: &mut TestAppCon
 }
 
 #[gpui_kit::test]
+async fn a_picture_follows_the_theme(cx: &mut TestAppContext) {
+    // As on GitHub, where the address of the image is for those who know no `picture`.
+    let content = "<p align=\"center\">\n  <picture>\n    \
+        <source media=\"(prefers-color-scheme: dark)\" srcset=\"on-dark.svg\">\n    \
+        <source media=\"(prefers-color-scheme: light)\" srcset=\"https://example.org/a.svg\">\n    \
+        <img src=\"plain.svg\" width=\"320\">\n  </picture>\n</p>\n";
+    let setup = Setup::new("a.md", content, cx).await;
+    let asked = noting(&setup, cx);
+    let look = |appearance| Look::strata(appearance);
+    cx.update(|cx| onyx_ui::set_look(look(Appearance::Dark), cx));
+    draw(&setup, cx);
+    let names = || {
+        let asked = asked.borrow();
+        let names = asked.iter().map(|source| match source {
+            PictureSource::File(path) => path.as_path().file_name().unwrap().to_owned(),
+            PictureSource::Web(_) | PictureSource::Within(_) => panic!("{source:?} was read"),
+        });
+        names.collect::<Vec<_>>()
+    };
+    assert_eq!(names(), ["on-dark.svg"]);
+
+    // The one for light themes is in the web, so it waits for a click like any other.
+    cx.update(|cx| onyx_ui::set_look(look(Appearance::Light), cx));
+    draw(&setup, cx);
+    assert_eq!(names(), ["on-dark.svg"]);
+    setup.click("Load images", cx);
+    draw(&setup, cx);
+    let web = PictureSource::Web("https://example.org/a.svg".into());
+    assert_eq!(asked.borrow().last(), Some(&web));
+}
+
+#[gpui_kit::test]
 async fn only_pictures_from_the_web_are_offered(cx: &mut TestAppContext) {
     for (content, is_offered) in [
         ("![a](a.png) [b](https://example.org)", false),
@@ -76,6 +109,11 @@ async fn only_pictures_from_the_web_are_offered(cx: &mut TestAppContext) {
         ("- > ![a](https://example.org/a.png)", true),
         ("![a][b]\n\n[b]: https://example.org/a.png", true),
         ("<img src=\"https://example.org/a.png\">", true),
+        (
+            "a <picture><source media=\"(prefers-color-scheme: dark)\" \
+                srcset=\"https://example.org/a.png\"><img src=\"a.png\"></picture>",
+            true,
+        ),
     ] {
         let setup = Setup::new("a.md", content, cx).await;
         noting(&setup, cx);

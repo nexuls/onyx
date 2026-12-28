@@ -8,9 +8,9 @@ use gpui_kit::component::text::TextViewState;
 use gpui_kit::component::{Icon, Sizable as _};
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, Context, ImageCacheError, RenderImage, Role, SharedString, div, px};
-use onyx_editor::PictureSource;
+use onyx_editor::{Ground, PictureSource};
 use onyx_ui::components::{Room, word_button};
-use onyx_ui::tokens::space;
+use onyx_ui::tokens::{Appearance, space};
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
 
 use super::super::EditorView;
@@ -68,9 +68,15 @@ impl EditorView {
 
     /// Asked in every frame that has the picture in sight, so it never waits.
     pub(super) fn picture(&mut self, address: &SharedString, cx: &mut Context<Self>) -> Drawing {
+        let ground = match cx.strata().palette().appearance {
+            Appearance::Dark => Ground::Dark,
+            Appearance::Light => Ground::Light,
+        };
         let Some(page) = &mut self.page else {
             return Some(Err(missing()));
         };
+        let themed = page.themed.instead_of(address, ground);
+        let address = &themed.map_or_else(|| address.clone(), SharedString::from);
         match page.album.get(address) {
             Some(Drawn::Ready(image)) => return Some(Ok(Arc::clone(image))),
             Some(Drawn::Coming { .. }) => return None,

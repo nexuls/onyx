@@ -57,7 +57,8 @@ impl Found {
             Node::Definition(place) => self.has_named_addresses |= is_web(&place.url),
             Node::Html(html) => {
                 let html = html.value.to_ascii_lowercase();
-                self.has_web_pictures |= html.contains("<img") && html.contains("http");
+                let has_pictures = html.contains("<img") || html.contains("<source");
+                self.has_web_pictures |= has_pictures && html.contains("http");
             }
             _ => {}
         }

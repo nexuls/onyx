@@ -15,7 +15,7 @@ use gpui_kit::{
     AnyElement, App, Context, Entity, Hsla, ImageSource, Pixels, Role, SharedString, Subscription,
     Window, div, px,
 };
-use onyx_editor::{Link, find_heading, is_markdown};
+use onyx_editor::{Link, ThemedPictures, find_heading, is_markdown};
 use onyx_ui::page::{Space, bright, column, style, with_end};
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
 
@@ -40,6 +40,7 @@ pub(super) struct Page {
     /// Words in italics, and the colour they were last given.
     italics: (Vec<Range<usize>>, Option<Hsla>),
     album: Album,
+    themed: ThemedPictures,
     _release: Subscription,
 }
 
@@ -81,6 +82,7 @@ impl Page {
             has_web_pictures: false,
             italics: (Vec::new(), None),
             album: Album::default(),
+            themed: ThemedPictures::default(),
             _release: release,
         })
     }
@@ -127,7 +129,9 @@ impl EditorView {
         let Some(page) = self.page.as_mut().filter(|page| page.side == Side::Page) else {
             return;
         };
-        let text = with_end(self.editor.read(cx).text().to_string());
+        let text = self.editor.read(cx).text().to_string();
+        page.themed = ThemedPictures::find(&text);
+        let text = with_end(text);
         page.view.update(cx, |view, cx| view.set_text(&text, cx));
     }
 

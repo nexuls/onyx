@@ -21,4 +21,5 @@ onyx-ui.workspace = true
 [dev-dependencies]
 gpui-kit = { workspace = true, features = ["test-support"] }
 onyx-testkit.workspace = true
+onyx-theme.workspace = true
 onyx-ui = { workspace = true, features = ["test-support"] }

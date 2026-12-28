@@ -99,7 +99,7 @@ Milestones are described in the [roadmap](../plans/roadmap.md).
 | PRV-02 | Quick preview in a dialog on Space | M7 | done |
 | PRV-03 | Images, including SVG and animated GIF: zoom, pan, rotate view | M7 | building |
 | PRV-04 | Text and code with syntax highlighting, changed right in the sidebar and the quick preview | M7 | done |
-| PRV-05 | Markdown (GFM) as a page, with a button to its source. Images from the web only after a click, for each file, until Onyx ends | M7 | done |
+| PRV-05 | Markdown (GFM) as a page, with a button to its source. Pictures for dark and light themes (`<picture>`) follow the theme. Images from the web only after a click, for each file, until Onyx ends | M7 | done |
 | PRV-06 | PDF: pages, zoom, small pages, outline, find, choose and copy text, links, password | M7 | done |
 | PRV-07 | Audio playback with cover art and tags | M7 | done |
 | PRV-08 | Video playback | M7 | done |

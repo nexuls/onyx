@@ -49,6 +49,6 @@ In the sidebar, press **Show its pages** first.
 
 ![A Markdown page beside the files](../images/aside-page-dark.png)
 
-Markdown is shown as a page. `Ctrl+Shift+V` turns it to its source and back. You can tick tasks right on the page.
+Markdown is shown as a page. `Ctrl+Shift+V` turns it to its source and back. You can tick tasks right on the page. Pictures made for dark and light themes, as on GitHub, follow the theme of Onyx.
 
 **Pictures from the web are not loaded** until you press **Load images**, because loading them tells their owner that you are reading.

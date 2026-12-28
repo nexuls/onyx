@@ -8,6 +8,13 @@ Newest entry first. Each entry says what changed, how it was checked, and what w
 
 ## Log
 
+### 2026-12-28: Pictures for dark and light themes in Markdown
+
+- **A `<picture>` follows the theme of Onyx** (PRV-05), as on GitHub. The Kit draws only its `img`, so the logo in our own README was black on black. The page now asks for the address of the `source` that suits the theme, also after the theme changes.
+- **Only `prefers-color-scheme` counts.** With other conditions the `img` stays. Pictures from the web wait for "Load images" as before.
+- **Checked:** `cargo xtask check`, and our README in the running app on dark and light.
+- **Left open:** notes such as `[!WARNING]` are shown as plain quotes, see [upcoming](upcoming.md#bugs).
+
 ### 2026-12-28: Documents for people
 
 - **`README.md`, `CONTRIBUTING.md` and `docs/`** are new. `docs/guide` explains the app to those who use it, without code; `docs/project` is for those who read or judge the code. They are a dated snapshot; the facts keep their home in `.agents`.
