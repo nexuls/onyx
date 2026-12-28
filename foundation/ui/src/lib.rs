@@ -41,7 +41,7 @@ pub use in_use::{
 pub use line::{figures, fitted_line, shaped_line};
 pub use logo::{Assets, Logo, Symbol, logo, wordmark, wordmark_width};
 pub use menu::{MenuCommands, menu_row};
-pub use shortcuts::{Shortcut, ShortcutGroup};
+pub use shortcuts::{Shortcut, ShortcutGroup, with_key};
 pub use theme::{
     ActiveStrata, Strata, ToHsla, appearance_of, init, set_density, set_fonts, set_look, shows,
 };

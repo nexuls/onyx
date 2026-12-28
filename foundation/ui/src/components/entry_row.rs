@@ -31,6 +31,9 @@ pub struct EntryRow {
     base: Stateful<Div>,
     category: Category,
     name: SharedString,
+    /// What is drawn in place of the name.
+    short: Option<SharedString>,
+    kind: Option<(Pixels, SharedString)>,
     size: Option<(Pixels, SharedString)>,
     modified: Option<(Pixels, SharedString)>,
     selected: bool,
@@ -54,6 +57,8 @@ impl EntryRow {
             base: div().id(id),
             category,
             name: name.into(),
+            short: None,
+            kind: None,
             size: None,
             modified: None,
             selected: false,
@@ -70,6 +75,21 @@ impl EntryRow {
     #[must_use]
     pub fn picture_side(cx: &App) -> Pixels {
         cx.strata().density.icon_size() * 1.4
+    }
+
+    /// Draws a shorter name. Icons and screen readers still get the whole one.
+    #[must_use]
+    pub fn shown_as(mut self, short: impl Into<SharedString>) -> Self {
+        self.short = Some(short.into());
+        self
+    }
+
+    /// The width and text of the column with the kind of file. Leave it out where there is
+    /// none.
+    #[must_use]
+    pub fn kind(mut self, width: Pixels, text: impl Into<SharedString>) -> Self {
+        self.kind = Some((width, text.into()));
+        self
     }
 
     /// The width and text of the size column. Leave it out where there is none.
@@ -158,6 +178,7 @@ impl RenderOnce for EntryRow {
         // The place of the name, a little wider for the frame of a field.
         let start = space::SMALL * 2.0 + strata.density.icon_size() - space::TIGHT;
         let columns = [
+            self.kind.as_ref().map(|(width, _)| *width),
             self.size.as_ref().map(|(width, _)| *width),
             self.modified.as_ref().map(|(width, _)| *width),
         ];
@@ -172,13 +193,14 @@ impl RenderOnce for EntryRow {
         });
         let name = match &editor {
             Some(_) => SharedString::default(),
-            None => self.name.clone(),
+            None => self.short.unwrap_or_else(|| self.name.clone()),
         };
         let cells = Cells {
             icon: FileIcon::new(self.category)
                 .named(self.name.clone())
                 .picture(self.picture),
             name,
+            kind: self.kind,
             size: self.size,
             modified: self.modified,
             mark: self.mark,

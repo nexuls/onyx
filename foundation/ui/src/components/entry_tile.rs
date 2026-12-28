@@ -29,6 +29,8 @@ pub struct EntryTile {
     base: Stateful<Div>,
     category: Category,
     name: SharedString,
+    /// What is drawn in place of the name.
+    short: Option<SharedString>,
     icon: Pixels,
     selected: bool,
     cursor: bool,
@@ -52,6 +54,7 @@ impl EntryTile {
             base: div().id(id),
             category,
             name: name.into(),
+            short: None,
             icon,
             selected: false,
             cursor: false,
@@ -61,6 +64,13 @@ impl EntryTile {
             editor: None,
             picture: None,
         }
+    }
+
+    /// Draws a shorter name. Icons and screen readers still get the whole one.
+    #[must_use]
+    pub fn shown_as(mut self, short: impl Into<SharedString>) -> Self {
+        self.short = Some(short.into());
+        self
     }
 
     /// The height of a tile, which a grid needs before drawing any.
@@ -207,7 +217,7 @@ impl RenderOnce for EntryTile {
                     })
                     .map(|name| match self.editor {
                         Some(editor) => name.child(editor),
-                        None => name.child(self.name),
+                        None => name.child(self.short.unwrap_or(self.name)),
                     }),
             )
             .test_support()

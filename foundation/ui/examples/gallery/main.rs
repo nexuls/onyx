@@ -8,6 +8,7 @@
 //! The first opens a window. The second draws both themes to PNG files without
 //! one, which is how to review a visual change.
 
+mod controls;
 mod page;
 
 use std::path::Path;

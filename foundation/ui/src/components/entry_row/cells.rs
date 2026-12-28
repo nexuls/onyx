@@ -24,6 +24,7 @@ pub(super) struct Cells {
     pub(super) icon: FileIcon,
     pub(super) name: SharedString,
     /// The width of the column and its text.
+    pub(super) kind: Option<(Pixels, SharedString)>,
     pub(super) size: Option<(Pixels, SharedString)>,
     pub(super) modified: Option<(Pixels, SharedString)>,
     /// A letter between the name and the columns.
@@ -62,12 +63,12 @@ impl Cells {
 
     fn place(self, bounds: Bounds<Pixels>, window: &mut Window, cx: &mut App) -> Placed {
         let style = window.text_style();
-        let mut lines = Vec::with_capacity(4);
+        let mut lines = Vec::with_capacity(5);
 
         // The columns take their room from the right, and the name gets the rest.
         let mut end = bounds.right();
         let muted = cx.strata().palette().muted.hsla();
-        for (width, text) in [self.modified, self.size].into_iter().flatten() {
+        for (width, text) in [self.modified, self.size, self.kind].into_iter().flatten() {
             let mut style = style.clone();
             style.color = muted;
             style.font_features = figures();

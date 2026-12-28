@@ -3,7 +3,7 @@
 //! Each slice describes its own commands. The keys are not written down again
 //! but asked from the key bindings in use, so the list cannot become wrong.
 
-use gpui_kit::{Action, App};
+use gpui_kit::{Action, App, SharedString};
 
 use crate::components::KeyCaps;
 
@@ -113,6 +113,20 @@ impl Shortcut {
         };
         actions.iter().map(|action| action.name())
     }
+}
+
+/// Words for a tooltip with the key of the command behind them: `Settings (Ctrl+,)`. The key
+/// is asked from the bindings, so it stays right when the user takes another.
+#[must_use]
+pub fn with_key(words: &str, action: &dyn Action, cx: &App) -> SharedString {
+    let bindings = cx.key_bindings();
+    let bindings = bindings.borrow();
+    // The one that was bound last is the one that people see elsewhere.
+    let key = bindings.bindings_for_action(action).last();
+    key.map_or_else(
+        || words.to_owned().into(),
+        |key| format!("{words} ({})", KeyCaps::of(key).text()).into(),
+    )
 }
 
 #[cfg(test)]

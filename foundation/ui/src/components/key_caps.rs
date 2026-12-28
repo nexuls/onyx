@@ -3,7 +3,8 @@
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    App, IntoElement, KeyBinding, Modifiers, RenderOnce, Role, SharedString, Window, div, px,
+    App, IntoElement, KeyBinding, Keystroke, Modifiers, OperatingSystem, RenderOnce, Role,
+    SharedString, Window, div, px,
 };
 
 use crate::tokens::{space, text};
@@ -23,6 +24,20 @@ impl KeyCaps {
             keys.flat_map(|stroke| caps(*stroke.modifiers(), stroke.key(), apple))
                 .collect(),
         )
+    }
+
+    /// The keys as they are written in the settings, such as `ctrl-t`.
+    #[must_use]
+    pub fn written(keys: &str) -> Self {
+        let apple = cfg!(target_os = "macos");
+        let strokes = keys.split_whitespace().map(|key| {
+            let stroke = Keystroke::parse_with_os(key, OperatingSystem::Unknown);
+            stroke.map_or_else(
+                |_| vec![key.to_owned().into()],
+                |stroke| caps(stroke.modifiers, &stroke.key, apple),
+            )
+        });
+        Self(strokes.flatten().collect())
     }
 
     /// A word instead of a key, for what has no binding.

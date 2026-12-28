@@ -1,17 +1,14 @@
 //! The gallery page itself: layers, veins, categories and components.
 
 use gpui_kit::assets::IconName;
-use gpui_kit::component::Selectable as _;
-use gpui_kit::component::button::ButtonVariants as _;
 use gpui_kit::prelude::*;
-use gpui_kit::{App, Axis, Context, KeyBinding, NoAction, SharedString, Window, div, px};
-use onyx_core::{ByteSize, Capacity, Category, Mark};
-use onyx_ui::components::{
-    Available as _, CapacityBar, EntryRow, FileIcon, FittedRow, KeyCaps, PageTab, PageTabs,
-    ResizeHandle, Room, Segments, SettingsGroup, SettingsRow, VeinBand, icon_button, word_button,
-};
-use onyx_ui::tokens::{Color, Density, Palette, RowSizes as _, Vein, radius, space};
+use gpui_kit::{App, Context, SharedString, Window, div, px};
+use onyx_core::{Category, Mark};
+use onyx_ui::components::{EntryRow, FileIcon, PageTab, PageTabs, VeinBand};
+use onyx_ui::tokens::{Color, Palette, Vein, radius, space};
 use onyx_ui::{ActiveStrata as _, Logo, ToHsla as _, logo, wordmark};
+
+use crate::controls::{controls, settings};
 
 /// The view that shows everything.
 pub(crate) struct Gallery;
@@ -51,7 +48,7 @@ fn columns() -> gpui_kit::Div {
 }
 
 /// A titled part of the page.
-fn section(title: &'static str, palette: &Palette) -> gpui_kit::Div {
+pub(crate) fn section(title: &'static str, palette: &Palette) -> gpui_kit::Div {
     div()
         .flex()
         .flex_col()
@@ -67,7 +64,7 @@ fn section(title: &'static str, palette: &Palette) -> gpui_kit::Div {
 }
 
 /// A surface like the one files are shown on.
-fn sheet(palette: &Palette) -> gpui_kit::Div {
+pub(crate) fn sheet(palette: &Palette) -> gpui_kit::Div {
     div()
         .p(space::MEDIUM)
         .rounded(radius::PANEL)
@@ -176,88 +173,6 @@ fn rows(palette: &Palette) -> impl IntoElement {
     ))
 }
 
-fn controls(palette: &Palette) -> impl IntoElement {
-    let volume = |name: &'static str, total, free, vein| {
-        let capacity = Capacity::parse(ByteSize::new(total), ByteSize::new(free));
-        let capacity = capacity.expect("the sample numbers are consistent");
-        div()
-            .flex()
-            .flex_col()
-            .gap(space::TIGHT)
-            .text_sm()
-            .child(name)
-            .child(CapacityBar::new(name, capacity, vein))
-            .child(div().text_xs().child(format!("{} free", capacity.free())))
-    };
-    section("Volumes, buttons and density", palette).child(
-        sheet(palette)
-            .flex()
-            .flex_col()
-            .gap(space::MEDIUM)
-            .child(volume(
-                "System",
-                512_000_000_000,
-                210_000_000_000,
-                Vein::Azure,
-            ))
-            .child(volume(
-                "USB drive",
-                64_000_000_000,
-                2_100_000_000,
-                Vein::Amber,
-            ))
-            .children([Room::Row, Room::Bar, Room::Open].map(buttons))
-            .children([px(420.0), px(180.0)].map(|width| {
-                // Leaves out what matters least.
-                let row = FittedRow::default()
-                    .left(1, "main")
-                    .left(2, "4 changed")
-                    .right(0, "Ln 1, Col 1")
-                    .right(3, "UTF-8");
-                div().h(px(24.0)).w(width).text_xs().child(row)
-            }))
-            .child(
-                // Shows its line only under the pointer.
-                ResizeHandle::new("handle", "Resize", Axis::Vertical)
-                    .w_full()
-                    .h(space::GAP),
-            )
-            .child(
-                div()
-                    .flex()
-                    .gap(space::MEDIUM)
-                    .text_xs()
-                    .children(Density::ALL.map(|density| {
-                        div()
-                            .h(density.row_height())
-                            .px(space::SMALL)
-                            .flex()
-                            .items_center()
-                            .rounded(radius::CONTROL)
-                            .bg(palette.selection.hsla())
-                            .child(SharedString::from(format!("{density:?}")))
-                    })),
-            ),
-    )
-}
-
-/// The same buttons with the room they have in one kind of place.
-fn buttons(room: Room) -> impl IntoElement {
-    let icon = |id: &'static str, icon| icon_button(id, icon, room).tooltip(id);
-    div()
-        .id(SharedString::from(format!("{room:?}")))
-        .flex()
-        .items_center()
-        .gap(space::SMALL)
-        .child(icon("Hidden files", IconName::Eye).selected(true))
-        .child(icon("Up", IconName::ArrowUp))
-        .child(icon("Forward", IconName::ArrowRight).available(false))
-        .child(word_button("open", "Open", room).primary())
-        .child(word_button("rename", "Rename", room))
-        .child(word_button("trash", "Delete", room).danger())
-        .child(word_button("restore", "Put back", room).available(false))
-}
-
 fn tabs(palette: &Palette) -> impl IntoElement {
     let tab = |page, title, icon| PageTab { page, title, icon };
     let tabs = vec![
@@ -268,29 +183,4 @@ fn tabs(palette: &Palette) -> impl IntoElement {
     sheet(palette)
         .child(strip("with words"))
         .child(strip("only icons").only_icons())
-}
-
-fn settings(palette: &Palette) -> impl IntoElement {
-    let sizes = Density::ALL.map(|density| (density, density.title()));
-    let key = |keys: &'static str| KeyCaps::of(&KeyBinding::new(keys, NoAction, None));
-    sheet(palette).child(
-        SettingsGroup::new("A group")
-            .about("What its settings have in common.")
-            .child(
-                SettingsRow::new("Height of rows")
-                    .about("One of a few options.")
-                    .child(Segments::new(
-                        "Height of rows",
-                        Density::Regular,
-                        sizes,
-                        |_, _, _| {},
-                    )),
-            )
-            .child(
-                SettingsRow::new("New tab")
-                    .child(key("ctrl-shift-t"))
-                    .child(key("f5"))
-                    .child(key("up")),
-            ),
-    )
 }

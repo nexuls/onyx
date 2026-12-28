@@ -7,6 +7,7 @@ use gpui_kit::component::scroll::ScrollableElement as _;
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, Axis, Context, Role, Window, div};
 use onyx_properties::Facts;
+use onyx_ui::components::Loader;
 use onyx_ui::tokens::space;
 use onyx_ui::{ActiveStrata as _, ToHsla as _, scroll_fade};
 
@@ -17,8 +18,11 @@ impl Render for PropertiesView {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let palette = cx.strata().palette();
         let body = match &self.state {
-            // It answers before anyone could read a word about it.
-            State::Asked => div().flex_1().into_any_element(),
+            State::Asked => div()
+                .flex_1()
+                .min_h_0()
+                .child(Loader::new("properties-loader"))
+                .into_any_element(),
             State::Unknown(reason) => div()
                 .flex_1()
                 .flex()
