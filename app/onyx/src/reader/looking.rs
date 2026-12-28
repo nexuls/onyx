@@ -61,7 +61,7 @@ impl Reader {
                 }
             });
         });
-        self.wait_for(Next::Unknown { _looking: looking }, window, cx);
+        self.coming = Some(Next::Unknown { _looking: looking });
     }
 
     /// Opens a text to change it.
@@ -77,7 +77,7 @@ impl Reader {
                 reader.arrive(window, cx);
             }
         });
-        self.wait_for(Next::Text { view, _seen: seen }, window, cx);
+        self.coming = Some(Next::Text { view, _seen: seen });
     }
 
     /// Only looks at a file.
@@ -95,6 +95,6 @@ impl Reader {
         });
         self.glance
             .update(cx, |glance, cx| glance.show(path, category, cx));
-        self.wait_for(Next::Glance { _seen: seen }, window, cx);
+        self.coming = Some(Next::Glance { _seen: seen });
     }
 }

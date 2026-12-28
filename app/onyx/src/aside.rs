@@ -4,39 +4,34 @@
 //! `browse` says what is chosen and gives up some room, `preview` and `properties` each
 //! show their tabs, and none of them knows the others. Here is only when something is read
 //! and when the sidebar is there. Whether it is wanted and how wide it is holds for all
-//! folders, so that comes from the [`Memory`].
+//! folders, so that comes from the settings.
 
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use gpui_kit::{
     AppContext as _, Context, Entity, EventEmitter, Pixels, Subscription, Task, WeakEntity, Window,
     px,
 };
 use onyx_apps::AppService;
-use onyx_browse_ui::{BrowseEvent, BrowseView, Means};
-use onyx_preview::Panel;
+use onyx_browse_ui::{BrowseEvent, BrowseView};
+use onyx_preview::{Panel, Settings};
 use onyx_preview_ui::GlanceView;
 use onyx_properties_ui::PropertiesEvent;
-use onyx_ui::Glide;
+use onyx_ui::{ActiveSettings as _, Glide, change_settings, follow_settings_in};
 
-use self::pages::{Coming, Pages};
+use self::pages::Pages;
 use self::subject::{Subject, Tab};
 use crate::files::Files;
-use crate::memory::Memory;
 use crate::reader::{Around, Reader, ReaderEvent};
 
 mod pages;
 mod render;
 mod subject;
 
-/// While an arrow key is held, only the file where it stops is read.
+/// While an arrow key is held, only the file where it stops is read. The first one is read
+/// at once.
 const REST: Duration = Duration::from_millis(100);
-
-/// When it slides in, the files make room. So it waits until no second click can follow,
-/// which could meet another file. GPUI waits 400 ms for one on Linux, and other systems
-/// mostly 500.
-const NO_SECOND_CLICK: Duration = Duration::from_millis(550);
 
 /// A folder in which a program writes changes all the time.
 const BETWEEN_CHANGES: Duration = Duration::from_millis(500);
@@ -47,7 +42,6 @@ pub(crate) struct AsideEvent(pub(crate) PropertiesEvent);
 /// The sidebar of one folder tab.
 pub(crate) struct Aside {
     files: WeakEntity<BrowseView>,
-    memory: Entity<Memory>,
     apps: Arc<dyn AppService>,
     /// The file in the first tab, and what is in a folder.
     reader: Entity<Reader>,
@@ -56,7 +50,6 @@ pub(crate) struct Aside {
     glanced: Option<Subject>,
     /// All other tabs.
     pages: Option<Pages>,
-    coming: Option<Coming>,
     /// The tab that the user chose last. Not everything has it.
     wanted: Tab,
     panel: Panel,
@@ -70,7 +63,8 @@ pub(crate) struct Aside {
     /// What was read last.
     subject: Option<Subject>,
     reading: Option<Task<()>>,
-    opening: Option<Task<()>>,
+    /// When something else was chosen last.
+    chosen: Option<Instant>,
     _subscriptions: [Subscription; 3],
 }
 
@@ -81,7 +75,6 @@ impl Aside {
     pub(crate) fn new(
         files: &Entity<BrowseView>,
         tabs: WeakEntity<Files>,
-        memory: Entity<Memory>,
         apps: Arc<dyn AppService>,
         window: &mut Window,
         cx: &mut Context<Self>,
@@ -89,7 +82,7 @@ impl Aside {
         let this = cx.entity();
         files.update(cx, |files, cx| files.set_beside(this.into(), cx));
         let reader = cx.new(|cx| Reader::new(Around::Files, tabs, window, cx));
-        let panel = memory.read(cx).preview().panel;
+        let panel = cx.settings::<Settings>().panel;
         Self {
             _subscriptions: [
                 cx.subscribe_in(files, window, |aside, _, event, window, cx| {
@@ -99,8 +92,8 @@ impl Aside {
                     ReaderEvent::KeysLeft | ReaderEvent::FilmGone => aside.leave(window, cx),
                     ReaderEvent::ShownInTab | ReaderEvent::FilmCame => {}
                 }),
-                cx.observe_in(&memory, window, |aside, memory, window, cx| {
-                    let panel = memory.read(cx).preview().panel;
+                follow_settings_in::<Settings, _>(window, cx, |aside, window, cx| {
+                    let panel = cx.settings::<Settings>().panel;
                     if aside.panel != panel {
                         aside.panel = panel;
                         aside.fit(window, cx);
@@ -108,13 +101,11 @@ impl Aside {
                 }),
             ],
             files: files.downgrade(),
-            memory,
             apps,
             reader,
             summary: cx.new(|_| GlanceView::new(None)),
             glanced: None,
             pages: None,
-            coming: None,
             wanted: Tab::Preview,
             panel,
             begun: false,
@@ -123,27 +114,24 @@ impl Aside {
             way: Glide::from(0.0, window, cx),
             subject: None,
             reading: None,
-            opening: None,
+            chosen: None,
         }
     }
 
     fn hear(&mut self, event: &BrowseEvent, window: &mut Window, cx: &mut Context<Self>) {
         match event {
-            BrowseEvent::Chosen(means) => self.follow(*means, window, cx),
+            BrowseEvent::Chosen(_) => self.follow(window, cx),
             BrowseEvent::FilesChanged => {
                 // One that is on its way sees the change as well.
                 if self.reading.is_none() {
                     self.read_after(BETWEEN_CHANGES, window, cx);
                 }
             }
-            // The click that began to open it was the first of two.
-            BrowseEvent::FileOpened(_) | BrowseEvent::NewTabWanted(_) => self.opening = None,
-            BrowseEvent::FolderChanged => {
-                self.opening = None;
-                self.read_after(REST, window, cx);
-            }
+            BrowseEvent::FolderChanged => self.read_after(REST, window, cx),
             BrowseEvent::Resized => self.fit(window, cx),
             BrowseEvent::Refreshed
+            | BrowseEvent::FileOpened(_)
+            | BrowseEvent::NewTabWanted(_)
             | BrowseEvent::FileOpenedBehind(_)
             | BrowseEvent::LookWanted
             | BrowseEvent::SettingsChanged
@@ -152,29 +140,48 @@ impl Aside {
         }
     }
 
-    /// Other files may be chosen.
-    fn follow(&mut self, means: Means, window: &mut Window, cx: &mut Context<Self>) {
-        if self.panel.is_open() && !self.begun {
+    /// Other files may be chosen. That shows at once, also while they are still read. The
+    /// files make room at the first choice, and see to it that a second click still opens
+    /// the file of the first one.
+    fn follow(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let comes = cx.settings::<Settings>().comes_by_itself;
+        if comes && self.panel.is_open() && !self.begun {
             let files = self.files.upgrade();
-            let chosen = files.and_then(|files| files.read(cx).chosen_rows());
-            let time = match means {
-                Means::Mouse => NO_SECOND_CLICK,
-                Means::Keys => REST,
-            };
-            self.opening = chosen.map(|_| {
-                cx.spawn_in(window, async move |aside, cx| {
-                    cx.background_executor().timer(time).await;
-                    let _ = aside.update_in(cx, Self::begin);
-                })
-            });
+            if files.is_some_and(|files| files.read(cx).chosen_rows().is_some()) {
+                self.begun = true;
+                self.fit(window, cx);
+            }
         }
+        let now = cx.background_executor().now();
+        let before = self.chosen.replace(now);
+        let is_hurried = before.is_some_and(|before| now.duration_since(before) < REST);
+        if !is_hurried {
+            self.reading = None;
+            if self.is_shown() {
+                return self.read(window, cx);
+            }
+        }
+        self.expect(window, cx);
         self.read_after(REST, window, cx);
     }
 
-    fn begin(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.opening = None;
-        self.begun = true;
-        self.fit(window, cx);
+    /// Lets go of what was shown, since it is about something else.
+    fn expect(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(files) = self.files.upgrade().filter(|_| self.is_shown()) else {
+            return;
+        };
+        let subject = Subject::of(files.read(cx));
+        let before = self.subject.as_ref();
+        if before.is_none_or(|before| !before.is_about_the_same(&subject)) {
+            (self.pages, self.glanced) = (None, None);
+            if let Subject::File { path, category, .. } = &subject {
+                self.reader.update(cx, |reader, cx| {
+                    reader.expect(path, *category, window, cx);
+                });
+            }
+            self.subject = Some(subject);
+            cx.notify();
+        }
     }
 
     /// Whether it is there, or on its way in.
@@ -201,11 +208,7 @@ impl Aside {
     ) {
         change(&mut self.panel);
         let panel = self.panel;
-        self.memory.update(cx, |memory, cx| {
-            let mut settings = memory.preview();
-            settings.panel = panel;
-            memory.remember_preview(settings, cx);
-        });
+        change_settings(cx, |settings: &mut Settings| settings.panel = panel);
         self.fit(window, cx);
     }
 
@@ -233,8 +236,7 @@ impl Aside {
 
     /// Reads once nothing else was chosen for this long.
     fn read_after(&mut self, time: Duration, window: &mut Window, cx: &mut Context<Self>) {
-        let needed = self.is_shown() || self.fits && self.opening.is_some();
-        if !needed {
+        if !self.is_shown() {
             // What is shown when it comes back must not be what was chosen now.
             self.subject = None;
             self.reading = None;

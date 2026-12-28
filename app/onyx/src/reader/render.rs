@@ -57,7 +57,7 @@ impl Render for Reader {
 impl Reader {
     /// It has to know its room before it can begin, but is not to be seen yet.
     fn coming_film(&self) -> Option<Div> {
-        let Next::Film { film, .. } = &self.coming.as_ref()?.next else {
+        let Next::Film { film, .. } = self.coming.as_ref()? else {
             return None;
         };
         let unseen = div().absolute().inset_0().opacity(0.0);

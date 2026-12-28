@@ -84,6 +84,8 @@ async fn a_changed_text_outlives_its_sidebar_and_folder(cx: &mut TestAppContext)
     let mut look = typed(&tree, "1 item", cx).await;
     look.keys("escape alt-p");
     assert_eq!(look.titles(), ["a.txt"]);
+    // Open it again, since that holds for every window.
+    look.keys("alt-p");
     drop(look);
 
     let mut look = typed(&tree, "1 item", cx).await;

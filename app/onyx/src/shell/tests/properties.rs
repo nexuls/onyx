@@ -45,7 +45,11 @@ fn click(window: AnyWindowHandle, label: &str, cx: &mut TestAppContext) {
     let mut mouse = VisualTestContext::from_window(window, cx);
     let place = mouse.update(|window, cx| {
         window.draw(cx).clear(cx);
-        window.find_by_label(label).bounds().center()
+        // The panel beside the files has the same tabs, and is drawn first.
+        let shade = window.viewport_size().center().x;
+        let mut found = window.find_all_by_label(label);
+        found.sort_by_key(|it| (it.bounds().center().x - shade).abs());
+        found.first().unwrap().bounds().center()
     });
     mouse.simulate_click(place, Modifiers::default());
     mouse.run_until_parked();

@@ -2,7 +2,7 @@
 //! since only the app itself can start the program for that.
 
 use super::super::dialog::Content;
-use super::editing::{has, wait_for_content, wait_for_text};
+use super::editing::{wait_for_content, wait_for_text};
 use super::transfers::press;
 use super::*;
 
@@ -135,7 +135,14 @@ async fn letters_on_the_card_are_written_and_never_lost(cx: &mut TestAppContext)
     wait_for_status(&shell, "2 items", cx);
     press(window, "home space", cx);
     let start = Instant::now();
-    while !has("Text", window, cx) {
+    let has_text = |cx: &mut TestAppContext| {
+        cx.run_until_parked();
+        cx.update(|cx| match shell.read(cx).content() {
+            Some(Content::QuickPreview(_, reader)) => reader.read(cx).text().is_some(),
+            _ => false,
+        })
+    };
+    while !has_text(cx) {
         assert!(start.elapsed() < Duration::from_secs(10), "no text");
         std::thread::sleep(Duration::from_millis(2));
     }

@@ -1,6 +1,6 @@
 //! Tests of the lines at the bottom of the panes.
 
-use gpui_kit::px;
+use gpui_kit::{Role, px};
 use onyx_testkit::Repo;
 use onyx_workbench::Side;
 
@@ -21,7 +21,9 @@ fn told(window: AnyWindowHandle, cx: &mut TestAppContext) -> Vec<(&'static str, 
     cx.update_window(window, |_, window, cx| {
         window.draw(cx).clear(cx);
         let told = parts.into_iter().filter_map(|label| {
-            let part = window.try_find_by_label(label)?;
+            // The panel beside the files has a tab with one of these names.
+            let mut parts = window.find_all_by_label(label).into_iter();
+            let part = parts.find(|part| part.role() == Some(Role::Status))?;
             let value = part.value()?.to_owned();
             Some((label, value, part.bounds().left()))
         });

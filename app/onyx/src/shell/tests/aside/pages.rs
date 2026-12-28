@@ -27,6 +27,15 @@ async fn the_tab_stays_from_file_to_file(cx: &mut TestAppContext) {
     assert!(look.shows("Details") && !look.shows("Checksums"));
 }
 
+#[gpui_kit::test]
+async fn a_file_that_nothing_can_read_shows_its_bytes(cx: &mut TestAppContext) {
+    let tree = Tree::new(&[]);
+    tree.write_bytes("data.bin", &[1, 2, 0, 0, 0x7f]);
+    let mut look = Look::at(&tree, "1 item", cx).await;
+    look.keys("home");
+    look.wait_until_shows("Bytes of the file");
+}
+
 #[cfg(unix)]
 #[gpui_kit::test]
 async fn permissions_are_changed_beside_the_files(cx: &mut TestAppContext) {

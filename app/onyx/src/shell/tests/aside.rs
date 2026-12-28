@@ -3,6 +3,8 @@
 use gpui_kit::{
     Modifiers, MouseButton, MouseDownEvent, MouseUpEvent, Pixels, PlatformInput, Point, px, size,
 };
+use onyx_preview::Settings;
+use onyx_ui::ActiveSettings as _;
 use onyx_workbench::Side;
 
 use super::*;
@@ -128,38 +130,31 @@ fn at_the_edge(look: &mut Look<'_>) -> (String, Point<Pixels>) {
 }
 
 #[gpui_kit::test]
-async fn two_clicks_open_the_file_below_the_pointer(cx: &mut TestAppContext) {
+async fn two_clicks_open_the_first_file_although_the_files_make_room(cx: &mut TestAppContext) {
     let tree = many();
     let mut look = Look::at(&tree, "40 items", cx).await;
     look.keys("alt-2");
     let (name, edge) = at_the_edge(&mut look);
-
-    // As slow as two clicks that belong together can be.
     look.click(edge, 1);
-    look.pass(499);
-    assert!(!look.shows(PREVIEW));
+    assert!(look.shows(PREVIEW), "nobody has to wait for it");
+    assert_ne!(look.center(&name), edge, "the files made room");
     look.click(edge, 2);
+    look.wait_until_shows("Text tools");
     assert_eq!(look.tabs()[1], name);
-
-    // Back in the folder, nothing slides in because of the click before.
-    look.keys("ctrl-tab");
-    look.pass(1000);
-    assert!(!look.shows(PREVIEW));
 }
 
 #[gpui_kit::test]
-async fn a_second_click_opens_the_first_file_although_the_files_made_room(cx: &mut TestAppContext) {
+async fn single_clicks_after_that_choose_what_is_below_the_pointer(cx: &mut TestAppContext) {
     let tree = many();
     let mut look = Look::at(&tree, "40 items", cx).await;
     look.keys("alt-2");
-    let (name, edge) = at_the_edge(&mut look);
+    let (_, edge) = at_the_edge(&mut look);
     look.click(edge, 1);
-    look.pass(600);
-    assert!(look.shows(PREVIEW));
-    assert_ne!(look.center(&name), edge, "the files made room");
-    // It belongs to the first click, whatever lies there now.
-    look.click(edge, 2);
-    assert_eq!(look.tabs()[1], name);
+    let first = look.center("10.txt");
+    look.click(first, 1);
+    look.click(first, 2);
+    look.pass(100);
+    assert_eq!(look.tabs()[1], "10.txt");
 }
 
 #[gpui_kit::test]
@@ -222,9 +217,7 @@ async fn it_is_switched_for_every_folder(cx: &mut TestAppContext) {
     look.keys("down");
     look.pass(1000);
     assert!(!look.shows(PREVIEW));
-    let shell = look.shell.clone();
-    let panel =
-        |cx: &mut TestAppContext| cx.update(|cx| shell.read(cx).memory.read(cx).preview().panel);
+    let panel = |cx: &mut TestAppContext| cx.update(|cx| cx.settings::<Settings>().panel);
     assert!(!panel(look.cx).is_open());
     look.keys("alt-p");
     assert!(look.shows(PREVIEW));

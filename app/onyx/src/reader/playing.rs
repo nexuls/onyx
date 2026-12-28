@@ -42,7 +42,7 @@ impl Reader {
                         reader.open_film(path, window, cx);
                     });
                 });
-                self.wait_for(Next::Unknown { _looking: looking }, window, cx);
+                self.coming = Some(Next::Unknown { _looking: looking });
             }
         }
     }
@@ -69,7 +69,7 @@ impl Reader {
             view,
             _events: events,
         };
-        self.wait_for(Next::Film { film, _seen: seen }, window, cx);
+        self.coming = Some(Next::Film { film, _seen: seen });
     }
 
     /// Replaces the film on screen.

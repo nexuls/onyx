@@ -1,15 +1,11 @@
 //! What is in the tabs of the sidebar. Only the one in front is read.
 //!
-//! The pages about other files are made anew and wait until they have something to show.
-//! Until then the old ones stay, so that nothing flashes while the user walks through a
-//! folder.
+//! The pages about other files are made anew, and take the place of the old ones at once.
+//! What belongs to one file must never be taken for that of another.
 
 use std::sync::Arc;
-use std::time::Duration;
 
-use gpui_kit::{
-    AppContext as _, Context, Entity, Focusable as _, Subscription, Task, WeakEntity, Window,
-};
+use gpui_kit::{AppContext as _, Context, Entity, Focusable as _, Subscription, Window};
 use onyx_core::Category;
 use onyx_properties_ui::{Page, PropertiesEvent, PropertiesView};
 
@@ -17,21 +13,12 @@ use super::subject::{Subject, Tab};
 use super::{Aside, AsideEvent};
 use crate::reader::Reader;
 
-/// After this time the old pages would be taken for the new ones.
-const PATIENCE: Duration = Duration::from_millis(300);
-
 /// Pages about some files.
 pub(super) struct Pages {
     pub(super) view: Entity<PropertiesView>,
     /// What they are about.
     about: Subject,
-    _events: [Subscription; 2],
-}
-
-/// Pages that are not shown yet.
-pub(super) struct Coming {
-    pages: Pages,
-    _patience: Task<()>,
+    _events: Subscription,
 }
 
 impl Aside {
@@ -53,7 +40,6 @@ impl Aside {
         };
         match (subject.front(self.wanted), &subject) {
             (Tab::Preview, Subject::File { path, category, .. }) => {
-                self.coming = None;
                 // Coming back to them must not show another file, not even for a moment.
                 self.pages
                     .take_if(|pages| !pages.about.is_about_the_same(&subject));
@@ -92,21 +78,13 @@ impl Aside {
     ) {
         let there = self.pages.as_ref();
         if let Some(pages) = there.filter(|pages| pages.about.is_about_the_same(subject)) {
-            self.coming = None;
-            pages
-                .view
-                .update(cx, |view, cx| view.turn_to(page, window, cx));
-            return;
-        }
-        let there = self.coming.as_ref().map(|coming| &coming.pages);
-        if let Some(pages) = there.filter(|pages| pages.about.is_about_the_same(subject)) {
             pages
                 .view
                 .update(cx, |view, cx| view.turn_to(page, window, cx));
             return;
         }
         let Some(items) = subject.items() else {
-            (self.pages, self.coming) = (None, None);
+            self.pages = None;
             return;
         };
         let apps = Arc::clone(&self.apps);
@@ -115,48 +93,18 @@ impl Aside {
             view.update(cx, |view, _| view.set_above(self.summary.clone().into()));
         }
         let pages = Pages {
-            _events: [
-                cx.subscribe_in(&view, window, |aside, _, event, window, cx| {
-                    aside.pass_on(event, window, cx);
-                }),
-                cx.observe(&view, |aside, view, cx| {
-                    if view.read(cx).is_ready(cx) {
-                        aside.arrive(&view.downgrade(), cx);
-                    }
-                }),
-            ],
+            _events: cx.subscribe_in(&view, window, |aside, _, event, window, cx| {
+                aside.pass_on(event, window, cx);
+            }),
             view,
             about: subject.clone(),
         };
-        if self.pages.is_none() {
-            // There is nothing old that could stay.
-            self.pages = Some(pages);
-            return;
-        }
-        let late = pages.view.downgrade();
-        let patience = cx.spawn(async move |aside, cx| {
-            cx.background_executor().timer(PATIENCE).await;
-            let _ = aside.update(cx, |aside, cx| aside.arrive(&late, cx));
-        });
-        self.coming = Some(Coming {
-            pages,
-            _patience: patience,
-        });
-    }
-
-    /// Shows the pages that were waited for.
-    fn arrive(&mut self, view: &WeakEntity<PropertiesView>, cx: &mut Context<Self>) {
-        let is_it = |coming: &mut Coming| coming.pages.view.entity_id() == view.entity_id();
-        if let Some(coming) = self.coming.take_if(is_it) {
-            self.pages = Some(coming.pages);
-            cx.notify();
-        }
+        self.pages = Some(pages);
     }
 
     /// Reads again what may have changed, but keeps what the user has set up.
     pub(crate) fn refresh(&mut self, window: &Window, cx: &mut Context<Self>) {
-        let coming = self.coming.as_ref().map(|coming| &coming.pages);
-        for pages in self.pages.iter().chain(coming) {
+        if let Some(pages) = &self.pages {
             pages.view.update(cx, |view, cx| view.refresh(window, cx));
         }
     }
@@ -189,8 +137,6 @@ impl Aside {
     pub(crate) fn is_settled(&self, cx: &gpui_kit::App) -> bool {
         let ready = |pages: &Pages| pages.view.read(cx).is_ready(cx);
         self.reading.is_none()
-            && self.opening.is_none()
-            && self.coming.is_none()
             && self.pages.as_ref().is_none_or(ready)
             && self.reader.read(cx).is_settled(cx)
             && self.summary.read(cx).is_settled(cx)

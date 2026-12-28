@@ -66,9 +66,9 @@ impl Files {
                 });
                 begun::follow(&view, cx);
                 versions = Some(Versioned::files(&view, &self.repositories, cx));
-                let (memory, apps) = (self.memory.clone(), self.apps.service());
+                let apps = self.apps.service();
                 let tabs = cx.weak_entity();
-                let beside = cx.new(|cx| Aside::new(&view, tabs, memory, apps, window, cx));
+                let beside = cx.new(|cx| Aside::new(&view, tabs, apps, window, cx));
                 cx.subscribe(&beside, |_, _, AsideEvent(wanted), cx| {
                     cx.emit(FilesEvent::PropertiesWanted(wanted.clone()));
                 })

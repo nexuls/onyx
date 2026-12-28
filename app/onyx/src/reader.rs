@@ -16,7 +16,7 @@ use onyx_editor_ui::EditorView;
 use onyx_preview_ui::GlanceView;
 use onyx_ui::{Shortcut, ShortcutGroup, main_key};
 
-use self::coming::Coming;
+use self::coming::Next;
 use self::playing::Film;
 use crate::files::{Files, open_with};
 use crate::thumbnails;
@@ -96,7 +96,8 @@ pub(crate) struct Reader {
     glance: Entity<GlanceView>,
     text: Option<Text>,
     film: Option<Film>,
-    coming: Option<Coming>,
+    /// What is made ready while a loader stands in its place.
+    coming: Option<Next>,
     /// A tab has the file, so it is only looked at here.
     in_tab: bool,
     keys: FocusHandle,
@@ -177,10 +178,25 @@ impl Reader {
         cx: &mut Context<Self>,
     ) {
         if self.file() != Some(&path) {
-            self.in_tab = false;
+            self.expect(&path, category, window, cx);
         }
         self.file = Some((path, category));
         self.look(window, cx);
+    }
+
+    /// Lets go of the file on screen, since this one will be asked for in a moment.
+    pub(crate) fn expect(
+        &mut self,
+        path: &AbsPath,
+        category: Category,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        (self.file, self.coming, self.in_tab) = (None, None, false);
+        self.glance
+            .update(cx, |glance, cx| glance.expect(path, category, cx));
+        self.put(None, window, cx);
+        self.put_film(None, window, cx);
     }
 
     /// Shows nothing.
