@@ -13,7 +13,7 @@
 - [ ] Two quick clicks open the file that was clicked, also when the first one opens the sidebar
 - [ ] Space opens a quick preview, the arrows go on to the next file, and Space closes it (films and music have the [keys of YouTube](m7-player.md#keys) instead)
 - [ ] Pictures, PDFs, music, films and slides open in a tab, which returns at the next start
-- [ ] A PDF and a `.pptx` are presented in full screen, with notes and a clock in a second window
+- [ ] A PDF and a `.pptx` are presented in full screen, with notes and a clock in the tab
 - [ ] A file made to crash or fill the memory costs its own preview and nothing else
 
 ## How it looks
@@ -83,7 +83,7 @@ It lies inside the card of a folder tab, to the right of the files and below the
 - Pen, eraser, text and a few shapes draw on a slide. Drawings stay until they are cleared or the document is closed, and are never saved.
 - `S` shows small slides on the left or below.
 - The pointer hides after a moment, and the screen does not go to sleep.
-- **Presenter view:** a second window with the current slide, the next one, the notes, the time since the start and the clock. It is offered when there is more than one screen, and `P` opens it.
+- **Speaker view:** the tab, with the current slide, the next one, the notes, the time since the start and the clock. `P` goes there and back.
 - PDFs and slides with links inside of the document follow them.
 
 ## How it is built
@@ -184,6 +184,8 @@ Built on 2026-12-27.
 
 Built on 2026-12-27. The talk on two real screens is still to be given.
 
+Changed on 2026-12-28: the speaker view is the tab now, and `X` moves the slides, see [0021](../decisions/0021-speaker-view-in-the-tab.md). As it was built first:
+
 - A talk is a model with two windows of its own, so the window of the app stays as it is. Closing the slides or the app ends it.
 - Drawings are kept in points of the page, so they fit every size, and belong to the document that is open, not to the talk.
 - Either window can take either part, which is what `X` does. That replaces choosing the screen where the system does not allow it.
@@ -261,7 +263,7 @@ On 2026-12-27, on the development machine with FFmpeg 9.1 and made-up noisy H.26
 | Memory: a photo of 48 megapixels takes about 190 MB | Decoded at the size it is shown, a limit for all together, and `drop_image` for what is out of sight |
 | Hostile files | The helper, limits, and nothing is ever loaded from the web |
 | `hayro` draws some PDFs wrongly | Compared with real files first, and `pdfium` as the alternative |
-| On Wayland a window cannot choose its screen for certain | The presenter view can be moved by hand, and `P` swaps the two |
+| On Wayland a window cannot choose its screen for certain | `X` opens the slides on the other screen, and with `F` they can be moved by hand |
 | A viewer keeps a file open and blocks ejecting | Files are closed after reading. What plays is stopped first |
 
 ## Not included

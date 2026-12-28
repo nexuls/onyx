@@ -58,6 +58,9 @@ impl TabView {
                 };
                 label::of_file(view.read(cx).path(), state)
             }
+            Self::Viewer { view, .. } if view.read(cx).is_presenting(cx) => {
+                label::of_talk(view.read(cx).path())
+            }
             Self::Viewer { view, kept } => {
                 let view = view.read(cx);
                 label::of_viewed(view.path(), view.category(), passing(*kept))

@@ -1,4 +1,5 @@
-//! The windows of a talk: which there are, and for whom each one is.
+//! The window with the slides: opens it, brings it to the front, and moves it to another
+//! screen. The speaker needs none, since that view is in a tab.
 
 use gpui_kit::component::TitleBar;
 use gpui_kit::prelude::*;
@@ -7,23 +8,17 @@ use gpui_kit::{
     px, size,
 };
 
-use super::Presentation;
-use super::window::ShowWindow;
+use super::talk_view::TalkView;
+use super::{Presentation, TalkStep};
 
-/// Whom a window is for.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// Whom a view of the talk is for.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(crate) enum Part {
+    /// Everybody, in a window that usually fills a screen.
+    #[default]
     Audience,
+    /// In the tab that the talk was started from.
     Speaker,
-}
-
-impl Part {
-    const fn other(self) -> Self {
-        match self {
-            Self::Audience => Self::Speaker,
-            Self::Speaker => Self::Audience,
-        }
-    }
 }
 
 impl Presentation {
@@ -31,57 +26,51 @@ impl Presentation {
         let this = cx.weak_entity();
         cx.on_window_closed(move |cx, closed| {
             let _ = this.update(cx, |this, cx| {
-                let mine = this.windows.iter();
-                let part = mine
-                    .clone()
-                    .find(|(window, _)| window.window_id() == closed)
-                    .map(|(_, part)| this.now(*part));
-                this.windows.retain(|(it, _)| it.window_id() != closed);
-                if part == Some(Part::Audience) || this.opener.window_id() == closed {
+                let is_mine = |window: AnyWindowHandle| window.window_id() == closed;
+                if this.slides.is_some_and(is_mine) || is_mine(this.opener) {
                     this.end(cx);
                 }
-                cx.notify();
             });
         })
     }
 
-    pub(super) fn open(&self, part: Part, display: Option<DisplayId>, cx: &Context<Self>) {
+    /// Opens the slides on a screen. Those that are open already go when the new ones are
+    /// there, so that the audience never sees the desktop.
+    pub(super) fn open_slides(&self, display: Option<DisplayId>, cx: &Context<Self>) {
         let normal = Bounds::centered(display, size(px(1120.0), px(700.0)), cx);
         let options = WindowOptions {
-            window_bounds: Some(match part {
-                Part::Audience => WindowBounds::Fullscreen(normal),
-                Part::Speaker => WindowBounds::Windowed(normal),
-            }),
+            window_bounds: Some(WindowBounds::Fullscreen(normal)),
             display_id: display,
             window_min_size: Some(size(px(480.0), px(320.0))),
             app_id: Some("onyx".into()),
             ..TitleBar::window_options()
         };
-        // The one that the window has as long as nothing is swapped.
-        let part = self.now(part);
+        let is_elsewhere = display.is_some() && display != self.home;
         cx.spawn(async move |this, cx| {
-            let Some(model) = this.upgrade() else {
+            let Some(talk) = this.upgrade() else {
                 return;
             };
             let opening = cx.update(|cx| {
                 gpui_kit::open_window(options, cx, move |window, cx| {
-                    cx.new(|cx| ShowWindow::new(model, part, window, cx))
+                    cx.new(|cx| TalkView::for_all(talk, window, cx))
                 })
             });
             let opened = opening.await;
             let _ = this.update(cx, |this, cx| match opened {
                 Ok((window, _)) if this.is_over => close(window, cx),
                 Ok((window, _)) => {
-                    this.windows.push((window, part));
-                    if this.now(part) == Part::Speaker {
-                        // Some desktops leave it behind the slides, which fill the screen.
-                        to_front(window, cx);
+                    if let Some(before) = this.slides.replace(window) {
+                        close(before, cx);
+                    }
+                    if is_elsewhere {
+                        // The keys stay with the speaker, who sees both.
+                        to_front(this.opener, cx);
                     }
                     cx.notify();
                 }
                 Err(error) => {
                     log::error!("no window for a presentation: {error:#}");
-                    if this.now(part) == Part::Audience {
+                    if this.slides.is_none() {
                         this.end(cx);
                     }
                 }
@@ -90,44 +79,55 @@ impl Presentation {
         .detach();
     }
 
-    /// The part of a window now, or the other way round.
-    pub(super) const fn now(&self, part: Part) -> Part {
-        if self.is_swapped { part.other() } else { part }
-    }
-
-    pub(super) fn window(&self, wanted: Part) -> Option<AnyWindowHandle> {
-        let mut windows = self.windows.iter();
-        windows
-            .find(|(_, part)| self.now(*part) == wanted)
-            .map(|(window, _)| *window)
-    }
-
-    pub(super) fn has_speaker(&self) -> bool {
-        self.window(Part::Speaker).is_some()
-    }
-
     /// Brings the slides to the front.
-    pub(crate) fn activate(&self, cx: &mut App) {
-        if let Some(window) = self.window(Part::Audience) {
+    pub(crate) fn show_slides(&self, cx: &mut App) {
+        if let Some(window) = self.slides {
             to_front(window, cx);
         }
     }
 
-    /// Opens the view for the speaker, or closes it.
-    pub(super) fn toggle_speaker(&mut self, cx: &mut Context<Self>) {
-        match self.window(Part::Speaker) {
-            Some(window) => close(window, cx),
-            None => self.open(Part::Speaker, self.home, cx),
+    /// From the slides to the tab of the speaker, or the other way round. Only the app can
+    /// find the tab.
+    pub(super) fn go_across(&self, from: Part, cx: &mut Context<Self>) {
+        match from {
+            Part::Audience => cx.emit(TalkStep::SpeakerWanted),
+            Part::Speaker => self.show_slides(cx),
         }
     }
 
-    /// The windows change their parts, for when each is on the wrong screen. Not every
-    /// system lets an app choose the screen.
-    pub(super) fn swap(&mut self, cx: &mut Context<Self>) {
-        if self.windows.len() > 1 {
-            self.is_swapped = !self.is_swapped;
-            cx.notify();
-        }
+    /// Whether there is another screen that the slides could go to.
+    pub(super) fn has_choice(cx: &App) -> bool {
+        cx.displays().len() > 1
+    }
+
+    /// Moves the slides to the next screen, for when they came up on the wrong one.
+    pub(super) fn move_slides(&self, cx: &mut Context<Self>) {
+        let Some(window) = self.slides else {
+            return;
+        };
+        let this = cx.weak_entity();
+        // The window may be busy with the key that has led here.
+        cx.defer(move |cx| {
+            let now = window.update(cx, |_, window, cx| window.display(cx).map(|it| it.id()));
+            let now = now.ok().flatten();
+            let screens: Vec<_> = cx.displays().into_iter().map(|it| it.id()).collect();
+            let place = screens.iter().position(|it| Some(*it) == now);
+            let next = place.map_or(0, |place| (place + 1) % screens.len());
+            if screens.len() > 1 {
+                let _ = this.update(cx, |this, cx| this.open_slides(Some(screens[next]), cx));
+            }
+        });
+    }
+
+    /// Lets the slides fill their screen, or makes them a window that can be moved by hand.
+    pub(super) fn toggle_full(&self, cx: &mut App) {
+        let Some(window) = self.slides else {
+            return;
+        };
+        cx.defer(move |cx| {
+            // Fails if it is closed already.
+            let _ = window.update(cx, |_, window, _| window.toggle_fullscreen());
+        });
     }
 }
 

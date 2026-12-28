@@ -6,14 +6,14 @@ mod tools;
 use std::time::Duration;
 
 use gpui_kit::test::TestQueryExt as _;
-use gpui_kit::{AnyWindowHandle, DisplayId, TestAppContext, VisualTestContext};
+use gpui_kit::{AnyWindowHandle, DisplayId, Modifiers, TestAppContext, VisualTestContext};
 use onyx_preview::testing::pdf;
 
 use super::*;
 use crate::document_view::DocumentView;
 use crate::document_view::tests::{Look, open};
 
-/// A talk, seen from one of its windows.
+/// A talk, seen from the slides or from the tab.
 struct Hall {
     look: Look,
     talk: Entity<Presentation>,
@@ -41,12 +41,16 @@ impl Hall {
         self.read(Presentation::slide)
     }
 
-    fn window(&self, part: Part) -> AnyWindowHandle {
-        self.read(|talk| talk.window(part)).unwrap()
+    fn slides(&self) -> AnyWindowHandle {
+        self.read(|talk| talk.slides).unwrap()
     }
 
     fn hand(&self, part: Part) -> VisualTestContext {
-        VisualTestContext::from_window(self.window(part), &self.look.hand)
+        let window = match part {
+            Part::Audience => self.slides(),
+            Part::Speaker => self.read(|talk| talk.opener),
+        };
+        VisualTestContext::from_window(window, &self.look.hand)
     }
 
     fn keys(&mut self, part: Part, keys: &str) {
@@ -77,7 +81,7 @@ impl Hall {
                 .executor()
                 .advance_clock(Duration::from_millis(50));
             self.look.hand.run_until_parked();
-            if self.read(|talk| talk.window(Part::Audience).is_some())
+            if self.read(|talk| talk.slides.is_some())
                 && self.labels(Part::Audience, &format!("Slide {}", self.slide() + 1))
             {
                 return;
@@ -133,12 +137,12 @@ async fn the_screen_can_be_empty_or_full_of_slides(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
-async fn with_two_screens_the_speaker_sees_more(cx: &mut TestAppContext) {
-    let mut hall = {
-        cx.simulate_display_added(DisplayId::new(7), None);
-        Hall::begin(9, cx).await
-    };
-    assert_eq!(windows(&hall.look), 3);
+async fn the_tab_becomes_the_speaker_view(cx: &mut TestAppContext) {
+    let mut hall = Hall::begin(9, cx).await;
+    assert!(hall.labels(Part::Speaker, "Presentation tools"));
+    assert!(!hall.labels(Part::Speaker, "Pages and outline"));
+    assert!(!hall.labels(Part::Audience, "Presentation tools"));
+    // The keys are there at once.
     hall.keys(Part::Speaker, "right g");
     assert_eq!(hall.slide(), 3);
     // Only one of them has to know how a slide is looked for.
@@ -146,23 +150,75 @@ async fn with_two_screens_the_speaker_sees_more(cx: &mut TestAppContext) {
     assert!(!hall.labels(Part::Audience, "Go to slide 1"));
     hall.keys(Part::Speaker, "escape 5");
     assert!(!hall.labels(Part::Audience, "Go to 5"));
-    let (audience, speaker) = (hall.window(Part::Audience), hall.window(Part::Speaker));
-    hall.keys(Part::Speaker, "enter x");
-    assert_eq!(hall.window(Part::Audience), speaker);
-    assert_eq!(hall.window(Part::Speaker), audience);
-    assert!(hall.labels(Part::Speaker, "Presentation tools"));
-    // The speaker can do without, and the talk goes on.
-    hall.keys(Part::Audience, "p");
-    assert_eq!((windows(&hall.look), hall.slide()), (2, 4));
-    assert_eq!(hall.window(Part::Audience), speaker);
-    hall.keys(Part::Audience, "p");
-    assert_eq!(windows(&hall.look), 3);
-    // Whoever closes the slides ends it.
+    hall.keys(Part::Speaker, "enter s");
+    assert_eq!(hall.slide(), 4);
+    assert!(hall.labels(Part::Speaker, "Slides beside"));
+    assert!(!hall.labels(Part::Audience, "Slides beside"));
+    // Escape puts away, and never ends the talk from here.
+    hall.keys(Part::Speaker, "d escape escape escape");
+    assert_eq!(windows(&hall.look), 2);
+    // The document has no keys meanwhile.
+    hall.keys(Part::Speaker, "ctrl-f");
+    let end = hall
+        .hand(Part::Speaker)
+        .update(|window, _| window.find_by_label("End the presentation").bounds());
+    hall.hand(Part::Speaker)
+        .simulate_click(end.center(), Modifiers::default());
+    hall.look.draw();
+    assert_eq!((windows(&hall.look), hall.look.page()), (1, 4));
+    // The document has them back.
+    hall.look.keys("end");
+    assert_eq!(hall.look.page(), 8);
+}
+
+#[gpui_kit::test]
+async fn the_talk_ends_with_the_slides_or_the_tab(cx: &mut TestAppContext) {
+    let mut hall = Hall::begin(9, cx).await;
     let _ = hall
-        .window(Part::Audience)
+        .slides()
         .update(&mut hall.look.hand, |_, window, _| window.remove_window());
     hall.look.draw();
     assert_eq!(windows(&hall.look), 1);
+    assert!(hall.look.read(|view, _| view.talk()).is_none());
+
+    hall.look.keys("f5");
+    hall.talk = hall.look.read(|view, _| view.talk()).unwrap();
+    hall.wait();
+    assert!(hall.look.hand.cx.read(talk_now).is_some());
+    hall.look.close();
+    assert_eq!(windows(&hall.look), 1);
+    assert!(hall.look.hand.cx.read(talk_now).is_none());
+}
+
+#[gpui_kit::test]
+async fn the_slides_go_to_the_other_screen(cx: &mut TestAppContext) {
+    cx.simulate_display_added(DisplayId::new(7), None);
+    let mut hall = Hall::begin(9, cx).await;
+    let before = hall.slides();
+    assert_eq!(windows(&hall.look), 2);
+    hall.keys(Part::Speaker, "x");
+    hall.wait();
+    assert_ne!(hall.slides(), before);
+    // The talk goes on, although a window was closed.
+    assert_eq!((windows(&hall.look), hall.slide()), (2, 2));
+    hall.keys(Part::Audience, "right");
+    assert_eq!(hall.slide(), 3);
+}
+
+#[gpui_kit::test]
+async fn a_file_that_is_gone_does_not_stop_the_talk(cx: &mut TestAppContext) {
+    let mut hall = Hall::begin(9, cx).await;
+    hall.look.tree.remove("paper.pdf");
+    for _ in 0..40 {
+        hall.look
+            .hand
+            .executor()
+            .advance_clock(Duration::from_millis(200));
+        hall.look.draw();
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    hall.keys(Part::Speaker, "right");
+    assert_eq!((hall.slide(), windows(&hall.look)), (3, 2));
 }
 
 #[gpui_kit::test]

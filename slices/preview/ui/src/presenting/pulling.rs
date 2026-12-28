@@ -7,7 +7,7 @@ use onyx_ui::Glide;
 use onyx_ui::tokens::{motion, space};
 
 use super::floating::Floating;
-use super::window::ShowWindow;
+use super::talk_view::TalkView;
 
 /// The handle is dragged.
 pub(super) struct Grip;
@@ -33,7 +33,7 @@ impl Pull {
     }
 }
 
-impl ShowWindow {
+impl TalkView {
     /// Notes where on the toolbox the hand is, which stays under it.
     pub(super) fn grab_toolbox(&mut self, event: &MouseDownEvent) {
         self.floating.hold = event.position - self.floating.tools.origin;

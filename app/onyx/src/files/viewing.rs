@@ -5,10 +5,10 @@ use gpui_kit::{App, AppContext as _, Context, Entity, Task, Window};
 use onyx_apps_ui::OpenWith;
 use onyx_core::AbsPath;
 use onyx_player_ui::{PlayerTool, PlayerView};
-use onyx_preview_ui::{ViewerEvent, ViewerTool, ViewerView};
+use onyx_preview_ui::{TalkStep, ViewerEvent, ViewerTool, ViewerView};
 use onyx_properties_ui::ShowProperties;
 
-use super::Files;
+use super::{Files, FilesEvent};
 use crate::own_app::View;
 use crate::tab::TabView;
 
@@ -146,6 +146,19 @@ impl Files {
             }
             // The tab says something else now, and is remembered with it.
             ViewerEvent::FileChanged => self.workspace.update(cx, |_, cx| cx.notify()),
+            ViewerEvent::Talk(step) => {
+                let mut tabs = self.tabs(cx).into_iter();
+                let Some(tab) = tabs.find(|tab| tab.read(cx).viewer() == Some(viewer)) else {
+                    return;
+                };
+                match step {
+                    // Nothing may take its place now.
+                    TalkStep::Began => Self::keep(&tab, cx),
+                    TalkStep::SpeakerWanted => cx.emit(FilesEvent::TabWanted(tab)),
+                    TalkStep::Ended => {}
+                }
+                self.workspace.update(cx, |_, cx| cx.notify());
+            }
             // Those come from the quick preview, which is in no tab.
             ViewerEvent::StepWanted(_) | ViewerEvent::OpenWanted | ViewerEvent::Closed => {}
         }

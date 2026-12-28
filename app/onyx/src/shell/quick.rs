@@ -122,8 +122,8 @@ impl Shell {
                 files.update(cx, BrowseView::open_cursor);
             }
             ViewerEvent::Closed => self.close_dialog(window, cx),
-            // Only a tab goes on by itself. The reader on the card opens texts.
-            ViewerEvent::FileChanged | ViewerEvent::TextWanted => {}
+            // Only a tab goes on by itself, and gives talks. The reader on the card opens texts.
+            ViewerEvent::FileChanged | ViewerEvent::TextWanted | ViewerEvent::Talk(_) => {}
         }
     }
 }

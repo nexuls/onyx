@@ -9,9 +9,10 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use gpui_kit::base::VirtualListScrollHandle;
+use gpui_kit::prelude::*;
 use gpui_kit::{
-    App, Context, Entity, FocusHandle, Focusable, Pixels, ScrollHandle, Size, Subscription, Window,
-    px, size,
+    App, Context, Entity, EventEmitter, FocusHandle, Focusable, Pixels, ScrollHandle, Size,
+    Subscription, Window, px, size,
 };
 use onyx_core::AbsPath;
 use onyx_preview::{Contents, Document, Ink, Layout, Shelf, Zoom};
@@ -21,7 +22,7 @@ use self::find::Find;
 use self::going::Going;
 use self::panel::Panel;
 use self::texts::Text;
-use crate::presenting::{Ended, Presentation};
+use crate::presenting::{Presentation, TalkStep, TalkView};
 use crate::sheets::Sheets;
 use crate::turning::Turning;
 
@@ -70,17 +71,31 @@ pub(crate) struct DocumentView {
     find: Option<Find>,
     /// The field for the number of a page.
     going: Option<Going>,
+    /// Whether a talk can be started here. It needs a tab, which then has the speaker view.
+    is_in_tab: bool,
     /// The talk that was started here, until it ends.
-    talk: Option<(Entity<Presentation>, Subscription)>,
+    talk: Option<Talk>,
     /// What was drawn during talks. It is kept as long as the document is open.
     ink: Ink,
     focus: FocusHandle,
     _release: Subscription,
 }
 
+/// A talk that goes on in place of the document.
+struct Talk {
+    model: Entity<Presentation>,
+    speaker: Entity<TalkView>,
+    _steps: Subscription,
+}
+
+impl EventEmitter<TalkStep> for DocumentView {}
+
 impl Focusable for DocumentView {
-    fn focus_handle(&self, _: &App) -> FocusHandle {
-        self.focus.clone()
+    fn focus_handle(&self, cx: &App) -> FocusHandle {
+        match &self.talk {
+            Some(talk) => talk.speaker.read(cx).focus().clone(),
+            None => self.focus.clone(),
+        }
     }
 }
 
@@ -115,6 +130,7 @@ impl DocumentView {
             is_over_text: false,
             find: None,
             going: None,
+            is_in_tab: false,
             talk: None,
             ink: Ink::default(),
             focus: cx.focus_handle(),
@@ -127,7 +143,17 @@ impl DocumentView {
 
     #[cfg(test)]
     pub(crate) fn talk(&self) -> Option<Entity<Presentation>> {
-        self.talk.as_ref().map(|(talk, _)| talk.clone())
+        self.talk.as_ref().map(|talk| talk.model.clone())
+    }
+
+    /// Offers talks from now on.
+    pub(crate) const fn settle_in_tab(&mut self) {
+        self.is_in_tab = true;
+    }
+
+    /// The view of the speaker, which stands in place of the pages during a talk.
+    pub(crate) fn speaker(&self) -> Option<&Entity<TalkView>> {
+        self.talk.as_ref().map(|talk| &talk.speaker)
     }
 
     pub(crate) const fn path(&self) -> &AbsPath {
@@ -157,21 +183,24 @@ impl DocumentView {
         (self.choice, self.held) = (None, None);
         self.shelf = self.lay(page, self.zoom);
         self.search(cx);
-        if let Some((talk, _)) = &self.talk {
+        if let Some(talk) = &self.talk {
             let document = Rc::clone(&self.document);
-            talk.update(cx, |talk, cx| talk.renew(document, cx));
+            talk.model.update(cx, |talk, cx| talk.renew(document, cx));
         }
         cx.notify();
     }
 
     /// Shows the pages as slides, beginning with the one in sight.
-    pub(crate) fn present(&mut self, window: &Window, cx: &mut Context<Self>) {
-        if let Some((talk, _)) = &self.talk {
-            return talk.update(cx, |talk, cx| talk.activate(cx));
+    pub(crate) fn present(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if !self.is_in_tab {
+            return;
+        }
+        if let Some(talk) = &self.talk {
+            return talk.model.update(cx, |talk, cx| talk.show_slides(cx));
         }
         let name = self.path.name().map(|name| name.display().to_string());
         let (name, document) = (name.unwrap_or_default(), Rc::clone(&self.document));
-        let talk = Presentation::start(
+        let model = Presentation::start(
             name.into(),
             document,
             self.ink.clone(),
@@ -179,19 +208,57 @@ impl DocumentView {
             window,
             cx,
         );
-        let ended = cx.subscribe(&talk, |view, talk, _: &Ended, cx| {
-            view.talk = None;
-            // Where the talk has ended, reading goes on.
-            let talk = talk.read(cx);
-            let slide = talk.slide();
-            view.ink = talk.ink();
-            view.go_to_page(slide, cx);
+        let steps = cx.subscribe_in(&model, window, |view, model, step, window, cx| {
+            if *step == TalkStep::Ended {
+                view.finish(model, window, cx);
+            }
+            cx.emit(*step);
         });
-        self.talk = Some((talk, ended));
+        let speaker = cx.new(|cx| TalkView::for_speaker(model.clone(), cx));
+        let keys = speaker.read(cx).focus().clone();
+        window.focus(&keys, cx);
+        self.talk = Some(Talk {
+            model,
+            speaker,
+            _steps: steps,
+        });
+        cx.emit(TalkStep::Began);
+        cx.notify();
+    }
+
+    /// Ends the talk, if there is one.
+    pub(crate) fn end_talk(&self, cx: &mut App) {
+        if let Some(talk) = &self.talk {
+            talk.model.update(cx, Presentation::end);
+        }
+    }
+
+    /// Where the talk has ended, reading goes on.
+    fn finish(
+        &mut self,
+        model: &Entity<Presentation>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if let Some(talk) = self.talk.take() {
+            let had_keys = talk.speaker.read(cx).focus().contains_focused(window, cx);
+            if had_keys {
+                window.focus(&self.focus, cx);
+            }
+        }
+        let talk = model.read(cx);
+        let slide = talk.slide();
+        self.ink = talk.ink();
+        self.go_to_page(slide, cx);
+        cx.notify();
     }
 
     /// Whether the pages in sight are drawn, or cannot be.
     pub(crate) fn is_settled(&self) -> bool {
+        // The pages are drawn again when the talk is over.
+        if self.talk.is_some() {
+            return true;
+        }
         let is_there = |page| self.pages.is_settled(page);
         self.room != size(px(0.0), px(0.0)) && self.visible().all(is_there)
     }

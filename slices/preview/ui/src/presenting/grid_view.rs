@@ -7,10 +7,10 @@ use gpui_kit::assets::IconName;
 use gpui_kit::base::{Scrollbar, TestSupportExt as _};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, Context, Entity, Pixels, Role, ScrollStrategy, SharedString, Size, Subscription,
-    UniformListScrollHandle, Window, canvas, div, px, uniform_list,
+    AnyElement, App, Context, Entity, Pixels, Role, ScrollStrategy, SharedString, Size,
+    Subscription, UniformListScrollHandle, Window, canvas, div, px, uniform_list,
 };
-use onyx_preview::{Document, Scene, Show};
+use onyx_preview::{Document, Scene, TalkCommand};
 use onyx_ui::components::{Room, icon_button};
 use onyx_ui::tokens::{bar, space, text};
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
@@ -64,6 +64,12 @@ impl GridView {
             _release: cx.on_release(|view: &mut Self, cx| view.sheets.clear(cx)),
             talk,
         }
+    }
+
+    /// Whether the slides in sight are drawn.
+    pub(super) fn is_settled(&self, cx: &App) -> bool {
+        let chosen = self.chosen(cx);
+        chosen.is_none_or(|it| self.sheets.is_settled(it)) && self.sheets.is_quiet()
     }
 
     fn columns(&self) -> usize {
@@ -174,12 +180,12 @@ impl GridView {
                     .tooltip_with_action("Back to the slide", &LeaveTalk, Some(TALK))
                     .on_click(cx.listener(|view, _, _, cx| {
                         view.talk
-                            .update(cx, |talk, cx| talk.change(Show::toggle_grid, cx));
+                            .update(cx, |talk, cx| talk.obey(TalkCommand::ToggleGrid, cx));
                     })),
             )
     }
 
-    fn chosen(&self, cx: &Context<Self>) -> Option<usize> {
+    fn chosen(&self, cx: &App) -> Option<usize> {
         match self.talk.read(cx).show.scene() {
             Scene::Grid { chosen } => Some(chosen),
             Scene::Slide | Scene::Empty(_) => None,

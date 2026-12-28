@@ -199,8 +199,10 @@ pub struct Desk {
     pub width: Width,
     /// Which shape [`Tool::Shape`] draws.
     pub shape: Shape,
-    /// Where all slides are shown.
+    /// Where the speaker has small pictures of all slides.
     pub strip: Strip,
+    /// Where they are in the window that everybody sees.
+    pub strip_for_all: Strip,
     /// Where the toolbox is.
     pub dock: Dock,
 }

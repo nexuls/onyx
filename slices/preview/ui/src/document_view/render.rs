@@ -22,6 +22,10 @@ use crate::sheets::Wish;
 
 impl Render for DocumentView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        if let Some(speaker) = self.speaker() {
+            // Nothing of the document hears keys meanwhile.
+            return div().size_full().child(speaker.clone()).into_any_element();
+        }
         // The window may have moved to another screen.
         self.density = window.scale_factor();
         self.prepare(cx);
@@ -59,6 +63,13 @@ impl Render for DocumentView {
                     .child(self.area(cx)),
             );
         Self::with_commands(view, cx)
+            // Elsewhere the key is free for others.
+            .when(self.is_in_tab, |view| {
+                view.on_action(
+                    cx.listener(|view, _: &Present, window, cx| view.present(window, cx)),
+                )
+            })
+            .into_any_element()
     }
 }
 
@@ -169,7 +180,6 @@ impl DocumentView {
             FindPrevious => |view, cx| view.find_next(Towards::Start, cx);
         )
         .on_action(cx.listener(|view, _: &FindInDocument, window, cx| view.open_find(window, cx)))
-        .on_action(cx.listener(|view, _: &Present, window, cx| view.present(window, cx)))
         .on_action(cx.listener(|view, _: &GoToPage, window, cx| view.ask_for_page(window, cx)))
         .on_action(cx.listener(|view, _: &CloseField, window, cx| view.close_field(window, cx)))
     }

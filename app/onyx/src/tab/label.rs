@@ -45,6 +45,14 @@ pub(super) fn of_viewed(file: &AbsPath, category: Category, state: TabState) -> 
     }
 }
 
+/// The name of a document that is presented. Closing it would end the talk.
+pub(super) fn of_talk(file: &AbsPath) -> TabLabel {
+    TabLabel {
+        icon: IconName::Presentation.into(),
+        ..of_file(file, TabState::Running)
+    }
+}
+
 /// The name of a film or a song.
 pub(super) fn of_film(file: &AbsPath, is_song: bool, state: TabState) -> TabLabel {
     let icon = if is_song {

@@ -9,6 +9,7 @@ use onyx_preview::{Pages, Table, TableSource};
 
 use super::prose::is_locked;
 use super::{GlanceView, Shown, icon, sentence};
+use crate::TalkStep;
 use crate::table_view::TableView;
 
 /// Large ones take some seconds.
@@ -19,6 +20,8 @@ const PATIENCE: Duration = Duration::from_millis(600);
 pub enum GlanceEvent {
     /// The user wants to change this file as a text.
     TextWanted(AbsPath),
+    /// The document in a tab is presented, or not any more.
+    Talk(TalkStep),
 }
 
 impl EventEmitter<GlanceEvent> for GlanceView {}

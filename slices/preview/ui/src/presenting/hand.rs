@@ -1,12 +1,13 @@
 //! What the speaker does on a slide with the tool in the hand: point, draw and erase.
 //!
-//! It is a part of the talk and not of a window, since both windows show it.
+//! It is a part of the talk and not of a window, since both views show it.
 
 use gpui_kit::{BorrowAppContext as _, Context, Global};
-use onyx_preview::{Desk, Form, Mark, Pen, Spot, Tool};
+use onyx_preview::{Desk, Form, Mark, Pen, Spot, Strip, Tool};
 
 use super::Presentation;
 use super::laser::Trail;
+use super::windows::Part;
 
 /// How far the eraser reaches, as a part of the shorter side of a slide.
 const REACH: f32 = 0.02;
@@ -92,6 +93,24 @@ impl Presentation {
             cx.update_default_global(|last: &mut LastDesk, _| last.0 = desk);
             cx.notify();
         }
+    }
+
+    /// Where one of the views has small pictures of all slides.
+    pub(super) const fn strip(&self, part: Part) -> Strip {
+        match part {
+            Part::Audience => self.desk.strip_for_all,
+            Part::Speaker => self.desk.strip,
+        }
+    }
+
+    pub(super) fn put_strip(&mut self, part: Part, strip: Strip, cx: &mut Context<Self>) {
+        self.arrange(
+            |desk| match part {
+                Part::Audience => desk.strip_for_all = strip,
+                Part::Speaker => desk.strip = strip,
+            },
+            cx,
+        );
     }
 
     /// How far the eraser reaches on a slide, in points.

@@ -1,7 +1,9 @@
 //! [`Show`]: where a talk stands: the slide, and what is in front of it (PRV-14).
 
+pub use self::command::TalkCommand;
 pub use self::stopwatch::Stopwatch;
 
+mod command;
 mod stopwatch;
 #[cfg(test)]
 mod tests;
@@ -118,7 +120,7 @@ impl Show {
     }
 
     /// Goes through the slides, or through the grid while that is open.
-    pub fn go(&mut self, way: Move) {
+    fn go(&mut self, way: Move) {
         self.typed = None;
         if let Scene::Grid { chosen } = self.scene {
             let chosen = self.beside(chosen, way);
@@ -134,7 +136,7 @@ impl Show {
     }
 
     /// Goes to a slide, and takes away what is in front of it.
-    pub fn go_to(&mut self, slide: usize) {
+    fn go_to(&mut self, slide: usize) {
         *self = Self::new(slide, self.count);
     }
 
@@ -154,7 +156,7 @@ impl Show {
     }
 
     /// Takes one more digit of the number of a slide.
-    pub fn digit(&mut self, digit: u8) {
+    fn digit(&mut self, digit: u8) {
         let before = self.typed.unwrap_or(0);
         let typed = before.saturating_mul(10).saturating_add(digit.into());
         // No document has more slides than that, and it has to fit on the screen.
@@ -163,7 +165,7 @@ impl Show {
 
     /// Goes to the number that was typed, or to what is chosen in the grid. Without either
     /// it goes on, as some remote controls send Enter.
-    pub fn enter(&mut self) {
+    fn enter(&mut self) {
         match (self.typed, self.scene) {
             // People count from one.
             (Some(typed), _) => self.go_to(typed - 1),
@@ -173,7 +175,7 @@ impl Show {
     }
 
     /// Empties the screen, or shows the slide again.
-    pub fn toggle_empty(&mut self, shade: Shade) {
+    fn toggle_empty(&mut self, shade: Shade) {
         self.typed = None;
         self.scene = if self.scene == Scene::Empty(shade) {
             Scene::Slide
@@ -183,7 +185,7 @@ impl Show {
     }
 
     /// Opens or closes the grid.
-    pub fn toggle_grid(&mut self) {
+    fn toggle_grid(&mut self) {
         self.typed = None;
         self.scene = match self.scene {
             Scene::Grid { .. } => Scene::Slide,

@@ -30,7 +30,11 @@ impl GlanceView {
     #[must_use]
     pub fn is_drawn(&self, cx: &App) -> bool {
         let is_there = match &self.shown {
-            Shown::Document(document) => document.read(cx).is_settled(),
+            Shown::Document(document) => {
+                let document = document.read(cx);
+                let speaker = document.speaker();
+                document.is_settled() && speaker.is_none_or(|it| it.read(cx).is_settled(cx))
+            }
             Shown::Office(office) => !office.read(cx).is_busy(),
             Shown::Waiting(_) => false,
             Shown::Nothing

@@ -105,6 +105,8 @@ impl Reader {
                 });
                 cx.emit(ReaderEvent::ShownInTab);
             }
+            // Those are given from tabs only.
+            GlanceEvent::Talk(_) => {}
         }
     }
 

@@ -69,8 +69,8 @@ Found by reading the 0.3.0 sources on 2026-12-24. Check again after each upgrade
 | Screenshot of a live window | Fails on both Wayland and X11 (run, not only read) | Use off-screen rendering, [testing](../guides/testing.md#seeing-the-ui) |
 | Sleep | `prevent_idle_sleep` keeps the computer awake, but on Linux not the screen | `onyx-platform` asks the desktop itself |
 | Hiding the pointer | Only when a key is pressed, until it moves | A talk sends a key that no keyboard has, with the laser after every move |
-| Full screen, Wayland | The wished screen is not passed on | The windows of a talk can swap their parts |
-| Screens, X11 | All monitors count as one | The speaker view opens by hand |
+| Full screen, Wayland | Passed on when a window opens in full screen, but not when one that is open goes there (read, not run) | A talk opens its slides again on the other screen |
+| Screens, X11 | All monitors count as one | The slides cannot be sent to another monitor. They leave full screen and are moved by hand |
 | Windows without the focus | Drawn at most 30 times in a second, and the same with an energy saver | The app turns both off, or films would stutter while the user works in another window |
 | Video surface | The `surface` element accepts frames only on Apple systems | Linux and Windows video must upload frames as images, or needs upstream work |
 

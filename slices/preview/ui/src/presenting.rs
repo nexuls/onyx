@@ -1,8 +1,9 @@
 //! [`Presentation`]: a document as a talk in full screen (PRV-14).
 //!
-//! It is held by the document that it was started from, and by its windows. One shows the
-//! slides to the audience. A second one, for the speaker, has the next slide and the time.
-//! Both only draw what is here, so that they always agree.
+//! It is held by the document that it was started from, and by its two views. One shows the
+//! slides to the audience, in a window. The other takes the place of the document in its tab,
+//! and has the next slide, the notes and the time. Both only draw what is here, so that they
+//! always agree.
 
 use std::rc::Rc;
 
@@ -12,20 +13,26 @@ use gpui_kit::{
     Subscription, Task, Window,
 };
 use onyx_preview::{
-    Awake, Desk, Document, Ink, Leaving, Move, Scene, Shade, Show, Stopwatch, Tool, keep_awake,
+    Awake, Desk, Document, Ink, Leaving, Move, Scene, Show, Stopwatch, TalkCommand, Tool,
+    keep_awake,
 };
 
 use self::hand::Hand;
+pub use self::now::{TalkNow, follow_talk, show_speaker_view, talk_now};
+pub(crate) use self::talk_view::TalkView;
 use self::windows::{Part, close};
 
+mod arrangement;
 pub(crate) mod commands;
 mod drawing;
 mod floating;
 mod grid_view;
 mod hand;
+mod header;
 mod laser;
 mod links;
 mod notes;
+mod now;
 mod options;
 mod pointer;
 mod pointing;
@@ -33,11 +40,12 @@ mod pulling;
 mod slide_view;
 mod speaker;
 mod strip;
+mod talk_view;
 #[cfg(test)]
 mod tests;
 mod thumb;
+mod title;
 mod toolbox;
-mod window;
 mod windows;
 mod writing;
 
@@ -52,27 +60,35 @@ pub(crate) struct Presentation {
     ink: Ink,
     /// How many slides of the grid are beside each other.
     columns: usize,
+    /// Where the grid was opened, or a number typed. Nobody else has to see that.
+    asked_in: Part,
     /// Where it was started. Without that window there is no app any more.
     opener: AnyWindowHandle,
     /// The screen that the speaker looks at.
     home: Option<DisplayId>,
-    windows: Vec<(AnyWindowHandle, Part)>,
-    /// Whether the windows have changed their parts.
-    is_swapped: bool,
+    /// The window with the slides, once it is open.
+    slides: Option<AnyWindowHandle>,
     is_over: bool,
     /// Dropped with this, which lets the screen go dark again.
     _awake: Task<(Option<Awake>, Option<ActivityGuard>)>,
     _closed: Subscription,
 }
 
-/// The talk is over.
-pub(crate) struct Ended;
+/// What the tab has to know.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TalkStep {
+    /// The tab shows the speaker view from now on.
+    Began,
+    /// The speaker wants to see that tab.
+    SpeakerWanted,
+    /// The tab shows the document again.
+    Ended,
+}
 
-impl EventEmitter<Ended> for Presentation {}
+impl EventEmitter<TalkStep> for Presentation {}
 
 impl Presentation {
-    /// Begins a talk with a slide. The slides go to another screen, if there is one, and
-    /// the speaker gets the view with the next slide here.
+    /// Begins a talk with a slide. The slides go to another screen, if there is one.
     pub(crate) fn start(
         name: SharedString,
         document: Rc<Document>,
@@ -94,19 +110,17 @@ impl Presentation {
             desk: hand::last_desk(cx),
             ink,
             columns: 1,
+            asked_in: Part::default(),
             opener,
             home,
-            windows: Vec::new(),
-            is_swapped: false,
+            slides: None,
             is_over: false,
             _awake: stay_awake(cx),
             _closed: Self::follow_windows(cx),
         });
         this.update(cx, |this, cx| {
-            this.open(Part::Audience, elsewhere.or(home), cx);
-            if elsewhere.is_some() {
-                this.open(Part::Speaker, home, cx);
-            }
+            this.open_slides(elsewhere.or(home), cx);
+            this.tell(cx);
         });
         this
     }
@@ -125,36 +139,51 @@ impl Presentation {
     pub(crate) fn renew(&mut self, document: Rc<Document>, cx: &mut Context<Self>) {
         self.show.resize(document.contents().pages.len());
         self.document = document;
+        self.tell(cx);
         cx.notify();
     }
 
     fn go(&mut self, way: Move, cx: &mut Context<Self>) {
-        self.change(|show| show.go(way), cx);
+        self.obey(TalkCommand::Go(way), cx);
     }
 
     fn go_to(&mut self, slide: usize, cx: &mut Context<Self>) {
-        self.change(|show| show.go_to(slide), cx);
+        self.obey(TalkCommand::GoTo(slide), cx);
     }
 
-    fn toggle_empty(&mut self, shade: Shade, cx: &mut Context<Self>) {
-        self.change(|show| show.toggle_empty(shade), cx);
+    fn digit(&mut self, digit: u8, part: Part, cx: &mut Context<Self>) {
+        self.asked_in = part;
+        self.obey(TalkCommand::Digit(digit), cx);
     }
 
-    fn change(&mut self, change: impl FnOnce(&mut Show), cx: &mut Context<Self>) {
-        let before = self.show.slide();
-        change(&mut self.show);
-        if before != self.show.slide() {
-            // The dot comes back when the pointer moves, and does not mark what nobody meant.
-            self.hold(self.hand.tool, cx);
+    /// Opens or closes the grid here. One that is open elsewhere comes here.
+    fn toggle_grid(&mut self, part: Part, cx: &mut Context<Self>) {
+        let is_open = matches!(self.show.scene(), Scene::Grid { .. });
+        if std::mem::replace(&mut self.asked_in, part) == part || !is_open {
+            self.obey(TalkCommand::ToggleGrid, cx);
         }
         cx.notify();
     }
 
-    fn leave(&mut self, cx: &mut Context<Self>) {
+    /// The only way to another slide or scene, whoever wants it.
+    fn obey(&mut self, command: TalkCommand, cx: &mut Context<Self>) {
+        let before = self.show.slide();
+        self.show.obey(command);
+        if before != self.show.slide() {
+            // The dot comes back when the pointer moves, and does not mark what nobody meant.
+            self.hold(self.hand.tool, cx);
+            self.tell(cx);
+        }
+        cx.notify();
+    }
+
+    /// Takes away what is in front of the slide. With nothing left, it ends the talk, but not
+    /// from the tab: there Escape is pressed for many reasons.
+    fn leave(&mut self, part: Part, cx: &mut Context<Self>) {
         if self.show.scene() == Scene::Slide && self.hand.tool != Tool::Pointer {
             // The first press only puts the tool away.
             self.hold(Tool::Pointer, cx);
-        } else if self.show.leave() == Leaving::Ends {
+        } else if self.show.leave() == Leaving::Ends && part == Part::Audience {
             self.end(cx);
         }
         cx.notify();
@@ -164,10 +193,11 @@ impl Presentation {
         if std::mem::replace(&mut self.is_over, true) {
             return;
         }
-        for (window, _) in std::mem::take(&mut self.windows) {
+        if let Some(window) = self.slides.take() {
             close(window, cx);
         }
-        cx.emit(Ended);
+        Self::fall_silent(cx);
+        cx.emit(TalkStep::Ended);
     }
 }
 

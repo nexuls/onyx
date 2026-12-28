@@ -25,6 +25,11 @@ const HEADER: Pixels = px(40.0);
 impl Render for ViewerView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.hand_keys_on(window, cx);
+        if self.is_presenting(cx) {
+            // The speaker gets all the room, and keys that are none there do nothing.
+            let view = div().id("viewer").size_full().track_focus(&self.focus);
+            return view.child(self.glance.clone()).into_any_element();
+        }
         // The bar of a picture says more once that is there.
         let content = div().flex_1().min_h_0();
         let content = match &self.place {

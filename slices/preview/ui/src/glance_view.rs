@@ -34,6 +34,7 @@ mod reading;
 mod render;
 mod settled;
 mod table;
+mod talking;
 #[cfg(test)]
 mod tests;
 mod waiting;
@@ -55,6 +56,10 @@ pub struct GlanceView {
     scroll: ScrollHandle,
     /// What was asked for last. It may not be on screen yet.
     subject: Option<AbsPath>,
+    /// Whether this fills a tab, from which talks can be given.
+    is_in_tab: bool,
+    /// What could not be shown yet, since a talk goes on.
+    held_back: Option<(AbsPath, Category)>,
     coming: Option<Coming>,
 }
 
@@ -116,6 +121,8 @@ impl GlanceView {
             shown: Shown::Nothing,
             scroll: ScrollHandle::new(),
             subject: None,
+            is_in_tab: false,
+            held_back: None,
             coming: None,
         }
     }
@@ -124,6 +131,13 @@ impl GlanceView {
     /// something has changed.
     pub fn show(&mut self, path: AbsPath, category: Category, cx: &mut Context<Self>) {
         let same = self.subject.as_ref() == Some(&path);
+        if self.is_presenting(cx) {
+            // Whatever happens to the file, nothing may take the talk away.
+            self.held_back = Some((path.clone(), category));
+            if !same {
+                return;
+            }
+        }
         if !same {
             self.scroll.set_offset(point(px(0.0), px(0.0)));
             self.as_pages.take_if(|it| it.path != path);
@@ -224,7 +238,9 @@ impl GlanceView {
     }
 
     fn replace(&mut self, shown: Shown, cx: &mut Context<Self>) {
-        self.shown = shown;
+        if !self.is_presenting(cx) {
+            self.shown = shown;
+        }
         cx.notify();
     }
 }

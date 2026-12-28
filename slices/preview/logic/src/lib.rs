@@ -62,7 +62,7 @@ pub use prose::Prose;
 pub use queue::{Answer, Origin, PreviewError, Previews, Urgency};
 pub use recognise::{Look, has_thumbnail, look_of, opens, seems};
 pub use settings::{Reach, Settings};
-pub use show::{Leaving, Move, Scene, Shade, Show, Stopwatch};
+pub use show::{Leaving, Move, Scene, Shade, Show, Stopwatch, TalkCommand};
 pub use sight::{Frame, Sight};
 pub use summary::Summary;
 pub use table::{Cell, Direction, Sheet, Table, TableSource, find_cells, letters, number, order};

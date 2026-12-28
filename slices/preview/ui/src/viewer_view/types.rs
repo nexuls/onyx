@@ -6,6 +6,8 @@ use gpui_kit::Action;
 use gpui_kit::assets::IconName;
 use onyx_core::{AbsPath, Category};
 
+use crate::TalkStep;
+
 /// Where to go from a file in a folder.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Step {
@@ -41,6 +43,8 @@ pub enum ViewerEvent {
     OpenWanted,
     /// The user wants to change the file of the tab as a text.
     TextWanted,
+    /// The document of the tab is presented, or not any more.
+    Talk(TalkStep),
     /// The user has seen enough of the card.
     Closed,
 }

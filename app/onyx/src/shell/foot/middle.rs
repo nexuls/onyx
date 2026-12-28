@@ -9,6 +9,7 @@ use gpui_kit::prelude::*;
 use gpui_kit::transparent_black;
 use gpui_kit::{AnyElement, Context, Div, Role, SharedString, Stateful, Window, div, px};
 use onyx_player_ui::PlayerView;
+use onyx_preview_ui::TalkNow;
 use onyx_settings::General;
 use onyx_transfer_ui::Activity;
 use onyx_ui::components::{CapacityBar, Room, icon_button};
@@ -19,9 +20,12 @@ use super::{Foot, Playing, Said};
 use crate::settings::OpenSettings;
 
 impl Foot {
-    /// Work comes first, since it ends. Then what is heard, and the drive when all is quiet.
+    /// A talk comes first, since people wait for it. Then work, since it ends. Then what is heard, and the drive when all is quiet.
     pub(super) fn middle(&self, general: &General, cx: &Context<Self>) -> Option<AnyElement> {
         if general.foot_activity {
+            if let Some(talk) = onyx_preview_ui::talk_now(cx) {
+                return Some(Self::talk(talk, cx).into_any_element());
+            }
             if let Some(activity) = &self.activity {
                 return Some(Self::work(activity, cx).into_any_element());
             }
@@ -44,6 +48,30 @@ impl Foot {
         let room = room.role(Role::Group).aria_label("Free space");
         let room = room.tooltip(move |window, cx| Tooltip::new(tip.clone()).build(window, cx));
         Some(room.test_support().into_any_element())
+    }
+
+    /// The talk that goes on, and the way back to it.
+    fn talk(talk: TalkNow, cx: &Context<Self>) -> impl IntoElement + use<> {
+        let palette = cx.strata().palette();
+        let words = format!("Presenting {} / {}", talk.slide + 1, talk.count);
+        let words = SharedString::from(words);
+        div()
+            .id("foot-talk")
+            .role(Role::Button)
+            .aria_label(words.clone())
+            .size_full()
+            .flex()
+            .items_center()
+            .gap(space::TIGHT)
+            .text_size(text::SMALL)
+            .text_color(palette.muted.hsla())
+            .hover(|line| line.text_color(palette.text.hsla()))
+            .cursor_pointer()
+            .tooltip(|window, cx| Tooltip::new("Back to the speaker view").build(window, cx))
+            .on_click(|_, _, cx| onyx_preview_ui::show_speaker_view(cx))
+            .child(Icon::new(IconName::Presentation).with_size(px(12.0)))
+            .child(div().min_w_0().truncate().child(words))
+            .test_support()
     }
 
     /// The jobs, and the way to all about them.

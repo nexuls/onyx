@@ -13,10 +13,10 @@ use onyx_ui::{ActiveStrata as _, ToHsla as _};
 
 use super::commands::{ClearAllSlides, ClearSlide, RedoDrawing, TALK, UndoDrawing};
 use super::drawing::color;
+use super::talk_view::TalkView;
 use super::toolbox::{group, shape_icon};
-use super::window::ShowWindow;
 
-impl ShowWindow {
+impl TalkView {
     /// Nothing for the tools that leave the slide as it is.
     pub(super) fn options(&self, cx: &Context<Self>) -> Option<Div> {
         let tool = self.talk.read(cx).hand.tool;

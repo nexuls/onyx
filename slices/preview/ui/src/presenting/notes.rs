@@ -6,11 +6,11 @@ use gpui_kit::{Context, Role, SharedString, div, px, relative};
 use onyx_ui::tokens::{space, text};
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
 
-use super::window::ShowWindow;
+use super::talk_view::TalkView;
 
 const NOTHING: &str = "No notes for this slide";
 
-impl ShowWindow {
+impl TalkView {
     /// `None` for a document without any notes, which needs no empty place for them.
     pub(super) fn notes(&self, cx: &Context<Self>) -> Option<impl IntoElement + use<>> {
         let palette = cx.strata().palette();

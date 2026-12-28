@@ -1,5 +1,5 @@
 //! [`Foot`]: the line at the bottom of the sidebar. It leads to the settings, and says what is
-//! going on: files that are copied, what is playing, or else how much room is left.
+//! going on: a talk, files that are copied, what is playing, or else how much room is left.
 //!
 //! It is a view of its own, so that a job that moves on draws only this line again. The user
 //! decides in the settings what is in it.
@@ -40,7 +40,7 @@ pub(super) struct Foot {
     folder: Option<AbsPath>,
     activity: Option<Activity>,
     film: Option<Playing>,
-    _changes: [Subscription; 4],
+    _changes: [Subscription; 5],
 }
 
 /// A film or song that was started.
@@ -89,6 +89,7 @@ impl Foot {
             cx.observe(&sources.places, |_, _, cx| cx.notify()),
             cx.observe(&sources.appearance, |_, _, cx| cx.notify()),
             onyx_player_ui::follow_playing(cx, Self::look_for_film),
+            onyx_preview_ui::follow_talk(cx, |_, cx| cx.notify()),
         ];
         let mut foot = Self {
             shell,

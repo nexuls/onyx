@@ -1,12 +1,13 @@
-//! [`ShowWindow`]: a window of a talk, for the audience or for the speaker.
+//! [`TalkView`]: a talk as the audience sees it in a window, or as the speaker sees it in a
+//! tab.
 
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, Context, Div, Entity, FocusHandle, MouseExitEvent, MouseMoveEvent, Role,
-    SharedString, Subscription, Task, Window, black, canvas, div, px, white,
+    AnyElement, Context, Div, Entity, FocusHandle, MouseExitEvent, MouseMoveEvent, Pixels, Role,
+    SharedString, Size, Subscription, Task, Window, black, canvas, div, px, white,
 };
 use onyx_preview::{Scene, Shade, Strip};
 
@@ -22,17 +23,22 @@ use super::windows::Part;
 /// The pointer is hidden when it has rested for this long.
 const REST: Duration = Duration::from_secs(2);
 
-pub(super) struct ShowWindow {
+pub(crate) struct TalkView {
     pub(super) talk: Entity<Presentation>,
-    /// The part that it was opened for.
-    part: Part,
+    /// Whom it is for.
+    pub(super) part: Part,
     pub(super) current: Entity<SlideView>,
     pub(super) next: Entity<SlideView>,
     /// While it is open here.
-    grid: Option<Entity<GridView>>,
+    pub(super) grid: Option<Entity<GridView>>,
     /// The same for the slides beside.
     strip: Option<Entity<StripView>>,
     pub(super) floating: Floating,
+    /// What the tab gives to the speaker.
+    pub(super) room: Size<Pixels>,
+    pub(super) opened: Instant,
+    /// Whether the slides have filled a screen.
+    pub(super) was_full: bool,
     focus: FocusHandle,
     /// Hides the pointer. Begun again whenever it moves.
     rest: Option<Task<()>>,
@@ -40,26 +46,35 @@ pub(super) struct ShowWindow {
     _changed: Subscription,
 }
 
-impl ShowWindow {
-    pub(super) fn new(
+impl TalkView {
+    /// The slides, which fill a window of their own.
+    pub(super) fn for_all(
         talk: Entity<Presentation>,
-        part: Part,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
+        window.set_window_title(&format!("{} – Presentation", talk.read(cx).name));
+        let view = Self::new(talk, Part::Audience, cx);
+        window.focus(&view.focus, cx);
+        view
+    }
+
+    /// The view of the speaker, for a tab.
+    pub(crate) fn for_speaker(talk: Entity<Presentation>, cx: &mut Context<Self>) -> Self {
+        Self::new(talk, Part::Speaker, cx)
+    }
+
+    fn new(talk: Entity<Presentation>, part: Part, cx: &mut Context<Self>) -> Self {
         let focus = cx.focus_handle();
-        window.focus(&focus, cx);
-        let title = match part {
-            Part::Audience => format!("{} – Presentation", talk.read(cx).name),
-            Part::Speaker => format!("{} – Speaker view", talk.read(cx).name),
-        };
-        window.set_window_title(&title);
         Self {
             current: cx.new(|cx| SlideView::new(talk.clone(), Which::Current, focus.clone(), cx)),
             next: cx.new(|cx| SlideView::new(talk.clone(), Which::Next, focus.clone(), cx)),
             grid: None,
             strip: None,
             floating: Floating::new(cx),
+            room: Size::default(),
+            opened: cx.background_executor().now(),
+            was_full: false,
             part,
             focus,
             rest: None,
@@ -69,7 +84,7 @@ impl ShowWindow {
         }
     }
 
-    /// The clocks of the speaker go on.
+    /// The clocks of the speaker go on. The other view looks whether it fills the screen.
     fn tick(cx: &Context<Self>) -> Task<()> {
         cx.spawn(async move |view, cx| {
             loop {
@@ -77,7 +92,7 @@ impl ShowWindow {
                     .timer(Duration::from_millis(500))
                     .await;
                 let ticked = view.update(cx, |view: &mut Self, cx| {
-                    if view.part(cx) == Part::Speaker {
+                    if view.part == Part::Speaker || !view.was_full {
                         cx.notify();
                     }
                 });
@@ -88,7 +103,7 @@ impl ShowWindow {
         })
     }
 
-    pub(super) const fn focus(&self) -> &FocusHandle {
+    pub(crate) const fn focus(&self) -> &FocusHandle {
         &self.focus
     }
 
@@ -97,17 +112,12 @@ impl ShowWindow {
         window.focus(&self.focus, cx);
     }
 
-    pub(super) fn part(&self, cx: &Context<Self>) -> Part {
-        self.talk.read(cx).now(self.part)
-    }
-
-    /// The grid, if it belongs here: the audience need not see how the speaker looks for a
-    /// slide.
+    /// The grid, if it was opened here: the audience need not see how the speaker looks for
+    /// a slide.
     fn grid(&mut self, cx: &mut Context<Self>) -> Option<Entity<GridView>> {
         let talk = self.talk.read(cx);
         let is_open = matches!(talk.show.scene(), Scene::Grid { .. });
-        let is_mine = self.part(cx) == Part::Speaker || !talk.has_speaker();
-        if !(is_open && is_mine) {
+        if !is_open || talk.asked_in != self.part {
             self.grid = None;
             return None;
         }
@@ -118,19 +128,19 @@ impl ShowWindow {
         self.grid.clone()
     }
 
-    /// The slides beside, which the audience sees only if nobody else can.
+    /// The slides beside, if they are wanted here.
     pub(super) fn strip(&mut self, cx: &mut Context<Self>) -> Option<Entity<StripView>> {
         let talk = self.talk.read(cx);
-        let is_mine = self.part(cx) == Part::Speaker
-            // An empty screen has to be empty.
-            || (!talk.has_speaker() && talk.show.scene() == Scene::Slide);
-        if talk.desk.strip == Strip::Hidden || !is_mine {
+        // An empty screen has to be empty.
+        let fits = self.part == Part::Speaker || talk.show.scene() == Scene::Slide;
+        if talk.strip(self.part) == Strip::Hidden || !fits {
             self.strip = None;
             return None;
         }
         if self.strip.is_none() {
             let talk = self.talk.clone();
-            self.strip = Some(cx.new(|cx| StripView::new(talk, cx)));
+            let part = self.part;
+            self.strip = Some(cx.new(|cx| StripView::new(talk, part, cx)));
         }
         self.strip.clone()
     }
@@ -139,7 +149,7 @@ impl ShowWindow {
     pub(super) fn with_strip(&mut self, content: Div, cx: &mut Context<Self>) -> Div {
         let content = content.flex_1().min_w_0().min_h_0();
         let all = div().size_full().flex();
-        match (self.strip(cx), self.talk.read(cx).desk.strip) {
+        match (self.strip(cx), self.talk.read(cx).strip(self.part)) {
             (Some(strip), Strip::Left) => all.child(strip).child(content),
             (Some(strip), Strip::Bottom) => all.flex_col().child(content).child(strip),
             (Some(_), Strip::Hidden) | (None, _) => all.child(content),
@@ -147,7 +157,7 @@ impl ShowWindow {
     }
 
     fn wake(&mut self, event: &MouseMoveEvent, window: &Window, cx: &mut Context<Self>) {
-        if self.part(cx) == Part::Audience {
+        if self.part == Part::Audience {
             self.come_near(event.position, cx);
         }
         if !self.current.read(cx).is_at(event.position) {
@@ -160,7 +170,7 @@ impl ShowWindow {
                 let dock = view.talk.read(cx).desk.dock;
                 let is_free =
                     !view.current.read(cx).is_writing() && !view.floating.is_over(at, dock);
-                if view.part(cx) == Part::Audience && is_free {
+                if view.part == Part::Audience && is_free {
                     if !view.floating.is_leaving() {
                         view.floating.hide();
                         cx.notify();
@@ -206,7 +216,7 @@ impl ShowWindow {
             }
         };
         let talk = self.talk.read(cx);
-        let typed = talk.show.typed().filter(|_| !talk.has_speaker());
+        let typed = talk.show.typed().filter(|_| talk.asked_in == self.part);
         let stage = div()
             .relative()
             .children(content)
@@ -242,15 +252,20 @@ fn bubble(typed: usize) -> AnyElement {
         .into_any_element()
 }
 
-impl Render for ShowWindow {
+impl Render for TalkView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let part = self.part(cx);
+        let part = self.part;
         let (words, content) = match part {
-            Part::Audience => ("Presentation", self.slides(window, cx).into_any_element()),
+            Part::Audience => {
+                let title = self.title(window, cx);
+                let slides = self.slides(window, cx);
+                let content = div().size_full().flex().flex_col().children(title);
+                let content = content.child(div().flex_1().min_h_0().child(slides));
+                ("Presentation", content)
+            }
             Part::Speaker => {
                 let grid = self.grid(cx);
-                let content = self.speaker(grid, window, cx).into_any_element();
-                ("Speaker view", content)
+                ("Speaker view", self.speaker(grid, cx))
             }
         };
         let is_writing = self.current.read(cx).is_writing();
@@ -268,11 +283,11 @@ impl Render for ShowWindow {
             }))
             .child(content)
             .child(Self::watch_exit(cx));
-        let view = hear(view, &self.talk);
+        let view = hear(view, &self.talk, part);
         if is_writing {
             view
         } else {
-            hear_digits(view, &self.talk)
+            hear_digits(view, &self.talk, part)
         }
     }
 }

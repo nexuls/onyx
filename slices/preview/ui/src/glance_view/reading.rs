@@ -127,11 +127,20 @@ impl GlanceView {
         let before = before.filter(|before| *before.read(cx).path() == path);
         if let Some(before) = before {
             before.update(cx, |view, cx| view.renew(document, cx));
+            self.held_back = None;
             self.coming = None;
             cx.notify();
             return;
         }
-        let view = cx.new(|cx| DocumentView::new(path, password, document, cx));
+        let view = cx.new(|cx| {
+            let mut view = DocumentView::new(path, password, document, cx);
+            if self.is_in_tab {
+                view.settle_in_tab();
+            }
+            view
+        });
+        cx.subscribe(&view, |view, _, step, cx| view.follow_talk(*step, cx))
+            .detach();
         self.settle(Shown::Document(view), cx);
     }
 

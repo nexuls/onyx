@@ -1,14 +1,15 @@
-//! The keys of a talk. Remote controls send some of them: Page Down, Page Up, `B`, Escape.
+//! The keys of a talk. Clickers send some of them: Page Down, Page Up, `B`, Escape.
 
 use gpui_kit::prelude::*;
 use gpui_kit::{App, Entity, KeyBinding, KeyDownEvent, Window, actions};
-use onyx_preview::{Move, Shade, Show, Tool};
+use onyx_preview::{Move, Shade, TalkCommand, Tool};
 use onyx_ui::{Shortcut, ShortcutGroup, main_key};
 
 use super::Presentation;
+use super::windows::Part;
 use crate::actions::{DOCUMENT, TYPING_IN_DOCUMENT, VIEWER};
 
-/// Set on the windows of a talk.
+/// Set on both views of a talk.
 pub(super) const TALK: &str = "Talk";
 /// Set instead while words are written on a slide.
 pub(super) const TALK_TEXT: &str = "TalkText";
@@ -48,11 +49,13 @@ actions!(
         /// Puts the toolbox into the next corner.
         MoveToolbox,
         ShowAllSlides,
-        /// Opens or closes the window with the next slide and the time.
+        /// Goes from the slides to the speaker view, or back.
         ToggleSpeakerView,
+        /// Moves the slides to another screen.
         SwapScreens,
+        /// Lets the slides fill their screen, or not.
         ToggleFullScreen,
-        /// Takes away what is in front of the slide, or ends the talk.
+        /// Takes away what is in front of the slide. On the slides it then ends the talk.
         LeaveTalk
     ]
 );
@@ -64,6 +67,8 @@ pub(crate) fn bind_keys(cx: &mut App) {
         keys.push(KeyBinding::new("f5", Present, Some(place)));
         keys.push(KeyBinding::new("shift-f5", Present, Some(place)));
     }
+    // From the speaker view to the slides, since the talk goes on already.
+    keys.push(KeyBinding::new("f5", Present, talk));
     keys.extend([
         KeyBinding::new("right", NextSlide, talk),
         KeyBinding::new("space", NextSlide, talk),
@@ -128,16 +133,22 @@ pub(crate) fn shortcuts() -> ShortcutGroup {
             Shortcut::new("Slides on the left, below, or hidden", MoveStrip),
             Shortcut::new("Move the toolbox to the next corner", MoveToolbox),
             Shortcut::new("Show all slides", ShowAllSlides),
-            Shortcut::new("Open or close the speaker view", ToggleSpeakerView),
-            Shortcut::new("Swap the slides and the speaker view", SwapScreens),
-            Shortcut::new("Full screen on or off", ToggleFullScreen),
-            Shortcut::new("End the presentation", LeaveTalk),
+            Shortcut::new(
+                "From the slides to the speaker view, or back",
+                ToggleSpeakerView,
+            ),
+            Shortcut::new("Move the slides to another screen", SwapScreens),
+            Shortcut::new("Full screen for the slides on or off", ToggleFullScreen),
+            Shortcut::new(
+                "Put a tool away, or end the talk from the slides",
+                LeaveTalk,
+            ),
         ],
     }
 }
 
-/// Hears the commands in one of the windows.
-pub(super) fn hear<E: InteractiveElement>(view: E, talk: &Entity<Presentation>) -> E {
+/// Hears the commands in one of the views.
+pub(super) fn hear<E: InteractiveElement>(view: E, talk: &Entity<Presentation>, part: Part) -> E {
     macro_rules! commands {
         ($view:expr, $($action:ident => $does:expr;)*) => {
             $view$(.on_action({
@@ -153,9 +164,9 @@ pub(super) fn hear<E: InteractiveElement>(view: E, talk: &Entity<Presentation>) 
         SlideAbove => |talk, cx| talk.go(Move::Up(talk.columns), cx);
         FirstSlide => |talk, cx| talk.go(Move::First, cx);
         LastSlide => |talk, cx| talk.go(Move::Last, cx);
-        GoToSlide => |talk, cx| talk.change(Show::enter, cx);
-        BlackScreen => |talk, cx| talk.toggle_empty(Shade::Black, cx);
-        WhiteScreen => |talk, cx| talk.toggle_empty(Shade::White, cx);
+        GoToSlide => |talk, cx| talk.obey(TalkCommand::Enter, cx);
+        BlackScreen => |talk, cx| talk.obey(TalkCommand::ToggleEmpty(Shade::Black), cx);
+        WhiteScreen => |talk, cx| talk.obey(TalkCommand::ToggleEmpty(Shade::White), cx);
         TakePointer => |talk, cx| talk.hold(Tool::Pointer, cx);
         ToggleLaser => |talk, cx| talk.take(Tool::Laser, cx);
         TogglePen => |talk, cx| talk.take(Tool::Pen, cx);
@@ -166,23 +177,28 @@ pub(super) fn hear<E: InteractiveElement>(view: E, talk: &Entity<Presentation>) 
         RedoDrawing => Presentation::redo;
         ClearSlide => Presentation::clear_slide;
         ClearAllSlides => Presentation::clear_all;
-        MoveStrip => |talk, cx| talk.arrange(|desk| desk.strip = desk.strip.next(), cx);
+        MoveStrip => move |talk, cx| talk.put_strip(part, talk.strip(part).next(), cx);
         MoveToolbox => |talk, cx| talk.arrange(|desk| desk.dock = desk.dock.next(), cx);
-        ShowAllSlides => |talk, cx| talk.change(Show::toggle_grid, cx);
-        ToggleSpeakerView => Presentation::toggle_speaker;
-        SwapScreens => Presentation::swap;
-        LeaveTalk => Presentation::leave;
+        ShowAllSlides => move |talk, cx| talk.toggle_grid(part, cx);
+        ToggleSpeakerView => move |talk, cx| talk.go_across(part, cx);
+        Present => |talk, cx| talk.show_slides(cx);
+        SwapScreens => |talk, cx| talk.move_slides(cx);
+        ToggleFullScreen => |talk, cx| talk.toggle_full(cx);
+        LeaveTalk => move |talk, cx| talk.leave(part, cx);
     )
-    .on_action(|_: &ToggleFullScreen, window, _| window.toggle_fullscreen())
 }
 
 /// Numbers choose a slide, unless they are written on one.
-pub(super) fn hear_digits<E: InteractiveElement>(view: E, talk: &Entity<Presentation>) -> E {
+pub(super) fn hear_digits<E: InteractiveElement>(
+    view: E,
+    talk: &Entity<Presentation>,
+    part: Part,
+) -> E {
     let digits = talk.clone();
     view.on_key_down(move |event: &KeyDownEvent, _, cx| {
         let key = &event.keystroke;
         if let (false, Ok(digit @ 0..=9)) = (key.modifiers.modified(), key.key.parse::<u8>()) {
-            digits.update(cx, |talk, cx| talk.change(|show| show.digit(digit), cx));
+            digits.update(cx, |talk, cx| talk.digit(digit, part, cx));
         }
     })
 }

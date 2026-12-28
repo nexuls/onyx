@@ -57,19 +57,24 @@ pub(crate) struct Losses {
     pub(crate) unsaved: Vec<SharedString>,
     /// The titles of terminals in which something runs.
     pub(crate) running: Vec<SharedString>,
+    /// The names of documents that are presented.
+    pub(crate) talks: Vec<SharedString>,
 }
 
 impl Losses {
     pub(crate) const fn is_empty(&self) -> bool {
-        self.unsaved.is_empty() && self.running.is_empty()
+        self.unsaved.is_empty() && self.running.is_empty() && self.talks.is_empty()
     }
 
     fn title(&self) -> String {
-        match (&*self.unsaved, &*self.running) {
-            ([one], _) => format!("Save the changes to “{one}”?"),
-            ([], [one]) => format!("Close “{one}” while it is running?"),
-            ([], many) => format!("Close {} terminals that are running?", many.len()),
-            (many, _) => format!("Save the changes to {} files?", many.len()),
+        match (&*self.unsaved, &*self.running, &*self.talks) {
+            ([one], ..) => format!("Save the changes to “{one}”?"),
+            ([], [], [one]) => format!("End the presentation of “{one}”?"),
+            ([], [], many) => format!("End {} presentations?", many.len()),
+            ([], [one], []) => format!("Close “{one}” while it is running?"),
+            ([], many, []) => format!("Close {} terminals that are running?", many.len()),
+            ([], ..) => "Close what is running?".into(),
+            (many, ..) => format!("Save the changes to {} files?", many.len()),
         }
     }
 
@@ -78,11 +83,13 @@ impl Losses {
             return "Git is about to change files here. What you do not save stays open, but \
                     the file behind it may change.";
         }
-        match (self.unsaved.is_empty(), self.running.is_empty()) {
+        if self.unsaved.is_empty() && self.running.is_empty() {
+            return "The slides close as well.";
+        }
+        let nothing_runs = self.running.is_empty() && self.talks.is_empty();
+        match (self.unsaved.is_empty(), nothing_runs) {
             (false, true) => "Without saving, they are lost.",
-            (false, false) => {
-                "Without saving, they are lost. What runs in a terminal ends in either case."
-            }
+            (false, false) => "Without saving, they are lost. What is running ends in either case.",
             (true, _) => "What runs in there ends.",
         }
     }
@@ -92,7 +99,8 @@ impl Losses {
         let unsaved = self.unsaved.iter().map(|name| (IconName::FileText, name));
         let running = self.running.iter();
         let running = running.map(|name| (IconName::SquareTerminal, name));
-        let all: Vec<_> = unsaved.chain(running).collect();
+        let talks = self.talks.iter().map(|name| (IconName::Presentation, name));
+        let all: Vec<_> = unsaved.chain(running).chain(talks).collect();
         if all.len() == 1 {
             return Vec::new();
         }
@@ -211,16 +219,26 @@ mod tests {
     #[test]
     fn the_question_names_what_would_be_lost() {
         let names = |names: &[&'static str]| names.iter().map(|name| (*name).into()).collect();
-        for (unsaved, running, title, listed) in [
-            (&["a"][..], &[][..], "Save the changes to “a”?", 0),
-            (&["a", "b"], &[], "Save the changes to 2 files?", 2),
-            (&["a"], &["top"], "Save the changes to “a”?", 2),
-            (&[], &["top"], "Close “top” while it is running?", 0),
-            (&[], &["a", "b"], "Close 2 terminals that are running?", 2),
+        let none: &[&str] = &[];
+        for (unsaved, running, talks, title, listed) in [
+            (&["a"][..], none, none, "Save the changes to “a”?", 0),
+            (&["a", "b"], none, none, "Save the changes to 2 files?", 2),
+            (&["a"], &["top"], none, "Save the changes to “a”?", 2),
+            (none, &["top"], none, "Close “top” while it is running?", 0),
+            (
+                none,
+                &["a", "b"],
+                none,
+                "Close 2 terminals that are running?",
+                2,
+            ),
+            (none, none, &["t"], "End the presentation of “t”?", 0),
+            (none, &["top"], &["t"], "Close what is running?", 2),
         ] {
             let losses = Losses {
                 unsaved: names(unsaved),
                 running: names(running),
+                talks: names(talks),
             };
             assert_eq!(losses.title(), title);
             assert_eq!(losses.names().len(), listed, "{title}");

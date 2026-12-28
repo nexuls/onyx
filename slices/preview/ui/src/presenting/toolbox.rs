@@ -1,4 +1,4 @@
-//! The buttons of a talk. They float over the slides, or stand below them for the speaker.
+//! The buttons of a talk. They float over the slides, or stand below the slide for the speaker.
 
 use gpui_kit::assets::IconName;
 use gpui_kit::component::Selectable as _;
@@ -14,7 +14,7 @@ use super::commands::{
     BlackScreen, MoveStrip, NextSlide, PreviousSlide, ShowAllSlides, TALK, TakePointer, TakeShape,
     ToggleEraser, ToggleLaser, TogglePen, ToggleText, WhiteScreen,
 };
-use super::window::ShowWindow;
+use super::talk_view::TalkView;
 
 /// Buttons that belong together.
 pub(super) fn group() -> Div {
@@ -30,7 +30,7 @@ pub(super) const fn shape_icon(shape: Shape) -> IconName {
     }
 }
 
-impl ShowWindow {
+impl TalkView {
     /// Between two groups.
     pub(super) fn line(cx: &Context<Self>) -> Div {
         div()
@@ -127,7 +127,7 @@ impl ShowWindow {
     }
 
     fn strip_button(&self, icon: IconName, strip: Strip, cx: &Context<Self>) -> Button {
-        let is_there = self.talk.read(cx).desk.strip == strip;
+        let is_there = self.talk.read(cx).strip(self.part) == strip;
         let words = match strip {
             Strip::Left => "Slides on the left",
             Strip::Bottom => "Slides below",
@@ -140,8 +140,9 @@ impl ShowWindow {
             .on_click(cx.listener(move |view, _, window, cx| {
                 view.take_keys(window, cx);
                 let strip = if is_there { Strip::Hidden } else { strip };
+                let part = view.part;
                 view.talk
-                    .update(cx, |talk, cx| talk.arrange(|desk| desk.strip = strip, cx));
+                    .update(cx, |talk, cx| talk.put_strip(part, strip, cx));
             }))
     }
 

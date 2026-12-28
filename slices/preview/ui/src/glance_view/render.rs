@@ -28,6 +28,9 @@ impl Render for GlanceView {
             Shown::Nothing => return div().into_any_element(),
             Shown::Waiting(waiting) => waiting.draw(self.density),
             Shown::Picture(picture) => picture.clone().into_any_element(),
+            Shown::Document(document) if self.is_presenting(cx) => {
+                document.clone().into_any_element()
+            }
             Shown::Document(document) => {
                 self.with_way_back(document.clone().into_any_element(), cx)
             }

@@ -108,8 +108,25 @@ Milestones are described in the [roadmap](../plans/roadmap.md).
 | PRV-11 | CSV and similar texts as a table: sort, find, copy, widths, also edited as text | M7 | done |
 | PRV-12 | Office documents, read-only: spreadsheets (xlsx, xls, xlsb, ods) as the same table with all sheets, texts (docx, odt) as one long page, with search. As pages, and doc and rtf, through LibreOffice | M7 | done |
 | PRV-13 | Open supported files in a tab, with everything their viewer can do. Onyx is the default app for them, changed per type in "Open with" or the properties | M7 | building |
-| PRV-14 | Present PDFs and slides: full screen, laser, black screen, grid, presenter view, drawing on slides. PDFs, slides and other documents | M7 | done |
+| PRV-14 | Present PDFs and slides: full screen, laser, black screen, grid, drawing on slides, speaker view (see TLK-01). PDFs, slides and other documents | M7 | done |
 | PRV-15 | Slides (pptx, ppt, odp) with their notes, through LibreOffice | M7 | done |
+
+## Guests in a talk (`guests`)
+
+Planned in [M11](../plans/m11-guests.md). The first one is part of `preview`.
+
+| ID | Feature | Milestone | Status |
+| --- | --- | --- | --- |
+| TLK-01 | Speaker view in the tab, presenting only from tabs | M11 | done |
+| TLK-02 | Remote control with code, link and QR code | M11 | planned |
+| TLK-03 | Asking to join, admitting, refusing and removing | M11 | planned |
+| TLK-04 | Speaker view in a browser, on computers and phones | M11 | planned |
+| TLK-05 | Handing control to one guest or to nobody, with a list that all see | M11 | planned |
+| TLK-06 | Quality of the connection in the status bar | M11 | planned |
+| TLK-07 | Joining from Onyx with the code | M11 | planned |
+| TLK-08 | Buttons of the host that send a signal | M11 | planned |
+| TLK-09 | Laser and drawing by the guest | M11 | planned |
+| TLK-10 | Chat | M11 | later |
 
 ## Player (`player`)
 

@@ -17,6 +17,7 @@ use onyx_ui::{ActiveStrata as _, ToHsla as _};
 use super::Presentation;
 use super::drawing::Painted;
 use super::thumb::{FRAME, Mood, Shelf, framed, number, paper, ratio, scale};
+use super::windows::Part;
 use crate::sheets::{Sheets, Wish};
 
 /// The strip on the left.
@@ -33,6 +34,7 @@ const NEAR: usize = 4;
 
 pub(super) struct StripView {
     talk: Entity<Presentation>,
+    part: Part,
     document: Rc<Document>,
     sheets: Sheets,
     painted: Painted,
@@ -46,10 +48,11 @@ pub(super) struct StripView {
 }
 
 impl StripView {
-    pub(super) fn new(talk: Entity<Presentation>, cx: &mut Context<Self>) -> Self {
+    pub(super) fn new(talk: Entity<Presentation>, part: Part, cx: &mut Context<Self>) -> Self {
         let document = Rc::clone(&talk.read(cx).document);
         Self {
             ratio: ratio(&document),
+            part,
             document,
             sheets: Sheets::default(),
             painted: Painted::default(),
@@ -150,7 +153,7 @@ impl Render for StripView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.density = window.scale_factor();
         let talk = self.talk.read(cx);
-        let (current, strip) = (talk.slide(), talk.desk.strip);
+        let (current, strip) = (talk.slide(), talk.strip(self.part));
         let document = Rc::clone(&talk.document);
         if !Rc::ptr_eq(&document, &self.document) {
             self.ratio = ratio(&document);

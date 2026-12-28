@@ -26,6 +26,7 @@ Do not rewrite an accepted decision. Write a new one, and mark the old one `Supe
 | [0018](0018-tables.md) | Spreadsheets and CSV files read by Onyx itself, shown in one table | Accepted | Wish: user; how: agent |
 | [0019](0019-texts.md) | Word and Writer texts read by Onyx itself, shown as one long page | Accepted | Wish: user; how: agent |
 | [0020](0020-shared-settings.md) | Each slice defines its settings, and the app shares and keeps them | Accepted | What can be set: user; how: agent |
+| [0021](0021-speaker-view-in-the-tab.md) | The speaker view is the tab, and only the slides have a window | Accepted | user; how: agent |
 
 "Agent" marks a default the user has not reviewed in detail. Raise it again if it causes friction.
 

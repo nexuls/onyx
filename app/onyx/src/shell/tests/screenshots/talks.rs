@@ -1,0 +1,81 @@
+//! Pictures of the speaker view, in wide panes and in small ones.
+
+use onyx_preview::testing::{FakeOffice, pdf, read_here, set_office, slides};
+
+use super::*;
+
+const NOTES: &[&str] = &[
+    "Say hello, and wait until everybody sits.",
+    "Begin with the harbour, and name the two ships.\n\nThen ask who has been there.",
+    "The numbers are from last year.",
+    "Thank everybody.",
+];
+
+fn save_talk(name: &str, room: (f32, f32), look: Appearance, file: &str, keys: &'static str) {
+    read_here();
+    let tree = Tree::new(&[]);
+    tree.write("paper.pdf", &pdf(12));
+    tree.write_bytes("talk.odp", &slides(NOTES));
+    set_office(tree.path().as_path(), FakeOffice::Makes(pdf(4)));
+    let path = AbsPath::parse(tree.at(file)).unwrap();
+    let prepare = |shell: &mut Shell, window: &mut Window, cx: &mut Context<Shell>| {
+        // A picture needs none of the keys otherwise.
+        crate::keys::init(cx);
+        shell.with_files(window, cx, |files, window, cx| {
+            files.open_file(path.clone(), window, cx);
+        });
+        cx.spawn_in(window, async move |shell, cx| {
+            let mut is_on = false;
+            while !is_on {
+                let pause = std::time::Duration::from_millis(5);
+                cx.background_executor().timer(pause).await;
+                let pressed = cx.update(|window, cx| {
+                    window.dispatch_keystroke(Keystroke::parse("f5").unwrap(), cx);
+                });
+                let looked = shell.update_in(cx, |shell, _, cx| {
+                    pressed.unwrap();
+                    shell.files.read(cx).current(cx).read(cx).is_presenting(cx)
+                });
+                is_on = looked.unwrap_or(true);
+            }
+            let _ = cx.update(|window, cx| {
+                for key in keys.split_whitespace() {
+                    window.dispatch_keystroke(Keystroke::parse(key).unwrap(), cx);
+                }
+            });
+        })
+        .detach();
+    };
+    let ready = |shell: &Shell, cx: &App| {
+        let tab = shell.files.read(cx).current(cx).read(cx);
+        let viewer = tab.viewer().filter(|_| tab.is_presenting(cx));
+        viewer.is_some_and(|viewer| viewer.read(cx).is_settled(cx))
+    };
+    let window = size(px(room.0), px(room.1));
+    save_when(name, window, look, &tree.path(), prepare, ready, |_, _| {});
+}
+
+#[test]
+#[ignore = "writes files, and needs a graphics driver"]
+fn save_screenshots_of_the_speaker_view() {
+    let (dark, light) = (Appearance::Dark, Appearance::Light);
+    save_talk("talk-dark", (1280.0, 760.0), dark, "talk.odp", "right");
+    save_talk("talk-light", (1280.0, 760.0), light, "talk.odp", "right d");
+}
+
+#[test]
+#[ignore = "writes files, and needs a graphics driver"]
+fn save_screenshots_of_the_speaker_view_with_all_slides() {
+    let dark = Appearance::Dark;
+    save_talk("talk-strip", (1280.0, 760.0), dark, "paper.pdf", "right s");
+    save_talk("talk-grid", (1280.0, 760.0), dark, "paper.pdf", "g");
+}
+
+#[test]
+#[ignore = "writes files, and needs a graphics driver"]
+fn save_screenshots_of_a_small_speaker_view() {
+    let (dark, light) = (Appearance::Dark, Appearance::Light);
+    save_talk("talk-narrow", (760.0, 800.0), light, "talk.odp", "right");
+    save_talk("talk-low", (1000.0, 340.0), dark, "talk.odp", "b");
+    save_talk("talk-small", (700.0, 480.0), dark, "paper.pdf", "");
+}

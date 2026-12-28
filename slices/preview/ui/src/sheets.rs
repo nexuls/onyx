@@ -78,6 +78,11 @@ impl Sheets {
         sheet.is_some_and(|it| it.coming.is_none() && (it.failed || it.whole.is_some()))
     }
 
+    /// Whether nothing is being drawn.
+    pub(crate) fn is_quiet(&self) -> bool {
+        self.0.values().all(|sheet| sheet.coming.is_none())
+    }
+
     #[cfg(test)]
     pub(crate) fn len(&self) -> usize {
         self.0.len()

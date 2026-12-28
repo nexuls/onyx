@@ -5,7 +5,7 @@ use std::rc::Rc;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, Bounds, Context, CursorStyle, Entity, FocusHandle, Pixels, Role, SharedString,
+    AnyElement, App, Bounds, Context, CursorStyle, Entity, FocusHandle, Pixels, Role, SharedString,
     Subscription, Task, Window, canvas, div, point, px, size, white,
 };
 use onyx_preview::{Area, Document, PageSize, Tool, Words};
@@ -71,12 +71,17 @@ impl SlideView {
     }
 
     /// The slide that belongs here. There may be none after the last one.
-    fn wanted(&self, cx: &Context<Self>) -> Option<usize> {
+    fn wanted(&self, cx: &App) -> Option<usize> {
         let show = &self.talk.read(cx).show;
         match self.which {
             Which::Current => Some(show.slide()),
             Which::Next => show.next(),
         }
+    }
+
+    /// Whether the slide that belongs here is drawn, or cannot be.
+    pub(super) fn is_settled(&self, cx: &App) -> bool {
+        self.wanted(cx).is_none_or(|it| self.sheets.is_settled(it))
     }
 
     pub(super) fn size(&self, slide: usize) -> Option<PageSize> {
@@ -149,6 +154,8 @@ impl SlideView {
             .h(sheet.size.height)
             .overflow_hidden()
             .bg(white())
+            // Sets it off from a light window.
+            .shadow_sm()
             .child(picture(drawn, scale, window.scale_factor()))
             .children(failed)
             .child(drawing(&self.marks(cx), self.shown, &self.painted, scale));

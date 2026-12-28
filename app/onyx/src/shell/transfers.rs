@@ -144,6 +144,10 @@ impl Shell {
                 });
             }
             FilesEvent::FilesDropped { files, into } => self.drop_files(files, into, cx),
+            FilesEvent::TabWanted(tab) => {
+                window.activate_window();
+                self.show_tab(tab, window, cx);
+            }
             FilesEvent::TabCloseDoubted(tab) => {
                 self.ask_before(Leaving::Tab(tab.clone()), window, cx);
             }

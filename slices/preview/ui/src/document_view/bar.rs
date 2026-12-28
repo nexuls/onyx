@@ -53,7 +53,9 @@ impl DocumentView {
             )
             .child(self.button(IconName::ZoomIn, "Zoom in", &ZoomIn))
             .child(self.button(fit, fits, &ShowWhole))
-            .child(self.button(IconName::Presentation, "Present", &Present))
+            .when(self.is_in_tab, |row| {
+                row.child(self.button(IconName::Presentation, "Present", &Present))
+            })
     }
 
     /// Which page it is. A click asks for another one.

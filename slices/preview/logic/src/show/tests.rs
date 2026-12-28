@@ -92,6 +92,26 @@ fn escape_takes_one_thing_after_the_other() {
 }
 
 #[test]
+fn commands_are_the_way_in() {
+    let mut show = show(1);
+    for (command, slide, scene) in [
+        (TalkCommand::Go(Move::On), 2, Scene::Slide),
+        (TalkCommand::ToggleGrid, 2, Scene::Grid { chosen: 2 }),
+        (TalkCommand::Digit(5), 2, Scene::Grid { chosen: 2 }),
+        (TalkCommand::Enter, 4, Scene::Slide),
+        (
+            TalkCommand::ToggleEmpty(Shade::White),
+            4,
+            Scene::Empty(Shade::White),
+        ),
+        (TalkCommand::GoTo(99), 6, Scene::Slide),
+    ] {
+        show.obey(command);
+        assert_eq!((show.slide(), show.scene()), (slide, scene), "{command:?}");
+    }
+}
+
+#[test]
 fn a_shorter_file_still_has_a_slide() {
     let mut show = show(6);
     show.toggle_grid();

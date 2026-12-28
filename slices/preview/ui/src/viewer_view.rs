@@ -71,11 +71,13 @@ impl ViewerView {
         let glance = cx.new(|_| {
             let mut glance = GlanceView::new(pictures);
             glance.make_pages_at_once();
+            glance.settle_in_tab();
             glance
         });
         // On a card, whoever has the preview hears it.
         cx.subscribe(&glance, |_, _, event, cx| match event {
             GlanceEvent::TextWanted(_) => cx.emit(ViewerEvent::TextWanted),
+            GlanceEvent::Talk(step) => cx.emit(ViewerEvent::Talk(*step)),
         })
         .detach();
         Self::new(looked(path), place, glance, cx)
@@ -101,6 +103,13 @@ impl ViewerView {
             focus: cx.focus_handle(),
         };
         view.look(cx);
+        // Without its tab, a talk has no speaker.
+        cx.on_release(|view: &mut Self, cx| {
+            if let Some(document) = view.glance.read(cx).document().cloned() {
+                document.update(cx, |document, cx| document.end_talk(cx));
+            }
+        })
+        .detach();
         view
     }
 
@@ -125,6 +134,12 @@ impl ViewerView {
     #[must_use]
     pub fn is_settled(&self, cx: &App) -> bool {
         self.glance.read(cx).is_drawn(cx)
+    }
+
+    /// Whether the tab has the speaker view of a talk now.
+    #[must_use]
+    pub fn is_presenting(&self, cx: &App) -> bool {
+        self.glance.read(cx).is_presenting(cx)
     }
 
     #[cfg(test)]

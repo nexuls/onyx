@@ -22,8 +22,8 @@ use onyx_ui::{ActiveStrata as _, ToHsla as _};
 use super::Presentation;
 use super::commands::{LeaveTalk, MoveToolbox, TALK, ToggleSpeakerView};
 use super::pulling::{Grip, Pull};
+use super::talk_view::TalkView;
 use super::toolbox::group;
-use super::window::ShowWindow;
 
 /// So near the pointer brings it.
 const NEAR: Pixels = px(90.0);
@@ -51,7 +51,7 @@ pub(super) struct Floating {
 }
 
 impl Floating {
-    pub(super) fn new(cx: &Context<ShowWindow>) -> Self {
+    pub(super) fn new(cx: &Context<TalkView>) -> Self {
         Self {
             is_shown: true,
             leaving: Some(leave_after(GREETING, cx)),
@@ -84,7 +84,7 @@ impl Floating {
         self.leaving.is_some()
     }
 
-    pub(super) fn settle(&mut self, cx: &Context<ShowWindow>) {
+    pub(super) fn settle(&mut self, cx: &Context<TalkView>) {
         self.leaving = Some(leave_after(SETTLED, cx));
     }
 
@@ -93,7 +93,7 @@ impl Floating {
     }
 }
 
-fn leave_after(time: Duration, cx: &Context<ShowWindow>) -> Task<()> {
+fn leave_after(time: Duration, cx: &Context<TalkView>) -> Task<()> {
     cx.spawn(async move |view, cx| {
         cx.background_executor().timer(time).await;
         let _ = view.update(cx, |view, cx| {
@@ -103,7 +103,7 @@ fn leave_after(time: Duration, cx: &Context<ShowWindow>) -> Task<()> {
     })
 }
 
-impl ShowWindow {
+impl TalkView {
     /// The pointer has moved.
     pub(super) fn come_near(&mut self, at: Point<Pixels>, cx: &mut Context<Self>) {
         if self.floating.pull.is_held() {
@@ -132,7 +132,7 @@ impl ShowWindow {
     ) -> Option<AnyElement> {
         let pulled = self.pulled_by(window, cx);
         let talk = self.talk.read(cx);
-        if matches!(talk.show.scene(), Scene::Grid { .. }) && !talk.has_speaker() {
+        if matches!(talk.show.scene(), Scene::Grid { .. }) && talk.asked_in == self.part {
             return None;
         }
         let dock = talk.desk.dock;
@@ -278,7 +278,7 @@ impl ShowWindow {
     }
 }
 
-fn card(row: Div, cx: &Context<ShowWindow>) -> Div {
+fn card(row: Div, cx: &Context<TalkView>) -> Div {
     let palette = cx.strata().palette();
     row.p(px(5.0))
         .rounded(radius::FLOATING)

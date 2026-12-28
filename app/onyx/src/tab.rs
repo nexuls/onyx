@@ -195,6 +195,12 @@ impl TabView {
         }
     }
 
+    /// Whether this is the speaker view of a talk now.
+    pub(crate) fn is_presenting(&self, cx: &App) -> bool {
+        self.viewer()
+            .is_some_and(|viewer| viewer.read(cx).is_presenting(cx))
+    }
+
     /// The same, but only until the next one takes its place.
     pub(crate) const fn for_now(mut self) -> Self {
         if let Self::File { kept, .. }

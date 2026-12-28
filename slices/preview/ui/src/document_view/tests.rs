@@ -4,8 +4,8 @@ use std::time::{Duration, Instant};
 
 use gpui_kit::test::TestQueryExt as _;
 use gpui_kit::{
-    AnyWindowHandle, AppContext as _, Entity, Modifiers, MouseButton, MouseDownEvent, Pixels,
-    Point, ScrollDelta, ScrollEvent, TestAppContext, VisualTestContext, WindowOptions, point,
+    AnyWindowHandle, Entity, Modifiers, MouseButton, MouseDownEvent, Pixels, Point, ScrollDelta,
+    ScrollEvent, TestAppContext, VisualTestContext, WindowOptions, point,
 };
 use onyx_preview::testing::{pdf, read_here};
 use onyx_testkit::Tree;
@@ -77,6 +77,20 @@ impl Look {
             assert!(start.elapsed() < Duration::from_secs(10), "it never came");
             std::thread::sleep(Duration::from_millis(2));
         }
+    }
+
+    /// As if the tab was closed: another view takes the place in the window.
+    pub(crate) fn close(&mut self) {
+        let empty = AbsPath::parse(self.tree.at("none.txt")).unwrap();
+        self.viewer = self.hand.update(|window, cx| {
+            let view = cx.new(|cx| ViewerView::tab(empty, None, cx));
+            let shown = view.clone();
+            window.replace_root(cx, |window, cx| {
+                gpui_kit::base::Root::new(shown, window, cx)
+            });
+            view
+        });
+        self.draw();
     }
 
     pub(crate) fn draw(&mut self) {

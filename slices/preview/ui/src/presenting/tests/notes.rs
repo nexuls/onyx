@@ -10,11 +10,7 @@ async fn begin(notes: &[&str], cx: &mut TestAppContext) -> Hall {
     let tree = Tree::new(&[]);
     tree.write_bytes("talk.odp", &slides(notes));
     set_office(tree.path().as_path(), FakeOffice::Makes(pdf(4)));
-    let mut hall = Hall::begin_with(open_in(tree, "talk.odp", cx).await);
-    if hall.read(|talk| talk.window(Part::Speaker).is_none()) {
-        hall.keys(Part::Audience, "p");
-    }
-    hall
+    Hall::begin_with(open_in(tree, "talk.odp", cx).await)
 }
 
 #[gpui_kit::test]

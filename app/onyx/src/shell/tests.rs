@@ -48,6 +48,7 @@ mod shells;
 mod sidebar;
 mod stashes;
 mod status_bar;
+mod talks;
 mod terminal;
 mod transfers;
 #[cfg(target_os = "linux")]

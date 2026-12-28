@@ -27,6 +27,7 @@ mod quick;
 mod settings;
 #[cfg(unix)]
 mod shells;
+mod talks;
 mod themes;
 mod transfers;
 #[cfg(target_os = "linux")]

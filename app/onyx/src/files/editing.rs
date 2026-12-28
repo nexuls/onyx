@@ -125,6 +125,10 @@ pub(crate) fn losses(tabs: &[Entity<TabView>], cx: &App) -> Losses {
     let mut losses = Losses::default();
     for tab in tabs {
         let label = tab.read(cx).label(None, cx);
+        if tab.read(cx).is_presenting(cx) {
+            losses.talks.push(label.title);
+            continue;
+        }
         match label.state {
             TabState::Idle | TabState::Passing => {}
             TabState::Unsaved => losses.unsaved.push(label.title),

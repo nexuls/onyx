@@ -1,6 +1,6 @@
 //! Tests of pointing and drawing, and of the toolbox.
 
-use gpui_kit::{Bounds, Modifiers, MouseButton, MouseMoveEvent, Pixels, Point, point, px};
+use gpui_kit::{Bounds, MouseButton, MouseMoveEvent, Pixels, Point, point, px};
 use onyx_preview::{Dock, Mark, Strip};
 
 use super::*;
@@ -53,8 +53,7 @@ impl Hall {
 #[gpui_kit::test]
 async fn the_laser_is_on_the_same_spot_everywhere(cx: &mut TestAppContext) {
     let mut hall = Hall::begin(9, cx).await;
-    hall.keys(Part::Audience, "p l");
-    hall.look.hand.run_until_parked();
+    hall.keys(Part::Audience, "l");
     let slide = hall.sheet(Part::Speaker);
     let quarter = point(slide.size.width / 4.0, slide.size.height / 2.0);
     hall.moves(Part::Speaker, slide.origin + quarter, None);
@@ -214,7 +213,7 @@ async fn slides_beside_lead_to_a_slide(cx: &mut TestAppContext) {
     let mut hall = Hall::begin(9, cx).await;
     for strip in [Strip::Left, Strip::Bottom] {
         hall.keys(Part::Audience, "s");
-        assert_eq!(hall.read(|talk| talk.desk.strip), strip);
+        assert_eq!(hall.read(|talk| talk.desk.strip_for_all), strip);
         hall.wait();
         assert!(hall.labels(Part::Audience, "Go to slide 4"));
     }

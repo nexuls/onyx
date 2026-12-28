@@ -24,5 +24,6 @@ mod viewer_view;
 
 pub use actions::{TogglePreview, init, shortcuts};
 pub use glance_view::{GlanceEvent, GlanceView};
+pub use presenting::{TalkNow, TalkStep, follow_talk, show_speaker_view, talk_now};
 pub use thumbnails::{Found, ThumbnailModel, Wanted};
 pub use viewer_view::{CardBody, IsTyping, Looked, Step, ViewerEvent, ViewerTool, ViewerView};
