@@ -1,0 +1,113 @@
+# Security and data safety
+
+Onyx touches files you cannot replace, and opens files you did not make. This page says what protects you, how that was shown, and **where the protection ends**. State of the code: `094296b`, 2026-12-28.
+
+> Onyx is young, has not been audited, and is not ready for hostile environments. Keep backups.
+
+## Keeping your files
+
+| Promise | How |
+| --- | --- |
+| Nothing is replaced silently | New names are taken with exclusive system calls (`RENAME_NOREPLACE`), not with "look first, then write" |
+| Deleting means the trash | Deleting for good is a separate command that needs a `ConfirmedDelete`, which only the dialog makes |
+| No half files | A copy is written under a hidden name and gets its real one when it is complete |
+| "Replace" can be taken back | The old file goes to the trash first. Without a trash, nothing is replaced |
+| Moving to another drive loses nothing | The copy is synced to the disk, and the source goes only if it did not change meanwhile |
+| Saving does not overwrite others | If the file changed on disk since you opened it, nothing is written and you decide |
+| Links are not followed | Deleting and changing permissions act on the link, never on what it leads to |
+| Undo is careful | A file that changed since is left alone and named |
+
+<p>
+  <img src="../images/conflict-file.png" width="49%" alt="The question when a name is taken: stop, skip, keep both or replace">
+  <img src="../images/delete.png" width="49%" alt="The question before deleting for good, which names the files">
+</p>
+
+The rules are in [data safety](../../.agents/architecture/data-safety.md), and the tests for them in [testing](04-testing.md#data-safety).
+
+## Opening unknown files
+
+Pictures, PDFs, tables, Word texts and file details are read by **another process** that gets one opened file and gives back pixels or text. On Linux it gives up its rights before it sees the first byte:
+
+| Wall | Effect |
+| --- | --- |
+| Landlock | no files except fonts, no network |
+| seccomp | no sockets, no starting of programs, and 17 other risky system calls refused |
+| Limits | 1.5 GB of memory, a limit on the answer, a time limit, no core dumps |
+| Its end | A helper that dies is replaced, and the file is not tried again |
+
+A test makes such a helper overflow its stack, ask for 3 GB, panic, and never answer. The next file is read as usual each time.
+
+Films go to `ffmpeg` and office documents to LibreOffice. Both run in `bwrap` where it is installed: no network, no files of yours, and LibreOffice sees only a copy, with macros switched off.
+
+## Git repositories you did not make
+
+A repository can name programs, and an ordinary `git status` runs them. Onyx looks at repositories just because you walk past them, so this matters more than in other git clients.
+
+- **Reading never runs a program of the repository.** Its filters, hooks, monitors and diff tools are switched off for reading.
+- **Before the first action** Onyx shows what the repository would run, and asks once.
+- **Nothing goes through a shell,** and paths cannot be taken for options.
+
+This is [tested against a hostile repository](04-testing.md#the-hostile-repository).
+
+## Privacy
+
+- **No telemetry, no update check, no account.** Our code has no network library, and the ones listed in `Cargo.lock` (`reqwest`, `tokio`, `rustls`) are not part of the Linux build.
+- **The network is used in two cases:** git, when you fetch, pull or push, and pictures from the web in Markdown after you press "Load images" for that file.
+- **Passwords are not stored.** The passphrase of a drive goes to UDisks2. For git, your own login helpers are used.
+- **What stays on your disk:** thumbnails in `~/.cache/thumbnails`, and converted documents in `~/.cache/onyx/documents`, for up to 30 days and 512 MB. **They stay there after you delete the original.** Drives that can be unplugged or are encrypted leave no thumbnails.
+
+## Dependencies
+
+`cargo deny` 0.22.3, run on 2026-12-28:
+
+| Check | Result |
+| --- | --- |
+| Advisories | **failed**, see below |
+| Licenses | **failed**: `dwrote` (MPL-2.0), which GPUI needs on Windows only |
+| Bans | passed |
+| Sources | passed, everything comes from crates.io |
+
+**[RUSTSEC-2026-0724](https://rustsec.org/advisories/RUSTSEC-2026-0724) in `zbus`.** Another program on your D-Bus can cut Onyx off from it with one odd message. Drives, media controls and keeping the screen on could stop working until Onyx is started again. The advisory names no way to read or change data. Two versions are in the lock file:
+
+| Version | Comes from | Fix |
+| --- | --- | --- |
+| 6.8.0 | our own code, and the UI library | `cargo update -p zbus@6.8.0`, to 6.9.0 or later |
+| 5.19.0 | GPUI's support for screen readers | has to come from GPUI |
+
+## Loopholes
+
+What we know is open, most serious first.
+
+### Your files
+
+| Gap | Effect |
+| --- | --- |
+| **A copy is not synced to the disk** (a move to another drive is) | After a power cut right after copying, the copy may be missing or incomplete. The original is untouched |
+| **"Verified" means length and time, not content** | When moving to another drive, a drive that silently writes wrong data is not noticed. For important data, compare checksums in the properties |
+| **Undo is only in memory** | It is gone when Onyx closes. Files in the trash can still be put back |
+| **Drives without exclusive rename** (exFAT, some network drives) use a fallback | Files are still protected. For folders there is a tiny gap between looking and renaming, in which at most an empty folder could be replaced |
+| **Git older than 2.38**, and stashes with some later ones | Onyx cannot foresee every file that git writes, so an ignored file in a renamed folder can be replaced |
+
+### Unknown files
+
+| Gap | Effect |
+| --- | --- |
+| **On Windows and macOS, helpers are not locked in** | Only the time limit works there. A decoder that is taken over has your rights |
+| **On an old Linux kernel, Landlock is missing in part or entirely** | The helper works anyway, and only the debug log tells |
+| **Without `bwrap`,** or with an `ffmpeg` or LibreOffice outside of the system folders | They read files with all your rights. Again only the log tells |
+| **`ffmpeg` has no limit on memory or processor time** | A hostile film can slow down the computer |
+| **seccomp refuses a list of calls** instead of allowing a list | A dangerous call that nobody thought of stays open, though Landlock still holds |
+| **`bwrap` shows `/etc`** to `ffmpeg` and LibreOffice, read-only | They can read the settings of the system, but have no network to send them |
+
+### Other
+
+| Gap | Effect |
+| --- | --- |
+| **"Load images" also asks addresses in your own network** | A text could make you send a request there. The answer is shown to nobody else |
+| **After you trust a repository,** its programs run with your rights | As in every git client. You are asked again when the list changes |
+| **The known vulnerability in `zbus`** | See above |
+| **No one outside has reviewed any of this** | See [how it is built](07-ai-development.md) |
+
+## Reporting a problem
+
+Please do not open a public issue for something that can harm users. Use **Report a vulnerability** in the Security tab on GitHub. If that is not offered, open an issue that only asks for a private contact, without details.
