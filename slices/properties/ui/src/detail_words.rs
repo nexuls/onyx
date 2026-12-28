@@ -4,7 +4,7 @@ use std::time::Duration;
 
 use jiff::ZonedDateTime;
 use onyx_properties::{Content, Detail};
-use onyx_ui::moment_in_full;
+use onyx_ui::{date_in_full, moment_in_full};
 
 pub(crate) use crate::words::grouped;
 
@@ -36,11 +36,7 @@ pub(crate) fn detail(detail: &Detail, now: &ZonedDateTime) -> (&'static str, Str
         Detail::BitRate(number) => ("Bit rate", format!("{} kbit/s", grouped((*number).into()))),
         Detail::SampleRate(number) => ("Sample rate", format!("{} Hz", grouped((*number).into()))),
         Detail::Channels(number) => ("Channels", channels(*number)),
-        Detail::Taken(date) => {
-            // The same words as for the other dates, without a zone.
-            let words = date.strftime("%B %-d, %Y at %-I:%M %p");
-            ("Taken", words.to_string())
-        }
+        Detail::Taken(date) => ("Taken", date_in_full(*date)),
         Detail::Made(date) => ("Made", moment_in_full(*date, now)),
         Detail::Camera(text) => ("Camera", text.clone()),
         Detail::Lens(text) => ("Lens", text.clone()),
@@ -142,6 +138,6 @@ mod tests {
     fn a_photo_keeps_the_hour_of_its_camera() {
         let taken = Detail::Taken("2026-10-24T22:14:25".parse().unwrap());
         let words = detail(&taken, &ZonedDateTime::now());
-        assert_eq!(words, ("Taken", "October 24, 2026 at 10:14 PM".into()));
+        assert_eq!(words, ("Taken", "October 24, 2026 at 22:14".into()));
     }
 }

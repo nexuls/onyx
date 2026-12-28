@@ -3,7 +3,9 @@
 use std::time::SystemTime;
 
 use jiff::ZonedDateTime;
+use jiff::civil::DateTime;
 use jiff::tz::TimeZone;
+use onyx_core::{Clock, DateStyle, Wording};
 
 /// A date the way people say it. The time matters only for recent changes.
 #[must_use]
@@ -11,27 +13,50 @@ pub fn date_in_words(time: SystemTime, now: &ZonedDateTime) -> String {
     let Some(time) = in_zone_of(now, time) else {
         return String::new();
     };
+    said(&time, now, Wording::in_use())
+}
+
+fn said(time: &ZonedDateTime, now: &ZonedDateTime, wording: Wording) -> String {
+    let hours = hours(wording.clock);
+    match wording.dates {
+        DateStyle::InWords => {}
+        DateStyle::Short => return time.strftime(&format!("%-d %b %Y, {hours}")).to_string(),
+        DateStyle::Iso => return time.strftime(&format!("%Y-%m-%d {hours}")).to_string(),
+    }
     let yesterday = now.date().yesterday().ok();
     if time.date() == now.date() {
-        time.strftime("Today, %H:%M").to_string()
+        time.strftime(&format!("Today, {hours}")).to_string()
     } else if Some(time.date()) == yesterday {
-        time.strftime("Yesterday, %H:%M").to_string()
+        time.strftime(&format!("Yesterday, {hours}")).to_string()
     } else {
         time.strftime("%-d %b %Y").to_string()
+    }
+}
+
+const fn hours(clock: Clock) -> &'static str {
+    match clock {
+        Clock::Whole => "%H:%M",
+        Clock::Halves => "%-I:%M %p",
     }
 }
 
 /// The time of the day: `14:05`.
 #[must_use]
 pub fn time_of_day(now: &ZonedDateTime) -> String {
-    now.strftime("%H:%M").to_string()
+    now.strftime(hours(Wording::in_use().clock)).to_string()
 }
 
-/// The whole date with the time: `December 26, 2026 at 11:59 AM`.
+/// The whole date with the time: `December 26, 2026 at 11:59`.
 #[must_use]
 pub fn moment_in_full(time: SystemTime, now: &ZonedDateTime) -> String {
-    let time = in_zone_of(now, time);
-    time.map_or_default(|time| time.strftime("%B %-d, %Y at %-I:%M %p").to_string())
+    in_zone_of(now, time).map_or_default(|time| date_in_full(time.datetime()))
+}
+
+/// The same for a date without a time zone, as cameras write it.
+#[must_use]
+pub fn date_in_full(date: DateTime) -> String {
+    let hours = hours(Wording::in_use().clock);
+    date.strftime(&format!("%B %-d, %Y at {hours}")).to_string()
 }
 
 /// How long ago it was, in the largest unit that fits: `19 minutes ago`.
@@ -85,7 +110,21 @@ mod tests {
         assert_eq!(before(10), "Yesterday, 23:30");
         assert_eq!(before(48), "27 Feb 2026");
         let full = moment_in_full(time(20), &now);
-        assert_eq!(full, "February 28, 2026 at 1:30 PM");
+        assert_eq!(full, "February 28, 2026 at 13:30");
+        let other = |dates, clock| {
+            let wording = Wording {
+                dates,
+                clock,
+                ..Wording::default()
+            };
+            said(&in_zone_of(&now, time(20)).unwrap(), &now, wording)
+        };
+        assert_eq!(
+            other(DateStyle::InWords, Clock::Halves),
+            "Yesterday, 1:30 PM"
+        );
+        assert_eq!(other(DateStyle::Short, Clock::Whole), "28 Feb 2026, 13:30");
+        assert_eq!(other(DateStyle::Iso, Clock::Whole), "2026-02-28 13:30");
         let ago = |hours| time_ago(time(hours), &now);
         assert_eq!(
             [ago(0), ago(1), ago(47)],
