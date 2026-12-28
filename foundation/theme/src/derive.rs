@@ -93,6 +93,42 @@ impl Palette {
     }
 }
 
+impl Palette {
+    /// The same palette with another accent, changed as far as it takes to read it.
+    #[must_use]
+    pub fn with_accent(self, accent: Color) -> Self {
+        let ink = match self.appearance {
+            Appearance::Light => Color::BLACK,
+            Appearance::Dark => Color::WHITE,
+        };
+        let selection = background(self.sheet.mix(accent, 0.26), ink);
+        let layers = [self.base, self.sheet, self.raised, self.float];
+        let rows = [
+            self.base,
+            self.sheet,
+            self.raised,
+            self.float,
+            self.hover,
+            selection,
+        ];
+        let accent = legible(accent, &layers, TEXT_CONTRAST, ink);
+        // What lies on chosen rows has another colour behind it now.
+        let readable = |color| legible(color, &rows, TEXT_CONTRAST, ink);
+        let icon = |color| legible(color, &[selection], ICON_CONTRAST, ink);
+        Self {
+            accent,
+            on_accent: strongest_ink(accent),
+            selection,
+            text: readable(self.text),
+            muted: readable(self.muted),
+            marks: self.marks.map(readable),
+            veins: self.veins.map(icon),
+            categories: self.categories.map(icon),
+            ..self
+        }
+    }
+}
+
 /// Moves a background away from the ink until the ink is easy to read on it.
 fn background(color: Color, ink: Color) -> Color {
     let away = if ink == Color::WHITE {
@@ -155,6 +191,22 @@ mod tests {
         assert_eq!(nord.sheet, Color::hex(0x24_2933));
         assert_eq!(nord.text, Color::hex(0xEC_EFF4));
         assert_eq!(nord.accent, Color::hex(0x88_C0D0));
+    }
+
+    #[test]
+    fn any_accent_stays_readable() {
+        for appearance in [Appearance::Light, Appearance::Dark] {
+            for accent in [0xFF_FFFF, 0x00_0000, 0xFF_FF00, 0x00_00FF, 0xE9_1E63] {
+                for palette in [Palette::strata(appearance), Palette::github(appearance)] {
+                    let palette = palette.clone().with_accent(Color::hex(accent));
+                    assert_eq!(
+                        unreadable_pairs(&palette),
+                        Vec::<String>::new(),
+                        "{accent:x}"
+                    );
+                }
+            }
+        }
     }
 
     #[test]
