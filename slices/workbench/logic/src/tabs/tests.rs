@@ -44,6 +44,17 @@ fn closing_goes_back_to_the_tab_before() {
 }
 
 #[test]
+fn a_tab_can_open_after_all_others() {
+    let mut tabs = tabs(3, 0);
+    tabs.open_last(9);
+    assert_eq!(tabs.iter().copied().collect::<Vec<_>>(), [0, 1, 2, 9]);
+    assert_eq!(*tabs.current(), 9);
+    // The way back leads to where it was opened.
+    assert_eq!(tabs.close(3), Closing::Closed(9));
+    assert_eq!(*tabs.current(), 0);
+}
+
+#[test]
 fn stepping_goes_around() {
     let mut tabs = tabs(3, 2);
     tabs.select_next();

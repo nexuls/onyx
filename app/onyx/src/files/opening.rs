@@ -4,7 +4,7 @@ use std::rc::Rc;
 
 use gpui_kit::{App, AppContext as _, Context, Entity, Window};
 use onyx_core::AbsPath;
-use onyx_workbench::{Side, TabContent};
+use onyx_workbench::{Side, TabContent, Tabs};
 
 use super::{Files, FilesEvent, Links, Place, player_tools, viewer_tools};
 use crate::aside::{Aside, AsideEvent};
@@ -169,16 +169,25 @@ impl Files {
         self.show_new(tab, window, cx);
     }
 
-    /// Puts a tab that is new to the front.
+    /// Puts a tab that is new to the front, beside the one that led to it.
     pub(super) fn show_new(
         &mut self,
         tab: Entity<TabView>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        self.show_at(|tabs| tabs.open(tab), window, cx);
+    }
+
+    fn show_at(
+        &mut self,
+        open: impl FnOnce(&mut Tabs<Entity<TabView>>),
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         let before = self.current(cx).clone();
         self.change(window, cx, |workspace| {
-            workspace.focused_mut().tabs.open(tab);
+            open(&mut workspace.focused_mut().tabs);
         });
         // The start page has done its duty.
         if matches!(before.read(cx), TabView::Start(_)) {
@@ -233,7 +242,9 @@ impl Files {
 
     pub(crate) fn new_tab(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let beginning = self.beginning(cx);
-        self.open_in_front(&beginning, window, cx);
+        let tab = self.open(&beginning, window, cx);
+        // It has nothing to do with the one on screen.
+        self.show_at(|tabs| tabs.open_last(tab), window, cx);
     }
 
     /// Opens a pane beside the focused one.

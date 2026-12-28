@@ -133,6 +133,11 @@ impl<T> Tabs<T> {
         self.current.seen = self.clock;
     }
 
+    /// Adds a tab after all others and shows it.
+    pub fn open_last(&mut self, tab: T) {
+        self.open_at(self.count(), tab);
+    }
+
     /// Adds a tab to the right of the current one and shows it.
     pub fn open(&mut self, tab: T) {
         self.note();
