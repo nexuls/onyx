@@ -3,10 +3,12 @@
 use std::ops::ControlFlow;
 use std::sync::Arc;
 
-use gpui_kit::{App, Context, EventEmitter, FocusHandle, Focusable, ScrollHandle, Task};
+use gpui_kit::{
+    App, Context, EventEmitter, FocusHandle, Focusable, ScrollHandle, Subscription, Task,
+};
 use onyx_core::{AbsPath, Device, DormantVolume};
-use onyx_places::{Board, DriveService, Pins, Places, Spot};
-use onyx_ui::FileDrop;
+use onyx_places::{Board, DriveService, Pins, Places, Shown, Spot};
+use onyx_ui::{ActiveSettings as _, FileDrop, follow_settings};
 
 pub use self::keys::{TogglePin, init};
 pub use self::shortcuts::shortcuts;
@@ -33,6 +35,7 @@ pub struct PlacesView {
     scroll: ScrollHandle,
     #[allow(dead_code, reason = "kept because dropping it ends the task")]
     updates: Task<()>,
+    _settings: Subscription,
 }
 
 /// The user picked a place.
@@ -111,13 +114,14 @@ impl PlacesView {
         pins: Pins,
         trash: bool,
         drives: Arc<dyn DriveService>,
-        cx: &App,
+        cx: &mut Context<Self>,
     ) -> Self {
         Self {
             board: Board {
                 places: Places::default(),
                 pins,
                 trash,
+                shown: cx.settings(),
             },
             drives,
             busy: Vec::new(),
@@ -127,6 +131,10 @@ impl PlacesView {
             focus: cx.focus_handle().tab_stop(true),
             scroll: ScrollHandle::new(),
             updates: Task::ready(()),
+            _settings: follow_settings::<Shown, _>(cx, |view, cx| {
+                view.board.shown = cx.settings();
+                cx.notify();
+            }),
         }
     }
 

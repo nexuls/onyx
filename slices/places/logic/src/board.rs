@@ -2,7 +2,7 @@
 
 use onyx_core::{AbsPath, DormantVolume, StandardFolder, Volume};
 
-use crate::{Pins, Places};
+use crate::{Pins, Places, Shown};
 
 /// The content of the sidebar.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -13,6 +13,8 @@ pub struct Board {
     pub pins: Pins,
     /// Whether there is a trash to look into.
     pub trash: bool,
+    /// What the user wants to see of all that.
+    pub shown: Shown,
 }
 
 /// One line of the sidebar. The same folder may be there twice, for example as
@@ -45,7 +47,7 @@ impl<'a> Spot<'a> {
 }
 
 impl Board {
-    /// Every line from the top to the bottom.
+    /// Every line that is shown, from the top to the bottom.
     pub fn spots(&self) -> impl Iterator<Item = Spot<'_>> {
         let folders = self.places.folders.iter();
         let folders = folders.map(|(kind, folder)| Spot::Standard(*kind, folder));
@@ -54,7 +56,8 @@ impl Board {
         let drives = self.places.volumes.iter().map(Spot::Drive);
         let dormant = self.places.dormant.iter().map(Spot::Dormant);
         let system = folders.chain(trash);
-        system.chain(pins).chain(drives).chain(dormant)
+        let all = system.chain(pins).chain(drives).chain(dormant);
+        all.filter(|spot| self.shown.allows(*spot))
     }
 
     /// The closest line that holds a folder, or is it, by its position. Inside
@@ -71,6 +74,16 @@ impl Board {
         let holding = spots.filter_map(|(at, spot)| Some((depth(spot)?, at)));
         let closest = holding.reduce(|best, next| if next.0 > best.0 { next } else { best });
         closest.map(|(_, at)| at)
+    }
+
+    /// The volume that holds the folder, and its position among all of them. It counts also
+    /// when the drives are not shown.
+    #[must_use]
+    pub fn volume_of(&self, folder: &AbsPath) -> Option<(usize, &Volume)> {
+        let volumes = self.places.volumes.iter().enumerate();
+        let holding =
+            volumes.filter(|(_, volume)| folder.as_path().starts_with(volume.folder.as_path()));
+        holding.max_by_key(|(_, volume)| volume.folder.as_path().components().count())
     }
 }
 
@@ -102,10 +115,11 @@ mod tests {
             }],
             dormant: Vec::new(),
         };
-        let board = Board {
+        let mut board = Board {
             places,
             pins,
             trash: true,
+            shown: Shown::default(),
         };
         for (folder, position) in [
             ("/home/me/Music/live", 1),
@@ -117,5 +131,17 @@ mod tests {
             assert_eq!(board.around(&path(folder)), Some(position), "{folder}");
         }
         assert_eq!(board.spots().nth(2), Some(Spot::Trash));
+        let mut stick = board.places.volumes[0].clone();
+        stick.folder = path("/run/stick");
+        board.places.volumes.push(stick);
+        let volume_of = |folder| board.volume_of(&path(folder)).map(|(at, _)| at);
+        assert_eq!(volume_of("/run/stick/a"), Some(1));
+        assert_eq!(volume_of("/run/sticker"), Some(0));
+        // What is hidden holds nothing.
+        board.shown.music = false;
+        board.shown.trash = false;
+        assert_eq!(board.around(&path("/home/me/Music/x")), Some(2));
+        board.shown.drives = false;
+        assert_eq!(board.around(&path("/etc")), None);
     }
 }

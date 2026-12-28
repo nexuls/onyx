@@ -8,7 +8,7 @@ use gpui_kit::component::tooltip::Tooltip;
 use gpui_kit::component::{Icon, Sizable as _};
 use gpui_kit::prelude::*;
 use gpui_kit::{App, Context, Div, Hsla, MouseButton, Pixels, SharedString, Stateful, div, px};
-use onyx_core::{Release, Volume, VolumeKind};
+use onyx_core::{AbsPath, Release, Volume, VolumeKind};
 use onyx_ui::components::{CapacityBar, Room, icon_button};
 use onyx_ui::tokens::{Vein, radius, space, text};
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
@@ -25,6 +25,20 @@ const FIELD: Pixels = px(28.0);
 /// The lines with a button to take the drive away.
 const CAN_GO: &str = "drive that can go";
 
+/// The colour of a drive by its position.
+const fn vein_of(position: usize) -> Vein {
+    VEINS[position % VEINS.len()]
+}
+
+impl PlacesView {
+    /// The drive with this folder, and the colour that it has in the list.
+    #[must_use]
+    pub fn drive_of(&self, folder: &AbsPath) -> Option<(&Volume, Vein)> {
+        let (position, volume) = self.board.volume_of(folder)?;
+        Some((volume, vein_of(position)))
+    }
+}
+
 /// `position` counts the drives. Each keeps its colour as long as the order holds.
 pub(super) fn fill_with_drive(
     line: Stateful<Div>,
@@ -35,7 +49,7 @@ pub(super) fn fill_with_drive(
     cx: &Context<PlacesView>,
 ) -> Stateful<Div> {
     let palette = cx.strata().palette();
-    let vein = VEINS[position % VEINS.len()];
+    let vein = vein_of(position);
     let room = volume.capacity.map(|capacity| {
         let label = format!("Space on {}", volume.name);
         (

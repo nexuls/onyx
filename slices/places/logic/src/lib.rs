@@ -11,6 +11,7 @@ mod board;
 mod follow;
 mod pins;
 mod places;
+mod shown;
 
 pub use board::{Board, Spot};
 pub use follow::follow;
@@ -20,3 +21,4 @@ pub use onyx_platform::drives::{
 };
 pub use pins::Pins;
 pub use places::Places;
+pub use shown::Shown;
