@@ -11,17 +11,15 @@ use gpui_kit::{
 };
 use onyx_ui::components::{ResizeHandle, WindowEdge};
 use onyx_ui::tokens::{bar, button, radius, space};
-use onyx_ui::{
-    ActiveStrata as _, Hover, ToHsla as _, hover_on_base, logo, wordmark, wordmark_width,
-};
+use onyx_ui::{ActiveStrata as _, Hover, Logo, ToHsla as _, hover_on_base};
 use onyx_workbench::Sidebar;
 
 use super::chrome::{TRAFFIC_LIGHTS, window_controls};
-use super::switcher::switch_and_sidebar;
+use super::switcher::{sidebar_button, switch};
 use super::{Shell, switcher};
 
-/// The height of the letters in its head.
-const LETTERS: Pixels = px(10.0);
+/// The longer of the two names in its head.
+const NAME: Pixels = px(52.0);
 
 /// The edge of the sidebar on its way. Nothing follows the pointer but the
 /// sidebar itself.
@@ -80,20 +78,20 @@ impl Shell {
     /// In line with the tabs beside it. It moves the window, as they do.
     fn head(&self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement + use<> {
         let current = self.on_screen();
-        let mark = px(18.0);
-        let named = mark + space::SMALL + wordmark_width(current, LETTERS);
         let around = space::SMALL * 3.0 + TRAFFIC_LIGHTS + switcher::WIDTH;
-        // In a narrow sidebar the logo stands alone, since half a name says nothing.
-        let has_room = px(self.sidebar.width()) >= named + around;
+        // Half a name says nothing.
+        let has_room = px(self.sidebar.width()) >= NAME + around;
+        let title = match current {
+            Logo::Onyx => "Onyx",
+            Logo::Geode => "Geode",
+        };
         let name = div()
             .flex_1()
             .min_w_0()
-            .flex()
-            .items_center()
-            .gap(space::SMALL)
             .opacity(self.arrived())
-            .child(logo(current, mark, cx))
-            .when(has_room, |name| name.child(wordmark(current, LETTERS, cx)));
+            .children(has_room.then_some(title));
+        // A press here must not move the window.
+        let button = || div().on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation());
         let shell = cx.weak_entity();
         TitleBar::new()
             .window_controls(false)
@@ -110,13 +108,9 @@ impl Shell {
                     .items_center()
                     .gap(space::SMALL)
                     .child(window_controls(WindowEdge::Left, &shell))
+                    .child(button().child(switch(current, &shell, window, cx)))
                     .child(name)
-                    .child(
-                        div()
-                            // A press here must not move the window.
-                            .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-                            .child(switch_and_sidebar(current, true, &shell, window, cx)),
-                    ),
+                    .child(button().child(sidebar_button(true, &shell, cx))),
             )
     }
 

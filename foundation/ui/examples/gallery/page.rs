@@ -6,7 +6,7 @@ use gpui_kit::{App, Context, SharedString, Window, div, px};
 use onyx_core::{Category, Mark};
 use onyx_ui::components::{EntryRow, FileIcon, PageTab, PageTabs, VeinBand};
 use onyx_ui::tokens::{Color, Palette, Vein, radius, space};
-use onyx_ui::{ActiveStrata as _, Logo, ToHsla as _, logo, wordmark};
+use onyx_ui::{ActiveStrata as _, Logo, ToHsla as _, logo};
 
 use crate::controls::{controls, settings};
 
@@ -104,7 +104,6 @@ fn logos(palette: &Palette, cx: &App) -> impl IntoElement {
     let marks = both.map(|mark| {
         let row = div().flex().items_center().gap(space::SMALL);
         row.children(sizes.map(|size| logo(mark, size, cx)))
-            .child(wordmark(mark, px(10.0), cx))
     });
     section("Logos", palette)
         .flex_none()

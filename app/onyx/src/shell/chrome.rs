@@ -7,26 +7,21 @@ use std::rc::Rc;
 use gpui_kit::assets::IconName;
 use gpui_kit::component::button::Button;
 use gpui_kit::prelude::*;
-use gpui_kit::{App, Context, MouseButton, Pixels, WeakEntity, Window, div, px};
-use onyx_ui::Logo;
+use gpui_kit::{App, Context, MouseButton, Pixels, SharedString, WeakEntity, Window, div, px};
 use onyx_ui::components::{Room, WindowControls, WindowEdge};
 use onyx_ui::tokens::space;
+use onyx_ui::{Logo, with_key};
 use onyx_workbench_ui::Chrome;
 
-use super::switcher::switch_and_sidebar;
+use super::switcher::{sidebar_button, switch};
 use super::{Shell, switcher};
 use crate::files::Place;
+use crate::settings::OpenSettings;
 
 /// A button and the space around it.
 const BUTTON: Pixels = px(36.0);
 /// Where macOS draws its own window buttons.
 pub(super) const TRAFFIC_LIGHTS: Pixels = px(if cfg!(target_os = "macos") { 72.0 } else { 0.0 });
-
-const SETTINGS_TIP: &str = if cfg!(target_os = "macos") {
-    "Settings (⌘,)"
-} else {
-    "Settings (Ctrl+,)"
-};
 
 /// The pieces for the panes, which are made before the shell is ready.
 ///
@@ -69,7 +64,9 @@ fn leading_part(
                 .child(
                     part(hidden, switcher::WIDTH + space::SMALL + TRAFFIC_LIGHTS)
                         .justify_end()
-                        .child(switch_and_sidebar(current, false, shell, window, cx)),
+                        .gap(space::TIGHT)
+                        .child(switch(current, shell, window, cx))
+                        .child(sidebar_button(false, shell, cx)),
                 )
         })
 }
@@ -78,11 +75,11 @@ fn trailing_part(shell: &WeakEntity<Shell>, cx: &App) -> impl IntoElement + use<
     let hidden = hidden(shell, cx);
     let controls = window_controls(WindowEdge::Right, shell);
     let shell = shell.clone();
-    let button = icon_button("open-settings", IconName::Settings, SETTINGS_TIP).on_click(
-        move |_, window, cx| {
+    let tip = with_key("Settings", &OpenSettings, cx);
+    let button =
+        icon_button("open-settings", IconName::Settings, tip).on_click(move |_, window, cx| {
             let _ = shell.update(cx, |shell, cx| shell.toggle_settings(window, cx));
-        },
-    );
+        });
     div()
         .flex_none()
         .flex()
@@ -121,7 +118,11 @@ fn part(hidden: f32, width: Pixels) -> gpui_kit::Div {
         .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
 }
 
-pub(super) fn icon_button(id: &'static str, icon: IconName, tooltip: &'static str) -> Button {
+pub(super) fn icon_button(
+    id: &'static str,
+    icon: IconName,
+    tooltip: impl Into<SharedString>,
+) -> Button {
     onyx_ui::components::icon_button(id, icon, Room::Bar).tooltip(tooltip)
 }
 

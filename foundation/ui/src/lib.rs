@@ -39,7 +39,7 @@ pub use in_use::{
     follow_settings_in,
 };
 pub use line::{figures, fitted_line, shaped_line};
-pub use logo::{Assets, Logo, Symbol, logo, wordmark, wordmark_width};
+pub use logo::{Assets, Logo, Symbol, logo};
 pub use menu::{MenuCommands, menu_row};
 pub use shortcuts::{Shortcut, ShortcutGroup, with_key};
 pub use theme::{

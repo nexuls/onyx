@@ -8,8 +8,10 @@ use gpui_kit::component::tooltip::Tooltip;
 use gpui_kit::component::{Icon, Sizable as _};
 use gpui_kit::prelude::*;
 use gpui_kit::{App, Pixels, Role, Toggled, WeakEntity, Window, div, px, transparent_black};
-use onyx_ui::tokens::{button, motion, radius, space};
-use onyx_ui::{ActiveStrata as _, Logo, ToHsla as _, logo};
+use onyx_geode_ui::ToggleGeode;
+use onyx_ui::tokens::{button, motion, radius};
+use onyx_ui::{ActiveStrata as _, Logo, ToHsla as _, logo, with_key};
+use onyx_workbench_ui::ToggleSidebar;
 
 use super::Shell;
 use super::chrome::icon_button;
@@ -22,44 +24,27 @@ const LINE: Pixels = px(1.0);
 /// The switch, and the button for the sidebar behind it.
 pub(super) const WIDTH: Pixels = px(2.0 * (28.0 + 2.0 + 1.0) + 4.0 + 28.0);
 
-const KEY: &str = if cfg!(target_os = "macos") {
-    "⇧⌘G"
-} else {
-    "Ctrl+Shift+G"
-};
-
-/// The switch and the button that opens or closes the sidebar, which stay together
-/// wherever they are. `current` is on screen, and `open` tells about the sidebar.
-pub(super) fn switch_and_sidebar(
-    current: Logo,
+/// Opens the sidebar, or closes it if it is `open`.
+pub(super) fn sidebar_button(
     open: bool,
     shell: &WeakEntity<Shell>,
-    window: &mut Window,
-    cx: &mut App,
+    cx: &App,
 ) -> impl IntoElement + use<> {
-    let toggle = if open {
-        icon_button(
-            "close-sidebar",
-            IconName::PanelLeftClose,
-            "Hide sidebar (F9)",
-        )
+    let (id, icon, words) = if open {
+        ("close-sidebar", IconName::PanelLeftClose, "Hide sidebar")
     } else {
-        icon_button("open-sidebar", IconName::PanelLeft, "Show sidebar (F9)")
+        ("open-sidebar", IconName::PanelLeft, "Show sidebar")
     };
+    let toggle = icon_button(id, icon, with_key(words, &ToggleSidebar, cx));
     let toggled = shell.clone();
-    div()
-        .flex_none()
-        .flex()
-        .items_center()
-        .gap(space::TIGHT)
-        .child(switch(current, shell, window, cx))
-        .child(toggle.on_click(move |_, _, cx| {
-            // Fails only while the window closes.
-            let _ = toggled.update(cx, Shell::toggle_sidebar);
-        }))
+    toggle.on_click(move |_, _, cx| {
+        // Fails only while the window closes.
+        let _ = toggled.update(cx, Shell::toggle_sidebar);
+    })
 }
 
-fn switch(
+/// Shows which of the two is on screen.
+pub(super) fn switch(
     current: Logo,
     shell: &WeakEntity<Shell>,
     window: &mut Window,
@@ -143,9 +128,9 @@ fn half(
         .tooltip(move |window, cx| {
             // The key leads to the other one.
             let tip = if is_current {
-                about.to_owned()
+                about.into()
             } else {
-                format!("{about} ({KEY})")
+                with_key(about, &ToggleGeode, cx)
             };
             Tooltip::new(tip).build(window, cx)
         })
