@@ -7,7 +7,7 @@ use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::menu::ContextMenuExt as _;
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, ClickEvent, Context, MouseButton, MouseDownEvent, Pixels, Role, Window, div, px,
+    AnyElement, ClickEvent, Context, MouseButton, MouseDownEvent, Role, Window, div, px,
 };
 use onyx_ui::components::{Room, icon_button};
 use onyx_ui::tokens::{radius, space};
@@ -20,9 +20,6 @@ use super::{Content, WorkspaceEvent, WorkspaceView};
 use crate::dragged::DraggedTab;
 use crate::tab::{face, hit_area, lifted, shade, surface};
 use crate::{CloseTab, NewTab, SplitDown, SplitRight, TabState};
-
-/// Narrower tabs have no room for a button beside their title.
-const ROOM_TO_CLOSE: Pixels = px(72.0);
 
 impl<V: Content> WorkspaceView<V> {
     /// The tab at its place, on its surface if it is on screen.
@@ -66,7 +63,6 @@ impl<V: Content> WorkspaceView<V> {
         } else {
             palette.muted
         };
-        let only = self.workspace.count() == 1 && self.workspace.focused().tabs.count() == 1;
         // On the tab on screen the button is always there. On others it comes
         // with the pointer.
         // It takes the place of the dot when the pointer comes.
@@ -81,7 +77,6 @@ impl<V: Content> WorkspaceView<V> {
         } else {
             label.title.clone()
         };
-        let has_close = !only && item.width >= ROOM_TO_CLOSE;
 
         let (this, pressed) = (cx.weak_entity(), item.view.clone());
         let dragged = DraggedTab {
@@ -149,7 +144,7 @@ impl<V: Content> WorkspaceView<V> {
             });
         Self::with_files(tab, item.view.entity_id(), label.folder.clone(), cx)
             .child(face(&label, palette.muted.hsla()))
-            .children(Self::end(spot, unsaved, close, has_close, cx))
+            .children(Self::end(spot, unsaved, close, cx))
             .test_support()
             .context_menu(|menu, _, _| {
                 menu.command("New tab", IconName::Plus, NewTab)
@@ -166,7 +161,6 @@ impl<V: Content> WorkspaceView<V> {
         spot: Spot,
         unsaved: bool,
         close: f32,
-        has_close: bool,
         cx: &mut Context<Self>,
     ) -> impl IntoIterator<Item = AnyElement> + use<V> {
         let dot = unsaved.then(|| {
@@ -180,21 +174,18 @@ impl<V: Content> WorkspaceView<V> {
                 .opacity(1.0 - close)
                 .into_any_element()
         });
-        let button = has_close.then(|| {
-            let button = icon_button("close", IconName::X, Room::Row)
-                .tooltip("Close tab")
-                .on_click(cx.listener(move |view, _, window, cx| {
-                    cx.stop_propagation();
-                    view.close(spot, window, cx);
-                }));
-            let button = div()
-                .flex_none()
-                .opacity(close)
-                // The press would bring the tab on screen first.
-                .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-                .child(button);
-            button.into_any_element()
-        });
-        dot.into_iter().chain(button)
+        let button = icon_button("close", IconName::X, Room::Row)
+            .tooltip("Close tab")
+            .on_click(cx.listener(move |view, _, window, cx| {
+                cx.stop_propagation();
+                view.close(spot, window, cx);
+            }));
+        let button = div()
+            .flex_none()
+            .opacity(close)
+            // The press would bring the tab on screen first.
+            .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+            .child(button);
+        dot.into_iter().chain([button.into_any_element()])
     }
 }
