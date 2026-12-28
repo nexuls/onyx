@@ -16,6 +16,7 @@ mod file_types;
 mod folders;
 mod launch;
 mod lock_in;
+mod notify;
 pub mod now_playing;
 pub mod office;
 mod terminal;
@@ -24,5 +25,6 @@ mod user_folders;
 pub mod volumes;
 
 pub use folders::{cache_folder, home_folder, settings_folder, thumbnail_folder, trash_folder};
+pub use notify::{CAN_NOTIFY, NotifyError, notify};
 pub use terminal::{TerminalError, open_terminal};
 pub use user_folders::user_folders;
