@@ -111,6 +111,7 @@ The other tasks are in the plan.
 
 - `zbus` has a known vulnerability, [RUSTSEC-2026-0724](https://rustsec.org/advisories/RUSTSEC-2026-0724): another program on the bus can cut Onyx off from it. `cargo update -p zbus@6.8.0` brings 6.9.0, which is fixed. Version 5.19.0 comes with GPUI (`accesskit_unix`) and has to be fixed there. Found by running `cargo deny` by hand on 2026-12-28, since `cargo xtask check` does not run it.
 - The slowest frames of `draw` are slower than on 2026-12-25: 3.5 to 3.9 ms instead of 1.6 ms for rows while scrolling slowly, and up to 9.7 ms for tiles with pictures. Usual frames are as fast as before. Seen in two runs on 2026-12-28, with the processor in `powersave`. Not looked into yet.
+- Notes of GitHub in Markdown, such as `> [!WARNING]`, are shown as a quote that begins with "[!WARNING]". Seen in our README on 2026-12-28.
 - `ci.yml` leaves out five crates of the interface by name on Windows and macOS. There are more now, which would be tested there.
 
 From CI on 2026-12-24, not looked into yet:
