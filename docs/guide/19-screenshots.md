@@ -11,7 +11,7 @@ All files, drives and names in them are made up. Nothing is retouched, only made
 
 ![Three panes, one as a list and two as tiles, in the dark theme](../images/panes-dark.png)
 
-**The same in GitHub Light**, one of the built-in themes.
+**The same in GitHub**, one of the built-in themes, in light.
 
 ![The same three panes in a light theme](../images/github-light.png)
 

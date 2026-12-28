@@ -29,7 +29,7 @@ Macros in office documents never run.
 ## Privacy
 
 - **No account, no telemetry, no search for updates.**
-- Onyx goes to the network only when you use git with a server, or press **Load images** in a Markdown page.
+- Onyx goes to the network only when you use git with a server, or press **Load images** in a Markdown page. Two [settings](13-settings.md), both off at first, let it do so by itself: asking git servers for news, and always loading such pictures.
 - Passwords are not stored.
 
 **What stays on your computer:**

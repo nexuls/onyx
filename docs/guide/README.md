@@ -34,7 +34,7 @@ A guide to the app. You need to know nothing about its code.
 
 | Page | For |
 | --- | --- |
-| [Settings](13-settings.md) | themes, icons, layout |
+| [Settings](13-settings.md) | themes, keys, and how everything behaves |
 | [Keyboard shortcuts](14-shortcuts.md) | all that matter, on one page |
 | [Safety and privacy](15-safety-and-privacy.md) | what protects your files, and what does not |
 | [Limitations](16-limitations.md) | what is missing or was never tried |

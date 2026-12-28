@@ -26,7 +26,7 @@ Onyx [cannot search in the folders below yet](16-limitations.md#not-built-yet).
 
 For folders, the size column says how many items are inside. Their size in bytes is in the [properties](06-drives-and-properties.md#properties).
 
-This changes only the folder you are in, and new tabs look like it. To change every open folder, use the [settings](13-settings.md#files).
+This changes only the folder you are in, and new tabs look like it. To change every open folder, use the [settings](13-settings.md#folders). There you can also let each folder keep its own view.
 
 ## Choosing files
 

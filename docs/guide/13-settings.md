@@ -1,32 +1,63 @@
 # Settings
 
-`Ctrl+,` opens them. Type in the search field to find a setting or a shortcut.
+`Ctrl+,` opens them, and so does the button at the bottom of the sidebar. They take effect at once; there is nothing to save.
 
-## Appearance
+- **Search** finds single settings, not only pages. A number beside a page says how much it found there.
+- **A small arrow** stands beside everything you have changed. It puts that one setting back. **Reset page** does it for the whole page.
+
+## The pages
+
+| Page | What is there |
+| --- | --- |
+| **General** | what opens at the start and in a new tab; how dates, times and sizes are written |
+| **Appearance** | light or dark, themes, accent colour, fonts and their sizes, height of rows, animations |
+| **Icons** | those of Onyx, of your desktop, or any installed icon pack |
+| **Sidebar and layout** | which places and drives are listed, status bars, what stands at the bottom of the sidebar |
+| **Folders** | list or grid, order, columns, hidden files, single or double click, endings of names |
+| **File operations** | whether to ask before the trash, what dragging does, what happens when a name is taken |
+| **Default apps** | which types of files open elsewhere |
+| **Preview** | when the panel comes, small pictures, limits for large files |
+| **Editor** | wrapping, line numbers, indentation, saving by itself, Markdown |
+| **Terminal** | which shell, whether a tab or your terminal app opens "here", which app that is, history, cursor, copying |
+| **Player** | volume, speed, what happens at the end, subtitles, the small player |
+| **Git** | marks in folders, asking servers for news, how changes are shown, repositories you allowed |
+| **Keyboard shortcuts** | every key, and how to change it |
+| **Advanced** | export, import, resetting everything, the log |
+
+Two things are never asked away. Deleting for good always needs your yes, and no setting lets Onyx replace files without asking.
+
+## Themes
 
 ![The themes](../images/settings-appearance.png)
 
 - **System** follows the colours of your desktop, light and dark.
-- **Built in:** Strata (the usual one), Strata Light, GitHub Dark, GitHub Light, Basalt, Marble and High Contrast.
+- **Built in:** Strata (the usual one), GitHub, Basalt and High Contrast.
 - **Yours:** every GTK, KDE and Qt theme that is installed. Onyx takes the colours, not the shape of buttons.
 
-## Icons
+Most themes come in light and in dark, and their picture shows both. **Light or dark** decides which one you see: as your desktop wants it, or always the same. The button at the bottom of the sidebar switches between them. Some installed themes are only one of the two, and stay as they are.
 
-Use those of Onyx, those of your desktop, or any installed icon pack.
+## Folders
 
-## Files
+These change every open folder at once. The same commands *in* a folder change only that one.
 
-These change every open folder at once:
-
-- list or grid, size of tiles, height of rows
-- the order of files, and hidden files
-- the preview beside the files
-- small pictures instead of icons: everywhere, only on this computer, or never
+With **Remember the view of each folder**, a folder keeps what you change in it, also after the next start.
 
 ## Keyboard shortcuts
 
-`F1` opens the list. Keys cannot be changed yet.
+`F1` opens the list. The pencil beside a line changes its keys:
+
+1. Press **Add a key**, then the keys you want.
+2. If another command has them, Onyx says which one and asks before it takes them.
+3. **Usual keys** brings the old ones back.
+
+Single letters cannot be used where you type.
+
+## On another computer
+
+**Export** on the page **Advanced** writes everything into one file, and **Import** reads it. It holds no open tabs, pinned folders or allowed repositories.
+
+Import only files that you trust: they can name the programs that Onyx starts as shell or terminal.
 
 ## Where they are kept
 
-In `~/.config/onyx`, as readable files. With Onyx closed, you can copy that folder to another computer. If you delete it, Onyx starts as new. Your files are not touched.
+In `~/.config/onyx`, as readable files. If you delete that folder, Onyx starts as new. Your files are not touched.

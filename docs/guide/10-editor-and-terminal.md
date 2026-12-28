@@ -34,4 +34,4 @@ It is a good editor for notes, settings and quick changes. It has no autocomplet
 
 Most other keys go to the shell, so `Ctrl+W` and `Ctrl+T` do there what your shell does with them. If a program still runs, closing asks first.
 
-`Shift+F4` opens your usual terminal app instead.
+`Shift+F4` opens your terminal app instead. In the [settings](13-settings.md) you can name that app, and let `F4` open it too.

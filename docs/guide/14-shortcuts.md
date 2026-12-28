@@ -1,6 +1,6 @@
 # Keyboard shortcuts
 
-The ones worth learning. `F1` in the app shows them all.
+The ones worth learning. `F1` in the app shows them all, and there you can [change them](13-settings.md#keyboard-shortcuts).
 
 ## Learn these first
 

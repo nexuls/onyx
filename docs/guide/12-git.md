@@ -46,6 +46,8 @@ For **the history of one file or folder**, choose "Show history" in its menu, or
 
 ## Fetch, pull and push
 
+In the [settings](13-settings.md) Onyx can also fetch every few minutes. It never merges by itself.
+
 - **Pull** only moves forward. If both sides have new commits, Onyx offers to merge.
 - **Push** never forces anything. A new branch shows first where it will go.
 - **Passwords:** Onyx uses the login you have set up for git. If git needs to ask, it offers a terminal.
