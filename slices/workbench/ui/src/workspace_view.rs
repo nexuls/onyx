@@ -24,6 +24,7 @@ mod dragging;
 mod files;
 mod overlay;
 mod pane;
+mod scrolling;
 mod stage;
 mod strip;
 mod strip_tab;

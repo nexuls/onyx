@@ -7,24 +7,31 @@ use std::collections::HashMap;
 
 use gpui_kit::assets::IconName;
 use gpui_kit::prelude::*;
-use gpui_kit::{AnyElement, Bounds, Context, Entity, EntityId, Pixels, Role, Window, div, px};
+use gpui_kit::{
+    AnyElement, Axis, Bounds, Context, Entity, EntityId, Pixels, Role, ScrollEvent, Window, div, px,
+};
 use onyx_ui::components::{Room, icon_button};
 use onyx_ui::tokens::motion;
+use onyx_ui::{ActiveStrata as _, ToHsla as _, edge_fade};
 use onyx_workbench::{Landing, PaneId, Spot};
 
+use super::scrolling::{Scroll, Seen};
 use super::{Content, WorkspaceEvent, WorkspaceView};
 use crate::tab::FLARE;
 use onyx_ui::Glide;
 
 /// Tabs shrink together when there are many, and stop here when there are few.
 const WIDEST: Pixels = px(196.0);
+/// With less, there is no more room for a title. The strip scrolls instead.
+pub(super) const NARROWEST: Pixels = px(140.0);
 /// The button for a new tab, with the space around it.
-const PLUS: Pixels = px(32.0);
+pub(super) const PLUS: Pixels = px(32.0);
 
 /// What is moving in a strip.
 pub(super) struct StripMotion {
     tabs: HashMap<EntityId, TabMotion>,
     plus: Glide<Pixels>,
+    pub(super) scroll: Scroll,
     /// The width of the strip, to tell a resize from a change of the tabs.
     width: Pixels,
 }
@@ -55,7 +62,7 @@ impl<V: Content> WorkspaceView<V> {
         #[allow(clippy::cast_precision_loss, reason = "a small number of tabs")]
         let count = count.max(1) as f32;
         let room = strip.size.width - FLARE * 2.0 - PLUS;
-        (room / count).clamp(px(0.0), WIDEST)
+        (room / count).clamp(NARROWEST, WIDEST)
     }
 
     /// The tabs of a pane from left to right, with a dragged one where it would
@@ -125,10 +132,12 @@ impl<V: Content> WorkspaceView<V> {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         self.strips.insert(pane, bounds);
+        self.pull_strip(pane, bounds, window, cx);
+        let scrolled = self.scrolled(pane);
         let mut items = self.items(pane);
         let width = Self::tab_width(bounds, items.len());
         let held_left = self.drag.as_ref().map(|drag| {
-            let left = drag.pointer.x - drag.grab.min(width) - bounds.left();
+            let left = drag.pointer.x - drag.grab.min(width) - bounds.left() + scrolled;
             #[allow(clippy::cast_precision_loss, reason = "a small number of tabs")]
             let last = FLARE + width * items.len().saturating_sub(1) as f32;
             left.clamp(FLARE, last.max(FLARE))
@@ -141,6 +150,7 @@ impl<V: Content> WorkspaceView<V> {
             StripMotion {
                 tabs: HashMap::new(),
                 plus: Glide::from(end, window, cx),
+                scroll: Scroll::new(window, cx),
                 width: bounds.size.width,
             }
         });
@@ -174,7 +184,26 @@ impl<V: Content> WorkspaceView<V> {
             };
             item.width = glide.width.to(width, speed(), window, cx);
         }
-        let plus = motion.plus.to(end, speed(), window, cx);
+        // The button stays in sight at the end.
+        let room = bounds.size.width - PLUS;
+        let plus = motion.plus.to(end, speed(), window, cx).min(room - px(2.0));
+        let overflows = end + FLARE > room;
+        if let Some((position, item)) = items.iter().enumerate().find(|(_, item)| item.current) {
+            let seen = Seen {
+                current: item.view.entity_id(),
+                position,
+                count: items.len(),
+                room,
+            };
+            #[allow(clippy::cast_precision_loss, reason = "a small number of tabs")]
+            let left = FLARE + width * position as f32;
+            let tab = left..left + width;
+            let scrolled = motion.scroll.advance(end + FLARE, tab, seen, window, cx);
+            for item in &mut items {
+                item.left -= scrolled;
+            }
+        }
+        let beyond = overflows.then(|| motion.scroll.beyond());
 
         // The tab on screen flares over its neighbours, and a held one is above
         // all.
@@ -183,6 +212,21 @@ impl<V: Content> WorkspaceView<V> {
             .iter()
             .map(|item| self.tab(item, window, cx))
             .collect();
+        Self::framed(pane, bounds, beyond, tabs, plus, cx).into_any_element()
+    }
+
+    /// The tabs in the part that is theirs, and the button after them. `beyond` tells what
+    /// is hidden at both ends, if there is not enough room.
+    fn framed(
+        pane: PaneId,
+        bounds: Bounds<Pixels>,
+        beyond: Option<(Pixels, Pixels)>,
+        tabs: Vec<AnyElement>,
+        plus: Pixels,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement + use<V> {
+        let base = cx.strata().palette().base.hsla();
+        let hidden = if beyond.is_some() { PLUS } else { px(0.0) };
         div()
             .id("tabs")
             .role(Role::TabList)
@@ -190,7 +234,22 @@ impl<V: Content> WorkspaceView<V> {
             .relative()
             .size_full()
             .overflow_hidden()
-            .children(tabs)
+            .on_scroll(cx.listener(move |view, event: &ScrollEvent, _, cx| {
+                view.turn_wheel(pane, event, cx);
+            }))
+            .child(
+                div()
+                    .absolute()
+                    .top_0()
+                    .left_0()
+                    .h_full()
+                    .w(bounds.size.width - hidden)
+                    .overflow_hidden()
+                    .children(tabs)
+                    .children(
+                        beyond.map(|beyond| edge_fade(Axis::Horizontal, base, move |_| beyond)),
+                    ),
+            )
             .child(
                 div()
                     .absolute()
@@ -208,6 +267,5 @@ impl<V: Content> WorkspaceView<V> {
                             })),
                     ),
             )
-            .into_any_element()
     }
 }

@@ -50,7 +50,7 @@ impl<V: Content> WorkspaceView<V> {
     }
 
     /// Where the dragged tab would go from where the pointer is.
-    fn landing(&self) -> Option<Landing> {
+    pub(super) fn landing(&self) -> Option<Landing> {
         let drag = self.drag.as_ref()?;
         let pointer = drag.pointer;
         let from = self.workspace.find(|view| view.entity_id() == drag.view)?;
@@ -72,7 +72,8 @@ impl<V: Content> WorkspaceView<V> {
         let tabs = self.workspace.pane(pane)?.tabs.count();
         let others = if pane == from.pane { tabs - 1 } else { tabs };
         let width = Self::tab_width(strip, others + 1);
-        let left = drag.pointer.x - drag.grab.min(width) - strip.left() - FLARE;
+        let left =
+            drag.pointer.x - drag.grab.min(width) - strip.left() - FLARE + self.scrolled(pane);
         let position = strip_position(left.into(), width.into(), others);
         Some(Landing::Strip { pane, position })
     }
