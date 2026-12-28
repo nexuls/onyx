@@ -187,7 +187,12 @@ impl<V: Content> WorkspaceView<V> {
                     cx.stop_propagation();
                     view.close(spot, window, cx);
                 }));
-            let button = div().flex_none().opacity(close).child(button);
+            let button = div()
+                .flex_none()
+                .opacity(close)
+                // The press would bring the tab on screen first.
+                .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+                .child(button);
             button.into_any_element()
         });
         dot.into_iter().chain(button)

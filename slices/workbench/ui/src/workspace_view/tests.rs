@@ -14,6 +14,7 @@ use super::*;
 use crate::TabState;
 
 mod closing;
+mod strips;
 
 /// Content that is only a name.
 struct Page {
