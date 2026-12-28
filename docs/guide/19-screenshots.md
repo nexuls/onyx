@@ -107,6 +107,10 @@ All files, drives and names in them are made up. Nothing is retouched, only made
 
 ![A slide with tools at the bottom](../images/talk.png)
 
+**The speaker view**, in the tab ●
+
+![The slide, the next one, and the notes](../images/speaker-view.png)
+
 **A film** in a tab ●
 
 ![A film with its controls](../images/player.png)

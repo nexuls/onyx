@@ -31,7 +31,7 @@ Some everyday tasks, step by step.
 
 ## Give a talk from a PDF
 
-1. Open it and press `F5`.
+1. Open it in a tab and press `F5`. The tab shows the next slide and your notes; `P` goes there and back.
 2. `L` for the laser, `D` to draw, `B` to get the attention back to you.
 3. [More about presenting](08-presenting.md)
 
