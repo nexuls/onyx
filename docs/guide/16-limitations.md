@@ -1,0 +1,56 @@
+# Limitations
+
+What does not work, is missing, or was never tried. For your files and your privacy, read [safety](15-safety-and-privacy.md) too. The technical gaps are under [loopholes](../project/03-security.md#loopholes).
+
+## Platforms
+
+| | State |
+| --- | --- |
+| Linux, Wayland | developed and used here |
+| Linux, X11 | runs, mostly tried in a virtual screen; files cannot be dragged out to other apps |
+| Windows, macOS | not usable yet. **The app was never run there** |
+
+## Never tried
+
+Collected from the project log. These may work, but nobody has looked.
+
+- A day of real work with git in Onyx, or a real hosting service
+- Exchanging files with the file managers of GNOME and KDE
+- A real USB stick, an encrypted drive, a network drive
+- A real screen reader. Labels exist, and tests look for them
+- Input methods, for example for Chinese or Japanese, in the editor and terminal
+- Files written by Microsoft Word, Excel and PowerPoint themselves
+- Real HDR films, an hour of film in one piece, and presenting on two real screens
+- FAT drives
+
+## Not built yet
+
+The codes are [milestones](../../.agents/plans/roadmap.md). There are no dates.
+
+| | Planned |
+| --- | --- |
+| Search in folders below, command palette, custom keys, bulk rename | M9 |
+| Archives: extract, create, look inside | M8 |
+| SFTP, S3, FTP | M5 |
+| Several windows | M9 |
+| Slides without LibreOffice | next |
+| Packages, translations | M10 |
+
+The full list with its status is in the [feature catalogue](../../.agents/product/features.md). Not planned at all: cloud sync, language servers in the editor, solving merge conflicts and rebasing.
+
+## Known bugs
+
+| Bug | How often |
+| --- | --- |
+| Onyx can crash in the NVIDIA driver while closing, after everything was saved | seen once |
+| "Discard all changes" does nothing right after a `git reset` in another program. Try again | rare |
+
+Tests that sometimes fail are listed for developers under [tests](../project/04-testing.md#tests-that-fail-now-and-then).
+
+## Limits by design
+
+- Text files above 16 MB are not opened, and above 1 MB they have no colours.
+- Of a file shown as bytes, the first 16 MB can be seen.
+- Tables stop at 12 million cells or 64 MB of text, and say so.
+- Pictures with more than 512 MB of pixels are refused. AVIF is not supported.
+- Word and Writer texts lose colours, columns and charts, unless you choose "Show as pages".

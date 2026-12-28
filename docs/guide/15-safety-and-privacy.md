@@ -1,0 +1,45 @@
+# Safety and privacy
+
+> Onyx is young. It was tested a lot, but by few people and on one computer. **Keep backups**, as you should with any file manager.
+
+## Your files
+
+**What you can rely on**
+
+- Nothing is replaced without a question.
+- `Delete` means the trash. Deleting for good asks first.
+- `Ctrl+Z` takes back almost everything, until you close Onyx.
+- If a copy is stopped or the drive is full, no half file is left.
+- Closing never loses unsaved text without asking.
+
+**What to keep in mind**
+
+- **Eject drives before you unplug them,** and do not switch off right after a large copy. Until the system has written everything, a copy can be incomplete.
+- **After closing Onyx,** undo is gone. The trash is still there.
+- **For irreplaceable files,** compare [checksums](06-drives-and-properties.md#checksums) after copying them to another drive.
+
+## Files from strangers
+
+Previews are read by a separate process that is locked away from your files and the network. If a broken file crashes it, Onyx goes on.
+
+For films and office documents Onyx uses `ffmpeg` and LibreOffice. **Install `bubblewrap`** so that these are locked in as well. Without it they run like any other program you start.
+
+Macros in office documents never run.
+
+## Privacy
+
+- **No account, no telemetry, no search for updates.**
+- Onyx goes to the network only when you use git with a server, or press **Load images** in a Markdown page.
+- Passwords are not stored.
+
+**What stays on your computer:**
+
+| What | Where |
+| --- | --- |
+| Settings, open tabs, where you stopped in films | `~/.config/onyx` |
+| Pages of documents converted by LibreOffice, up to 30 days | `~/.cache/onyx/documents` |
+| Small pictures, shared with other apps | `~/.cache/thumbnails` |
+
+**These can still show a file that you deleted.** To remove the traces, delete the two cache folders. They are made again when needed.
+
+The full technical account, with every known gap, is in [security](../project/03-security.md).
