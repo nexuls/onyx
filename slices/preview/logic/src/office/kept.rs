@@ -12,8 +12,7 @@ use onyx_core::{AbsPath, EntryName};
 use onyx_fs::{open_file, own_file};
 use onyx_platform::cache_folder;
 
-/// For all of them together.
-const ROOM: u64 = 512 << 20;
+use crate::limits::documents;
 
 /// Nobody has looked at it for so long.
 const UNUSED: Duration = Duration::from_hours(30 * 24);
@@ -41,7 +40,7 @@ impl Kept {
         digest.update(metadata.len().to_le_bytes());
         digest.update(changed.as_nanos().to_le_bytes());
         let name = u128::from_be_bytes(digest.finalize().into());
-        let folder = cache.join(&EntryName::parse("documents").ok()?);
+        let folder = in_cache(cache)?;
         let name = EntryName::parse(format!("{name:032x}.{ENDING}")).ok()?;
         let path = folder.join(&name);
         Some(Self { folder, path })
@@ -63,7 +62,32 @@ impl Kept {
         pdf.read_to_end(&mut content)?;
         pdf.rewind()?;
         own_file::save_cached(&self.path, &content)?;
-        own_file::tidy_cached(&self.folder, ENDING, ROOM, UNUSED)
+        own_file::tidy_cached(&self.folder, ENDING, documents(), UNUSED)
+    }
+}
+
+fn in_cache(cache: &AbsPath) -> Option<AbsPath> {
+    Some(cache.join(&EntryName::parse("documents").ok()?))
+}
+
+/// Forgets the pages of all documents. The documents themselves are not touched, and their
+/// pages are made again when somebody looks at them. Blocks.
+///
+/// # Errors
+///
+/// Fails when the cache cannot be read.
+pub fn forget_documents() -> io::Result<()> {
+    cache_folder().map_or(Ok(()), |cache| forget_in(&cache))
+}
+
+fn forget_in(cache: &AbsPath) -> io::Result<()> {
+    let Some(folder) = in_cache(cache) else {
+        return Ok(());
+    };
+    match own_file::tidy_cached(&folder, ENDING, 0, Duration::ZERO) {
+        // Nothing was ever kept.
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(()),
+        result => result,
     }
 }
 
@@ -75,4 +99,22 @@ fn is_whole(file: &mut File) -> io::Result<bool> {
     file.read_to_end(&mut end)?;
     file.rewind()?;
     Ok(end.windows(5).any(|it| it == b"%%EOF"))
+}
+
+#[cfg(test)]
+mod tests {
+    use onyx_testkit::Tree;
+
+    use super::*;
+
+    #[test]
+    fn forgetting_removes_only_what_is_ours() {
+        let tree = Tree::new(&[]);
+        forget_in(&tree.path()).unwrap();
+        tree.write("documents/1.pdf", "pages");
+        tree.write("documents/note.txt", "of somebody else");
+        forget_in(&tree.path()).unwrap();
+        assert!(!tree.at("documents/1.pdf").exists());
+        assert!(tree.at("documents/note.txt").exists());
+    }
 }

@@ -128,6 +128,17 @@ impl ThumbnailModel {
         })
     }
 
+    /// The largest picture of a file that is in memory, for the time until it was read. Says
+    /// as well whether that has all pixels of the file.
+    pub(crate) fn largest(&self, path: &AbsPath) -> Option<(Arc<RenderImage>, bool)> {
+        let of_it = self.kept.iter().filter(|(wanted, _)| wanted.path == *path);
+        let images = of_it.filter_map(|(wanted, kept)| Some((wanted.side, kept.image.as_ref()?)));
+        let (asked, image) = images.max_by_key(|(side, _)| side.get())?;
+        let size = image.size(0);
+        let longer = size.width.0.max(size.height.0);
+        Some((Arc::clone(image), longer < i32::from(asked.get())))
+    }
+
     fn make(&mut self, wanted: Wanted, reach: Reach, cx: &mut Context<Self>) -> Found {
         let Some(previews) = self.maker.awake() else {
             return Found::Nothing;

@@ -26,6 +26,7 @@ impl Render for GlanceView {
         let muted = cx.strata().palette().muted.hsla();
         let content = match &self.shown {
             Shown::Nothing => return div().into_any_element(),
+            Shown::Waiting(waiting) => waiting.draw(self.density),
             Shown::Picture(picture) => picture.clone().into_any_element(),
             Shown::Document(document) => {
                 self.with_way_back(document.clone().into_any_element(), cx)
@@ -79,6 +80,7 @@ impl GlanceView {
     pub(super) const fn label(&self) -> &'static str {
         match self.shown {
             Shown::Nothing => "No preview",
+            Shown::Waiting(_) => "Loading the preview",
             Shown::Picture(_) => "Preview of the picture",
             Shown::Document(_) => "Preview of the document",
             Shown::Locked(_) => "Locked document",

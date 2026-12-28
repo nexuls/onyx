@@ -1,6 +1,6 @@
 //! Tests with real files, but without a helper, so pictures have only an icon here.
 
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use gpui_kit::{AnyWindowHandle, TestAppContext, WindowOptions};
 use onyx_preview::testing::{FakeOffice, book, pdf, read_here, set_office};
@@ -62,15 +62,18 @@ async fn each_kind_of_file_shows_something(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
-async fn the_old_preview_stays_until_the_new_one_is_there(cx: &mut TestAppContext) {
-    let tree = Tree::new(&["notes = hello", "docs/a = 1"]);
+async fn another_file_takes_the_place_of_the_old_one_at_once(cx: &mut TestAppContext) {
+    let tree = Tree::new(&["notes = hello", "more = hello"]);
     let (_, view) = open(cx).await;
     show(&view, &tree, "notes", Category::Other, cx);
     settle(&view, cx);
-    show(&view, &tree, "docs", Category::Folder, cx);
-    let label = view.read_with(cx, |view, _| view.label());
-    assert_eq!(label, "Beginning of the text");
-    assert_eq!(settle(&view, cx), "What is in the folder");
+    let label = |cx: &mut TestAppContext| view.read_with(cx, |view, _| view.label());
+    // A new state of the same file has no need to hide it.
+    show(&view, &tree, "notes", Category::Other, cx);
+    assert_eq!(label(cx), "Beginning of the text");
+    show(&view, &tree, "more", Category::Other, cx);
+    assert_eq!(label(cx), "Loading the preview");
+    assert_eq!(settle(&view, cx), "Beginning of the text");
 }
 
 #[gpui_kit::test]

@@ -10,6 +10,7 @@ impl GlanceView {
     pub fn is_settled(&self, cx: &App) -> bool {
         let is_there = match &self.shown {
             Shown::Bytes(bytes) => bytes.read(cx).is_settled(),
+            Shown::Waiting(_) => false,
             Shown::Nothing
             // It draws its pages by itself, and has to be on screen for that.
             | Shown::Document(_)
@@ -31,6 +32,7 @@ impl GlanceView {
         let is_there = match &self.shown {
             Shown::Document(document) => document.read(cx).is_settled(),
             Shown::Office(office) => !office.read(cx).is_busy(),
+            Shown::Waiting(_) => false,
             Shown::Nothing
             | Shown::Locked(_)
             | Shown::Table(_)

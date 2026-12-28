@@ -16,6 +16,7 @@ use onyx_fs::{ChangeError, own_file};
 use onyx_platform::office::{Conversion, Converting, Office};
 
 pub(crate) use self::kept::Kept;
+pub use self::kept::forget_documents;
 pub(crate) use self::kind::{Kind, PACKAGE, is_named_office};
 pub(crate) use self::notes::notes;
 pub(crate) use self::package::{Link, Package, is_package, thumbnail};

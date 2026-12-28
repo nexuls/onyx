@@ -29,6 +29,7 @@ impl GlanceView {
         match &self.shown {
             Shown::Table(table) => Some(table),
             Shown::Nothing
+            | Shown::Waiting(_)
             | Shown::Picture(_)
             | Shown::Document(_)
             | Shown::Locked(_)

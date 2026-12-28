@@ -11,12 +11,10 @@ use super::asking::{Asked, ask};
 use super::{Answer, PreviewError, Shared, Urgency, Work};
 use crate::cache::Entry;
 use crate::decode::smaller_picture;
+use crate::limits::largest;
 use crate::office::{Kept, is_named_office};
 use crate::picture::{Decoded, Picture, Side, Unreadable};
 use crate::settings::Reach;
-
-/// Nobody wants to wait for such files, or read them again and again, for a small picture.
-const LARGEST: u64 = 256 << 20;
 
 impl Shared {
     pub(super) fn read(&self, work: &Work, helper: &mut Confined) -> Answer {
@@ -34,7 +32,7 @@ impl Shared {
         let folder = self.place(work, reach)?;
         let file = open_file(&work.path)?;
         let metadata = file.metadata().map_err(ChangeError::from)?;
-        if metadata.len() > LARGEST {
+        if metadata.len() > largest() {
             return Err(Unreadable::TooLarge.into());
         }
         let modified = metadata.modified().ok();

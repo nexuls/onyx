@@ -98,6 +98,9 @@ pub fn init(folders: &'static str, cx: &mut App) {
     let quick = Some("QuickPreview");
     cx.bind_keys([
         KeyBinding::new("alt-p", TogglePreview, Some(folders)),
+        // The keys of a film, for when it has just gone and the next file is not there yet.
+        KeyBinding::new("shift-n", NextFile, quick),
+        KeyBinding::new("shift-p", PreviousFile, quick),
         KeyBinding::new("right", NextFile, viewer),
         KeyBinding::new("pagedown", NextFile, viewer),
         KeyBinding::new("left", PreviousFile, viewer),

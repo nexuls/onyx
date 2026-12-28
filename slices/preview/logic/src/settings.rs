@@ -1,7 +1,8 @@
 //! [`Settings`]: which files get a small picture, how the preview beside them looks, and
 //! the JSON form of both.
 
-use onyx_fs::Stored;
+use onyx_core::Within;
+use onyx_fs::{Field as _, Stored};
 use serde_json::{Value, json};
 
 use crate::Panel;
@@ -26,6 +27,14 @@ pub struct Settings {
     pub thumbnails: Option<Reach>,
     /// The preview beside the files.
     pub panel: Panel,
+    /// Whether it appears by itself as soon as something is chosen.
+    pub comes_by_itself: bool,
+    /// Larger files get no small picture, in megabytes. Nobody wants to wait for them, or
+    /// have them read again and again.
+    pub largest: Within<1, 4096>,
+    /// How much room the pages of office documents may take on the disk, in megabytes. They
+    /// take long to make.
+    pub documents: Within<0, 8192>,
 }
 
 impl Default for Settings {
@@ -33,6 +42,9 @@ impl Default for Settings {
         Self {
             thumbnails: Some(Reach::LocalDrives),
             panel: Panel::default(),
+            comes_by_itself: true,
+            largest: Within::nearest(256),
+            documents: Within::nearest(512),
         }
     }
 }
@@ -58,10 +70,23 @@ impl Stored for Settings {
             }
         };
         let panel = parse_panel(json.get("sidebar"));
-        let understood = json["version"] == VERSION && thumbnails.is_some() && panel.is_some();
+        let mut understood = json["version"] == VERSION && thumbnails.is_some() && panel.is_some();
+        let (comes_by_itself, largest, documents) = (
+            read(
+                &json,
+                "comes by itself",
+                usual.comes_by_itself,
+                &mut understood,
+            ),
+            read(&json, "largest", usual.largest, &mut understood),
+            read(&json, "documents", usual.documents, &mut understood),
+        );
         let settings = Self {
             thumbnails: thumbnails.unwrap_or(usual.thumbnails),
             panel: panel.unwrap_or(usual.panel),
+            comes_by_itself,
+            largest,
+            documents,
         };
         (settings, understood)
     }
@@ -75,9 +100,21 @@ impl Stored for Settings {
                 "width": self.panel.width(),
                 "open": self.panel.is_open(),
             },
+            "comes by itself": self.comes_by_itself,
+            "largest": self.largest.write(),
+            "documents": self.documents.write(),
         });
         format!("{json:#}\n")
     }
+}
+
+fn read<T: onyx_fs::Field>(json: &Value, key: &str, usual: T, understood: &mut bool) -> T {
+    let Some(value) = json.get(key) else {
+        return usual;
+    };
+    let value = T::read(value);
+    *understood &= value.is_some();
+    value.unwrap_or(usual)
 }
 
 /// What is missing is as usual.
@@ -102,7 +139,13 @@ mod tests {
             let mut panel = Panel::default();
             panel.drag_to(300.0);
             panel.close();
-            let settings = Settings { thumbnails, panel };
+            let settings = Settings {
+                thumbnails,
+                panel,
+                comes_by_itself: false,
+                largest: Within::nearest(9),
+                documents: Within::nearest(0),
+            };
             assert_eq!(Settings::parse(&settings.to_text()), (settings, true));
         }
     }

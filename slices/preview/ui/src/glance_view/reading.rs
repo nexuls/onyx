@@ -16,6 +16,7 @@ impl GlanceView {
         match &self.shown {
             Shown::Picture(picture) => Some(picture),
             Shown::Nothing
+            | Shown::Waiting(_)
             | Shown::Document(_)
             | Shown::Locked(_)
             | Shown::Office(_)
@@ -33,6 +34,7 @@ impl GlanceView {
         match &self.shown {
             Shown::Document(document) => Some(document),
             Shown::Nothing
+            | Shown::Waiting(_)
             | Shown::Picture(_)
             | Shown::Locked(_)
             | Shown::Office(_)
@@ -62,6 +64,7 @@ impl GlanceView {
                 table.is_drawn().then(|| table.focus_handle(cx))
             }
             Shown::Nothing
+            | Shown::Waiting(_)
             | Shown::Picture(_)
             | Shown::Office(_)
             | Shown::Text(_)
@@ -83,6 +86,7 @@ impl GlanceView {
                 focus.is_some_and(|focus| focus.is_focused(window))
             }
             Shown::Nothing
+            | Shown::Waiting(_)
             | Shown::Picture(_)
             | Shown::Office(_)
             | Shown::Text(_)

@@ -19,6 +19,7 @@ mod document;
 mod glance;
 mod helper;
 mod ink;
+mod limits;
 mod nearby;
 mod office;
 mod panel;
@@ -49,7 +50,7 @@ pub use glance::{Glance, GlanceJob, glance};
 pub use helper::{is_helper, serve};
 pub use ink::{Form, Ink, LINE, Mark, Marks, Pen, Shape, Spot};
 pub use nearby::{Nearby, Way};
-pub use office::Pages;
+pub use office::{Pages, forget_documents};
 /// Tells when it is time to read [`Nearby`] again.
 pub use onyx_fs::FolderWatch;
 /// The ends of a [`GlanceJob`].

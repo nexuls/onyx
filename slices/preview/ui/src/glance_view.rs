@@ -1,11 +1,10 @@
 //! [`GlanceView`]: a picture, the beginning of a text, or what is in a folder. Only to
 //! look at (PRV-01).
 //!
-//! What was shown stays until the next preview is there, so that nothing flashes while the
-//! user walks through a folder.
+//! Another file takes the place of the one before at once, with a loader until it was read.
+//! A new state of the same file waits behind the old one, so that nothing flashes.
 
 use std::rc::Rc;
-use std::time::Duration;
 
 use gpui_kit::{
     AppContext as _, Context, Entity, Pixels, ScrollHandle, SharedString, Size, Task, point, px,
@@ -25,6 +24,7 @@ use crate::{ThumbnailModel, ViewerTool};
 
 use self::printed::Printed;
 pub use self::table::GlanceEvent;
+use self::waiting::Waiting;
 
 mod beginning;
 mod office;
@@ -36,9 +36,7 @@ mod settled;
 mod table;
 #[cfg(test)]
 mod tests;
-
-/// After this time the old preview would be taken for the new one.
-const PATIENCE: Duration = Duration::from_millis(300);
+mod waiting;
 
 /// Shows one thing at a time, in the width that it is given.
 pub struct GlanceView {
@@ -64,6 +62,8 @@ pub struct GlanceView {
 enum Shown {
     /// Nothing was chosen yet.
     Nothing,
+    /// It is still read.
+    Waiting(Waiting),
     Picture(Entity<PictureView>),
     Document(Entity<DocumentView>),
     /// A document that needs a password.
@@ -92,7 +92,6 @@ struct Coming {
     _answer: Task<()>,
     /// Set when the content has told that a helper has to read the file.
     reading: Option<Task<()>>,
-    _patience: Task<()>,
 }
 
 impl Drop for Coming {
@@ -128,15 +127,9 @@ impl GlanceView {
         if !same {
             self.scroll.set_offset(point(px(0.0), px(0.0)));
             self.as_pages.take_if(|it| it.path != path);
+            self.wait_for(&path, category, cx);
         }
         self.subject = Some(path.clone());
-        let icon = icon(&path, category);
-        let patience = cx.spawn(async move |view, cx| {
-            cx.background_executor().timer(PATIENCE).await;
-            if !same {
-                let _ = view.update(cx, |view: &mut Self, cx| view.replace(icon(None), cx));
-            }
-        });
         let (control, answer) = match category {
             Category::Image => (None, self.read_picture(path, cx)),
             Category::Folder
@@ -154,7 +147,6 @@ impl GlanceView {
             control,
             _answer: answer,
             reading: None,
-            _patience: patience,
         });
     }
 
@@ -166,8 +158,10 @@ impl GlanceView {
 
     /// Shows the numbers that a file is made of.
     fn show_bytes(&mut self, path: AbsPath, cx: &mut Context<Self>) {
-        let shown = Shown::Bytes(cx.new(|cx| BytesView::new(path, cx)));
-        self.replace(shown, cx);
+        let view = cx.new(|cx| BytesView::new(path, cx));
+        // It reads by itself, and whoever waits for a preview only looks here.
+        cx.observe(&view, |_, _, cx| cx.notify()).detach();
+        self.replace(Shown::Bytes(view), cx);
     }
 
     fn read_picture(&self, path: AbsPath, cx: &mut Context<Self>) -> Task<()> {
