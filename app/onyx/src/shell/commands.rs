@@ -3,6 +3,8 @@
 //! They work wherever the focus is, so they are handled at the root of the
 //! window.
 
+use std::sync::Arc;
+
 use gpui_kit::prelude::*;
 use gpui_kit::{Context, Entity, Focusable as _, Window};
 use onyx_core::AbsPath;
@@ -10,7 +12,9 @@ use onyx_editor_ui::EditText;
 use onyx_git_ui::{OpenRepository, ShowHistory};
 use onyx_places_ui::TogglePin;
 use onyx_preview_ui::TogglePreview;
+use onyx_terminal::{OpenHere, Settings};
 use onyx_terminal_ui::OpenShell;
+use onyx_ui::ActiveSettings as _;
 use onyx_workbench::{Side, Workspace};
 use onyx_workbench_ui::{
     CloseTab, FocusSidebar, MoveTabBack, MoveTabForward, NewTab, NextPane, NextTab, PreviousPane,
@@ -21,7 +25,7 @@ use super::Shell;
 use crate::files::Files;
 use crate::settings::{OpenSettings, Page, ShowShortcuts};
 use crate::tab::TabView;
-use crate::terminal::OpenTerminal;
+use crate::terminal::{OpenTerminal, Terminal};
 
 type Tabs = Workspace<Entity<TabView>>;
 
@@ -53,9 +57,28 @@ impl Shell {
         chosen.unwrap_or_else(|| files.folder(cx))
     }
 
+    /// Opens a terminal where the user wants to have them.
+    fn open_shell(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        match cx.settings::<Settings>().open_here {
+            OpenHere::Tab => {
+                let folder = self.folder_in_question(window, cx);
+                self.with_files(window, cx, |files, window, cx| {
+                    files.open_shell(folder, window, cx);
+                });
+            }
+            OpenHere::Other => self.open_terminal(window, cx),
+        }
+    }
+
     /// Finding and starting a program takes a moment, so it happens elsewhere.
-    fn open_terminal(&self, window: &Window, cx: &mut Context<Self>) {
-        let (open, folder) = (self.terminal.clone(), self.folder_in_question(window, cx));
+    fn open_terminal(&mut self, window: &Window, cx: &mut Context<Self>) {
+        let folder = self.folder_in_question(window, cx);
+        let open: Terminal = match cx.settings::<Settings>().other_terminal {
+            Some(program) => {
+                Arc::new(move |folder| onyx_platform::open_terminal_with(&program, folder))
+            }
+            None => self.terminal.clone(),
+        };
         let opened = cx.background_spawn(async move { open(&folder) });
         let transfers = self.transfers.downgrade();
         cx.spawn(async move |_, cx| {
@@ -144,10 +167,7 @@ impl Shell {
                 shell.toggle_pin(window, cx);
             }))
             .on_action(cx.listener(|shell, _: &OpenShell, window, cx| {
-                let folder = shell.folder_in_question(window, cx);
-                shell.with_files(window, cx, |files, window, cx| {
-                    files.open_shell(folder, window, cx);
-                });
+                shell.open_shell(window, cx);
             }))
             .on_action(cx.listener(|shell, _: &OpenRepository, window, cx| {
                 shell.open_repository(window, cx);

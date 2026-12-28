@@ -51,7 +51,7 @@ pub(super) fn around(wanted: Option<OsString>, command: &[OsString]) -> Vec<Way>
 
 /// Most terminals begin in the folder they are started in. Some hand the wish
 /// to a process that already runs somewhere else, so they are told.
-fn told(program: &OsStr, folder: &AbsPath) -> Way {
+pub(super) fn told(program: &OsStr, folder: &AbsPath) -> Way {
     let path = folder.as_path().as_os_str();
     let name = std::path::Path::new(program).file_name();
     let glued = |option: &str| {

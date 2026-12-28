@@ -1,4 +1,4 @@
-//! The command that opens the terminal of the system in a folder. Onyx has one
+//! The command that opens the terminal app of the user in a folder. Onyx has a terminal
 //! of its own, but some people have theirs just as they like it.
 //!
 //! It belongs to no slice: the `browse` slice knows the folder, the system knows
@@ -16,7 +16,7 @@ pub(crate) type Terminal =
 actions!(
     system,
     [
-        /// Opens a terminal in the chosen folder, or in the one on screen.
+        /// Opens the terminal app in the chosen folder, or in the one on screen.
         OpenTerminal
     ]
 );
@@ -30,9 +30,6 @@ pub(crate) fn init(cx: &mut App) {
 pub(crate) fn shortcuts() -> ShortcutGroup {
     ShortcutGroup {
         title: "Other apps",
-        shortcuts: vec![Shortcut::new(
-            "Open the terminal of the system here",
-            OpenTerminal,
-        )],
+        shortcuts: vec![Shortcut::new("Open the terminal app here", OpenTerminal)],
     }
 }

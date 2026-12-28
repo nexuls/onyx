@@ -1,14 +1,28 @@
 //! Opens terminals in tabs, and closes those that the user has left.
 
-use gpui_kit::{Context, Entity, Window};
+use gpui_kit::{App, Context, Entity, Window};
 use onyx_core::AbsPath;
+use onyx_terminal::{Program, Settings};
 use onyx_terminal_ui::{TerminalEvent, TerminalView};
+use onyx_ui::ActiveSettings as _;
 use onyx_workbench::TabContent;
 
 use super::Files;
 use crate::tab::TabView;
 
+/// What runs in a new terminal: what the user has named, or else `usual`.
+pub(super) fn program(usual: &Program, cx: &App) -> Program {
+    match cx.settings::<Settings>().program() {
+        Program::UsersShell => usual.clone(),
+        named @ Program::Other(..) => named,
+    }
+}
+
 impl Files {
+    pub(super) fn program(&self, cx: &App) -> Program {
+        program(&self.shell, cx)
+    }
+
     /// Opens a terminal in a folder.
     pub(crate) fn open_shell(
         &mut self,
@@ -21,7 +35,7 @@ impl Files {
 
     /// Runs something else in new terminals.
     #[cfg(test)]
-    pub(crate) fn use_shell(&mut self, program: onyx_terminal::Program) {
+    pub(crate) fn use_shell(&mut self, program: Program) {
         self.shell = program;
     }
 

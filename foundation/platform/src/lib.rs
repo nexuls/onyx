@@ -26,5 +26,5 @@ pub mod volumes;
 
 pub use folders::{cache_folder, home_folder, settings_folder, thumbnail_folder, trash_folder};
 pub use notify::{CAN_NOTIFY, NotifyError, notify};
-pub use terminal::{TerminalError, open_terminal};
+pub use terminal::{TerminalError, open_terminal, open_terminal_with};
 pub use user_folders::user_folders;

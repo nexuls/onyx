@@ -7,7 +7,7 @@ use std::ffi::{OsStr, OsString};
 use std::io;
 use std::process::Command;
 
-use onyx_core::AbsPath;
+use onyx_core::{AbsPath, CommandLine};
 
 use crate::launch::launch;
 
@@ -17,6 +17,9 @@ pub enum TerminalError {
     /// Nothing that is known is installed.
     #[error("No terminal was found{HINT}")]
     None,
+    /// The program that the user named is not installed.
+    #[error("There is no program “{0}”")]
+    Missing(String),
     /// The folder is gone or closed to the user, or the terminal did not start.
     #[error(transparent)]
     Refused(#[from] io::Error),
@@ -39,6 +42,30 @@ type Way = (OsString, Vec<OsString>);
 /// not noticed.
 pub fn open_terminal(folder: &AbsPath) -> Result<(), TerminalError> {
     start(ways(folder), folder)
+}
+
+/// Starts the terminal that the user named, in this folder. Blocks for a moment.
+///
+/// # Errors
+///
+/// Fails when it could not be started.
+pub fn open_terminal_with(program: &CommandLine, folder: &AbsPath) -> Result<(), TerminalError> {
+    start(vec![named(program, folder)], folder).map_err(|error| match error {
+        TerminalError::None => TerminalError::Missing(program.program().to_owned()),
+        TerminalError::Missing(_) | TerminalError::Refused(_) => error,
+    })
+}
+
+/// Arguments of the user are left alone, as they may already say where to begin.
+fn named(program: &CommandLine, folder: &AbsPath) -> Way {
+    let name = OsStr::new(program.program());
+    #[cfg(all(unix, not(target_os = "macos")))]
+    if program.arguments().is_empty() {
+        return linux::told(name, folder);
+    }
+    let _ = folder;
+    let arguments = program.arguments().iter().map(OsString::from);
+    (name.to_owned(), arguments.collect())
 }
 
 /// Runs a command in a new terminal window, which starts in this folder.
@@ -113,6 +140,14 @@ mod tests {
         assert_eq!(ways[1].0, "xdg-terminal-exec");
         // Set, but to nothing.
         assert_eq!(linux::ways(Some("".into()), &folder), ways[1..]);
+    }
+
+    #[test]
+    fn a_named_one_is_told_the_folder_unless_it_has_arguments() {
+        let folder = AbsPath::parse("/data").unwrap();
+        let named = |text| named(&CommandLine::parse(text).unwrap(), &folder).1;
+        assert_eq!(named("ghostty"), ["--working-directory=/data"]);
+        assert_eq!(named("ghostty --quiet"), ["--quiet"]);
     }
 
     #[test]
