@@ -101,9 +101,16 @@ pub(super) fn sections(view: &SettingsView, cx: &App) -> Vec<Section> {
 fn remote_control(view: &SettingsView, cx: &App) -> Section {
     let guests = Choices::<onyx_guests::Settings, _>::of(Shared, cx);
     let meeting = view.inputs.meeting.clone();
+    let host = view.inputs.host.clone();
     Section::new(
         "Remote control of presentations",
         vec![
+            guests
+                .custom("Your name", at!(name), move |_, _| {
+                    field(&host, "Your name")
+                })
+                .about("Your guests see it in the list of those who take part.")
+                .words("share guests host speaker"),
             guests
                 .custom("Meeting point", at!(meeting), move |_, _| {
                     field(&meeting, "Meeting point")

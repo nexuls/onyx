@@ -13,7 +13,7 @@ use gpui_kit::{App, Context, Entity, IntoElement, Subscription, Window, div, px}
 use onyx_appearance::Settings as Looks;
 use onyx_appearance_ui::AppearanceModel;
 use onyx_core::CommandLine;
-use onyx_guests::{Address, Settings as Guests};
+use onyx_guests::{Address, HostName, Settings as Guests};
 use onyx_player::Habits;
 use onyx_terminal::Settings as Shells;
 use onyx_theme::Color;
@@ -32,6 +32,8 @@ pub(super) struct Inputs {
     pub(super) accent: Entity<InputState>,
     /// Where the guests of a presentation find it.
     pub(super) meeting: Entity<InputState>,
+    /// What those guests see as the name of the speaker.
+    pub(super) host: Entity<InputState>,
     _events: Vec<Subscription>,
 }
 
@@ -132,33 +134,52 @@ impl Inputs {
         events.push(cx.observe_in(appearance, window, move |_, _, window, cx| {
             sync(window, cx);
         }));
-        let meeting = Spelling::<Guests> {
-            get: |guests| {
-                let meeting = guests.meeting.as_ref();
-                meeting.map_or(String::new(), ToString::to_string)
-            },
-            set: |guests, text| {
-                let meeting = Address::parse(text).ok();
-                if meeting.is_some() || text.trim().is_empty() {
-                    guests.meeting = meeting;
-                }
-            },
-        };
-        let (meeting, sync) = text(Shared, meeting, MEETING_POINT, &mut events, window, cx);
-        events.push(follow_settings_in::<Guests, _>(
-            window,
-            cx,
-            move |_, window, cx| sync(window, cx),
-        ));
+        let (meeting, host) = remote_control(&mut events, window, cx);
         Self {
             shell,
             terminal,
             language,
             accent,
             meeting,
+            host,
             _events: events,
         }
     }
+}
+
+/// The place where guests are met, and what the speaker is called there.
+fn remote_control(
+    events: &mut Vec<Subscription>,
+    window: &mut Window,
+    cx: &mut Context<SettingsView>,
+) -> (Entity<InputState>, Entity<InputState>) {
+    let meeting = Spelling::<Guests> {
+        get: |guests| {
+            let meeting = guests.meeting.as_ref();
+            meeting.map_or(String::new(), ToString::to_string)
+        },
+        set: |guests, text| {
+            let meeting = Address::parse(text).ok();
+            if meeting.is_some() || text.trim().is_empty() {
+                guests.meeting = meeting;
+            }
+        },
+    };
+    let (meeting, sync) = text(Shared, meeting, MEETING_POINT, events, window, cx);
+    let host = Spelling::<Guests> {
+        get: |guests| guests.name.chosen().unwrap_or_default().to_owned(),
+        set: |guests, text| guests.name = HostName::typed(text),
+    };
+    let (host, host_sync) = text(Shared, host, "Host", events, window, cx);
+    events.push(follow_settings_in::<Guests, _>(
+        window,
+        cx,
+        move |_, window, cx| {
+            sync(window, cx);
+            host_sync(window, cx);
+        },
+    ));
+    (meeting, host)
 }
 
 /// A field for a value, and what brings it in line with the settings again.
