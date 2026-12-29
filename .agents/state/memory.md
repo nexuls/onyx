@@ -196,6 +196,8 @@ Things that surprised us and would cost time again. One short entry each: the fa
 - **On a reliable channel no answer is ever lost,** only late. Loss is measured on one with `maxRetransmits: 0`. (Seen 2026-12-29)
 - **`gpui` tests deliver no frames,** so `on_next_frame` never runs. Call `window.simulate_next_frame`, or `advance_clock` where a timer stands in for it.
 
+- **An observer can hear of a change before events of the same update.** The first `notify` stands in the queue, and later ones are not added. So an observer may see a state whose events are still to come. (Seen 2026-12-29)
+
 ## User preferences
 
 - **Git rules are strict**, above all no `Co-Authored-By` line, ever. See [AGENTS.md](../../AGENTS.md#git-rules-strict-no-exceptions).

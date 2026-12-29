@@ -3,7 +3,7 @@
 **Goal:** somebody in another place controls a talk that is given with Onyx, from Onyx or from a browser, without an account and without a server that costs money.
 **Features:** TLK-01 to TLK-10, listed [below](#features). They are in [features](../product/features.md) as well.
 
-**Status:** planned on 2026-12-28, and its open questions are [decided](#decided-by-the-user). [Task 1](#1-the-speaker-view-in-the-tab) is built, and [task 2](#2-prototype-of-the-connection-thrown-away-afterwards) has shown that the connection works. [Task 3](#3-protocol-and-rules) has the rules. [Task 4](#4-guests-in-the-browser) is built, and waits for a try in more networks. [Task 5](#5-the-status-bar) is built. Separate from [M7](m7-preview.md), which it builds on. The numbers of the milestones stay as they are and say nothing about the order. No voice. A chat comes with [M12](m12-shared-pdf.md), where guests work on a PDF together. It follows when everything here is done.
+**Status:** planned on 2026-12-28, and its open questions are [decided](#decided-by-the-user). [Task 1](#1-the-speaker-view-in-the-tab) is built, and [task 2](#2-prototype-of-the-connection-thrown-away-afterwards) has shown that the connection works. [Task 3](#3-protocol-and-rules) has the rules. [Task 4](#4-guests-in-the-browser) is built, and waits for a try in more networks. [Task 5](#5-the-status-bar) and [task 6](#6-guests-in-onyx) are built. Separate from [M7](m7-preview.md), which it builds on. The numbers of the milestones stay as they are and say nothing about the order. No voice. A chat comes with [M12](m12-shared-pdf.md), where guests work on a PDF together. It follows when everything here is done.
 
 ## Exit criteria
 
@@ -283,6 +283,15 @@ Built on 2026-12-29. What the plan did not say:
 
 - "Join a presentation" in the menu, with a shortcut and its own tab. That tab does not return at the next start.
 - **Done when:** a guest in Onyx and one in a browser see the same, and control goes from one to the other.
+
+Built on 2026-12-29. What the plan did not say:
+
+- **The code or the whole link** can be entered. A link also says where to meet, so a guest needs no settings even if the speaker has another meeting point.
+- **The view is the speaker view itself,** in another role: `Presentation` has the stage of a speaker or the seat of a guest. In a seat, keys and buttons only make a wish, and only what the speaker's computer says changes the slide.
+- **Which act a wish becomes** is found by the rules: "next" if it is the next slide, or else its number. So the check for what the guest had seen works the same as in the browser.
+- **All slides (`G`) are for the guest alone,** and only with control, as in the browser.
+- **The tab closes without a question,** since nothing is lost with it. It is written to the session as if it were not there.
+- **One visit at a time** in each window, and in each folder of Geode.
 
 ### 7. Signals
 

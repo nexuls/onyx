@@ -8,6 +8,15 @@ Newest entry first. Each entry says what changed, how it was checked, and what w
 
 ## Log
 
+### 2026-12-29: Guests in Onyx
+
+[Task 6 of M11](../plans/m11-guests.md#6-guests-in-onyx), TLK-07. "Join a presentation" in the menu of a folder, or Ctrl+Alt+J, opens a tab that asks for the code or link and a name. Then it is the speaker view of a guest.
+
+- **New:** `call.rs` in `onyx-guests` (the network of a guest), `visit.rs` in `onyx-guests-ui`, the role of a guest in `presenting` of `onyx-preview-ui`, and `visiting.rs` in the app, which connects them.
+- **Checked:** `cargo xtask check` (1517 tests), and the real app three times and a guest in Chromium, on screens of their own with a local meeting point. Both guests saw each slide. Control went from Onyx to the browser and back to the host, and whoever had none could change nothing. "Next" in Onyx took 140 to 270 ms until the guest had the slide, without a graphics card. Closing the tab, closing Onyx, and the end of the host were known to the others at once. Tests cover the pages before the slides, the panel, slides in any order, the status bar and the next start. Looked at in pictures, dark and light, wide and narrow.
+- **A fault that was found with that:** closing the tab asked whether something may be lost.
+- **Not checked:** two computers, other networks, Windows and macOS.
+
 ### 2026-12-29: The status bar tells about the connection
 
 [Task 5 of M11](../plans/m11-guests.md#5-the-status-bar), TLK-06.

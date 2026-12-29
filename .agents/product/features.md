@@ -123,7 +123,7 @@ Planned in [M11](../plans/m11-guests.md). The first one is part of `preview`.
 | TLK-04 | Speaker view in a browser, on computers and phones | M11 | done |
 | TLK-05 | Handing control to one guest or to nobody, with a list that all see | M11 | done |
 | TLK-06 | Quality of the connection in the status bar | M11 | done |
-| TLK-07 | Joining from Onyx with the code | M11 | building |
+| TLK-07 | Joining from Onyx with the code | M11 | done |
 | TLK-08 | Buttons of the host that send a signal | M11 | planned |
 | TLK-09 | Laser and drawing by the guest | M11 | planned |
 | TLK-10 | Chat, the same as SHR-08 | M12 | later |
