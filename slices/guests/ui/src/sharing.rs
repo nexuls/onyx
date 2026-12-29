@@ -1,21 +1,24 @@
 //! [`Sharing`]: one talk that can be shared.
 
+mod drawing;
 mod measured;
 mod meeting;
+mod orders;
 mod told;
 
 use std::collections::BTreeMap;
 use std::time::{Duration, Instant};
 
 use gpui_kit::{AppContext as _, Context, EventEmitter, Task};
-use onyx_guests::talk::{Code, GuestId, View};
+use onyx_guests::talk::{Code, FromGuest, GuestId, Touch, View};
 use onyx_guests::{
-    Address, Door, Heard, Host, Line, Order, QrCode, Quality, Settings, Wire, new_code, new_pass,
+    Address, Door, Heard, Host, Line, QrCode, Quality, Settings, Wire, new_code, new_pass,
 };
 use onyx_ui::ActiveSettings as _;
 
 pub use self::meeting::Meeting;
 pub(crate) use self::meeting::Trouble;
+use self::orders::send;
 
 /// How often the rules look at the clock.
 const TICK: Duration = Duration::from_secs(1);
@@ -52,12 +55,16 @@ struct Shared {
 }
 
 /// What has to be done outside.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum SharingEvent {
     /// It is shared now, and the slides are needed.
     Began,
     /// A guest wants the audience to see this. It has to be begun at once.
     Wanted(View),
+    /// The hand of a guest does this on the slide.
+    Touched(Touch),
+    /// That hand is gone.
+    Rested,
     /// It is not shared any more.
     Ended,
 }
@@ -190,6 +197,10 @@ impl Sharing {
         match heard {
             Heard::Met => shared.meeting = Meeting::Open,
             Heard::Away(why) => shared.meeting = Meeting::Away(why),
+            Heard::Said(line, words @ FromGuest::Touch { .. }) => {
+                // It comes many times in a second, and nothing but the slide changes.
+                return self.run(cx, |host, now| host.hear(line, words, now));
+            }
             Heard::Said(line, words) => self.act(cx, |host, now| host.hear(line, words, now)),
             Heard::Lost(line) => {
                 shared.measured.remove(&line);
@@ -211,21 +222,6 @@ impl Sharing {
         if sent(self) != before {
             cx.notify();
         }
-    }
-
-    /// Has the rules do something, and passes on what follows from it.
-    fn act(&mut self, cx: &mut Context<Self>, act: impl FnOnce(&mut Host, Instant) -> Vec<Order>) {
-        let Some(shared) = &mut self.shared else {
-            return;
-        };
-        let orders = act(&mut shared.host, cx.background_executor().now());
-        if orders.is_empty() {
-            return;
-        }
-        if let Some(view) = send(&shared.wire, orders) {
-            cx.emit(SharingEvent::Wanted(view));
-        }
-        cx.notify();
     }
 
     // What the speaker does
@@ -278,17 +274,4 @@ impl Sharing {
         let shared = self.shared.as_ref()?;
         Some((&shared.code, &shared.link, shared.picture.as_ref()))
     }
-}
-
-/// Passes on what is to be said, and gives what is to be shown.
-fn send(wire: &Wire, orders: Vec<Order>) -> Option<View> {
-    let mut show = None;
-    for order in orders {
-        match order {
-            Order::Tell(line, words) => wire.tell(line, words),
-            Order::Close(line) => wire.close(line),
-            Order::Show(view) => show = Some(view),
-        }
-    }
-    show
 }

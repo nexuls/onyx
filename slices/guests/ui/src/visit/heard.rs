@@ -42,6 +42,11 @@ impl Visiting {
                 };
                 return cx.emit(VisitEvent::Described(slide));
             }
+            Told::Said(words @ FromHost::Drawn { .. }) => {
+                // It comes many times in a second, and nothing but the slide changes.
+                self.act(cx, |guest, now| guest.hear(words, now));
+                return cx.emit(VisitEvent::Drawn);
+            }
             Told::Said(words) => self.act(cx, |guest, now| guest.hear(words, now)),
             Told::Picture(picture) => return cx.emit(VisitEvent::Picture(picture)),
             Told::Measured(quality) => visit.quality = Some(quality),

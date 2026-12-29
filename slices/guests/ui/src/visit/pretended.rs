@@ -4,8 +4,8 @@ use std::time::Duration;
 
 use gpui_kit::{App, Entity};
 use onyx_guests::talk::{
-    FromHost, GuestId, GuestName, Listed, Outcome, Pass, Presence, Scene, Sent, Shown, TalkState,
-    Time, View, Whole,
+    Change, FromHost, GuestId, GuestName, Listed, Outcome, Pass, Presence, Scene, Sent, Shown,
+    TalkState, Time, View, Whole,
 };
 use onyx_guests::{Gone, Invitation, Loss, OwnSignals, Quality, Told, Way};
 
@@ -120,6 +120,13 @@ pub fn send_slide(visiting: &Entity<Visiting>, picture: Whole, note: &str, cx: &
     };
     say(visiting, words, cx);
     hear(visiting, Told::Picture(picture), cx);
+}
+
+/// What is drawn has changed like this, since the guest has come.
+pub fn draw(visiting: &Entity<Visiting>, changes: Vec<Change>, cx: &mut App) {
+    for (number, change) in (1..).zip(changes) {
+        say(visiting, FromHost::Drawn { number, change }, cx);
+    }
 }
 
 /// What the guest did has this end.

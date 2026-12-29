@@ -4,7 +4,7 @@ use std::net::TcpListener;
 use std::time::Duration;
 
 use gpui_kit::{App, Entity};
-use onyx_guests::talk::{Act, Action, FromGuest, GuestName, SignalWords, VERSION};
+use onyx_guests::talk::{Act, Action, FromGuest, GuestName, SignalWords, Touch, VERSION};
 use onyx_guests::{Address, Heard, Line, Loss, Quality, Settings, Way};
 use onyx_ui::change_settings;
 
@@ -97,6 +97,19 @@ pub fn next(sharing: &Entity<Sharing>, line: u64, seen: u32, cx: &mut App) {
         action: Action::Next,
     };
     hear(sharing, Heard::Said(Line(line), FromGuest::Act(act)), cx);
+}
+
+/// The hand of a guest does these things on the slide, one after another. `seen` is the
+/// number of what they saw.
+pub fn touch(sharing: &Entity<Sharing>, line: u64, seen: u32, touches: Vec<Touch>, cx: &mut App) {
+    for (number, touch) in (1..).zip(touches) {
+        let words = FromGuest::Touch {
+            number,
+            seen,
+            touch,
+        };
+        hear(sharing, Heard::Said(Line(line), words), cx);
+    }
 }
 
 /// A guest presses the button with these words.

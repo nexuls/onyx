@@ -51,8 +51,10 @@ fn open(cx: &mut TestAppContext) -> Look {
     let sharing = cx.update(|cx| {
         let now = cx.background_executor().now();
         let sharing = cx.new(|_| Sharing::new(view, true, (Duration::ZERO, true), now, None));
-        cx.subscribe(&sharing, move |_, event, _| heard.borrow_mut().push(*event))
-            .detach();
+        cx.subscribe(&sharing, move |_, event, _| {
+            heard.borrow_mut().push(event.clone());
+        })
+        .detach();
         sharing
     });
     let ours = sharing.clone();

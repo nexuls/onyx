@@ -6,6 +6,7 @@
 mod buttons;
 mod connection;
 mod door;
+mod drawing;
 mod heard;
 mod panel;
 #[cfg(any(test, feature = "test-support"))]
@@ -60,6 +61,8 @@ struct Visit {
     /// Why nobody hears us now.
     lost: Option<Gone>,
     quality: Option<Quality>,
+    /// Sends what the hand does, a few times in a second.
+    hand: Option<Task<()>>,
     _told: Task<()>,
     _tick: Task<()>,
 }
@@ -86,6 +89,8 @@ pub enum VisitEvent {
     Described(Described),
     /// The picture of a slide has come.
     Picture(Whole),
+    /// What is drawn is something else now. See [`Visiting::board`].
+    Drawn,
 }
 
 impl EventEmitter<VisitEvent> for Visiting {}
@@ -157,6 +162,7 @@ impl Visiting {
             call,
             lost: None,
             quality: None,
+            hand: None,
             _told: listening,
             _tick: ticking,
         })
