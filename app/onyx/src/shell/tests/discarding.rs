@@ -2,7 +2,7 @@
 
 use onyx_testkit::Repo;
 
-use super::git::{click, wait_for_label};
+use super::git::{click, wait_for_label, wait_until};
 use super::transfers::press;
 use super::*;
 
@@ -78,6 +78,14 @@ async fn changes_go_to_the_trash_and_come_back(cx: &mut TestAppContext) {
     // Also if no file is left in the list.
     repo.git(&["reset", "--quiet"]);
     wait_for_files(&repo, " M x\n D in/gone\n?? new\n", cx);
+    // Nothing is staged any more, so the list moves up, and a click could miss it.
+    wait_until("list without staged files", cx, |cx| {
+        let staged = cx.update_window(window, |_, window, cx| {
+            window.draw(cx).clear(cx);
+            window.try_find_by_label("Take all back").is_some()
+        });
+        !staged.unwrap()
+    });
     click(window, "new, not under version control", cx);
     click(window, "Discard all changes", cx);
     wait_for_files(&repo, "", cx);

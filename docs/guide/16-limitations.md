@@ -45,7 +45,6 @@ The full list with its status is in the [feature catalogue](../../.agents/produc
 | Bug | How often |
 | --- | --- |
 | Onyx can crash in the NVIDIA driver while closing, after everything was saved | seen once |
-| "Discard all changes" does nothing right after a `git reset` in another program. Try again | rare |
 
 Tests that sometimes fail are listed for developers under [tests](../project/04-testing.md#tests-that-fail-now-and-then).
 
