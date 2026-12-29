@@ -8,12 +8,14 @@ use std::rc::Rc;
 use async_channel::Receiver;
 
 pub use self::received::{Received, Sharpness};
+pub use self::shot::Shot;
 use crate::document::{Document, PageSize, Words};
 use crate::picture::Picture;
 use crate::queue::PreviewError;
 use crate::wire::PagePart;
 
 mod received;
+mod shot;
 
 /// The slides of a talk. A copy is the same deck.
 #[derive(Clone, Debug)]
