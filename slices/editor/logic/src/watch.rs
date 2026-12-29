@@ -57,6 +57,10 @@ mod tests {
             let _ = sender.send(());
         });
         let _watch = watch.unwrap().unwrap();
+        // macOS also reports what happened shortly before.
+        if cfg!(target_vendor = "apple") {
+            while hints.recv_timeout(Duration::from_millis(500)).is_ok() {}
+        }
         tree.write("b", "2");
         let quiet = hints.recv_timeout(Duration::from_millis(100));
         assert!(quiet.is_err());

@@ -171,6 +171,10 @@ mod tests {
         let tree = Tree::new(&["project/a", "sibling/"]);
         let project = AbsPath::parse(tree.at("project")).unwrap();
         let (_watch, hints) = watch(&project);
+        // macOS also reports what happened shortly before.
+        if cfg!(target_vendor = "apple") {
+            while hints.recv_timeout(Duration::from_millis(500)).is_ok() {}
+        }
         let _ = std::fs::read_dir(project.as_path()).unwrap().count();
         std::fs::read(tree.at("project/a")).unwrap();
         tree.remove("sibling");

@@ -97,10 +97,13 @@ fn a_pause_stands_still_and_goes_on_there() {
     trial.run_for(80);
     assert_eq!((trial.player.place(), trial.number()), (place, number));
     assert!(!trial.player.is_moving());
+    let start = Instant::now();
     trial.player.toggle();
     trial.run_for(60);
+    // A busy computer may take longer, but the film never gets ahead.
     let passed = trial.player.place().saturating_sub(place);
-    assert!(passed < Duration::from_millis(130), "{passed:?}");
+    let most = start.elapsed() + Duration::from_millis(70);
+    assert!(passed < most, "{passed:?} of {most:?}");
     trial.until(|it| it.place() > place);
 }
 

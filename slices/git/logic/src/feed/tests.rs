@@ -245,6 +245,10 @@ fn reading_is_not_a_change() {
     let (sender, changes) = channel();
     let mut watch = PathsWatch::start(move |change| _ = sender.send(change)).unwrap();
     watch.add(repository.root(), Reach::Below).unwrap();
+    // macOS also reports what happened shortly before.
+    if cfg!(target_vendor = "apple") {
+        while changes.recv_timeout(Duration::from_millis(500)).is_ok() {}
+    }
     for question in [
         Read::Status,
         Read::KnownFiles,

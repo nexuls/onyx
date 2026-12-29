@@ -220,7 +220,9 @@ fn only_an_administrator_gives_files_away() {
         &report.failed[..],
         [(_, ChangeError::NotAdministrator)]
     ));
-    let system = NonEmpty::one(AbsPath::parse("/etc").unwrap());
+    // On macOS it is a link.
+    let etc = std::path::Path::new("/etc").canonicalize().unwrap();
+    let system = NonEmpty::one(AbsPath::parse(etc).unwrap());
     let edit = AccessEdit {
         inside: None,
         ..everywhere(exactly(0o600), exactly(0o700))
