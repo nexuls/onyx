@@ -19,6 +19,12 @@ impl Palette {
         let ink = strongest_ink(self.sheet);
         legible(color, &[self.sheet], TEXT_CONTRAST, ink)
     }
+
+    /// Black or white, whichever is easier to read on this colour.
+    #[must_use]
+    pub fn ink_on(&self, back: Color) -> Color {
+        strongest_ink(back)
+    }
 }
 
 #[cfg(test)]
