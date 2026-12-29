@@ -52,7 +52,7 @@ This is [tested against a hostile repository](04-testing.md#the-hostile-reposito
 ## Guests of a talk
 
 - **The code only opens the door.** It has 60 random bits and ends with the talk. The speaker still admits each guest, and gives control to one or nobody.
-- **What a guest can do is a short list:** next, back, go to a slide, black or white screen, ask for control, leave, and press one of the buttons that the speaker has made. Such a signal shows the words of the speaker, so a guest cannot write anything on their screen but a name. Nothing in it names a file or a program. It is read once, with limits on size, number and how often.
+- **What a guest can do is a short list:** next, back, go to a slide, black or white screen, ask for control, leave, and press one of the buttons that the speaker has made. Such a signal shows the words of the speaker, so without control a guest cannot write anything on their screen but a name. **The guest with control** can also point, draw and write on the slides, which the audience sees. What they drew stays when control is taken back, and `Shift+C` clears it. Nothing in it names a file or a program. It is read once, with limits on size, number and how often.
 - **Encrypted between you and each guest,** with keys of its own for each connection ([0023](../../.agents/decisions/0023-encryption-of-a-browser.md)). The meeting point only passes it on.
 - **Guests get pictures and notes, never the file.**
 

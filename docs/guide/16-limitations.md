@@ -35,7 +35,6 @@ The codes are [milestones](../../.agents/plans/roadmap.md). There are no dates.
 | SFTP, S3, FTP | M5 |
 | Several windows | M9 |
 | Slides without LibreOffice | next |
-| Guests in Onyx instead of a browser, their laser and drawings, quality of the connection | M11 |
 | Packages, translations | M10 |
 
 The full list with its status is in the [feature catalogue](../../.agents/product/features.md). Not planned at all: cloud sync, language servers in the editor, solving merge conflicts and rebasing.
@@ -51,7 +50,7 @@ Tests that sometimes fail are listed for developers under [tests](../project/04-
 
 ## Limits by design
 
-- Guests of a talk do not see what you draw on slides, and never more than 20 can join.
+- Never more than 20 guests can join a talk.
 - Text files above 16 MB are not opened, and above 1 MB they have no colours.
 - Of a file shown as bytes, the first 16 MB can be seen.
 - Tables stop at 12 million cells or 64 MB of text, and say so.
