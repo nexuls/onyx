@@ -72,11 +72,21 @@ Somebody in another place can follow the slides in a browser, and change them if
 - **Guests find you through a meeting point** at `onyx.nexul.in`, a small program that only passes messages on. You can [run your own](../../web/meeting/README.md) for free, and enter its address in **Settings, Preview, Meeting point**.
 - At most 20 guests. There is no sound: call each other for that.
 
+### Signals
+
+Guests have buttons to tell you something without a word: "5 minutes left", "Louder, please" and "Question". They need no control for that.
+
+- **A press shows it large over your slide** for a few seconds, with the name of the guest. All guests see it as well. Your audience never does. If the slides cover your only screen, press `P` to see the speaker view.
+- **Make your own** in **Settings, Preview, Signals from guests:** up to eight, each with words, an icon and a colour. Changes count at once, also during a talk. Without any, guests have no such buttons.
+- **A guest can send one every few seconds.**
+- **They only show words.** No button of a guest can start a program or open a file.
+
 ### Join from Onyx
 
 Guests who have Onyx need no browser. Press `Ctrl+Alt+J`, or choose **Join a presentation** in the menu of a folder's background. Enter the code or paste the link, and your name. After the speaker lets you in, the tab shows the slides, the notes and the time.
 
 - **Ask for control** tells the speaker that you would like to change slides. With control, the keys of a talk work in the tab: arrows, `Home`, `End`, numbers, `G`, `B` and `W`.
+- **The buttons above the notes** send a [signal](#signals) to the speaker, also without control.
 - **Leave**, or closing the tab, ends your visit. The tab does not come back when you start Onyx again.
 - **The status bar** tells how good the connection is, and how many slides are here already.
 
