@@ -118,10 +118,10 @@ Planned in [M11](../plans/m11-guests.md). The first one is part of `preview`.
 | ID | Feature | Milestone | Status |
 | --- | --- | --- | --- |
 | TLK-01 | Speaker view in the tab, presenting only from tabs | M11 | done |
-| TLK-02 | Remote control with code, link and QR code | M11 | planned |
-| TLK-03 | Asking to join, admitting, refusing and removing | M11 | building |
-| TLK-04 | Speaker view in a browser, on computers and phones | M11 | planned |
-| TLK-05 | Handing control to one guest or to nobody, with a list that all see | M11 | building |
+| TLK-02 | Remote control with code, link and QR code | M11 | done |
+| TLK-03 | Asking to join, admitting, refusing and removing | M11 | done |
+| TLK-04 | Speaker view in a browser, on computers and phones | M11 | done |
+| TLK-05 | Handing control to one guest or to nobody, with a list that all see | M11 | done |
 | TLK-06 | Quality of the connection in the status bar | M11 | planned |
 | TLK-07 | Joining from Onyx with the code | M11 | building |
 | TLK-08 | Buttons of the host that send a signal | M11 | planned |

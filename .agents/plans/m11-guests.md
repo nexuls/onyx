@@ -3,7 +3,7 @@
 **Goal:** somebody in another place controls a talk that is given with Onyx, from Onyx or from a browser, without an account and without a server that costs money.
 **Features:** TLK-01 to TLK-10, listed [below](#features). They are in [features](../product/features.md) as well.
 
-**Status:** planned on 2026-12-28, and its open questions are [decided](#decided-by-the-user). [Task 1](#1-the-speaker-view-in-the-tab) is built, and [task 2](#2-prototype-of-the-connection-thrown-away-afterwards) has shown that the connection works. [Task 3](#3-protocol-and-rules) has the rules, which nothing uses yet. Separate from [M7](m7-preview.md), which it builds on. The numbers of the milestones stay as they are and say nothing about the order. No voice. A chat comes with [M12](m12-shared-pdf.md), where guests work on a PDF together. It follows when everything here is done.
+**Status:** planned on 2026-12-28, and its open questions are [decided](#decided-by-the-user). [Task 1](#1-the-speaker-view-in-the-tab) is built, and [task 2](#2-prototype-of-the-connection-thrown-away-afterwards) has shown that the connection works. [Task 3](#3-protocol-and-rules) has the rules. [Task 4](#4-guests-in-the-browser) is built, and waits for a try in real networks. Separate from [M7](m7-preview.md), which it builds on. The numbers of the milestones stay as they are and say nothing about the order. No voice. A chat comes with [M12](m12-shared-pdf.md), where guests work on a PDF together. It follows when everything here is done.
 
 ## Exit criteria
 
@@ -40,7 +40,7 @@
 │ │                                   │ ┌─────────────────┐     │
 │ │                                   │ │                 │     │
 │ │          the slide that is on     │ └─────────────────┘     │
-│ │                                   │  Notes │ Guests 3       │
+│ │                                   │  Notes                  │
 │ │                                   │  Begin with the harbour │
 │ │                                   │  and name the two …     │
 │ └───────────────────────────────────┘                         │
@@ -52,7 +52,7 @@
 
 - **Above:** what concerns the whole talk: time, clock, remote control, end.
 - **Left:** the slide, as large as possible, with its tools right below it.
-- **Right:** the next slide, then notes or guests. Somebody who asks to join shows above both, whichever is open.
+- **Right:** the next slide, then the guests if they are open, then the notes. No tabs: notes are needed while somebody asks to join. Such a question shows also when the guests are closed.
 - **Narrow panes:** the right side goes below the slide. If that is too narrow as well, the next slide goes first, then the tools. The slide, the steps and "End" always stay.
 
 ### What changes for presenting
@@ -125,7 +125,7 @@ Only the host can end the talk, admit, remove, hand over control, change the tim
 - **WebRTC,** because browsers have it and it goes straight from one computer to the other. The host talks to each guest, and guests never to each other.
 - **The meeting point** is a Cloudflare Worker with a Durable Object for each talk, on the free plan. It passes messages on and cannot read them. A Redis would need such a function in front of it anyway, since its password would be public in our source.
 - **No TURN server.** Where a direct way is impossible, often on mobile and company networks, the Worker passes on the talk as well. Commands and slides are small enough for that.
-- **Two addresses are settings:** the meeting point and the page. Whoever wants can run their own.
+- **One address is a setting:** the Worker serves the page as well. `https://onyx.nexul.in` is built in, from `app/onyx/.env`.
 
 ### Free, and its limits
 
@@ -138,9 +138,9 @@ The free plan allows 100,000 requests and 13,000 GB-s [each day](https://develop
 
 ### Safety
 
-- **The code** has 12 letters and digits, such as `7K4M-Q2XP-9TRD`. The room and a key are made from it with Argon2id. The link has the same code behind a `#`, which browsers do not send to the server.
+- **The code** has 12 letters and digits, such as `7K4M-Q2XP-9TRD`. The room and a key are made from it, with [what browsers have built in](../decisions/0023-encryption-of-a-browser.md). The link has the same code behind a `#`, which browsers do not send to the server.
 - **The code only opens the door.** The host still admits everybody. Host and guest agree on a key of their own, so that guests cannot speak for each other when the Worker passes messages on.
-- The code ends with the talk. The host can make a new one, or let nobody else in.
+- The code ends with the talk. A new start of remote control makes a new one, and "Others can ask to join" lets nobody else in.
 - **Guests never get the file,** only pictures of the slides, and the notes. "Guests see my notes" is beside the code, and on.
 - What comes from outside is parsed once into the types of the protocol, with limits of size and number. In Onyx, pictures from the host are decoded by a helper process ([0013](../decisions/0013-decoding-process.md)).
 - **A direct connection shows both sides the IP address of the other.** "Never connect directly" is a setting.
@@ -184,12 +184,12 @@ The status bar of the pane tells about the connection while the speaker view is 
 
 | Part | Owns |
 | --- | --- |
-| `foundation/talk` | The protocol: commands, state, versions, limits and encryption. No GPUI and no network, so that it also builds as WebAssembly for the page |
+| `foundation/talk` | The protocol: commands, state, versions, limits and encryption. No GPUI and no network |
 | `slices/guests/logic` | Who is there, who has control, what a command may do, reconnecting, measuring. Behind it the network |
 | `slices/guests/ui` | Code and QR code, list of guests, the question at the door, the dialog for joining, the parts of the status bar |
 | `slices/preview` | The talk and the speaker view, for the host's own document and for slides from elsewhere |
 | `app/onyx` | Connects the two, since slices do not know each other |
-| `web/page` | The page. HTML, CSS and a little TypeScript around `foundation/talk` |
+| `web/page` | The page. HTML, CSS and JavaScript without a build |
 | `web/meeting` | The Worker |
 
 The slice is not called `remote`, which is the name for [servers](roadmap.md#m5-remote).
@@ -257,6 +257,14 @@ Built on 2026-12-29. What the plan did not say:
 - Tried as well in the network of a college or company, in Safari, and between two ends without IPv6, which the prototype has not seen.
 - **Done when:** the workflow above works from step 1 to 8 with a browser in another network.
 
+Built on 2026-12-29, but for the tries in real networks. What the plan did not say:
+
+- **A guest always begins through the meeting point** and changes to the direct way when it stands, usually within half a second. If that breaks, they come back with their pass. There is never a way back within one connection, which would need rules for messages that were lost.
+- **Pictures are sent as fast as the line takes them.** The host watches how late the answers come. A command never waits behind more than what the line carries in a quarter of a second.
+- **"The audience sees it"** is said after the frame with the slide was drawn. If the window with the slides is covered, no frame comes, so after two seconds it counts as seen.
+- **Guests do not see what the host draws.** That comes with [task 8](#8-laser-and-drawing-by-the-guest).
+- **Loading the page again** needs no new admission. A phone stays awake while the page is open.
+
 ### 5. The status bar
 
 - Measuring on both sides, the line and its details.
@@ -291,6 +299,7 @@ Built on 2026-12-29. What the plan did not say:
 
 - With task 1: the speaker view is a tab, [0021](../decisions/0021-speaker-view-in-the-tab.md).
 - With task 2: WebRTC, str0m, and the meeting point on a free plan, [0022](../decisions/0022-webrtc-for-guests.md).
+- With task 4: the encryption, and a page without a build, [0023](../decisions/0023-encryption-of-a-browser.md).
 
 ## Decided by the user
 

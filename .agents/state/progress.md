@@ -8,6 +8,16 @@ Newest entry first. Each entry says what changed, how it was checked, and what w
 
 ## Log
 
+### 2026-12-29: Guests in the browser
+
+Task 4 of [guests in a talk](../plans/m11-guests.md#4-guests-in-the-browser). "Remote control" in the speaker view gives a code, a link and a QR code. Guests follow in a browser, and one of them can have control. The encryption is [0023](../decisions/0023-encryption-of-a-browser.md).
+
+- **New:** `web/meeting` (the Worker) and `web/page`, the network in `onyx-guests`, `onyx-guests-ui`, and `sharing.rs` in the app, which connects them with the presentation.
+- **Checked:** `cargo xtask check` (1478 tests), and pictures of the speaker view and the page. The real app in a virtual screen, a local meeting point and two guests in Chromium: joining, control from one to the other, black screen, removing, and closing Onyx in the middle. "Next" took 100 to 190 ms until the audience had seen the slide and the guest had it, without a graphics card. Before, with a host without windows, also Firefox, a meeting point that disappears, and loading the page again.
+- **A fault that was found by chance:** the direct way broke on a busy computer, since str0m keeps only 30 packets that nobody has worked on. A test has it now.
+- **The meeting point is `onyx.nexul.in`,** built in from `app/onyx/.env`. A setting names another one.
+- **Not checked:** the Worker at Cloudflare itself, other networks, Safari, two ends without IPv6, and a phone that reads the QR code.
+
 ### 2026-12-29: A plan for PDFs that many draw on
 
 A [plan](../plans/m12-shared-pdf.md) for a wish of the user. It comes after M11. Its rules differ from those of a talk, but joining is the same, so that is a part of its own now: `room` and `visit` in `onyx-guests`. Nothing else has changed.

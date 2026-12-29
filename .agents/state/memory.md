@@ -189,6 +189,10 @@ Things that surprised us and would cost time again. One short entry each: the fa
 - **Off-screen pictures bind no keys** unless the test calls `keys::init`. Keys sent there do nothing, and nothing says so.
 - **Checkouts that share `target`** can leave a test program that looks for files in the other checkout. `touch` the source. (Seen 2026-12-28)
 
+- **str0m fails when more than 30 packets wait** for `poll_output`. Call it after each packet, not after all that have arrived. (Seen 2026-12-29)
+- **Chrome slows down timers in tabs behind others** to one second. Bring the page to the front before measuring. (Seen 2026-12-29)
+- **`gpui` tests deliver no frames,** so `on_next_frame` never runs. Call `window.simulate_next_frame`, or `advance_clock` where a timer stands in for it.
+
 ## User preferences
 
 - **Git rules are strict**, above all no `Co-Authored-By` line, ever. See [AGENTS.md](../../AGENTS.md#git-rules-strict-no-exceptions).
