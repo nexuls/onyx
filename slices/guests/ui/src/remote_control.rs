@@ -8,7 +8,7 @@ use gpui_kit::{Context, Entity, SharedString, Subscription, Window};
 use onyx_ui::components::{Room, word_button};
 
 use crate::Sharing;
-use crate::connections::grade;
+use crate::numbers::grade;
 
 /// The button above the speaker view.
 pub struct RemoteControl {

@@ -1,18 +1,15 @@
 //! How good the connections are (TLK-06): in a few words for the status bar of the pane, and
 //! with all numbers below the list of guests.
 
-use std::time::Duration;
-
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::button::ButtonVariants as _;
 use gpui_kit::prelude::*;
-use gpui_kit::{AnyElement, App, Context, Div, Entity, Role, SharedString, div, px};
-use onyx_core::ByteSize;
-use onyx_guests::{Grade, Host, Person, Quality, Way};
+use gpui_kit::{AnyElement, App, Context, Div, Entity, Role, SharedString, div};
+use onyx_guests::{Grade, Host, Person, Quality};
 use onyx_ui::components::{Room, word_button};
-use onyx_ui::tokens::{radius, space, text};
-use onyx_ui::{ActiveStrata as _, ToHsla as _};
+use onyx_ui::tokens::space;
 
+use crate::numbers::{Connection, grade, in_short, latency, lost, milliseconds, speed, way};
 use crate::{GuestsPanel, Sharing};
 
 /// What the status bar of the pane tells while the talk is shared.
@@ -22,6 +19,8 @@ pub struct StatusParts {
     /// The connection that matters most. A click shows all of them.
     /// Empty until something was measured.
     pub connection: AnyElement,
+    /// How many slides a guest has already, until that is all of them.
+    pub slides: Option<AnyElement>,
 }
 
 /// `None` while nobody was let in.
@@ -53,6 +52,7 @@ pub fn status_parts(sharing: &Entity<Sharing>, cx: &App) -> Option<StatusParts> 
     Some(StatusParts {
         people: people.into_any_element(),
         connection: div().children(connection).into_any_element(),
+        slides: None,
     })
 }
 
@@ -66,29 +66,6 @@ pub(crate) fn held(host: &Host) -> String {
     )
 }
 
-/// Such as "good connection".
-pub(crate) const fn grade(grade: Grade) -> &'static str {
-    match grade {
-        Grade::Good => "good connection",
-        Grade::Fair => "fair connection",
-        Grade::Poor => "poor connection",
-    }
-}
-
-const fn way(way: Way) -> &'static str {
-    match way {
-        Way::Direct => "direct",
-        Way::Meeting => "through the meeting point",
-    }
-}
-
-fn milliseconds(time: Duration) -> String {
-    match time.as_millis() {
-        0 => "under 1 ms".to_owned(),
-        some => format!("{some} ms"),
-    }
-}
-
 /// Why there are no numbers.
 fn missing(person: &Person) -> &'static str {
     if person.line().is_some() {
@@ -99,33 +76,17 @@ fn missing(person: &Person) -> &'static str {
 }
 
 fn brief(person: &Person, quality: Option<Quality>) -> String {
-    let name = person.name();
-    let Some(it) = quality else {
-        return format!("{name}: {}", missing(person));
-    };
-    let (latency, way) = (milliseconds(it.latency), way(it.way));
-    let lost = it.loss.filter(|it| it.lost > 0);
-    let lost = lost.map_or_else(String::new, |it| format!(", {} % lost", it.percent()));
-    format!("{name}: {}, {latency}, {way}{lost}", grade(it.grade()))
+    let words = quality.map_or_else(|| missing(person).to_owned(), |it| in_short(&it));
+    format!("{}: {words}", person.name())
 }
 
 /// Each number with its name.
-fn numbers(it: &Quality) -> [(&'static str, String); 5] {
-    let speed = |bytes| format!("{} per second", ByteSize::new(bytes));
-    let latency = milliseconds(it.latency);
-    let jitter = milliseconds(it.jitter);
-    let lost = match it.loss {
-        Some(it) => format!("{} of {} answers", it.lost, it.of),
-        None if it.way == Way::Meeting => "Not measured this way".to_owned(),
-        None => "Not measured yet".to_owned(),
-    };
-    [
-        ("Latency", format!("{latency}, varies by {jitter}")),
-        (
-            "Slide change",
-            it.delay.map_or_else(|| "None yet".to_owned(), milliseconds),
-        ),
-        ("Lost", lost),
+fn numbers(it: &Quality) -> Vec<(&'static str, String)> {
+    let delay = it.delay.map_or_else(|| "None yet".to_owned(), milliseconds);
+    vec![
+        ("Latency", latency(it)),
+        ("Slide change", delay),
+        ("Lost", lost(it)),
         ("To them", speed(it.to_guest)),
         ("From them", speed(it.from_guest)),
     ]
@@ -167,56 +128,17 @@ impl GuestsPanel {
     }
 }
 
-fn connection(person: &Person, quality: Option<Quality>, cx: &App) -> impl IntoElement + use<> {
-    let palette = cx.strata().palette();
-    let number = usize::try_from(person.id().0).unwrap_or_default();
+fn connection(person: &Person, quality: Option<Quality>, cx: &App) -> AnyElement {
     let state = quality.map_or_else(
         || missing(person).to_owned(),
         |it| format!("{}, {}", grade(it.grade()), way(it.way)),
     );
-    let is_poor = quality.is_some_and(|it| it.grade() == Grade::Poor);
-    let numbers: Vec<_> = quality.iter().flat_map(numbers).collect();
-    // For those who cannot see the lines.
-    let spoken = numbers
-        .iter()
-        .map(|(name, value)| format!("{name}: {value}"));
-    let spoken = SharedString::from(spoken.collect::<Vec<_>>().join(". "));
-    let numbers = numbers.into_iter().map(|(name, value)| {
-        let name = div().w(px(92.0)).flex_none().child(name);
-        let value = div().min_w_0().text_color(palette.text.hsla()).child(value);
-        div().flex().child(name).child(value)
-    });
-    div()
-        .id(("connection", number))
-        .role(Role::ListItem)
-        .aria_label(SharedString::from(format!("{}: {state}", person.name())))
-        .aria_value(spoken)
-        .test_support()
-        .p(space::SMALL)
-        .rounded(radius::CONTROL)
-        .border_1()
-        .border_color(palette.hairline.hsla())
-        .bg(palette.raised.hsla())
-        .text_size(text::SMALL)
-        .text_color(palette.muted.hsla())
-        .child(
-            div()
-                .truncate()
-                .text_sm()
-                .text_color(palette.text.hsla())
-                .child(SharedString::from(person.name().to_string())),
-        )
-        .child(
-            div()
-                .when(is_poor, |it| it.text_color(palette.danger.hsla()))
-                .child(capital(&state)),
-        )
-        .children(numbers)
-}
-
-/// The same words at the beginning of a line.
-pub(crate) fn capital(words: &str) -> String {
-    let mut letters = words.chars();
-    let first = letters.next().into_iter().flat_map(char::to_uppercase);
-    first.chain(letters).collect()
+    let connection = Connection {
+        number: usize::try_from(person.id().0).unwrap_or_default(),
+        name: SharedString::from(person.name().to_string()),
+        state,
+        is_poor: quality.is_some_and(|it| it.grade() == Grade::Poor),
+        numbers: quality.iter().flat_map(numbers).collect(),
+    };
+    connection.draw(cx)
 }

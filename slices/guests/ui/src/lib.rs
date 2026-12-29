@@ -5,12 +5,14 @@
 //! app connects it with the presentation. [`RemoteControl`] switches it on, and [`GuestsPanel`]
 //! has the code, whoever waits at the door, and who has control.
 
+mod card;
 mod code;
 mod connections;
 mod front;
 mod knocks;
 mod list;
 mod naming;
+mod numbers;
 mod panel;
 mod remote_control;
 mod sharing;
