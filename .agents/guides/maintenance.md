@@ -43,13 +43,13 @@ A milestone closes when its exit criteria are met, not when its task list is emp
 
 [ci.yml](../../.github/workflows/ci.yml) runs after every push to `main`, for every pull request, and before a release.
 
-| Job | Linux | Windows | macOS |
-| --- | --- | --- | --- |
-| Format, repo rules, commit messages, licenses and sources | ✓ | | |
-| Known vulnerabilities | shown only | | |
-| Clippy, build the app | ✓ | ✓ | ✓ |
-| Tests without UI, `cargo xtask test logic` | ✓ | ✓ | ✓ |
-| UI tests, `cargo xtask test interface` | ✓ | shown only until M10 | shown only until M10 |
+| Job | Linux | Windows |
+| --- | --- | --- |
+| Format, repo rules, commit messages, licenses and sources | ✓ | |
+| Known vulnerabilities | shown only | |
+| Clippy, build the app | ✓ | ✓ |
+| Tests without UI, `cargo xtask test logic` | ✓ | ✓ |
+| UI tests, `cargo xtask test interface` | ✓ | shown only until M10 |
 
 "Shown only" means that a failure is in the log and does not fail the run. Look at it now and then, and take `continue-on-error` away once nothing fails.
 
@@ -66,11 +66,30 @@ Versions follow semantic versioning and stay at `0.x` until M10 is complete. One
 3. On GitHub: Actions, Release, Run workflow, on `main`. Choose which part of the version to raise, or write the version. For the first time, try it with "dry run".
 4. Download the packages and open each of them once on a real computer.
 
-[release.yml](../../.github/workflows/release.yml) runs all checks, raises the version, builds a package for each system and starts it once. Only then it pushes the commit with the new version together with the tag `vX.Y.Z`, and publishes the release with notes and checksums. If anything fails before, nothing was changed. If `main` moved on in the meantime, start it again.
+[release.yml](../../.github/workflows/release.yml) runs all checks, raises the version, builds the packages for each system, installs them and starts them once. Only then it pushes the commit with the new version together with the tag `vX.Y.Z`, and publishes the release with notes and checksums. If anything fails before, nothing was changed. If `main` moved on in the meantime, start it again.
 
 The first half can be tried locally: `cargo xtask release prepare minor` only changes files.
 
 Settings, session and undo journal files carry a format version. A new release must read the previous format, and must never delete a file it cannot parse; keep it under another name and start fresh.
+
+| File | Made by |
+| --- | --- |
+| `onyx-X.Y.Z-linux-x86_64.AppImage`, `-aarch64.AppImage` | `packaging/linux/appimage.sh` |
+| `onyx-X.Y.Z-linux-x86_64.tar.gz`, `-aarch64.tar.gz` | `packaging/linux/package.sh` |
+| `onyx-X.Y.Z-windows-x86_64-setup.exe` | `packaging/windows/onyx.iss`, through `package.sh` |
+| `onyx-X.Y.Z-windows-x86_64.zip` | `packaging/windows/package.sh` |
+| `SHA256SUMS` | the workflow |
+
+`try.sh` beside them installs and starts what was made. Run only one `xvfb-run` at a time: started together, they can share one screen, and the first to end closes it for all.
+
+### What an updater can rely on
+
+The user plans updates from inside the app. Copies that are installed will look for these, so do not change them:
+
+- **The names** in the table above, and the tag `vX.Y.Z`. The newest version and its files are at `https://api.github.com/repos/nexuls/onyx/releases/latest`.
+- **Windows:** the installer runs silently with `/VERYSILENT`, closes Onyx, and replaces it in the same folder without an administrator. Its `AppId` must never change.
+- **AppImage:** while it runs, `$APPIMAGE` is the path of the file to replace.
+- **Still missing:** a signature. The checksums lie beside the files, so whoever takes over a release can change both. An updater has to check a signature with a key that is built into Onyx.
 
 ### The Windows app, built on Linux
 

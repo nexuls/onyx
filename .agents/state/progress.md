@@ -1,12 +1,20 @@
 # Progress
 
 **Now:** Onyx browses files: panes with draggable tabs, list and grid, sidebar with drives, live updates. Files open with the usual app or another one. It copies, moves, links, renames, trashes and deletes them, and takes that back. In a git repository it marks changed files, shows the changes, commits and the history with its graph, stages files, hunks and single lines, commits and amends, discards changes, switches and edits branches, puts changes aside, fetches, pulls, merges and pushes. A status bar in each pane tells about what is in it. Text files are edited in tabs, and shells run in others. Geode turns the window into a workspace for one folder. The properties of files show everything about them, change permissions, compare checksums and choose the usual app. Drives are mounted, unlocked and ejected from the sidebar. Films go on in a small player in the corner. A sidebar in each folder tab previews what is chosen and has its properties. Texts can be changed right there, and Markdown is shown as a page. Space shows it large on a card, and pictures, PDFs, tables, office documents, films and music open in tabs. PDFs and slides are presented from tabs, which become the speaker view. Open tabs and pinned folders return at the next start. Nearly everything can be set in a dialog with search, also the keys, and the foot of the sidebar tells what is going on.
-**Milestone:** [M6](../plans/m6-properties.md), built, before M5 as the user wished. [M1](../plans/m1-browse.md), [M2](../plans/m2-transfer.md) [M3](../plans/m3-workspace-tools.md) and [M4](../plans/m4-git.md) are built as well; M2 was not yet tried with other file managers. CI from M0 is written anew and has to pass on Windows and macOS, see [upcoming](upcoming.md).
+**Milestone:** [M6](../plans/m6-properties.md), built, before M5 as the user wished. [M1](../plans/m1-browse.md), [M2](../plans/m2-transfer.md) [M3](../plans/m3-workspace-tools.md) and [M4](../plans/m4-git.md) are built as well; M2 was not yet tried with other file managers. CI from M0 is written anew and has to pass on Windows, see [upcoming](upcoming.md).
 **Next step:** slides without LibreOffice, the second half of [9b](../plans/m7-preview.md#9b-word-files-and-slides-without-libreoffice). For the player, real films on a real screen are left, and its [exit criteria](../plans/m7-player.md#exit-criteria). Also a talk with a PDF on two real screens. Also open: a real USB stick and an encrypted drive, using git in Onyx for a day of real work, or trying M2 with other file managers, see [upcoming](upcoming.md).
 
 Newest entry first. Each entry says what changed, how it was checked, and what was left open.
 
 ## Log
+
+### 2026-12-30: Linux and Windows only, with an AppImage and an installer
+
+- **macOS is dropped**, as the user wished, from CI, the bug hunt and releases. Its code stays, unchecked, see [0024](../decisions/0024-linux-and-windows.md). In its last run, 54 of 522 interface tests failed there, and moving to the trash waited two minutes for Finder.
+- **New files of a release:** an AppImage for both kinds of Linux, and an installer for Windows that needs no administrator and can run silently. Their names are [fixed](../guides/maintenance.md#what-an-updater-can-rely-on), since the user plans updates from inside the app.
+- **Windows:** the last failing test of the logic expected a hidden file by its name.
+- **Checked:** `cargo xtask check`, the archive installed in an empty folder and the AppImage started in a virtual screen, and two tours of the bug hunt through the AppImage.
+- **Not checked:** the Windows installer and its trial, the packages for ARM, and the AppImage on another distribution. The first dry run of a release shows the first two.
 
 ### 2026-12-29: CI, a bug hunt and releases
 

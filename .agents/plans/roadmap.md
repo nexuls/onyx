@@ -15,7 +15,7 @@ Milestones are ordered so the app is usable as early as possible and data safety
 | M7 Preview | See any common file without opening it, present slides, and play films | [plan](m7-preview.md), [player](m7-player.md) |
 | M8 Archives | Create, extract and browse archives | below |
 | M9 Find and customise | Search, palette, settings | below |
-| M10 Release | Windows and macOS parity, packages, translations | below |
+| M10 Release | Windows parity, packages, translations | below |
 | M11 Guests in a talk | The speaker view in a tab, controlled from elsewhere by Onyx or a browser | [plan](m11-guests.md) |
 | M12 A PDF for many hands | Drawing on a PDF, alone and together, with comments and chat | [plan](m12-shared-pdf.md) |
 
@@ -100,8 +100,9 @@ The user put this milestone before M5 on 2026-12-26. The numbers stay as they ar
 
 ## M10: Release
 
-**Exit:** installable packages for all three platforms, with the core features tested on each.
+**Exit:** installable packages for Linux and Windows, with the core features tested on each.
 
-- Windows: Recycle Bin, ACL view, long paths. macOS: signing, consent prompts, bundles.
-- Packages: AUR, `.deb`, `.rpm`, AppImage; MSI or MSIX; DMG. Decide on Flatpak after testing its limits.
+- Windows: Recycle Bin, ACL view, long paths.
+- Packages: the AppImage and the Windows installer exist. Left: AUR, `.deb`, `.rpm`. Decide on Flatpak after testing its limits.
+- Updates from inside the app, with the files of the [releases](../guides/maintenance.md#what-an-updater-can-rely-on), as the user wishes. Sign the releases first.
 - Accessibility review with a real screen reader on each platform.

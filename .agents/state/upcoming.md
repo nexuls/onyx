@@ -10,13 +10,17 @@ The working queue, in order. Take from the top. Details are in the linked plan.
 - [x] 4. First domain types
 - [x] 5. Theme and gallery
 - [x] 6. App shell
-- [ ] 7. Continuous integration: taken up again on 2026-12-29. The workflows for checks, the bug hunt and releases are written and were tried as far as that is possible on one Linux computer. **Next step:** push them, and repair what fails on Windows and macOS. Every system has to be green, see [maintenance](../guides/maintenance.md#continuous-integration)
+- [ ] 7. Continuous integration: taken up again on 2026-12-29. The workflows for checks, the bug hunt and releases are written and were tried as far as that is possible on one Linux computer. macOS was dropped, [0024](../decisions/0024-linux-and-windows.md). **Next step:** get Windows green, then start Release with "dry run": the Windows installer and the packages for ARM were never made before, see [maintenance](../guides/maintenance.md#continuous-integration)
 
 ## Also: [M1 browse](../plans/m1-browse.md#still-open)
 
 Every feature is built. What is left is looking at it:
 
 - [ ] 1. Frames on a real screen while scrolling and dragging, in a release build
+
+## Later, as the user wishes
+
+- [ ] Updates from inside the app, with the files of the releases. Read [what an updater can rely on](../guides/maintenance.md#what-an-updater-can-rely-on) first; a signature is missing
 
 ## Also: [M2 transfer](../plans/m2-transfer.md#still-open)
 
@@ -118,6 +122,4 @@ The other tasks are in the plan.
 
 - The slowest frames of `draw` are slower than on 2026-12-25: 3.5 to 3.9 ms instead of 1.6 ms for rows while scrolling slowly, and up to 9.7 ms for tiles with pictures. Usual frames are as fast as before. Seen in two runs on 2026-12-28, with the processor in `powersave`. Not looked into yet.
 - Notes of GitHub in Markdown, such as `> [!WARNING]`, are shown as a quote that begins with "[!WARNING]". Seen in our README on 2026-12-28.
-- macOS: 54 of 522 interface tests failed in the first run on GitHub, on 2026-12-29, in `onyx` and the interfaces of git, preview, terminal and transfer. Some press `ctrl` where macOS may expect `cmd`; the causes were not looked into yet. CI shows them and does not fail.
-- Tests of `onyx` and `onyx-transfer-ui` put files into the real trash on Windows and macOS, against our own rules. They have to be for Linux only, like those of the logic since 2026-12-29.
-- macOS: Onyx asks Finder to move things to the trash. That needs a permission, and waits two minutes if Finder does not answer, as on GitHub. The system can do it without Finder, but then "Put Back" is missing in the trash on some versions. To be decided in M10.
+- Tests of `onyx` and `onyx-transfer-ui` put files into the real trash on Windows, against our own rules. They have to be for Linux only, like those of the logic since 2026-12-29.

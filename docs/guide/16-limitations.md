@@ -9,7 +9,7 @@ What does not work, is missing, or was never tried. For your files and your priv
 | Linux, Wayland | developed and used here |
 | Linux, X11 | runs, mostly tried in a virtual screen; files cannot be dragged out to other apps |
 | Windows | not usable yet. It was tried once, with many faults |
-| macOS | not usable yet. **The app was never run there** |
+| macOS | not planned |
 
 ## Never tried
 
@@ -36,7 +36,7 @@ The codes are [milestones](../../.agents/plans/roadmap.md). There are no dates.
 | SFTP, S3, FTP | M5 |
 | Several windows | M9 |
 | Slides without LibreOffice | next |
-| Packages, translations | M10 |
+| Packages for the package managers of distributions, translations | M10 |
 
 The full list with its status is in the [feature catalogue](../../.agents/product/features.md). Not planned at all: cloud sync, language servers in the editor, solving merge conflicts and rebasing.
 
