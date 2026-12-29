@@ -20,7 +20,7 @@
 - **Browse:** tabs and split panes, list and tiles, live updates, type to find, drives in the sidebar.
 - **Change files without fear:** a question before anything is replaced, the trash by default, and undo.
 - **Look before you open:** pictures, PDFs, Markdown, code, tables, Word and Writer texts, films and music.
-- **Give talks:** present PDFs and slides, with a laser, drawing and a speaker view.
+- **Give talks:** present PDFs and slides, with a laser, drawing and a speaker view. Guests can follow and control them from a browser.
 - **Use git:** changed files marked in folders, history with a graph, staging down to single lines, branches, stash, push and pull.
 - **Work in place:** a text editor and terminals in tabs, and *Geode*, which turns a folder into a workspace.
 - **Fit in:** your GTK, KDE or Qt colours and icons, or one of the built-in themes.

@@ -19,7 +19,7 @@ A guide to the app. You need to know nothing about its code.
 | Page | For |
 | --- | --- |
 | [Documents and tables](07-documents.md) | PDF, Word, spreadsheets, Markdown |
-| [Giving a talk](08-presenting.md) | slides, laser, drawing, speaker view |
+| [Giving a talk](08-presenting.md) | slides, laser, drawing, speaker view, remote control |
 | [Films and music](09-films-and-music.md) | the player, subtitles, the small player |
 
 ## Working

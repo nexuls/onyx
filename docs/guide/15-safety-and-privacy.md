@@ -29,8 +29,9 @@ Macros in office documents never run.
 ## Privacy
 
 - **No account, no telemetry, no search for updates.**
-- Onyx goes to the network only when you use git with a server, or press **Load images** in a Markdown page. Two [settings](13-settings.md), both off at first, let it do so by itself: asking git servers for news, and always loading such pictures.
+- Onyx goes to the network only when you use git with a server, press **Load images** in a Markdown page, or press **Remote control** in a talk. Two [settings](13-settings.md), both off at first, let it do so by itself: asking git servers for news, and always loading such pictures.
 - Passwords are not stored.
+- **Remote control:** slides and notes are encrypted between you and each guest. The meeting point cannot read them, but sees IP addresses and when a talk goes on. Guests that you admit learn your IP address, unless you switch off **Connect directly to guests**. To find a direct way, Onyx and the browser ask a public server of Cloudflare or Google which address they have.
 
 **What stays on your computer:**
 

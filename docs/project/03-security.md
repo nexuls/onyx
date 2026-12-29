@@ -49,10 +49,17 @@ A repository can name programs, and an ordinary `git status` runs them. Onyx loo
 
 This is [tested against a hostile repository](04-testing.md#the-hostile-repository).
 
+## Guests of a talk
+
+- **The code only opens the door.** It has 60 random bits and ends with the talk. The speaker still admits each guest, and gives control to one or nobody.
+- **What a guest can do is a short list:** next, back, go to a slide, black or white screen, ask for control, leave. Nothing in it names a file or a program. It is read once, with limits on size, number and how often.
+- **Encrypted between you and each guest,** with keys of its own for each connection ([0023](../../.agents/decisions/0023-encryption-of-a-browser.md)). The meeting point only passes it on.
+- **Guests get pictures and notes, never the file.**
+
 ## Privacy
 
-- **No telemetry, no update check, no account.** Our code has no network library, and the ones listed in `Cargo.lock` (`reqwest`, `tokio`, `rustls`) are not part of the Linux build.
-- **The network is used in two cases:** git, when you fetch, pull or push, and pictures from the web in Markdown after you press "Load images" for that file. Two settings, both off at first, do this without asking each time: fetching every few minutes, only for open repositories, and always loading pictures.
+- **No telemetry, no update check, no account.** Only [guests of a talk](#guests-of-a-talk) use a network library of ours.
+- **The network is used in three cases:** a talk with guests, after "Remote control" was pressed, git, when you fetch, pull or push, and pictures from the web in Markdown after you press "Load images" for that file. Two settings, both off at first, do this without asking each time: fetching every few minutes, only for open repositories, and always loading pictures.
 - **Passwords are not stored.** The passphrase of a drive goes to UDisks2. For git, your own login helpers are used.
 - **What stays on your disk:** thumbnails in `~/.cache/thumbnails`, and converted documents in `~/.cache/onyx/documents`, for up to 30 days and 512 MB. **They stay there after you delete the original.** Drives that can be unplugged or are encrypted leave no thumbnails.
 
@@ -103,6 +110,9 @@ What we know is open, most serious first.
 
 | Gap | Effect |
 | --- | --- |
+| **Whoever runs the meeting point serves the page as well** | They could serve one that sends slides elsewhere or does what the guest did not want. The usual one is run by the author of Onyx, and you can run your own |
+| **Guests can keep what they see** | As with every screen that is shared |
+| **The network code for guests runs in the app itself,** not in a helper | An error in `str0m`, `rustls` or our code could be used by a guest, in part before they are admitted |
 | **"Load images" also asks addresses in your own network** | A text could make you send a request there. The answer is shown to nobody else |
 | **After you trust a repository,** its programs run with your rights | As in every git client. You are asked again when the list changes |
 | **The known vulnerability in `zbus`** | See above |

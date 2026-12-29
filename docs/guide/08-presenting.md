@@ -50,6 +50,25 @@ The slides open in a window of their own, and **the tab becomes your speaker vie
 - **`Esc` in the tab does not end the talk.** Press "End", or `Esc` in the slides. Closing the tab asks first.
 - `G` and numbers that you type in the tab are not shown to the audience.
 
+## Guests and remote control
+
+Somebody in another place can follow the slides in a browser, and change them if you allow it. They need no account and install nothing.
+
+1. Press **Remote control** in the speaker view. You get a code, a link and a QR code.
+2. Send the link, or let somebody scan the picture. They enter a name and ask to join.
+3. Press **Admit**. They see the slide, the next one, your notes and the time.
+4. Press **Give control** beside a name. Only one guest has it at a time, and you can take it back at any moment. You can always change slides yourself.
+
+- **Your audience sees a change first,** and the guest right after it. So a guest never talks about a slide that is not on yet.
+- **Guests get pictures of the slides, never the file.** What you draw does not reach them yet.
+- **Your notes** go to all guests. Switch off "Guests see my notes" if they should not.
+- **If a guest loses the connection,** they come back by themselves. Control waits for them for 20 seconds.
+- **If you lose yours,** the slides go on as if nothing had happened.
+- **Guests find you through a meeting point** at `onyx.nexul.in`, a small program that only passes messages on. You can [run your own](../../web/meeting/README.md) for free, and enter its address in **Settings, Preview, Meeting point**.
+- At most 20 guests. There is no sound: call each other for that.
+
+What guests and the meeting point can learn is under [privacy](15-safety-and-privacy.md#privacy).
+
 ## Before an important talk
 
 - If the slides are on the wrong screen, press `X`. If that does nothing, as on X11, press `F`, move the window by hand, and press `F` again.
