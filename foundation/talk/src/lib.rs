@@ -1,4 +1,4 @@
-//! What the host of a talk and its guests say to each other (TLK-02 to TLK-08).
+//! What the host of a talk and its guests say to each other (TLK-02 to TLK-09).
 //!
 //! Everything here comes from another computer, whose program may have been changed. So each
 //! message is read once, with limits, into types that cannot hold nonsense. This crate knows
@@ -10,6 +10,7 @@
 //! told by the host alone, whole each time, in a [`TalkState`].
 
 mod code;
+mod drawing;
 mod frame;
 mod guest_name;
 mod message;
@@ -18,9 +19,11 @@ mod pass;
 mod piece;
 mod signal;
 mod state;
+mod touch;
 mod view;
 
 pub use code::{Code, NoCode};
+pub use drawing::{Change, Figure, Mark, Place, Thickness, Tint};
 pub use frame::{Frame, LONGEST_FRAME};
 pub use guest_name::{GuestName, NameError};
 pub use message::{Act, Action, FromGuest, FromHost, Outcome, Sorry, Unreadable};
@@ -29,6 +32,7 @@ pub use pass::Pass;
 pub use piece::{Detail, Piece, Pieces, Whole, cut};
 pub use signal::{Hue, Sent, Signal, SignalWords, Signals, Symbol};
 pub use state::{Deed, GuestId, Listed, Presence, TalkState, Time};
+pub use touch::{Brush, Path, Touch, Written};
 pub use view::{Scene, Shown, View};
 
 /// Both sides have to speak the same one.

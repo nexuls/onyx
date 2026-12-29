@@ -1,4 +1,4 @@
-//! The rules of a talk with guests (TLK-02 to TLK-08): who is in, who has control, and what
+//! The rules of a talk with guests (TLK-02 to TLK-09): who is in, who has control, and what
 //! becomes of what they do.
 //!
 //! [`Host`] is the side of the speaker, and decides everything. [`Guest`] is the other side,
@@ -15,6 +15,7 @@
 //! - An act is done at most once, and only if its guest had seen what is on now.
 //! - A guest never shows a slide that the audience has not got to see.
 
+mod board;
 mod guest;
 mod host;
 mod host_name;
@@ -30,6 +31,7 @@ mod settings;
 mod visit;
 mod wire;
 
+pub use board::{Board, Dots};
 pub use guest::{Guest, Seat, Stage, Waiting};
 pub use host::{Drawn, Host, Order, Person, Role};
 pub use host_name::HostName;

@@ -19,6 +19,12 @@ impl Host {
             FromGuest::Leave => self.room.leave(line),
             FromGuest::AskForControl => return self.ask(line, now),
             FromGuest::Act(act) => return self.act(line, act),
+            FromGuest::Touch {
+                number,
+                seen,
+                touch,
+            } => return self.touch(line, (number, seen), touch),
+            FromGuest::AskForDrawings => return self.draw_again(line, now),
             FromGuest::Signal { words } => return self.signal(line, &words, now),
         };
         self.follow(news, now)

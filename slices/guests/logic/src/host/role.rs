@@ -4,6 +4,7 @@ use std::time::Instant;
 
 use onyx_talk::{GuestId, GuestName, Listed, Outcome, Pass};
 
+use super::drawing::Sight;
 use super::{Host, Order};
 use crate::room::{self, Door, Line, Own};
 
@@ -18,6 +19,7 @@ pub struct Role {
     pub(super) act: (u32, Option<Outcome>),
     /// When they have sent the last signal.
     pub(super) signalled: Option<Instant>,
+    pub(super) sight: Sight,
 }
 
 impl Own for Role {

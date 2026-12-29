@@ -26,15 +26,19 @@ fn state(guest: &Guest) -> Option<&TalkState> {
     }
 }
 
-/// How many acts were done.
-fn give_a_talk(seed: u64) -> usize {
+/// How many acts were done, and how often a guest has drawn.
+fn give_a_talk(seed: u64) -> (usize, usize) {
     let mut world = World::new(seed);
     for _ in 0..1500 {
         world.step();
     }
     // The network is good again, and nobody presses anything.
     world.is_bad = false;
-    for _ in 0..600 {
+    for step in 0..600 {
+        // Whoever has missed the last one learns of it with the next.
+        if step % 100 == 0 {
+            world.draw(0);
+        }
         world.step();
     }
     let last = *world.history.last().unwrap();
@@ -43,19 +47,25 @@ fn give_a_talk(seed: u64) -> usize {
             assert_eq!(place.state().unwrap().shown().view, last);
             assert_eq!(place.state().unwrap().control(), world.host.control());
             assert_eq!(place.waiting(world.now), Waiting::No);
+            let board = place.board().unwrap();
+            for (slide, marks) in &world.drawn {
+                let on: Vec<_> = board.on(*slide).iter().map(|it| (**it).clone()).collect();
+                assert_eq!(&on, marks, "on slide {slide}");
+            }
         } else {
             let is_out = matches!(seat.guest.stage(), Stage::Out(_) | Stage::AtDoor);
             assert!(is_out, "{:?}", seat.guest.stage());
         }
     }
-    world.done.len()
+    (world.done.len(), world.touches)
 }
 
 #[test]
 fn guests_do_get_to_act() {
     // Otherwise the test below would prove nothing.
-    let done: usize = (1..=20).map(|seed| give_a_talk(seed * 7919)).sum();
-    assert!(done > 100, "only {done}");
+    let done = (1..=20).map(|seed| give_a_talk(seed * 7919));
+    let (acts, touches) = done.fold((0, 0), |all, it| (all.0 + it.0, all.1 + it.1));
+    assert!(acts > 100 && touches > 100, "only {acts} and {touches}");
 }
 
 proptest! {

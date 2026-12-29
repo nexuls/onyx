@@ -4,7 +4,7 @@ use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
-use crate::{GuestId, GuestName, Note, Pass, SignalWords, TalkState};
+use crate::{Change, GuestId, GuestName, Note, Pass, SignalWords, TalkState, Touch};
 
 #[cfg(test)]
 mod tests;
@@ -37,6 +37,18 @@ pub enum FromGuest {
     AskForControl,
     /// Does something, which needs control.
     Act(Act),
+    /// Has the hand on the slide, which needs control. Nobody answers: what comes of it is
+    /// seen on the slide.
+    Touch {
+        /// Grows with each one on a connection. One that is not higher comes too late.
+        number: u32,
+        /// The same as in [`Act::seen`].
+        seen: u32,
+        /// What the hand does.
+        touch: Touch,
+    },
+    /// Has missed a [`FromHost::Drawn`], and needs everything that is drawn.
+    AskForDrawings,
     /// Presses the button that says this, which needs no control. One that the host does not
     /// have, or not any more, does nothing.
     Signal {
@@ -102,6 +114,14 @@ pub enum FromHost {
     },
     /// Where the talk stands.
     State(TalkState),
+    /// What is drawn is something else now.
+    Drawn {
+        /// One more than the last one for this guest.
+        number: u32,
+        /// What has changed. The first one for each connection is [`Change::Blank`], so a host
+        /// that says nothing of this kind is an older one, and takes no [`FromGuest::Touch`].
+        change: Change,
+    },
     /// What became of an act.
     Answer {
         /// Of the act.

@@ -4,11 +4,11 @@
 use std::collections::BTreeMap;
 use std::time::Instant;
 
-use onyx_talk::{Action, FromGuest, FromHost, GuestId, GuestName, Scene, View};
+use onyx_talk::{Action, FromGuest, FromHost, GuestId, GuestName, Mark, Place, Scene, Tint, View};
 
 use super::dice::Dice;
 use super::{COUNT, STEP, state};
-use crate::{Drawn, Guest, Host, HostName, Line, Order};
+use crate::{Drawn, Guest, Host, HostName, Line, Order, Person};
 
 pub(super) enum Packet {
     ToHost(Line, String),
@@ -39,6 +39,10 @@ pub(super) struct World {
     /// What a guest had before their eyes when they pressed a button.
     pub(super) pressed: BTreeMap<(GuestId, u32), (View, Action)>,
     pub(super) done: Vec<(GuestId, u32)>,
+    /// How often a guest has drawn something.
+    pub(super) touches: usize,
+    /// What is on the slides now.
+    pub(super) drawn: BTreeMap<u32, Vec<Mark>>,
 }
 
 impl World {
@@ -58,6 +62,8 @@ impl World {
             history: vec![on],
             pressed: BTreeMap::new(),
             done: Vec::new(),
+            touches: 0,
+            drawn: BTreeMap::new(),
         };
         for name in ["Asha", "Ben", "Chen"] {
             let (guest, hello) = Guest::join(GuestName::parse(name).unwrap(), now);
@@ -81,7 +87,7 @@ impl World {
         if self.is_bad && is_word && self.dice.once_in(5) {
             return;
         }
-        let most = if self.is_bad { 16 } else { 2 };
+        let most = if self.is_bad { 16 } else { 1 };
         let at = |dice: &mut Dice, now| now + STEP * u32::try_from(dice.below(most)).unwrap();
         if self.is_bad && self.dice.once_in(6) {
             let again = match &packet {
@@ -101,6 +107,8 @@ impl World {
                 Order::Tell(line, words) => self.send(Packet::ToGuest(line, words.write())),
                 Order::Close(line) => self.send(Packet::Closed(line)),
                 Order::Show(view) => self.go(view),
+                Order::Touch(_) => self.draw(self.on.slide()),
+                Order::Rest => {}
             }
         }
     }
@@ -123,11 +131,16 @@ impl World {
                     | FromGuest::Return { .. }
                     | FromGuest::AskForControl
                     | FromGuest::Signal { .. }
+                    | FromGuest::Touch { .. }
+                    | FromGuest::AskForDrawings
                     | FromGuest::Leave => None,
                 };
                 let orders = self.host.hear(line, message, self.now);
                 if let Some(Order::Show(view)) = orders.first() {
                     self.check_act(line, act.unwrap(), *view);
+                }
+                if orders.iter().any(|it| matches!(it, Order::Touch(_))) {
+                    self.check_touch(line);
                 }
                 self.obey(orders);
             }
@@ -172,6 +185,29 @@ impl World {
         }
         assert!(!self.done.contains(&(who, number)), "done twice");
         self.done.push((who, number));
+    }
+
+    /// Somebody draws on the slide that the audience sees, and it has to be the right one.
+    fn check_touch(&mut self, line: Line) {
+        let people = self.host.people().iter();
+        let mut who = people.filter(|it| it.line() == Some(line)).map(Person::id);
+        assert_eq!(self.host.control(), who.next_back(), "without control");
+        assert_eq!(self.drawn_at, None, "on another slide");
+        self.touches += 1;
+    }
+
+    /// Something else is on a slide now, whoever has drawn it.
+    pub(super) fn draw(&mut self, slide: u32) {
+        let count = self.dice.below(6);
+        let marks = (0..count).map(|_| Mark::Stroke {
+            points: vec![Place(0, 0); usize::try_from(1 + self.dice.below(3)).unwrap()],
+            tint: Tint::Red,
+            width: 1,
+        });
+        let marks: Vec<_> = marks.collect();
+        self.drawn.insert(slide, marks.clone());
+        let orders = self.host.draw(slide, marks);
+        self.obey(orders);
     }
 
     pub(super) fn step(&mut self) {

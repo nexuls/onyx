@@ -10,7 +10,10 @@ use onyx_talk::{
     TalkState, View,
 };
 
+use self::drawing::Sight;
 use crate::visit::{self, Sit, Visit};
+
+mod drawing;
 
 #[cfg(test)]
 mod tests;
@@ -43,6 +46,7 @@ pub struct Seat {
     outcome: Option<Outcome>,
     /// When the last signal was sent.
     signalled: Option<Instant>,
+    sight: Sight,
 }
 
 /// Whether a button has done something already.
@@ -66,11 +70,13 @@ impl Sit for Seat {
             act: None,
             outcome: None,
             signalled: None,
+            sight: Sight::default(),
         }
     }
 
     fn come_back(&mut self, acts: u32) {
         self.acts = self.acts.max(acts);
+        self.look_again();
     }
 
     fn you(&self) -> GuestId {
@@ -110,6 +116,9 @@ impl Guest {
                 if let Some(seat) = self.0.seat() {
                     seat.follow(state, now);
                 }
+            }
+            FromHost::Drawn { number, change } => {
+                return self.0.seat()?.see(number, change, now);
             }
             FromHost::Answer { number, outcome } => {
                 if let Some(seat) = self.0.seat()

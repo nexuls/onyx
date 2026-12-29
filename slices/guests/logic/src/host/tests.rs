@@ -3,7 +3,8 @@
 use onyx_talk::{FromGuest, GuestName, Pass, Sorry, VERSION};
 
 use super::*;
-use crate::room::Door;
+
+mod people;
 
 struct Room {
     host: Host,
@@ -29,8 +30,8 @@ fn pass(number: u32) -> Pass {
 impl Room {
     /// The speaker is at slide 11, counted from 0.
     fn new() -> Self {
-        let now = Instant::now();
-        let host = Host::new(view(11), crate::HostName::default().into(), now);
+        let (now, name) = (Instant::now(), crate::HostName::default());
+        let host = Host::new(view(11), name.into(), now);
         Self { host, now }
     }
 
@@ -49,8 +50,7 @@ impl Room {
     }
 
     fn join(&mut self, line: u64, name: &str) -> Vec<Order> {
-        let name = GuestName::parse(name).unwrap();
-        let version = VERSION;
+        let (version, name) = (VERSION, GuestName::parse(name).unwrap());
         self.hear(line, FromGuest::Join { version, name })
     }
 
@@ -70,17 +70,19 @@ impl Room {
 
 /// What became of an act, if anybody was told.
 fn outcome(orders: &[Order]) -> Option<Outcome> {
-    orders.iter().find_map(|order| match order {
-        Order::Tell(_, FromHost::Answer { outcome, .. }) => Some(*outcome),
-        Order::Tell(..) | Order::Close(_) | Order::Show(_) => None,
+    orders.iter().find_map(|order| {
+        let Order::Tell(_, FromHost::Answer { outcome, .. }) = order else {
+            return None;
+        };
+        Some(*outcome)
     })
 }
 
 fn why(orders: &[Order]) -> Option<Sorry> {
-    match orders.first()? {
-        Order::Tell(_, FromHost::Sorry { why }) => Some(*why),
-        Order::Tell(..) | Order::Close(_) | Order::Show(_) => None,
-    }
+    let Order::Tell(_, FromHost::Sorry { why }) = orders.first()? else {
+        return None;
+    };
+    Some(*why)
 }
 
 #[test]
@@ -94,7 +96,7 @@ fn nobody_is_in_before_the_speaker_says_so() {
     assert_eq!((room.host.control(), room.shown(12)), (None, vec![]));
     let orders = room.host.admit(GuestId(1), pass(1), room.now);
     let is_state = |it: &Order| matches!(it, Order::Tell(Line(1), FromHost::State(_)));
-    assert!(orders.len() == 2 && is_state(&orders[1]), "{orders:?}");
+    assert!(orders.len() == 3 && is_state(&orders[2]), "{orders:?}");
 }
 
 #[test]
@@ -102,8 +104,10 @@ fn the_audience_sees_it_first() {
     let mut room = Room::full();
     room.give(Some(1));
     // Nobody hears anything yet.
-    let orders = room.hear(1, act(1, 1, Action::Next));
-    assert_eq!(orders, [Order::Show(view(12))]);
+    assert_eq!(
+        room.hear(1, act(1, 1, Action::Next)),
+        [Order::Show(view(12))]
+    );
     let orders = room.shown(12);
     assert_eq!((orders.len(), outcome(&orders)), (4, Some(Outcome::Done)));
     let deed = room.host.last().unwrap();
@@ -185,95 +189,6 @@ fn a_slide_that_cannot_be_drawn_is_told() {
 }
 
 #[test]
-fn control_waits_for_a_lost_connection() {
-    let mut room = Room::full();
-    room.give(Some(1));
-    room.host.lost(Line(1), room.now);
-    room.later(19);
-    let version = VERSION;
-    let back = |number| FromGuest::Return {
-        version,
-        pass: pass(number),
-    };
-    // They come back without being let in again, and with control.
-    assert!(matches!(
-        room.hear(9, back(1))[0],
-        Order::Tell(
-            Line(9),
-            FromHost::Welcome {
-                you: GuestId(1),
-                ..
-            }
-        )
-    ));
-    assert_eq!(room.host.control(), Some(GuestId(1)));
-    // The old connection dies without harm when the new one is there already.
-    assert_eq!(room.hear(10, back(1))[0], Order::Close(Line(9)));
-    assert_eq!(room.host.lost(Line(9), room.now), []);
-    room.host.lost(Line(10), room.now);
-    room.later(20);
-    assert_eq!((room.host.control(), room.host.people().len()), (None, 3));
-    room.later(600);
-    assert_eq!(room.host.people().len(), 2);
-    assert_eq!(why(&room.hear(11, back(1))), Some(Sorry::Unknown));
-    // With the pass of somebody else, nobody gets two places.
-    assert_eq!(why(&room.hear(2, back(3))), Some(Sorry::Unknown));
-}
-
-#[test]
-fn whoever_goes_takes_no_control_along() {
-    let mut room = Room::full();
-    room.give(Some(1));
-    let orders = room.host.remove(GuestId(1), room.now);
-    assert_eq!(why(&orders), Some(Sorry::Removed));
-    assert_eq!(room.host.control(), None);
-    room.give(Some(2));
-    room.hear(2, FromGuest::Leave);
-    assert_eq!((room.host.control(), room.host.people().len()), (None, 1));
-    // One who leaves while their act is being done is no trouble.
-    room.give(Some(3));
-    room.hear(3, act(1, 1, Action::Next));
-    room.hear(3, FromGuest::Leave);
-    assert_eq!(room.shown(12), []);
-}
-
-#[test]
-fn the_door_can_be_closed_and_the_room_be_full() {
-    let mut room = Room::new();
-    room.host.set_door(Door::Closed);
-    assert_eq!(why(&room.join(1, "Asha")), Some(Sorry::Closed));
-    room.host.set_door(Door::Open);
-    let name = GuestName::parse("Asha").unwrap();
-    let other = FromGuest::Join { version: 9, name };
-    let orders = room.hear(1, other);
-    assert_eq!(why(&orders), Some(Sorry::OtherVersion(VERSION)));
-    for number in 1..=20 {
-        room.join(number.into(), "Asha");
-        room.host.admit(GuestId(number), pass(number), room.now);
-    }
-    assert_eq!(why(&room.join(21, "Asha")), Some(Sorry::Full));
-    let mut names: Vec<_> = room
-        .host
-        .people()
-        .iter()
-        .map(|it| it.name().as_str())
-        .collect();
-    assert_eq!(names[..3], ["Asha", "Asha 2", "Asha 3"]);
-    names.dedup();
-    assert_eq!(names.len(), 20);
-}
-
-#[test]
-fn nobody_gets_the_name_of_the_speaker() {
-    let mut room = Room::full();
-    let rao = GuestName::parse("Rao").unwrap();
-    assert_eq!(room.host.set_name(rao.clone(), room.now).len(), 3);
-    assert_eq!(room.host.set_name(rao, room.now), []);
-    room.join(4, "rao");
-    assert_eq!(room.host.people()[3].name().as_str(), "rao 2");
-}
-
-#[test]
 fn who_asks_for_control_is_seen_until_they_have_it() {
     let mut room = Room::full();
     assert_eq!(room.hear(2, FromGuest::AskForControl).len(), 3);
@@ -287,9 +202,11 @@ fn who_asks_for_control_is_seen_until_they_have_it() {
 fn the_time_goes_on_between_states() {
     let mut room = Room::full();
     room.host.time(Duration::from_secs(60), true, room.now);
-    let passed = |orders: &[Order]| match &orders[0] {
-        Order::Tell(_, FromHost::State(state)) => state.time().passed,
-        other @ (Order::Tell(..) | Order::Close(_) | Order::Show(_)) => unreachable!("{other:?}"),
+    let passed = |orders: &[Order]| {
+        let Order::Tell(_, FromHost::State(state)) = &orders[0] else {
+            unreachable!("{orders:?}");
+        };
+        state.time().passed
     };
     assert_eq!(passed(&room.later(5)), 65_000);
     room.host.time(Duration::from_secs(70), false, room.now);

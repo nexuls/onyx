@@ -133,7 +133,7 @@ fn obey(wire: &Wire, orders: Vec<Order>) {
         match order {
             Order::Tell(line, words) => wire.tell(line, words),
             Order::Close(line) => wire.close(line),
-            Order::Show(_) => {}
+            Order::Show(_) | Order::Touch(_) | Order::Rest => {}
         }
     }
 }

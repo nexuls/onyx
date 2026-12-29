@@ -2,8 +2,8 @@
 
 use super::*;
 use crate::{
-    Deed, Hue, Listed, MOST_GUESTS, Presence, Scene, Sent, Shown, Signal, Signals, Symbol, Time,
-    View,
+    Deed, Hue, Listed, MOST_GUESTS, Mark, Path, Place, Presence, Scene, Sent, Shown, Signal,
+    Signals, Symbol, Time, Tint, View,
 };
 
 fn listed(id: u32) -> Listed {
@@ -73,6 +73,18 @@ fn what_a_guest_says_is_read_again() {
         FromGuest::Signal {
             words: SignalWords::parse("5 minutes left").unwrap(),
         },
+        // As long as one can be.
+        FromGuest::Touch {
+            number: u32::MAX,
+            seen: u32::MAX,
+            touch: Touch::Pull {
+                to: vec![Place(i32::MIN, i32::MIN); Path::MOST]
+                    .try_into()
+                    .unwrap(),
+                even: false,
+            },
+        },
+        FromGuest::AskForDrawings,
         FromGuest::Leave,
     ] {
         let text = message.write();
@@ -96,6 +108,20 @@ fn what_the_host_says_is_read_again() {
         FromHost::Answer {
             number: 3,
             outcome: Outcome::Done,
+        },
+        // As long as the host makes one, on a slide that is 100 meters wide.
+        FromHost::Drawn {
+            number: 1,
+            change: Change::Marks {
+                slide: 1,
+                at: 0,
+                gone: 0,
+                marks: vec![Mark::Stroke {
+                    points: vec![Place(28_346_457, 28_346_457); 2500],
+                    tint: Tint::Red,
+                    width: 1,
+                }],
+            },
         },
         FromHost::Slide {
             deck: 1,

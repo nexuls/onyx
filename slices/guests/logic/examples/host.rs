@@ -124,6 +124,8 @@ fn run(wire: &Wire, orders: Vec<Order>) -> Option<View> {
             }
             Order::Close(line) => wire.close(line),
             Order::Show(view) => show = Some(view),
+            // Nothing is drawn here.
+            Order::Touch(_) | Order::Rest => {}
         }
     }
     show

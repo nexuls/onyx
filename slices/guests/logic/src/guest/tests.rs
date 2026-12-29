@@ -7,7 +7,7 @@ use crate::visit::AGAIN;
 
 const YOU: GuestId = GuestId(7);
 
-fn state(number: u32, slide: u32, control: Option<GuestId>) -> FromHost {
+pub(super) fn state(number: u32, slide: u32, control: Option<GuestId>) -> FromHost {
     let shown = Shown {
         number: slide,
         view: View::new(1, slide, 44, Scene::Slide).unwrap(),
@@ -35,7 +35,7 @@ fn welcome() -> FromHost {
 }
 
 /// One who is in, and has control.
-fn inside(now: Instant) -> Guest {
+pub(super) fn inside(now: Instant) -> Guest {
     let (mut guest, _) = Guest::join(GuestName::parse("Asha").unwrap(), now);
     guest.hear(FromHost::Wait, now);
     guest.hear(welcome(), now);
@@ -43,7 +43,7 @@ fn inside(now: Instant) -> Guest {
     guest
 }
 
-fn seat(guest: &Guest) -> &Seat {
+pub(super) fn seat(guest: &Guest) -> &Seat {
     match guest.stage() {
         Stage::In(seat) | Stage::Returning(seat) => seat,
         other @ (Stage::Knocking | Stage::AtDoor | Stage::Out(_)) => unreachable!("{other:?}"),

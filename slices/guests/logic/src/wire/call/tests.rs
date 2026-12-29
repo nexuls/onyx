@@ -4,7 +4,7 @@
 use std::sync::OnceLock;
 use std::time::{Duration, Instant};
 
-use onyx_talk::{Action, Detail, GuestName, Outcome, Scene, Sorry, View};
+use onyx_talk::{Action, Detail, GuestName, Mark, Outcome, Place, Scene, Sorry, Tint, Touch, View};
 
 use self::room::{Wish, room};
 use super::*;
@@ -69,6 +69,11 @@ impl Speaker {
                     let done = self.host.shown(view, Drawn::Yes, Instant::now());
                     self.obey(done);
                 }
+                Order::Touch(_) => {
+                    let done = self.host.draw(0, vec![dot()]);
+                    self.obey(done);
+                }
+                Order::Rest => {}
             }
         }
     }
@@ -127,6 +132,14 @@ impl Visitor {
     }
 }
 
+fn dot() -> Mark {
+    Mark::Stroke {
+        points: vec![Place(1, 1)],
+        tint: Tint::Red,
+        width: 300,
+    }
+}
+
 /// Lets both work until something is true.
 fn until(speaker: &mut Option<Speaker>, visitor: &mut Visitor, is_done: impl Fn(&Visitor) -> bool) {
     let end = Instant::now() + Duration::from_secs(20);
@@ -164,12 +177,25 @@ fn a_guest_in_onyx_comes_acts_and_comes_back() {
         it.slide() == Some(1) && seat.outcome() == Some(Outcome::Done)
     });
 
+    // Their hand draws at the speaker's, and what is drawn comes to them.
+    visitor.guest.touch(Touch::Undo);
+    for touch in visitor.guest.touches() {
+        visitor.call.say(touch);
+    }
+    let sees_dot = |it: &Visitor| {
+        let Stage::In(seat) = it.guest.stage() else {
+            return false;
+        };
+        seat.board().is_some_and(|it| it.on(0).len() == 1)
+    };
+    until(&mut speaker, &mut visitor, sees_dot);
+
     // They come back as the same, and get the slides again on the new connection.
     visitor.lost.clear();
     room.wishes.send(Wish::CutGuests).unwrap();
     until(&mut speaker, &mut visitor, |it| it.lost == [Gone::Broken]);
     until(&mut speaker, &mut visitor, |it| {
-        it.slide() == Some(1) && it.pictures.len() == 6
+        it.slide() == Some(1) && it.pictures.len() == 6 && sees_dot(it)
     });
     assert_eq!(speaker.as_ref().unwrap().host.people().len(), 1);
 

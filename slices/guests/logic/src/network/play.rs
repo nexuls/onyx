@@ -1,6 +1,6 @@
 //! What the speaker and the guests do, by chance.
 
-use onyx_talk::{FromGuest, Pass, Scene, View};
+use onyx_talk::{FromGuest, Pass, Scene, Touch, View};
 
 use super::world::{Packet, World};
 use super::{COUNT, state};
@@ -31,6 +31,10 @@ impl World {
             let slide = u32::try_from(self.dice.below(COUNT.into())).unwrap();
             self.go(View::new(1, slide, COUNT, Scene::Slide).unwrap());
         }
+        if self.dice.once_in(15) {
+            let slide = u32::try_from(self.dice.below(COUNT.into())).unwrap();
+            self.draw(slide);
+        }
         if self.is_bad && self.dice.once_in(600) {
             let first = self.host.people().first().map(Person::id);
             let orders = first.map(|id| self.host.remove(id, now));
@@ -43,6 +47,7 @@ impl World {
         let wants = self.is_bad && self.dice.once_in(4);
         let breaks = self.is_bad && self.dice.once_in(150);
         let connects = self.dice.once_in(10);
+        let draws = self.is_bad && self.dice.once_in(4);
         let seat = &mut self.seats[number];
         let Some(line) = seat.line else {
             if connects && let Some(hello) = seat.guest.connected(now) {
@@ -62,7 +67,11 @@ impl World {
             assert_eq!(self.pressed.insert(key, (seen.unwrap(), action)), None);
         }
         let again = seat.guest.tick(now);
-        for message in act.into_iter().chain(again) {
+        if draws {
+            seat.guest.touch(Touch::Undo);
+        }
+        let touches = seat.guest.touches();
+        for message in act.into_iter().chain(again).chain(touches) {
             self.send(Packet::ToHost(line, message.write()));
         }
         if breaks {

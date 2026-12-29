@@ -13,15 +13,18 @@
 use std::time::{Duration, Instant};
 
 use onyx_talk::{
-    Act, Action, Deed, FromHost, GuestId, GuestName, Outcome, Scene, Shown, TalkState, Time, View,
+    Act, Action, Deed, FromHost, GuestId, GuestName, Outcome, Scene, Shown, TalkState, Time, Touch,
+    View,
 };
 
 use crate::room::{Line, News, Post, Room};
 
+use self::drawing::Drawing;
 pub use self::role::{Person, Role};
 use self::signals::Signalling;
 
 mod acts;
+mod drawing;
 mod role;
 mod signals;
 #[cfg(test)]
@@ -42,6 +45,10 @@ pub enum Order {
     /// Bring this before the audience, and call [`Host::shown`] when it is there. It has to
     /// be begun before the host hears of anything else.
     Show(View),
+    /// Do on the slide what the hand of the guest with control does.
+    Touch(Touch),
+    /// That hand is gone. What it has begun to draw is finished.
+    Rest,
 }
 
 impl From<Post> for Order {
@@ -93,6 +100,7 @@ pub struct Host {
     time_at: Instant,
     last: Option<Deed>,
     signalling: Signalling,
+    drawing: Drawing,
     /// Of the last state.
     number: u32,
     told_at: Instant,
@@ -115,6 +123,7 @@ impl Host {
             time_at: now,
             last: None,
             signalling: Signalling::default(),
+            drawing: Drawing::default(),
             number: 0,
             told_at: now,
         }
@@ -200,7 +209,19 @@ impl Host {
     /// somebody who is not in.
     fn follow(&mut self, news: News, now: Instant) -> Vec<Order> {
         self.control = self.control.filter(|id| self.room.guest(*id).is_some());
-        let mut orders: Vec<_> = news.posts.into_iter().map(Order::from).collect();
+        let mut orders = Vec::new();
+        for post in news.posts {
+            let welcome = match &post {
+                Post::Tell(line, FromHost::Welcome { .. }) => Some(*line),
+                Post::Tell(..) | Post::Close(_) => None,
+            };
+            orders.push(Order::from(post));
+            orders.extend(
+                welcome
+                    .into_iter()
+                    .flat_map(|line| self.begin_drawing(line)),
+            );
+        }
         if news.is_changed {
             orders.extend(self.tell_all(now));
         }
@@ -230,7 +251,11 @@ impl Host {
         let sent = self.signalling.sent().cloned().collect();
         let state = state.with_signals(self.signalling.buttons.clone(), sent);
         let posts = self.room.tell_all(&FromHost::State(state));
-        posts.into_iter().map(Order::from).collect()
+        // Whatever ends their control, or takes them away, comes by here.
+        let rest = self.rest_hand();
+        rest.into_iter()
+            .chain(posts.into_iter().map(Order::from))
+            .collect()
     }
 }
 

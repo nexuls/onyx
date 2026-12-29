@@ -9,7 +9,7 @@ use std::time::{Duration, Instant};
 
 use onyx_talk::{Frame, FromGuest, FromHost};
 
-use super::allowance::Allowance;
+use super::allowance::{Allowance, cost_of};
 use super::direct::{Peer, Post};
 use super::ended::Ended;
 use super::meeting::Meeting;
@@ -121,7 +121,8 @@ impl Connection {
         self.pulse.got(data.len());
         let frame = Frame::read(data).ok_or(Ended::Nonsense)?;
         let cost = match frame {
-            Frame::Words(_) => 10,
+            // It depends on what is said.
+            Frame::Words(_) => 0,
             Frame::Signal(_) => 100,
             Frame::Piece(_) | Frame::Ping(_) | Frame::Pong(_) => 5,
             // There can only be as many as there were pieces.
@@ -136,6 +137,9 @@ impl Connection {
                     log::info!("a guest is not understood: {error}");
                     Ended::Nonsense
                 })?;
+                if !self.allowance.take(cost_of(&words), now) {
+                    return Err(Ended::TooMuch);
+                }
                 self.pulse.heard(&words, now);
                 return Ok(Some(words));
             }

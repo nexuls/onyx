@@ -3,6 +3,8 @@
 
 use std::time::{Duration, Instant};
 
+use onyx_talk::FromGuest;
+
 /// Of the smallest things that are said.
 const MOST: u32 = 600;
 /// So many come back in a second.
@@ -38,6 +40,21 @@ impl Allowance {
     }
 }
 
+/// What it takes to say this.
+pub(super) const fn cost_of(words: &FromGuest) -> u32 {
+    match words {
+        // A hand that draws says something many times in a second.
+        FromGuest::Touch { .. } => 3,
+        FromGuest::Join { .. }
+        | FromGuest::Return { .. }
+        | FromGuest::AskForControl
+        | FromGuest::Act(_)
+        | FromGuest::AskForDrawings
+        | FromGuest::Signal { .. }
+        | FromGuest::Leave => 10,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -49,6 +66,9 @@ mod tests {
         let mut flood = Allowance::new(start);
         let after = |ms| start + Duration::from_millis(ms);
         assert!((0..1000).all(|press| quick.take(10, after(press * 100))));
+        // A hand that draws, with everything else that is said meanwhile.
+        let mut hand = Allowance::new(start);
+        assert!((0..9000).all(|touch| hand.take(4, after(touch * 30))));
         assert!(!(0..1000).all(|press| flood.take(10, after(press))));
     }
 }
