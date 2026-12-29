@@ -49,6 +49,28 @@ Set `XDG_CONFIG_HOME` to a throwaway folder, or the run changes the real setting
 
 Always point the app at a throwaway folder when a script performs file operations. Look at each screenshot yourself: light and dark, and with an empty, a full and a failing folder. Do not capture the user's whole desktop.
 
+## Bug hunt
+
+`cargo xtask hunt` starts the real app again and again, each time in a home folder of its own with files that are hard to handle, and reports every crash, panic and freeze.
+
+- **Tours** do what users do, and look at the disk afterwards. They are text files in `xtask/src/hunt/tours/`, with one command of the driver in a line. Add one when a feature is worth it.
+- **Random use** presses keys, clicks, drags and types without a plan. The same seed does the same, as far as the timing allows.
+
+It presses *any* key, so it can delete files and run commands. On GitHub that is harmless: Actions, Bug hunt, Run workflow. The report is on the page of the run, and what led to a finding is among its artifacts. Locally it refuses to start without `ONYX_HUNT_MAY_HARM=yes`. Set that only where nothing can be reached, as here with `bwrap`:
+
+```sh
+ONYX_MEETING_POINT= cargo build -p onyx --features driver -p xtask
+mkdir -p .screenshots/hunt
+bwrap --ro-bind / / --dev /dev --proc /proc --tmpfs /tmp --tmpfs /run --tmpfs /home \
+  --ro-bind "$PWD" "$PWD" --bind "$PWD/.screenshots/hunt" "$PWD/.screenshots/hunt" \
+  --unshare-net --unshare-pid --die-with-parent --unsetenv WAYLAND_DISPLAY \
+  --unsetenv DBUS_SESSION_BUS_ADDRESS --setenv ONYX_HUNT_MAY_HARM yes \
+  xvfb-run -a -s "-screen 0 1600x1000x24" \
+  target/debug/xtask hunt target/debug/onyx .screenshots/hunt --minutes 1
+```
+
+With `--tour <name>` it does one tour, and `--tour none` leaves them out. To repeat a finding, give its commands to the driver: `GPUI_KIT_DRIVER=stdin target/debug/onyx <folder> < seed-7.commands.txt`, locked in the same way.
+
 ## Performance
 
 Benchmarks use `criterion` in the crate they measure. Two that need more than one function are examples: `measure` in `onyx-browse` for reading a folder, and `draw` in `onyx-browse-ui` for drawing one. Record results that inform a decision in `state/progress.md`, with the machine and date. Do not fail CI on timing.

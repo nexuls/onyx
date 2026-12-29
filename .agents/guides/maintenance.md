@@ -41,16 +41,34 @@ A milestone closes when its exit criteria are met, not when its task list is emp
 
 ## Continuous integration
 
+[ci.yml](../../.github/workflows/ci.yml) runs after every push to `main`, for every pull request, and before a release.
+
 | Job | Linux | Windows | macOS |
 | --- | --- | --- | --- |
-| Format, clippy, repo rules, `cargo deny` | ✓ | clippy | clippy |
-| Tests without UI | ✓ | ✓ | ✓ |
-| UI tests | ✓ | from M10 | from M10 |
-| Build the app | ✓ | ✓ | ✓ |
+| Format, repo rules, commit messages, licenses and sources | ✓ | | |
+| Known vulnerabilities | shown only | | |
+| Clippy, build the app | ✓ | ✓ | ✓ |
+| Tests without UI, `cargo xtask test logic` | ✓ | ✓ | ✓ |
+| UI tests, `cargo xtask test interface` | ✓ | shown only until M10 | shown only until M10 |
+
+"Shown only" means that a failure is in the log and does not fail the run. Look at it now and then, and take `continue-on-error` away once nothing fails.
+
+[hunt.yml](../../.github/workflows/hunt.yml) looks for crashes in the running app. It is started by hand, see [testing](testing.md#bug-hunt).
+
+Check changes of workflows with [actionlint](https://github.com/rhysd/actionlint). Scripts with more than a few lines belong into `xtask` or `packaging/`, where they can be tried without a push.
 
 ## Releases
 
-Versions follow semantic versioning and stay at `0.x` until M10 is complete. One version covers the whole workspace. A release means: checks pass, ignored tests run by hand, the changelog is written for users, packages are built and opened once on each platform, and the commit is tagged `vX.Y.Z`.
+Versions follow semantic versioning and stay at `0.x` until M10 is complete. One version covers the whole workspace.
+
+1. Write what users should know under "Unreleased" in [CHANGELOG.md](../../CHANGELOG.md). New features, fixes and speed are added from the commits since the last release, so their subjects are read by users.
+2. Run the ignored tests by hand, see [testing](testing.md), and a bug hunt.
+3. On GitHub: Actions, Release, Run workflow, on `main`. Choose which part of the version to raise, or write the version. For the first time, try it with "dry run".
+4. Download the packages and open each of them once on a real computer.
+
+[release.yml](../../.github/workflows/release.yml) runs all checks, raises the version, builds a package for each system and starts it once. Only then it pushes the commit with the new version together with the tag `vX.Y.Z`, and publishes the release with notes and checksums. If anything fails before, nothing was changed. If `main` moved on in the meantime, start it again.
+
+The first half can be tried locally: `cargo xtask release prepare minor` only changes files.
 
 Settings, session and undo journal files carry a format version. A new release must read the previous format, and must never delete a file it cannot parse; keep it under another name and start fresh.
 
