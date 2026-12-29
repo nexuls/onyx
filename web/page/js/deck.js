@@ -1,0 +1,55 @@
+// The slides that have arrived. Pictures stay packed until they are shown.
+
+/// What the host may send. Nothing here says which one, so the first bytes do.
+function kindOf(parts) {
+  const [first, second] = parts[0];
+  if (first === 0xff && second === 0xd8) return "image/jpeg";
+  if (first === 0x89 && second === 0x50) return "image/png";
+  return first === 0x52 && second === 0x49 ? "image/webp" : null;
+}
+
+export class Deck {
+  number = 0;
+  #slides = new Map();
+
+  #slide(deck, slide) {
+    if (deck < this.number) return null;
+    if (deck > this.number) this.clear(deck);
+    if (!this.#slides.has(slide)) this.#slides.set(slide, {});
+    return this.#slides.get(slide);
+  }
+
+  /// Begins again, since the file has changed.
+  clear(deck = 0) {
+    for (const { small, full } of this.#slides.values()) {
+      for (const url of [small, full]) if (url) URL.revokeObjectURL(url);
+    }
+    this.#slides.clear();
+    this.number = deck;
+  }
+
+  describe({ deck, slide, note }) {
+    const place = this.#slide(deck, slide);
+    if (place) place.note = note;
+  }
+
+  add({ deck, slide, small, parts }) {
+    const type = kindOf(parts);
+    const place = type && this.#slide(deck, slide);
+    if (!place) return;
+    const key = small ? "small" : "full";
+    if (place[key]) URL.revokeObjectURL(place[key]);
+    place[key] = URL.createObjectURL(new Blob(parts, { type }));
+  }
+
+  /// The best picture there is, or undefined.
+  picture(slide, wantsSmall = false) {
+    const { small, full } = this.#slides.get(slide) ?? {};
+    return wantsSmall ? (small ?? full) : (full ?? small);
+  }
+
+  /// `undefined` until it has arrived, and null if there is none.
+  note(slide) {
+    return this.#slides.get(slide)?.note;
+  }
+}

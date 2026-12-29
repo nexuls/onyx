@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>Join a presentation</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="color-scheme" content="dark light">
+    <meta name="robots" content="noindex">
+    <link rel="icon" href="icon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="style.css">
+    <script type="module" src="js/main.js"></script>
+  </head>
+  <body data-stage="join">
+    <main id="lobby">
+      <img src="icon.svg" alt="" width="56" height="56">
+      <form id="join" autocomplete="off">
+        <h1>Join a presentation</h1>
+        <label id="code-field">Code
+          <input id="code" autocapitalize="characters" spellcheck="false" placeholder="7K4M-Q2XP-9TRD">
+          <span>From the speaker. The whole link works as well.</span>
+        </label>
+        <label>Your name
+          <input id="name" maxlength="40" autocomplete="name">
+          <span>The speaker and the other guests see it.</span>
+        </label>
+        <p id="join-error" role="alert"></p>
+        <button class="main">Ask to join</button>
+      </form>
+      <section id="wait" role="status">
+        <h1 id="wait-title"></h1>
+        <p id="wait-text"></p>
+        <button id="again" class="main">Ask again</button>
+        <button id="change">Change code or name</button>
+      </section>
+      <noscript>This page needs JavaScript.</noscript>
+    </main>
+
+    <main id="talk">
+      <header>
+        <strong id="time" aria-label="Time since the start">0:00</strong>
+        <span id="clock" aria-label="Time of day"></span>
+        <span id="deed"></span>
+        <button id="leave">Leave</button>
+      </header>
+      <figure id="now" aria-live="polite">
+        <img id="now-picture" alt="">
+        <p id="now-words"></p>
+      </figure>
+      <aside>
+        <div id="next">
+          <span id="next-label">Next</span>
+          <img id="next-picture" alt="">
+        </div>
+        <div id="tabs" role="tablist">
+          <button role="tab" id="tab-notes" aria-controls="notes" aria-selected="true">Notes</button>
+          <button role="tab" id="tab-guests" aria-controls="guests" aria-selected="false" tabindex="-1">Guests</button>
+        </div>
+        <div id="notes" role="tabpanel" aria-labelledby="tab-notes" tabindex="0"></div>
+        <ul id="guests" role="tabpanel" aria-labelledby="tab-guests" hidden></ul>
+      </aside>
+      <footer>
+        <p id="message" role="status"></p>
+        <div id="watching">
+          <span id="who"></span>
+          <button id="ask">Ask for control</button>
+        </div>
+        <div id="controls">
+          <button id="back" data-action="back" aria-keyshortcuts="ArrowLeft">Back</button>
+          <button id="forward" class="main" data-action="next" aria-keyshortcuts="ArrowRight">Next slide</button>
+          <button id="place" aria-haspopup="dialog" title="All slides"></button>
+          <button id="black" data-scene="black" aria-pressed="false" aria-keyshortcuts="B">Black</button>
+          <button id="white" data-scene="white" aria-pressed="false" aria-keyshortcuts="W">White</button>
+        </div>
+        <p id="way"></p>
+      </footer>
+    </main>
+
+    <dialog id="grid" aria-labelledby="grid-title">
+      <header>
+        <h2 id="grid-title">All slides</h2>
+        <form method="dialog"><button>Close</button></form>
+      </header>
+      <ol id="slides"></ol>
+    </dialog>
+  </body>
+</html>
