@@ -52,6 +52,21 @@ fn one_failure_is_named_and_the_rest_goes() {
     assert!(tree.at("a/locked/x").exists() && !tree.at("a/b").exists());
 }
 
+#[cfg(windows)]
+#[test]
+fn links_to_folders_go_but_not_what_they_lead_to() {
+    use std::os::windows::fs::symlink_dir;
+
+    let tree = Tree::new(&["outside/keep = 1", "a/b = 2"]);
+    // Only administrators and developers may make links.
+    if symlink_dir(tree.at("outside"), tree.at("a/link")).is_err() {
+        return;
+    }
+    let deleted = delete_all(&tree, &["a"]);
+    assert_eq!((deleted.count, deleted.failed.len()), (3, 0), "{deleted:?}");
+    assert!(tree.at("outside/keep").exists() && !tree.at("a").exists());
+}
+
 #[test]
 fn it_can_be_stopped() {
     let tree = Tree::new(&["a/1", "a/2", "a/3", "b"]);

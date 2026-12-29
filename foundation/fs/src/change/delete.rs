@@ -15,6 +15,8 @@ use onyx_core::{AbsPath, NonEmpty};
 
 use super::{ChangeError, Stamp};
 
+#[cfg(windows)]
+mod held;
 #[cfg(unix)]
 mod tree;
 
@@ -63,26 +65,8 @@ pub fn delete(confirmed: &ConfirmedDelete, each: &mut dyn FnMut() -> ControlFlow
 #[cfg(unix)]
 use tree::delete_item;
 
-#[cfg(not(unix))]
-fn delete_item(
-    item: &AbsPath,
-    deleted: &mut Deleted,
-    each: &mut dyn FnMut() -> ControlFlow<()>,
-) -> ControlFlow<()> {
-    // The standard library does not follow links here either.
-    let removed = fs::symlink_metadata(item.as_path()).and_then(|metadata| {
-        if metadata.is_dir() {
-            fs::remove_dir_all(item.as_path())
-        } else {
-            fs::remove_file(item.as_path())
-        }
-    });
-    match removed {
-        Ok(()) => deleted.count += 1,
-        Err(error) => deleted.failed.push((item.clone(), error.into())),
-    }
-    each()
-}
+#[cfg(windows)]
+use held::delete_item;
 
 /// Removes a file or link that was copied to another volume, but only if it is
 /// still the one that was copied.
