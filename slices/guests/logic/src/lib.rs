@@ -3,8 +3,8 @@
 //!
 //! [`Host`] is the side of the speaker, and decides everything. [`Guest`] is the other side,
 //! which asks and shows what it is told. Both are plain state: messages, answers of the
-//! speaker and the time go in, and what is to be said comes out. The network is outside, and
-//! so is the talk itself, so that tests can lose messages and turn the clock.
+//! speaker and the time go in, and what is to be said comes out. The talk itself is outside, and
+//! so is the network, in [`Wire`], so that tests can lose messages and turn the clock.
 //!
 //! Coming and going is the same for all that can be done together, and has files of its own:
 //! `room` for the host, and `visit` for the guest.
@@ -20,10 +20,14 @@ mod host;
 #[cfg(test)]
 mod network;
 mod room;
+mod secret;
 mod visit;
+mod wire;
 
 pub use guest::{Guest, Seat, Stage, Waiting};
 pub use host::{Drawn, Host, Order, Person, Role};
 /// What both sides speak.
 pub use onyx_talk as talk;
 pub use room::{Door, Line};
+pub use secret::{new_code, new_pass};
+pub use wire::{Address, Direct, Heard, NoAddress, NotMet, Wire};
