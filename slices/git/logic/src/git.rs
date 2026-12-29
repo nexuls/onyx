@@ -77,7 +77,7 @@ impl Git {
     }
 
     /// Another program in its place, for tests.
-    #[cfg(test)]
+    #[cfg(all(test, unix))]
     pub(crate) const fn at(program: PathBuf) -> Self {
         Self {
             program,

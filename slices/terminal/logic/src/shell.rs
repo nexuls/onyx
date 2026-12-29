@@ -67,6 +67,7 @@ impl Watched {
     }
 
     #[cfg(not(unix))]
+    #[expect(clippy::unused_self, reason = "the same call as on Unix")]
     pub(crate) fn activity(&self) -> Activity {
         Activity::default()
     }

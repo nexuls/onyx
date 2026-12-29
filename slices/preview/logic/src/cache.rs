@@ -163,6 +163,7 @@ mod tests {
 
     use super::*;
 
+    #[cfg(unix)]
     fn path(path: &str) -> AbsPath {
         AbsPath::parse(path).unwrap()
     }

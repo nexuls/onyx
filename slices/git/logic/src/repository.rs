@@ -154,7 +154,7 @@ impl Repository {
     }
 
     /// The same repository, read by another program.
-    #[cfg(test)]
+    #[cfg(all(test, unix))]
     pub(crate) fn with_git(self, git: Git) -> Self {
         Self { git, ..self }
     }

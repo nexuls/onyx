@@ -56,6 +56,7 @@ fn to_os_string(bytes: Vec<u8>) -> Option<OsString> {
 
 #[cfg(test)]
 mod tests {
+    #[cfg(unix)]
     use proptest::prelude::*;
 
     use super::*;

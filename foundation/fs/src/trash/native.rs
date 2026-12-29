@@ -102,6 +102,7 @@ impl TrashFolder {
 }
 
 /// Removes items from the trash. There are none to remove here.
+#[must_use]
 pub fn erase(confirmed: &ConfirmedErase, _: &mut dyn FnMut() -> ControlFlow<()>) -> Deleted {
     match *confirmed.items().first() {}
 }

@@ -1,6 +1,8 @@
 //! Tests of the [`Feed`] against real repositories, changed as in a terminal.
 
-use std::sync::mpsc::{Receiver, RecvTimeoutError};
+use std::sync::mpsc::Receiver;
+#[cfg(unix)]
+use std::sync::mpsc::RecvTimeoutError;
 use std::time::Duration;
 
 use onyx_fs::{PathsWatch, Reach};

@@ -71,6 +71,7 @@ pub fn restore_access(change: &AccessChange) -> Result<AccessChange, ChangeError
 
 /// Windows has lists of who may do what, which are not supported yet (PRP-08).
 #[cfg(not(unix))]
+#[must_use]
 pub fn change_access(
     items: &NonEmpty<AbsPath>,
     _: &AccessEdit,
