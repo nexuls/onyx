@@ -3,7 +3,7 @@
 use onyx_fs::Field;
 use serde_json::Value;
 
-use crate::{Address, Direct, HostName};
+use crate::{Address, Direct, HostName, OwnSignals};
 
 onyx_fs::stored! {
     /// The choices of the user about sharing talks.
@@ -16,6 +16,8 @@ onyx_fs::stored! {
         is_direct: bool = true, "connect directly";
         /// Whether guests see what the speaker wrote for each slide.
         shows_notes: bool = true, "show notes";
+        /// What guests can tell with one press.
+        signals: OwnSignals = OwnSignals::default(), "signals";
     }
 }
 

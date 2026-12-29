@@ -1,4 +1,4 @@
-//! What the host of a talk and its guests say to each other (TLK-02 to TLK-05).
+//! What the host of a talk and its guests say to each other (TLK-02 to TLK-08).
 //!
 //! Everything here comes from another computer, whose program may have been changed. So each
 //! message is read once, with limits, into types that cannot hold nonsense. This crate knows
@@ -16,6 +16,7 @@ mod message;
 mod note;
 mod pass;
 mod piece;
+mod signal;
 mod state;
 mod view;
 
@@ -26,6 +27,7 @@ pub use message::{Act, Action, FromGuest, FromHost, Outcome, Sorry, Unreadable};
 pub use note::Note;
 pub use pass::Pass;
 pub use piece::{Detail, Piece, Pieces, Whole, cut};
+pub use signal::{Hue, Sent, Signal, SignalWords, Signals, Symbol};
 pub use state::{Deed, GuestId, Listed, Presence, TalkState, Time};
 pub use view::{Scene, Shown, View};
 

@@ -122,6 +122,7 @@ impl World {
                     FromGuest::Join { .. }
                     | FromGuest::Return { .. }
                     | FromGuest::AskForControl
+                    | FromGuest::Signal { .. }
                     | FromGuest::Leave => None,
                 };
                 let orders = self.host.hear(line, message, self.now);

@@ -1,7 +1,10 @@
 //! Tests of what is read, and above all of what is not.
 
 use super::*;
-use crate::{Deed, Listed, MOST_GUESTS, Presence, Scene, Shown, Time, View};
+use crate::{
+    Deed, Hue, Listed, MOST_GUESTS, Presence, Scene, Sent, Shown, Signal, Signals, Symbol, Time,
+    View,
+};
 
 fn listed(id: u32) -> Listed {
     Listed {
@@ -33,6 +36,21 @@ fn state(guests: u32, control: Option<u32>) -> Option<TalkState> {
     )
 }
 
+/// As long as a state can be.
+fn with_signals(state: TalkState) -> TalkState {
+    let signal = Signal {
+        words: SignalWords::parse(&"क".repeat(30)).unwrap(),
+        symbol: Symbol::Question,
+        hue: Hue::Yellow,
+    };
+    let sent = Sent {
+        who: listed(1).name,
+        signal: signal.clone(),
+    };
+    let signals = Signals::new(vec![signal; Signals::MOST]).unwrap();
+    state.with_signals(signals, vec![sent; 3])
+}
+
 #[test]
 fn what_a_guest_says_is_read_again() {
     let act = |action| {
@@ -52,6 +70,9 @@ fn what_a_guest_says_is_read_again() {
         FromGuest::AskForControl,
         act(Action::Next),
         act(Action::GoTo(43)),
+        FromGuest::Signal {
+            words: SignalWords::parse("5 minutes left").unwrap(),
+        },
         FromGuest::Leave,
     ] {
         let text = message.write();
@@ -71,6 +92,7 @@ fn what_the_host_says_is_read_again() {
             why: Sorry::OtherVersion(2),
         },
         FromHost::State(state(all, Some(3)).unwrap()),
+        FromHost::State(with_signals(state(all, None).unwrap())),
         FromHost::Answer {
             number: 3,
             outcome: Outcome::Done,
@@ -103,6 +125,16 @@ fn nonsense_is_not_read() {
         FromGuest::read(&long),
         Err(Unreadable::TooLong(_))
     ));
+}
+
+/// Hosts before TLK-08 say nothing of signals, so their guests have no buttons for them.
+#[test]
+fn a_state_without_signals_is_read() {
+    let state = state(2, None).unwrap();
+    let text = FromHost::State(state.clone()).write();
+    let old = text.replace(r#","signals":[],"sent":[]"#, "");
+    assert_ne!(old, text);
+    assert_eq!(FromHost::read(&old).unwrap(), FromHost::State(state));
 }
 
 #[test]

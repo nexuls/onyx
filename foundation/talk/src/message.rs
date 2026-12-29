@@ -4,7 +4,7 @@ use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
-use crate::{GuestId, GuestName, Note, Pass, TalkState};
+use crate::{GuestId, GuestName, Note, Pass, SignalWords, TalkState};
 
 #[cfg(test)]
 mod tests;
@@ -37,6 +37,12 @@ pub enum FromGuest {
     AskForControl,
     /// Does something, which needs control.
     Act(Act),
+    /// Presses the button that says this, which needs no control. One that the host does not
+    /// have, or not any more, does nothing.
+    Signal {
+        /// From [`TalkState::signals`].
+        words: SignalWords,
+    },
     /// Goes for good.
     Leave,
 }

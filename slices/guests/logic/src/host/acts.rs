@@ -19,6 +19,7 @@ impl Host {
             FromGuest::Leave => self.room.leave(line),
             FromGuest::AskForControl => return self.ask(line, now),
             FromGuest::Act(act) => return self.act(line, act),
+            FromGuest::Signal { words } => return self.signal(line, &words, now),
         };
         self.follow(news, now)
     }

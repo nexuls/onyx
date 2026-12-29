@@ -16,6 +16,8 @@ pub struct Role {
     pub(super) asks: bool,
     /// The number of their last act, and what became of it unless it is being done.
     pub(super) act: (u32, Option<Outcome>),
+    /// When they have sent the last signal.
+    pub(super) signalled: Option<Instant>,
 }
 
 impl Own for Role {

@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::{Action, GuestName, MOST_GUESTS, Shown};
+use crate::{Action, GuestName, MOST_GUESTS, Sent, Shown, Signal, Signals};
 
 /// One guest of a talk. Numbers are not given again.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
@@ -62,6 +62,8 @@ pub struct TalkState {
     guests: Vec<Listed>,
     control: Option<GuestId>,
     last: Option<Deed>,
+    signals: Signals,
+    sent: Vec<Sent>,
 }
 
 #[derive(Deserialize)]
@@ -73,6 +75,10 @@ struct Raw {
     guests: Vec<Listed>,
     control: Option<GuestId>,
     last: Option<Deed>,
+    #[serde(default)]
+    signals: Signals,
+    #[serde(default)]
+    sent: Vec<Sent>,
 }
 
 impl TalkState {
@@ -99,7 +105,18 @@ impl TalkState {
             guests,
             control,
             last,
+            signals: Signals::default(),
+            sent: Vec::new(),
         })
+    }
+
+    /// The same with the buttons that guests have, and the signals that all see now. The last
+    /// of them is the newest. Of too many, the oldest are left out.
+    #[must_use]
+    pub fn with_signals(mut self, signals: Signals, mut sent: Vec<Sent>) -> Self {
+        sent.drain(..sent.len().saturating_sub(MOST_GUESTS));
+        (self.signals, self.sent) = (signals, sent);
+        self
     }
 
     /// Grows with every state. A lower one is old, however late it comes.
@@ -143,6 +160,19 @@ impl TalkState {
     pub const fn last(&self) -> Option<&Deed> {
         self.last.as_ref()
     }
+
+    /// What guests can tell with one press. None from a host that knows no signals.
+    #[must_use]
+    pub fn signals(&self) -> &[Signal] {
+        self.signals.all()
+    }
+
+    /// What guests have told a moment ago, the newest last. It belongs on the screen for as
+    /// long as it is in here.
+    #[must_use]
+    pub fn sent(&self) -> &[Sent] {
+        &self.sent
+    }
 }
 
 impl TryFrom<Raw> for TalkState {
@@ -152,6 +182,7 @@ impl TryFrom<Raw> for TalkState {
         Self::new(
             it.number, it.shown, it.time, it.host, it.guests, it.control, it.last,
         )
+        .map(|state| state.with_signals(it.signals, it.sent))
         .ok_or("the list of guests makes no sense")
     }
 }

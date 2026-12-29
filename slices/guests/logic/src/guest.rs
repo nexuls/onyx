@@ -6,7 +6,8 @@
 use std::time::{Duration, Instant};
 
 use onyx_talk::{
-    Act, Action, FromGuest, FromHost, GuestId, GuestName, Outcome, Pass, Scene, TalkState, View,
+    Act, Action, FromGuest, FromHost, GuestId, GuestName, Outcome, Pass, Scene, SignalWords,
+    TalkState, View,
 };
 
 use crate::visit::{self, Sit, Visit};
@@ -16,6 +17,9 @@ mod tests;
 
 /// Waiting is worth words after that.
 const LONG: Duration = Duration::from_secs(1);
+/// The host takes no signals that follow each other sooner. It is a little more than there,
+/// since one can be on its way for longer than the next.
+const REST: Duration = Duration::from_secs(4);
 
 /// Somebody who wants to be in the talk, or is.
 #[derive(Debug)]
@@ -37,6 +41,8 @@ pub struct Seat {
     act: Option<(Act, Instant)>,
     /// What became of the last one.
     outcome: Option<Outcome>,
+    /// When the last signal was sent.
+    signalled: Option<Instant>,
 }
 
 /// Whether a button has done something already.
@@ -59,6 +65,7 @@ impl Sit for Seat {
             acts,
             act: None,
             outcome: None,
+            signalled: None,
         }
     }
 
@@ -152,6 +159,15 @@ impl Guest {
         Some(FromGuest::Act(act))
     }
 
+    /// Tells something with one press, which needs no control. The message has to be sent.
+    /// `None` while the last one is not long ago, and without a connection. It is not sent
+    /// again if it gets lost: too late, it would only confuse.
+    pub fn signal(&mut self, words: SignalWords, now: Instant) -> Option<FromGuest> {
+        let seat = self.0.seat().filter(|seat| !seat.rests(now))?;
+        seat.signalled = Some(now);
+        Some(FromGuest::Signal { words })
+    }
+
     /// The same, told by what everybody should see. `None` as well if they see it already.
     pub fn want(&mut self, slide: u32, scene: Scene, now: Instant) -> Option<FromGuest> {
         let shown = self.0.seat()?.state()?.shown();
@@ -215,11 +231,21 @@ impl Seat {
         }
     }
 
+    /// Whether the last signal is too short ago for another one.
+    #[must_use]
+    pub fn rests(&self, now: Instant) -> bool {
+        let is_new = |at| now.saturating_duration_since(at) < REST;
+        self.signalled.is_some_and(is_new)
+    }
+
     /// What became of the last act, once the host has answered.
     #[must_use]
     pub const fn outcome(&self) -> Option<Outcome> {
         self.outcome
     }
+
+    /// So long nothing can be signalled after a signal.
+    pub const REST: Duration = REST;
 
     /// Takes a state, unless a newer one was there before.
     fn follow(&mut self, state: TalkState, now: Instant) {

@@ -32,15 +32,7 @@ impl GuestName {
     ///
     /// Tells if nothing is left, or too much.
     pub fn parse(typed: &str) -> Result<Self, NameError> {
-        let words = typed.split(|it: char| it.is_whitespace() || it.is_control());
-        let words = words.map(|word| word.chars().filter(|it| !is_hidden(*it)).collect());
-        let words: Vec<String> = words.filter(|word: &String| !word.is_empty()).collect();
-        let name = words.join(" ");
-        match name.chars().count() {
-            0 => Err(NameError::Empty),
-            1..=Self::LONGEST => Ok(Self(name)),
-            _ => Err(NameError::TooLong),
-        }
+        one_line(typed, Self::LONGEST).map(Self)
     }
 
     /// The name.
@@ -62,6 +54,19 @@ impl GuestName {
     #[must_use]
     pub fn is_like(&self, other: &Self) -> bool {
         self.0.to_lowercase() == other.0.to_lowercase()
+    }
+}
+
+/// What can be seen of a text, in one line, with at most so many letters.
+pub(crate) fn one_line(typed: &str, longest: usize) -> Result<String, NameError> {
+    let words = typed.split(|it: char| it.is_whitespace() || it.is_control());
+    let words = words.map(|word| word.chars().filter(|it| !is_hidden(*it)).collect());
+    let words: Vec<String> = words.filter(|word: &String| !word.is_empty()).collect();
+    let line = words.join(" ");
+    match line.chars().count() {
+        0 => Err(NameError::Empty),
+        letters if letters <= longest => Ok(line),
+        _ => Err(NameError::TooLong),
     }
 }
 

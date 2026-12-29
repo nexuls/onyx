@@ -1,4 +1,4 @@
-//! The rules of a talk with guests (TLK-02 to TLK-05): who is in, who has control, and what
+//! The rules of a talk with guests (TLK-02 to TLK-08): who is in, who has control, and what
 //! becomes of what they do.
 //!
 //! [`Host`] is the side of the speaker, and decides everything. [`Guest`] is the other side,
@@ -21,6 +21,7 @@ mod host_name;
 mod invitation;
 #[cfg(test)]
 mod network;
+mod own_signals;
 mod qr;
 mod quality;
 mod room;
@@ -35,6 +36,7 @@ pub use host_name::HostName;
 pub use invitation::Invitation;
 /// What both sides speak.
 pub use onyx_talk as talk;
+pub use own_signals::OwnSignals;
 pub use qr::QrCode;
 pub use quality::{Grade, Loss, Quality, Way};
 pub use room::{Door, Line};

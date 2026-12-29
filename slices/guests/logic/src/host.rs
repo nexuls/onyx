@@ -19,9 +19,11 @@ use onyx_talk::{
 use crate::room::{Line, News, Post, Room};
 
 pub use self::role::{Person, Role};
+use self::signals::Signalling;
 
 mod acts;
 mod role;
+mod signals;
 #[cfg(test)]
 mod tests;
 
@@ -90,6 +92,7 @@ pub struct Host {
     /// When the time was told.
     time_at: Instant,
     last: Option<Deed>,
+    signalling: Signalling,
     /// Of the last state.
     number: u32,
     told_at: Instant,
@@ -111,6 +114,7 @@ impl Host {
             },
             time_at: now,
             last: None,
+            signalling: Signalling::default(),
             number: 0,
             told_at: now,
         }
@@ -181,6 +185,7 @@ impl Host {
             self.control = None;
             news.is_changed = true;
         }
+        news.is_changed |= self.signalling.tick(now);
         news.is_changed |= now.saturating_duration_since(self.told_at) >= AGAIN;
         self.follow(news, now)
     }
@@ -222,6 +227,8 @@ impl Host {
             self.last.clone(),
         )
         .expect("no more are let in than fit, and control goes with its guest");
+        let sent = self.signalling.sent().cloned().collect();
+        let state = state.with_signals(self.signalling.buttons.clone(), sent);
         let posts = self.room.tell_all(&FromHost::State(state));
         posts.into_iter().map(Order::from).collect()
     }

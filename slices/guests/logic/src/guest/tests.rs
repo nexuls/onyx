@@ -155,3 +155,20 @@ fn a_wish_becomes_the_nearest_way() {
     // It is on already.
     assert_eq!(inside(now).want(11, Scene::Slide, now), None);
 }
+
+/// Whoever presses again and again is not heard more often.
+#[test]
+fn a_signal_needs_no_control_but_a_rest() {
+    let now = Instant::now();
+    let mut guest = inside(now);
+    guest.hear(state(2, 11, None), now);
+    let words = || SignalWords::parse("Question").unwrap();
+    let message = Some(FromGuest::Signal { words: words() });
+    assert_eq!(guest.signal(words(), now), message);
+    assert_eq!(guest.signal(words(), now + Duration::from_secs(3)), None);
+    assert!(seat(&guest).rests(now));
+    guest.lost();
+    assert_eq!(guest.signal(words(), now + Duration::from_secs(5)), None);
+    guest.hear(welcome(), now);
+    assert_eq!(guest.signal(words(), now + Duration::from_secs(5)), message);
+}
