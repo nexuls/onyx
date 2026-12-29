@@ -3,11 +3,14 @@
 //! Everything here comes from another computer, whose program may have been changed. So each
 //! message is read once, with limits, into types that cannot hold nonsense. This crate knows
 //! neither the network nor the rules of who may do what, which are in the slice `guests`. It
-//! depends on nothing else of Onyx, so that the page for the browser can be built from it.
+//! depends on nothing else of Onyx. The page for the browser, in `web/page`, speaks the same in
+//! a language of its own.
 //!
 //! A guest cannot say where the talk stands, only ask for a [`Action`]. Where it stands is
 //! told by the host alone, whole each time, in a [`TalkState`].
 
+mod code;
+mod frame;
 mod guest_name;
 mod message;
 mod note;
@@ -16,6 +19,8 @@ mod piece;
 mod state;
 mod view;
 
+pub use code::{Code, NoCode};
+pub use frame::{Frame, LONGEST_FRAME};
 pub use guest_name::{GuestName, NameError};
 pub use message::{Act, Action, FromGuest, FromHost, Outcome, Sorry, Unreadable};
 pub use note::Note;
