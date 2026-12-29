@@ -4,7 +4,8 @@
 #   packaging/linux/install.sh              for this user, below ~/.local
 #   sudo PREFIX=/usr/local packaging/linux/install.sh
 #
-# It builds a release first, unless ONYX_BINARY names a program that is ready.
+# In a downloaded package it takes the program from there. Otherwise it builds a
+# release first, unless ONYX_BINARY names a program that is ready.
 # The desktop finds the icon of the window by the name of the entry, so that name
 # has to stay the `app_id` in `app/onyx/src/main.rs`.
 set -eu
@@ -15,6 +16,9 @@ brand=$root/assets/brand/onyx
 icons=$prefix/share/icons/hicolor
 
 binary=${ONYX_BINARY:-}
+if [ -z "$binary" ] && [ -f "$root/onyx" ]; then
+    binary=$root/onyx
+fi
 if [ -z "$binary" ]; then
     (cd "$root" && cargo build --release -p onyx)
     binary=${CARGO_TARGET_DIR:-$root/target}/release/onyx
