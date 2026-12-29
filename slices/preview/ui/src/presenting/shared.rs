@@ -11,9 +11,21 @@ use onyx_preview::{Deck, Scene, Shade, TalkCommand};
 
 use super::{Presentation, TalkStep};
 
-/// Then a slide counts as seen also if no window has drawn it. The one for the audience may
-/// be covered, and the system does not draw those.
-const PATIENCE: Duration = Duration::from_secs(2);
+/// A window that waits longer for a frame is not in sight: it is covered, or on another
+/// workspace. The system draws those once in a second, or never. Nobody sees the slide there,
+/// so nobody has to wait for it.
+const FRAME: Duration = Duration::from_millis(100);
+/// The same for the picture of a slide, which can take long in a window that is in sight.
+const PICTURE: Duration = Duration::from_secs(2);
+
+/// What a slide needs before the audience can see it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Needs {
+    /// The window has to be drawn.
+    Frame,
+    /// Its picture has to be made.
+    Picture,
+}
 
 /// A talk that goes on, or has ended meanwhile.
 #[derive(Clone)]
@@ -69,8 +81,8 @@ pub(super) struct Shared {
     pub(super) panel: Option<(AnyView, PanelPlace)>,
     /// `None` while something is on its way.
     seen: Option<Stand>,
-    /// Does not wait for the window for ever.
-    waiting: Option<Task<()>>,
+    /// What it needs next. It does not wait for that for ever.
+    waiting: Option<(Needs, Task<()>)>,
 }
 
 impl Presentation {
@@ -90,14 +102,31 @@ impl Presentation {
     /// Something else is on its way to the audience.
     pub(super) fn leave_sight(&mut self, cx: &mut Context<Self>) {
         self.shared.seen = None;
-        self.shared.waiting = Some(cx.spawn(async move |talk, cx| {
-            cx.background_executor().timer(PATIENCE).await;
+        self.wait_for(Needs::Frame, cx);
+        cx.emit(TalkNews::Leaves);
+    }
+
+    /// Counts what is on its way as seen after a while, whatever becomes of this.
+    pub(super) fn wait_for(&mut self, needs: Needs, cx: &Context<Self>) {
+        let most = match needs {
+            Needs::Frame => FRAME,
+            Needs::Picture => PICTURE,
+        };
+        let waiting = cx.spawn(async move |talk, cx| {
+            cx.background_executor().timer(most).await;
             let _ = talk.update(cx, |talk: &mut Self, cx| {
-                log::info!("the audience may not see the slides, since no window draws them");
+                log::debug!("nobody sees the slides now: no {needs:?} in {most:?}");
                 talk.saw(talk.stand(), true, cx);
             });
-        }));
-        cx.emit(TalkNews::Leaves);
+        });
+        self.shared.waiting = Some((needs, waiting));
+    }
+
+    /// The picture is there, and a frame would show it.
+    pub(super) fn has_picture(&mut self, cx: &Context<Self>) {
+        if matches!(self.shared.waiting, Some((Needs::Picture, _))) {
+            self.wait_for(Needs::Frame, cx);
+        }
     }
 
     pub(super) const fn is_seen(&self) -> bool {

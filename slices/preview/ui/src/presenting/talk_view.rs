@@ -43,7 +43,7 @@ pub(crate) struct TalkView {
     /// Hides the pointer. Begun again whenever it moves.
     rest: Option<Task<()>>,
     _ticking: Task<()>,
-    _changed: Subscription,
+    _changed: [Subscription; 2],
 }
 
 impl TalkView {
@@ -66,8 +66,8 @@ impl TalkView {
 
     fn new(talk: Entity<Presentation>, part: Part, cx: &mut Context<Self>) -> Self {
         let focus = cx.focus_handle();
+        let current = cx.new(|cx| SlideView::new(talk.clone(), Which::Current, focus.clone(), cx));
         Self {
-            current: cx.new(|cx| SlideView::new(talk.clone(), Which::Current, focus.clone(), cx)),
             next: cx.new(|cx| SlideView::new(talk.clone(), Which::Next, focus.clone(), cx)),
             grid: None,
             strip: None,
@@ -79,7 +79,11 @@ impl TalkView {
             focus,
             rest: None,
             _ticking: Self::tick(cx),
-            _changed: cx.observe(&talk, |_, _, cx| cx.notify()),
+            _changed: [
+                cx.observe(&talk, |_, _, cx| cx.notify()),
+                Self::watch_picture(&current, cx),
+            ],
+            current,
             talk,
         }
     }

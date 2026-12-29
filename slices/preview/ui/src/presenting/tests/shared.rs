@@ -102,3 +102,38 @@ async fn others_hear_of_a_slide_when_the_audience_sees_it(cx: &mut TestAppContex
         .update(gpui_kit::Window::simulate_next_frame);
     assert_eq!(listener.news.take(), []);
 }
+
+/// The windows of tests get no second frame by themselves, like one on another workspace.
+#[gpui_kit::test]
+async fn nobody_waits_for_a_window_that_is_out_of_sight(cx: &mut TestAppContext) {
+    let mut hall = Hall::begin(9, cx).await;
+    let (handle, listener) = listen(&mut hall);
+    let hand = hall.look.hand.clone();
+    let pass = |milliseconds| {
+        hand.executor()
+            .advance_clock(Duration::from_millis(milliseconds));
+        hand.run_until_parked();
+    };
+    let mut go = |slide, empty| {
+        pass(3000);
+        listener.news.take();
+        let stand = Stand { slide, empty };
+        hall.look.hand.update(|_, cx| handle.go(stand, cx));
+    };
+    let black = Some(Shade::Black);
+    go(2, black);
+    pass(90);
+    assert_eq!(listener.news.take(), [TalkNews::Leaves]);
+    pass(20);
+    assert_eq!(listener.news.take(), [seen(2, black)]);
+
+    // A picture has to be made first, and nobody waits longer than for that.
+    go(7, None);
+    let is_seen = || listener.news.borrow().contains(&seen(7, None));
+    let waited = (0..1000).find(|_| {
+        std::thread::sleep(Duration::from_millis(1));
+        pass(1);
+        is_seen()
+    });
+    assert!(waited.is_some_and(|it| it >= 90), "{waited:?}");
+}
