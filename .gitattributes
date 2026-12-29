@@ -1,0 +1,3 @@
+# The same bytes on every system. Git for Windows would change the ends of lines, and
+# then scripts do not run and tests compare other texts.
+* text=auto eol=lf
