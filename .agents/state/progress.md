@@ -8,6 +8,12 @@ Newest entry first. Each entry says what changed, how it was checked, and what w
 
 ## Log
 
+### 2026-12-29: A plan for PDFs that many draw on
+
+A [plan](../plans/m12-shared-pdf.md) for a wish of the user. It comes after M11. Its rules differ from those of a talk, but joining is the same, so that is a part of its own now: `room` and `visit` in `onyx-guests`. Nothing else has changed.
+
+- **Checked:** the tests of before, unchanged but for imports, and seven rules taken out one by one, which tests noticed each time.
+
 ### 2026-12-29: The rules of a talk with guests
 
 Task 3 of [guests in a talk](../plans/m11-guests.md#3-protocol-and-rules). Nothing of it can be seen in the app yet.
