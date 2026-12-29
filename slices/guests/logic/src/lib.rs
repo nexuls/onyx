@@ -21,6 +21,7 @@ mod host;
 mod network;
 mod room;
 mod secret;
+mod settings;
 mod visit;
 mod wire;
 
@@ -30,4 +31,5 @@ pub use host::{Drawn, Host, Order, Person, Role};
 pub use onyx_talk as talk;
 pub use room::{Door, Line};
 pub use secret::{new_code, new_pass};
+pub use settings::Settings;
 pub use wire::{Address, Direct, Heard, NoAddress, NotMet, Wire};
