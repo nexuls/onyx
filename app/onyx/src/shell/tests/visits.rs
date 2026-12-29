@@ -2,9 +2,9 @@
 
 use std::time::Duration;
 
-use onyx_guests::talk::{Detail, Whole};
+use onyx_guests::talk::{Change, Detail, Mark, Place, Tint, Whole};
 use onyx_guests_ui::Visiting;
-use onyx_guests_ui::testing::pretended::{admit, lose, measure, send_slide, show};
+use onyx_guests_ui::testing::pretended::{admit, draw, lose, measure, send_slide, show};
 use onyx_guests_ui::testing::{Silence, set_silent_meeting_point};
 use onyx_preview::testing::{read_here, slide_picture};
 use onyx_workbench::TabContent;
@@ -114,6 +114,34 @@ async fn a_guest_with_control_asks_for_slides(cx: &mut TestAppContext) {
     assert!(shows(seat.window, waits, cx));
     cx.update(|cx| show(&seat.visiting, (3, 9), true, cx));
     assert!(shows(seat.window, "4 / 9", cx));
+}
+
+/// Tools are only there if the Onyx of the speaker can draw for guests.
+#[gpui_kit::test]
+async fn a_guest_sees_what_is_drawn(cx: &mut TestAppContext) {
+    let tree = Tree::new(&[]);
+    let seat = sit(&tree, true, cx).await;
+    assert!(!shows(seat.window, "Pen", cx));
+    let words = Mark::Text {
+        at: Place(2000, 2000),
+        words: "Look here".to_owned(),
+        tint: Tint::Blue,
+        height: 3240,
+        length: 14_000,
+    };
+    let marks = Change::Marks {
+        slide: 2,
+        at: 0,
+        gone: 0,
+        marks: vec![words],
+    };
+    cx.update(|cx| draw(&seat.visiting, vec![Change::Blank, marks], cx));
+    assert!(shows(seat.window, "Look here", cx));
+    assert!(shows(seat.window, "Pen", cx));
+    press(seat.window, "d", cx);
+    assert!(shows(seat.window, "Undo", cx));
+    cx.update(|cx| show(&seat.visiting, (2, 9), false, cx));
+    assert!(shows(seat.window, "Look here", cx) && !shows(seat.window, "Pen", cx));
 }
 
 #[gpui_kit::test]

@@ -17,9 +17,11 @@ use onyx_preview::Shade;
 use onyx_preview_ui::{GuestStand, GuestTalk, PanelPlace, Stand};
 use onyx_ui::{Shortcut, ShortcutGroup, main_key};
 
+use self::drawing::Drawing;
 use self::slides::Slides;
 use crate::sharing::usual_meeting_point;
 
+mod drawing;
 mod farewell;
 mod slides;
 
@@ -55,7 +57,8 @@ pub(crate) struct VisitView {
     panel: Entity<VisitPanel>,
     slides: Slides,
     /// While the guest is in, and the first slides are known.
-    talk: Option<(GuestTalk, Subscription)>,
+    talk: Option<(GuestTalk, [Subscription; 2])>,
+    drawing: Drawing,
     /// Where the panel is now.
     place: Option<PanelPlace>,
     /// Shows what was told about many slides at once.
@@ -92,6 +95,7 @@ impl VisitView {
             visiting,
             slides: Slides::default(),
             talk: None,
+            drawing: Drawing::default(),
             place: None,
             renewing: None,
             title: title(None),
@@ -169,6 +173,7 @@ impl VisitView {
                     }));
                 }
             }
+            VisitEvent::Drawn => self.show_drawings(cx),
             VisitEvent::Picture(picture) => {
                 self.slides.take(picture);
                 self.count(cx);
@@ -187,12 +192,14 @@ impl VisitView {
         match &self.talk {
             None => {
                 let talk = GuestTalk::begin(slides, now, cx);
-                let wishes = talk.on_wish(cx, Self::wish);
+                let hand = [talk.on_wish(cx, Self::wish), talk.on_touch(cx, Self::touch)];
                 let button = AnyView::from(self.buttons.clone());
                 talk.handle().set_button(button, cx);
                 let banner = cx.new(|cx| SignalBanner::of_visit(self.visiting.clone(), cx));
                 talk.handle().set_banner(AnyView::from(banner), cx);
-                self.talk = Some((talk, wishes));
+                self.talk = Some((talk, hand));
+                self.drawing = Drawing::default();
+                self.show_drawings(cx);
                 cx.notify();
             }
             Some((talk, _)) if has_new_slides => talk.renew(slides, now, cx),
@@ -219,6 +226,7 @@ impl VisitView {
             passed: visiting.time(cx.background_executor().now())?,
             is_running: state.time().is_running,
             has_control: visiting.has_control(),
+            may_draw: visiting.may_draw(),
         })
     }
 

@@ -21,6 +21,7 @@ mod sharing;
 mod shell;
 mod start;
 mod tab;
+mod talk_ink;
 mod terminal;
 mod thumbnails;
 mod trust;

@@ -3,8 +3,9 @@
 
 use std::time::Duration;
 
+use onyx_guests::talk::{Place, Thickness, Tint, Touch, Written};
 use onyx_guests_ui::Sharing;
-use onyx_guests_ui::testing::{knock, measure, next, set_silent_meeting_point, signal};
+use onyx_guests_ui::testing::{knock, measure, next, set_silent_meeting_point, signal, touch};
 use onyx_settings::General;
 use onyx_ui::change_settings;
 
@@ -39,6 +40,48 @@ async fn a_guest_with_control_changes_the_slide_for_the_audience(cx: &mut TestAp
     wait_for_label(window, "Present", cx);
     assert!(!cx.update(|cx| sharing.read(cx).is_shared()));
     assert!(cx.update(|cx| crate::sharing::guests(cx)).is_none());
+}
+
+/// What a guest writes is drawn by this computer, where the audience and the speaker see it.
+#[gpui_kit::test]
+async fn what_a_guest_draws_is_seen_by_the_audience(cx: &mut TestAppContext) {
+    let tree = Tree::new(&[]);
+    let _silence = cx.update(set_silent_meeting_point);
+    let (window, _shell) = begin(&tree, cx).await;
+    click(window, "Remote control", cx);
+    let sharing = guests(cx);
+    cx.update(|cx| knock(&sharing, 1, "Mira", cx));
+    click(window, "Admit Mira", cx);
+    // No window is drawn by itself here, so the talk waits until it counts as seen.
+    cx.executor().advance_clock(Duration::from_secs(3));
+    let write = Touch::Write {
+        at: Place(2000, 2000),
+        words: Written::parse("Look here"),
+        tint: Tint::Blue,
+        thickness: Thickness::Medium,
+        length: 9000,
+        instead: None,
+    };
+    let audience = cx.update(|cx| cx.windows().into_iter().find(|it| *it != window));
+    let audience = audience.unwrap();
+    let is_seen = |cx: &mut TestAppContext| {
+        cx.run_until_parked();
+        cx.update_window(audience, |_, window, cx| {
+            window.draw(cx).clear(cx);
+            !window.find_all_by_label("Look here").is_empty()
+        })
+        .unwrap()
+    };
+    // Whoever has no control draws nothing.
+    cx.update(|cx| touch(&sharing, 1, 1, vec![write.clone()], cx));
+    assert!(!is_seen(cx));
+    click(window, "Give control to Mira", cx);
+    cx.update(|cx| touch(&sharing, 1, 1, vec![Touch::Lift, write], cx));
+    assert!(is_seen(cx));
+    // The numbers go on where the last ones ended.
+    let undo = vec![Touch::Lift, Touch::Lift, Touch::Undo];
+    cx.update(|cx| touch(&sharing, 1, 1, undo, cx));
+    assert!(!is_seen(cx));
 }
 
 /// What a guest tells is for the speaker. The audience sees nothing but the slides.

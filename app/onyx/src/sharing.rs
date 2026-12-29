@@ -1,4 +1,4 @@
-//! Connects a presentation with the guests who see it from another place (TLK-02, TLK-03, TLK-08).
+//! Connects a presentation with the guests who see it from another place (TLK-02, TLK-03, TLK-08, TLK-09).
 //!
 //! The two slices know nothing of each other. [`SharedTalk`] tells the guests what the
 //! audience sees, has the presentation do what a guest wants, and makes the pictures of the
@@ -15,8 +15,11 @@ use onyx_preview_ui::{PanelPlace, Stand, TalkHandle, TalkNews};
 use onyx_settings::General;
 use onyx_ui::{ActiveSettings as _, follow_settings};
 
+use self::drawing::Drawing;
 use self::order::nearest;
+use crate::talk_ink::told_touch;
 
+mod drawing;
 mod order;
 
 /// The presentation that goes on, with its guests.
@@ -27,6 +30,8 @@ pub(crate) struct SharedTalk {
     panel: Entity<GuestsPanel>,
     /// Makes the pictures. Runs only while the talk is shared.
     pictures: Task<()>,
+    /// What guests were told of drawings.
+    drawing: Drawing,
     /// Where the panel is now.
     place: Option<PanelPlace>,
     _events: [Subscription; 6],
@@ -119,7 +124,7 @@ impl SharedTalk {
                 let ending = shared.sharing.update(cx, Sharing::end);
                 cx.set_global(Now::Ending(ending));
             }),
-            cx.subscribe(&sharing, |shared, _, event, cx| shared.obey(*event, cx)),
+            cx.subscribe(&sharing, |shared, _, event, cx| shared.obey(event, cx)),
             follow_settings::<Settings, _>(cx, |shared, cx| shared.describe(cx)),
             cx.observe(&sharing, |shared, _, cx| shared.arrange(cx)),
             follow_settings::<General, _>(cx, |shared, cx| shared.sign(cx)),
@@ -139,6 +144,7 @@ impl SharedTalk {
             talk,
             sharing,
             pictures: Task::ready(()),
+            drawing: Drawing::default(),
             _events: events,
         }
     }
@@ -180,6 +186,7 @@ impl SharedTalk {
                 self.sharing
                     .update(cx, |it, cx| it.time(passed, is_running, cx));
             }
+            TalkNews::Drawn => self.tell_drawings_soon(cx),
             TalkNews::Deck => {
                 let count = whole(self.talk.deck(cx).pages().len());
                 self.sharing.update(cx, |it, _| it.renew(count));
@@ -188,9 +195,14 @@ impl SharedTalk {
         }
     }
 
-    fn obey(&mut self, event: SharingEvent, cx: &mut Context<Self>) {
+    fn obey(&mut self, event: &SharingEvent, cx: &mut Context<Self>) {
         match event {
-            SharingEvent::Began => self.give_slides(cx),
+            SharingEvent::Began => {
+                self.give_slides(cx);
+                self.tell_all_drawings(cx);
+            }
+            SharingEvent::Touched(touch) => self.talk.touch(told_touch(touch), cx),
+            SharingEvent::Rested => self.talk.rest(cx),
             SharingEvent::Ended => self.pictures = Task::ready(()),
             SharingEvent::Wanted(view) => {
                 let Ok(slide) = usize::try_from(view.slide()) else {

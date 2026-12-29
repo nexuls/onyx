@@ -1,8 +1,10 @@
 //! Pictures of the talk of somebody else, from the code to the last word.
 
 use onyx_guests::Gone;
-use onyx_guests::talk::Detail;
-use onyx_guests_ui::testing::pretended::{admit, join, lose, measure, send_slide, show, signal};
+use onyx_guests::talk::{Change, Detail, Figure, Mark, Place, Tint};
+use onyx_guests_ui::testing::pretended::{
+    admit, draw, join, lose, measure, send_slide, show, signal,
+};
 use onyx_guests_ui::testing::set_silent_meeting_point;
 use onyx_guests_ui::{Front, Visiting};
 use onyx_preview::testing::read_here;
@@ -35,6 +37,52 @@ fn save_visit(
     save_when(name, window, look, &tree.path(), prepare, ready, |_, _| {});
 }
 
+/// What is drawn in the pictures, by hand and with tools. Slides are 960 points wide.
+fn drawn(slide: u32) -> Vec<Change> {
+    let width = 324;
+    let around = (0..=40_u8).map(|i| {
+        let (sin, cos) = (f64::from(i) * 0.16).sin_cos();
+        #[expect(clippy::cast_possible_truncation, reason = "it is on the slide")]
+        Place(
+            (30_000.0 + cos * 14_000.0) as i32,
+            (20_000.0 + sin * 8000.0) as i32,
+        )
+    });
+    let marks = vec![
+        Mark::Stroke {
+            points: around.collect(),
+            tint: Tint::Red,
+            width,
+        },
+        Mark::Shape {
+            figure: Figure::Arrow,
+            from: Place(70_000, 42_000),
+            to: Place(47_000, 27_000),
+            tint: Tint::Blue,
+            width,
+        },
+        Mark::Text {
+            at: Place(62_000, 43_000),
+            words: "Look here".to_owned(),
+            tint: Tint::Blue,
+            height: 3240,
+            length: 15_000,
+        },
+    ];
+    let marks = Change::Marks {
+        slide,
+        at: 0,
+        gone: 0,
+        marks,
+    };
+    let dots = Change::Dots {
+        slide,
+        speaker: None,
+        guest: Some(Place(20_000, 40_000)),
+    };
+    vec![Change::Blank, marks, dots]
+}
+
 fn watch(visiting: &Entity<Visiting>, has_control: bool, cx: &mut App) {
     join(visiting, "Jonas", cx);
     admit(visiting, cx);
@@ -60,6 +108,26 @@ fn save_screenshots_of_the_way_into_a_talk() {
         watch(it, false, cx);
         it.update(cx, |it, cx| it.leave(cx).detach());
     });
+}
+
+#[test]
+#[ignore = "writes files, and needs a graphics driver"]
+fn save_screenshots_of_drawing_in_a_visit() {
+    let (dark, light) = (Appearance::Dark, Appearance::Light);
+    let large = (1280.0, 760.0);
+    save_visit("visit-drawn", large, dark, |it, cx| {
+        watch(it, false, cx);
+        draw(it, drawn(1), cx);
+    });
+    for (name, room, look) in [
+        ("visit-pen", large, light),
+        ("visit-pen-narrow", (760.0, 800.0), dark),
+    ] {
+        save_visit(name, room, look, |it, cx| {
+            watch(it, true, cx);
+            draw(it, drawn(1), cx);
+        });
+    }
 }
 
 #[test]
