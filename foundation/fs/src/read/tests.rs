@@ -63,9 +63,6 @@ fn one_entry_is_read_like_the_whole_folder() {
 
 #[cfg(unix)]
 mod unix {
-    use std::ffi::OsStr;
-    use std::os::unix::ffi::OsStrExt as _;
-
     use super::*;
 
     #[test]
@@ -89,8 +86,13 @@ mod unix {
         assert_eq!(target("to-itself"), EntryKind::Link(LinkTarget::Broken));
     }
 
+    /// The file system of macOS refuses such names.
+    #[cfg(not(target_vendor = "apple"))]
     #[test]
     fn names_that_are_not_text_are_listed() {
+        use std::ffi::OsStr;
+        use std::os::unix::ffi::OsStrExt as _;
+
         let tree = Tree::new(&[]);
         let raw = OsStr::from_bytes(b"caf\xE9");
         std::fs::File::create_new(tree.path().as_path().join(raw)).unwrap();

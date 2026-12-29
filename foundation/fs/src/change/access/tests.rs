@@ -145,7 +145,13 @@ fn differences_that_nobody_touched_stay() {
 fn a_missing_file_is_named_and_the_rest_goes_on() {
     use std::os::unix::ffi::OsStrExt as _;
     let tree = Tree::new(&["a", "b"]);
-    let odd = std::ffi::OsStr::from_bytes(b"\xff\xfe");
+    // The file system of macOS refuses names that are not text.
+    let odd: &[u8] = if cfg!(target_vendor = "apple") {
+        "odd ä".as_bytes()
+    } else {
+        b"\xff\xfe"
+    };
+    let odd = std::ffi::OsStr::from_bytes(odd);
     std::fs::File::create_new(tree.at("").join(odd)).unwrap();
     let long = "x".repeat(255);
     tree.write(&long, "");
