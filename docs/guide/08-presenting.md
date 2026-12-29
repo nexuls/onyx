@@ -63,6 +63,9 @@ Somebody in another place can follow the slides in a browser, and change them if
 - **Guests get pictures of the slides, never the file.** What you draw does not reach them yet.
 - **You are "Host" for your guests.** The pencil on your card changes that name, and Onyx remembers it.
 - **The tab Notes** shows who has control, who asks for it and who wants to join, above your notes. Guests have the same two tabs.
+- **The status bar** tells how good the connection is: for the guest with control, and otherwise for the worst one. Click it for all numbers. Guests have the same line at the foot of their page. Without status bars, the button above says whether it is good, fair or poor.
+  - **Latency** is the time there and back. **Slide change** is what a guest feels: from pressing "Next" until your audience sees it and the guest knows.
+  - **Through the meeting point** is slower than **direct**. It is used when the networks allow nothing else.
 - **Your notes** go to all guests. Switch off "Guests see my notes" if they should not.
 - **If a guest loses the connection,** they come back by themselves. Control waits for them for 20 seconds.
 - **If you lose yours,** the slides go on as if nothing had happened.
