@@ -32,6 +32,7 @@ mod foot;
 mod geode;
 mod geodes;
 mod git;
+mod guests;
 mod history;
 mod passage;
 mod pins;

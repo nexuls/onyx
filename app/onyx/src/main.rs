@@ -17,6 +17,7 @@ mod own_app;
 mod question;
 mod reader;
 mod settings;
+mod sharing;
 mod shell;
 mod start;
 mod tab;
@@ -99,6 +100,7 @@ fn main() {
                     let mut memory = memory;
                     memory.share(cx);
                     in_effect::init(cx);
+                    sharing::init(cx);
                     let tabs = start.tabs(&mut memory, &cx.settings());
                     let memory = cx.new(|_| memory);
                     let remembered = memory.clone();

@@ -6158,6 +6158,8 @@ dependencies = [
  "onyx-geode-ui",
  "onyx-git",
  "onyx-git-ui",
+ "onyx-guests",
+ "onyx-guests-ui",
  "onyx-places",
  "onyx-places-ui",
  "onyx-platform",

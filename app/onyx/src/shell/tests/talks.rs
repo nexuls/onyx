@@ -8,7 +8,10 @@ use super::transfers::press;
 use super::*;
 
 /// The window with a document in its second tab, which is presented.
-async fn begin(tree: &Tree, cx: &mut TestAppContext) -> (AnyWindowHandle, Entity<Shell>) {
+pub(super) async fn begin(
+    tree: &Tree,
+    cx: &mut TestAppContext,
+) -> (AnyWindowHandle, Entity<Shell>) {
     read_here();
     tree.write("paper.pdf", &pdf(9));
     let (window, shell) = open(tree.path(), cx).await;

@@ -1,5 +1,6 @@
 //! Pictures of the speaker view, in wide panes and in small ones.
 
+use onyx_guests_ui::testing::{admit, ask, knock, meet, open_panel, set_silent_meeting_point};
 use onyx_preview::testing::{FakeOffice, pdf, read_here, set_office, slides};
 
 use super::*;
@@ -12,6 +13,18 @@ const NOTES: &[&str] = &[
 ];
 
 fn save_talk(name: &str, room: (f32, f32), look: Appearance, file: &str, keys: &'static str) {
+    save_talk_after(name, room, look, file, keys, |_| {});
+}
+
+/// The same after something else has happened.
+fn save_talk_after(
+    name: &str,
+    room: (f32, f32),
+    look: Appearance,
+    file: &str,
+    keys: &'static str,
+    happen: fn(&mut App),
+) {
     read_here();
     let tree = Tree::new(&[]);
     tree.write("paper.pdf", &pdf(12));
@@ -42,6 +55,7 @@ fn save_talk(name: &str, room: (f32, f32), look: Appearance, file: &str, keys: &
                 for key in keys.split_whitespace() {
                     window.dispatch_keystroke(Keystroke::parse(key).unwrap(), cx);
                 }
+                happen(cx);
             });
         })
         .detach();
@@ -78,4 +92,72 @@ fn save_screenshots_of_a_small_speaker_view() {
     save_talk("talk-narrow", (760.0, 800.0), light, "talk.odp", "right");
     save_talk("talk-low", (1000.0, 340.0), dark, "talk.odp", "b");
     save_talk("talk-small", (700.0, 480.0), dark, "paper.pdf", "");
+}
+
+/// Shares the talk, with nobody there.
+fn share(cx: &mut App) {
+    // For as long as the pictures are made.
+    std::mem::forget(set_silent_meeting_point(cx));
+    let sharing = crate::sharing::guests(cx).unwrap();
+    open_panel(&sharing, cx);
+    meet(&sharing, cx);
+}
+
+/// Three guests are in, and one waits.
+fn share_with_guests(cx: &mut App) {
+    share(cx);
+    let sharing = crate::sharing::guests(cx).unwrap();
+    for (line, name) in (1..).zip(["Mira", "Jonas Albrecht", "Phone at the back"]) {
+        knock(&sharing, line, name, cx);
+        admit(&sharing, name, line == 1, cx);
+    }
+    ask(&sharing, 2, cx);
+    knock(&sharing, 4, "Tomoko", cx);
+}
+
+fn share_nowhere(cx: &mut App) {
+    let sharing = crate::sharing::guests(cx).unwrap();
+    open_panel(&sharing, cx);
+}
+
+#[test]
+#[ignore = "writes files, and needs a graphics driver"]
+fn save_screenshots_of_a_shared_talk() {
+    let (dark, light) = (Appearance::Dark, Appearance::Light);
+    let (large, odp) = ((1280.0, 760.0), "talk.odp");
+    save_talk_after("guests-none", large, dark, odp, "right", share);
+    save_talk_after("guests-dark", large, dark, odp, "right", share_with_guests);
+    save_talk_after(
+        "guests-light",
+        large,
+        light,
+        odp,
+        "right",
+        share_with_guests,
+    );
+    save_talk_after("guests-nowhere", large, light, odp, "", share_nowhere);
+}
+
+#[test]
+#[ignore = "writes files, and needs a graphics driver"]
+fn save_screenshots_of_a_small_shared_talk() {
+    let (dark, light) = (Appearance::Dark, Appearance::Light);
+    let odp = "talk.odp";
+    save_talk_after(
+        "guests-narrow",
+        (760.0, 800.0),
+        light,
+        odp,
+        "",
+        share_with_guests,
+    );
+    save_talk_after(
+        "guests-low",
+        (1000.0, 340.0),
+        dark,
+        odp,
+        "",
+        share_with_guests,
+    );
+    save_talk_after("guests-small", (700.0, 480.0), dark, "paper.pdf", "", share);
 }

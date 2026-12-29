@@ -8,6 +8,7 @@ use super::Section;
 use crate::settings::SettingsView;
 use crate::settings::asking::button;
 use crate::settings::choices::{Choices, Field, Shared, at, number_at};
+use crate::settings::inputs::field;
 use crate::settings::setting::Setting;
 
 pub(super) fn sections(view: &SettingsView, cx: &App) -> Vec<Section> {
@@ -93,7 +94,33 @@ pub(super) fn sections(view: &SettingsView, cx: &App) -> Vec<Section> {
                 .words("cache delete empty"),
             ],
         ),
+        remote_control(view, cx),
     ]
+}
+
+fn remote_control(view: &SettingsView, cx: &App) -> Section {
+    let guests = Choices::<onyx_guests::Settings, _>::of(Shared, cx);
+    let meeting = view.inputs.meeting.clone();
+    Section::new(
+        "Remote control of presentations",
+        vec![
+            guests
+                .custom("Meeting point", at!(meeting), move |_, _| {
+                    field(&meeting, "Meeting point")
+                })
+                .about(
+                    "Guests find you there, and get their page from it. Empty for the usual one.",
+                )
+                .words("share guests server address cloudflare link code"),
+            guests
+                .switch("Connect directly to guests", at!(is_direct))
+                .about("Faster, but the guests you admit learn your IP address.")
+                .words("share guests peer privacy network"),
+            guests
+                .switch("Guests see my notes", at!(shows_notes))
+                .words("share speaker"),
+        ],
+    )
 }
 
 fn megabytes(count: u32) -> String {

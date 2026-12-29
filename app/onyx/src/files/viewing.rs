@@ -10,6 +10,7 @@ use onyx_properties_ui::ShowProperties;
 
 use super::{Files, FilesEvent};
 use crate::own_app::View;
+use crate::sharing;
 use crate::tab::TabView;
 
 impl Files {
@@ -153,7 +154,12 @@ impl Files {
                 };
                 match step {
                     // Nothing may take its place now.
-                    TalkStep::Began => Self::keep(&tab, cx),
+                    TalkStep::Began => {
+                        Self::keep(&tab, cx);
+                        if let Some(talk) = viewer.read(cx).talk(cx) {
+                            sharing::follow(talk, cx);
+                        }
+                    }
                     TalkStep::SpeakerWanted => cx.emit(FilesEvent::TabWanted(tab)),
                     TalkStep::Ended => {}
                 }

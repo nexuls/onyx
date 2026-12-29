@@ -13,6 +13,7 @@ use gpui_kit::{App, Context, Entity, IntoElement, Subscription, Window, div, px}
 use onyx_appearance::Settings as Looks;
 use onyx_appearance_ui::AppearanceModel;
 use onyx_core::CommandLine;
+use onyx_guests::{Address, Settings as Guests};
 use onyx_player::Habits;
 use onyx_terminal::Settings as Shells;
 use onyx_theme::Color;
@@ -20,6 +21,7 @@ use onyx_ui::follow_settings_in;
 
 use super::SettingsView;
 use super::choices::{Shared, Source};
+use crate::sharing::MEETING_POINT;
 
 type Sync = Rc<dyn Fn(&mut Window, &mut App)>;
 
@@ -28,6 +30,8 @@ pub(super) struct Inputs {
     pub(super) terminal: Entity<InputState>,
     pub(super) language: Entity<InputState>,
     pub(super) accent: Entity<InputState>,
+    /// Where the guests of a presentation find it.
+    pub(super) meeting: Entity<InputState>,
     _events: Vec<Subscription>,
 }
 
@@ -128,11 +132,30 @@ impl Inputs {
         events.push(cx.observe_in(appearance, window, move |_, _, window, cx| {
             sync(window, cx);
         }));
+        let meeting = Spelling::<Guests> {
+            get: |guests| {
+                let meeting = guests.meeting.as_ref();
+                meeting.map_or(String::new(), ToString::to_string)
+            },
+            set: |guests, text| {
+                let meeting = Address::parse(text).ok();
+                if meeting.is_some() || text.trim().is_empty() {
+                    guests.meeting = meeting;
+                }
+            },
+        };
+        let (meeting, sync) = text(Shared, meeting, MEETING_POINT, &mut events, window, cx);
+        events.push(follow_settings_in::<Guests, _>(
+            window,
+            cx,
+            move |_, window, cx| sync(window, cx),
+        ));
         Self {
             shell,
             terminal,
             language,
             accent,
+            meeting,
             _events: events,
         }
     }
