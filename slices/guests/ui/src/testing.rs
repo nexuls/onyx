@@ -1,0 +1,94 @@
+//! Guests who are only pretended, for tests and pictures. Nothing leaves this computer.
+
+use std::net::TcpListener;
+
+use gpui_kit::{App, Entity};
+use onyx_guests::talk::{Act, Action, FromGuest, GuestName, VERSION};
+use onyx_guests::{Address, Heard, Line, Settings};
+use onyx_ui::change_settings;
+
+use crate::Sharing;
+
+/// A meeting point that takes calls and never answers, while this is kept.
+pub struct Silence(#[expect(dead_code, reason = "is kept to go on")] TcpListener);
+
+/// Has talks shared through such a meeting point.
+///
+/// # Panics
+///
+/// If the system gives us no socket.
+#[must_use]
+pub fn set_silent_meeting_point(cx: &mut App) -> Silence {
+    let listener = TcpListener::bind("127.0.0.1:0").expect("a socket");
+    let port = listener.local_addr().expect("its address").port();
+    let address = Address::parse(&format!("http://127.0.0.1:{port}")).ok();
+    change_settings::<Settings>(cx, |it| it.meeting = address);
+    Silence(listener)
+}
+
+fn hear(sharing: &Entity<Sharing>, heard: Heard, cx: &mut App) {
+    sharing.update(cx, |it, cx| it.hear(heard, cx));
+}
+
+/// The meeting point has answered.
+pub fn meet(sharing: &Entity<Sharing>, cx: &mut App) {
+    hear(sharing, Heard::Met, cx);
+}
+
+/// Somebody is at the door.
+///
+/// # Panics
+///
+/// If nobody can have that name.
+pub fn knock(sharing: &Entity<Sharing>, line: u64, name: &str, cx: &mut App) {
+    let name = GuestName::parse(name).expect("a name");
+    let words = FromGuest::Join {
+        version: VERSION,
+        name,
+    };
+    hear(sharing, Heard::Said(Line(line), words), cx);
+}
+
+/// A guest would like to have control.
+pub fn ask(sharing: &Entity<Sharing>, line: u64, cx: &mut App) {
+    hear(
+        sharing,
+        Heard::Said(Line(line), FromGuest::AskForControl),
+        cx,
+    );
+}
+
+/// A guest presses the button for the next slide, for the first time. What they saw is told
+/// by its number, and the first one has 1.
+pub fn next(sharing: &Entity<Sharing>, line: u64, seen: u32, cx: &mut App) {
+    let act = Act {
+        number: 1,
+        seen,
+        action: Action::Next,
+    };
+    hear(sharing, Heard::Said(Line(line), FromGuest::Act(act)), cx);
+}
+
+/// The speaker opens the panel, and shares the talk with that.
+pub fn open_panel(sharing: &Entity<Sharing>, cx: &mut App) {
+    sharing.update(cx, |it, cx| {
+        it.start(cx);
+        it.toggle_panel(cx);
+    });
+}
+
+/// The speaker lets a guest in, and gives them control if they are the one.
+pub fn admit(sharing: &Entity<Sharing>, name: &str, has_control: bool, cx: &mut App) {
+    sharing.update(cx, |it, cx| {
+        let mut people = it.host().into_iter().flat_map(onyx_guests::Host::people);
+        let id = people
+            .find(|it| it.name().as_str() == name)
+            .map(onyx_guests::Person::id);
+        if let Some(id) = id {
+            it.admit(id, cx);
+            if has_control {
+                it.hand_control(Some(id), cx);
+            }
+        }
+    });
+}
