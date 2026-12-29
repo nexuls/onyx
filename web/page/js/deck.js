@@ -28,9 +28,14 @@ export class Deck {
     this.number = deck;
   }
 
-  describe({ deck, slide, note }) {
+  describe({ deck, slide, size, note }) {
     const place = this.#slide(deck, slide);
-    if (place) place.note = note;
+    if (place) Object.assign(place, { size, note });
+  }
+
+  /// Width and height in points, or undefined until they have arrived.
+  size(slide) {
+    return this.#slides.get(slide)?.size;
   }
 
   add({ deck, slide, small, parts }) {

@@ -2,6 +2,8 @@
 // since only the host does that. The other half, with tests for bad networks, is
 // slices/guests/logic/src/guest.rs. Times are in milliseconds.
 
+import { Board, Touches } from "./board.js";
+
 const VERSION = 1;
 /// An answer that takes longer was lost, or its question was.
 const AGAIN = 2000;
@@ -20,6 +22,11 @@ export class Guest {
   outcome = null;
   /// From pressing until the audience had the slide, the last time. null before.
   delay = null;
+  /// What is drawn. null until the host tells, and an older one never does.
+  board = null;
+  #drawn = 0;
+  #askedAt = null;
+  #touches = new Touches();
   #act = null;
   #acts = 0;
   #pass = null;
@@ -75,10 +82,15 @@ export class Guest {
         if (this.#you !== message.you) {
           this.state = null;
           this.#act = null;
+          // The changes of another guest are counted from the beginning.
+          this.board = null;
+          this.#drawn = 0;
         }
         this.#you = message.you;
         this.#pass = message.pass;
         this.#acts = Math.max(this.#acts, message.acts);
+        this.#askedAt = null;
+        this.#touches.clear();
         this.stage = "in";
         break;
       case "sorry":
@@ -97,6 +109,8 @@ export class Guest {
           this.stateAt = now;
         }
         break;
+      case "drawn":
+        return this.stage === "in" ? this.#see(message, now) : null;
       case "answer":
         if (this.#act?.number === message.number) {
           if (["done", "not_drawn"].includes(message.outcome)) this.delay = now - this.#act.since;
@@ -107,6 +121,36 @@ export class Guest {
       default:
     }
     return null;
+  }
+
+  /// Takes a change of what is drawn, if it is the next one. Otherwise asks for everything.
+  #see({ number, change }, now) {
+    if (number <= this.#drawn) return null;
+    const isNext = number === this.#drawn + 1 && this.#askedAt === null;
+    if (change === "blank") {
+      this.board = new Board();
+      this.#askedAt = null;
+    } else if (!isNext || !this.board?.take(change)) {
+      if (this.#askedAt !== null && now - this.#askedAt < AGAIN) return null;
+      this.#askedAt = now;
+      return { t: "ask_for_drawings" };
+    }
+    this.#drawn = number;
+    return null;
+  }
+
+  get canTouch() {
+    return this.hasControl && this.board !== null;
+  }
+
+  /// The hand does something on the slide. Nothing of it is drawn before the host has done so.
+  touch(touch) {
+    if (this.canTouch) this.#touches.add(touch, this.state.shown.number);
+  }
+
+  /// What the hand has done since the last time, to be sent.
+  touches() {
+    return this.stage === "in" ? this.#touches.take() : [];
   }
 
   /// A button was pressed. Gives what has to be sent. Nothing without control, and while the

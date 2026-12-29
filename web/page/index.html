@@ -43,7 +43,9 @@
         <button id="leave">Leave</button>
       </header>
       <figure id="now" aria-live="polite">
-        <img id="now-picture" alt="">
+        <img id="now-picture" alt="" draggable="false">
+        <svg id="ink" aria-hidden="true"></svg>
+        <input id="writing" maxlength="200" aria-label="Words on the slide" autocomplete="off" hidden>
         <p id="now-words"></p>
       </figure>
       <div id="sent" role="status"></div>
@@ -67,6 +69,15 @@
       <footer>
         <p id="message" role="status"></p>
         <div id="signals" role="group" aria-label="Signals to the speaker" hidden></div>
+        <div id="tools" role="toolbar" aria-label="Tools for the slide" hidden>
+          <div id="tool" role="group" aria-label="Tool"></div>
+          <div id="options">
+            <div id="steps" role="group" aria-label="Steps"></div>
+            <div id="figure" role="group" aria-label="Shape"></div>
+            <div id="tint" role="group" aria-label="Colour"></div>
+            <div id="thickness" role="group" aria-label="Width"></div>
+          </div>
+        </div>
         <div id="watching">
           <button id="ask">Ask for control</button>
         </div>

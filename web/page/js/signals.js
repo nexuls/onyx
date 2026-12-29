@@ -1,7 +1,8 @@
 // Signals: the buttons of the speaker that a guest presses, and what all of them see then.
 // The speaker chooses words, icon and colour, and this page only draws what it knows.
 
-/// Drawn by Lucide, like the icons of Onyx, with the ISC licence.
+import { icon } from "./icons.js";
+
 const SHAPES = {
   clock: ["M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20", "M12 6v6l4 2"],
   loud: [
@@ -35,19 +36,6 @@ const SHAPES = {
 /// More would cover the slide.
 const MOST = 3;
 
-function icon(symbol) {
-  const make = (name) => document.createElementNS("http://www.w3.org/2000/svg", name);
-  const picture = make("svg");
-  picture.setAttribute("viewBox", "0 0 24 24");
-  picture.setAttribute("aria-hidden", "true");
-  for (const shape of SHAPES[symbol] ?? SHAPES.bell) {
-    const path = make("path");
-    path.setAttribute("d", shape);
-    picture.append(path);
-  }
-  return picture;
-}
-
 /// Draws only what is new, so that a button keeps the focus and nothing is read aloud twice.
 function fill(place, all, draw) {
   const now = JSON.stringify(all);
@@ -62,7 +50,7 @@ export function buttons(place, signals, press) {
   fill(place, signals, ({ words, symbol, hue }) => {
     const button = document.createElement("button");
     button.dataset.hue = hue;
-    button.append(icon(symbol), words);
+    button.append(icon(SHAPES[symbol] ?? SHAPES.bell), words);
     button.addEventListener("click", () => press(words));
     return button;
   });
@@ -76,7 +64,7 @@ export function banners(place, sent) {
     words.textContent = signal.words;
     name.textContent = who;
     text.append(words, name);
-    banner.append(icon(signal.symbol), text);
+    banner.append(icon(SHAPES[signal.symbol] ?? SHAPES.bell), text);
     return banner;
   });
 }

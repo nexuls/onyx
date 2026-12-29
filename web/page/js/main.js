@@ -5,13 +5,22 @@ import { Guest } from "./guest.js";
 import * as screen from "./screen.js";
 import { readCode } from "./secret.js";
 import { Ended, Wire } from "./wire.js";
+import { Tools } from "./tools.js";
 import * as words from "./words.js";
 
 const $ = (id) => document.getElementById(id);
 const now = () => performance.now();
 
+/// What the hand does is sent that often at most, in milliseconds.
+const PAUSE = 30;
+
 /// The visit that goes on, or null.
 let visit = null;
+/// They outlive a visit, like all buttons.
+const tools = new Tools(
+  (touch) => visit?.touch(touch),
+  () => visit?.guest.state && tools.draw(visit.guest, visit.deck),
+);
 
 /// Lets a page that is loaded again come back without asking. The browser forgets it when
 /// the page is closed.
@@ -36,6 +45,7 @@ const memory = {
 
 class Visit {
   #lock = null;
+  #hand = 0;
 
   constructor(code, name, pass = null) {
     this.code = code;
@@ -80,6 +90,11 @@ class Visit {
     } else {
       this.say(this.guest.hear(message, now()));
     }
+    if (message.t === "drawn") {
+      // It comes many times in a second, and nothing but the slide changes.
+      if (this.guest.state) tools.draw(this.guest, this.deck);
+      return;
+    }
     if (message.t === "welcome") {
       memory.write({ code: this.code, name: this.guest.name, pass: this.guest.pass });
       this.wire.goDirect();
@@ -95,6 +110,18 @@ class Visit {
       this.guest.hear({ t: "sorry", why: why === Ended.over ? "over" : "full" }, now());
     }
     this.draw();
+  }
+
+  /// The hand does something on the slide. The first of it is sent at once.
+  touch(touch) {
+    this.guest.touch(touch);
+    if (!this.#hand) this.#reach();
+  }
+
+  #reach() {
+    const touches = this.guest.touches();
+    for (const touch of touches) this.say(touch);
+    this.#hand = touches.length ? setTimeout(() => this.#reach(), PAUSE) : 0;
   }
 
   act(action) {
@@ -114,6 +141,7 @@ class Visit {
         visit?.say(visit.guest.signal(words, now()));
         visit?.draw();
       });
+      tools.draw(this.guest, this.deck);
     } else if (this.hasNoHost) {
       screen.lobby("wait", "Nobody presents with this code", "Check the code. If the speaker has only lost the connection, this page goes on by itself.");
     } else if (stage === "door") {
@@ -136,6 +164,7 @@ class Visit {
     $("grid").close();
     $("numbers").hidePopover();
     clearInterval(this.beat);
+    clearTimeout(this.#hand);
     this.wire.end();
     this.#lock?.release();
     this.deck.clear();
@@ -242,8 +271,10 @@ const KEYS = {
 };
 addEventListener("keydown", (event) => {
   const { key, target } = event;
+  const isElsewhere = $("grid").open || target.closest("input, #tabs, #notes, #guests, #numbers");
+  if (!isElsewhere && tools.key(event)) return event.preventDefault();
   if (event.ctrlKey || event.altKey || event.metaKey || !visit?.guest.hasControl) return;
-  if ($("grid").open || target.closest("input, #tabs, #notes, #guests, #numbers")) return;
+  if (isElsewhere) return;
   if (key === " " && target.closest("button")) return;
   if (key === "b" || key === "w") toggle(key === "b" ? "black" : "white");
   else if (KEYS[key]) visit.act(KEYS[key]);

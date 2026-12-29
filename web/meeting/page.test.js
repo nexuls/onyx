@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { Touches } from "../page/js/board.js";
 import { Kind, Pieces, read, write } from "../page/js/frame.js";
 import { Guest } from "../page/js/guest.js";
 import { Pulse } from "../page/js/pulse.js";
@@ -97,6 +98,68 @@ test("a signal needs no control but a rest", () => {
   assert.ok(guest.canSignal(4010));
   guest.lost();
   assert.equal(guest.signal("Question", 9000), null, "nobody would hear it");
+});
+
+const stroke = (...points) => ({ t: "stroke", points, tint: "red", width: 324 });
+const drawn = (number, change) => ({ t: "drawn", number, change });
+
+test("a line is there when the host tells it, and never before", () => {
+  const guest = inTalk();
+  assert.ok(!guest.canTouch, "an older host draws nothing for guests");
+  guest.touch({ press: { brush: "eraser", at: [0, 0] } });
+  assert.deepEqual(guest.touches(), []);
+  guest.hear(drawn(1, "blank"), 0);
+  assert.ok(guest.canTouch);
+  const press = { press: { brush: { pen: { tint: "red", thickness: "thin" } }, at: [1, 2] } };
+  guest.touch(press);
+  for (const at of [[3, 4], [5, 6]]) guest.touch({ pull: { to: [at], even: false } });
+  assert.deepEqual(guest.touches(), [
+    { t: "touch", number: 1, seen: 1, touch: press },
+    { t: "touch", number: 2, seen: 1, touch: { pull: { to: [[3, 4], [5, 6]], even: false } } },
+  ]);
+  assert.deepEqual(guest.board.on(0), []);
+  guest.hear(drawn(2, { marks: { slide: 0, at: 0, gone: 0, marks: [stroke([1, 2])] } }), 0);
+  const before = guest.board.on(0)[0];
+  guest.hear(drawn(3, { grow: { slide: 0, at: 0, points: [[3, 4]] } }), 0);
+  assert.deepEqual(guest.board.on(0)[0].points, [[1, 2], [3, 4]]);
+  assert.notEqual(guest.board.on(0)[0], before, "it is painted anew");
+  guest.hear(state(2, 0, null), 0);
+  assert.ok(!guest.canTouch);
+});
+
+test("who has missed a change asks for everything", () => {
+  const guest = inTalk();
+  const marks = (...all) => ({ marks: { slide: 0, at: 0, gone: 0, marks: all } });
+  guest.hear(drawn(1, "blank"), 0);
+  assert.deepEqual(guest.hear(drawn(3, marks(stroke([1, 1]))), 10), { t: "ask_for_drawings" });
+  assert.equal(guest.hear(drawn(4, marks()), 20), null, "once is enough");
+  assert.deepEqual(guest.board.on(0), []);
+  guest.hear(drawn(5, "blank"), 30);
+  guest.hear(drawn(6, marks(stroke([1, 1]))), 30);
+  assert.equal(guest.board.on(0).length, 1);
+  assert.equal(guest.hear(drawn(2, "blank"), 40), null);
+  assert.equal(guest.board.on(0).length, 1, "an old one is late");
+});
+
+test("whoever comes as another guest sees drawings again", () => {
+  const guest = inTalk();
+  for (const number of [1, 2, 3]) guest.hear(drawn(number, "blank"), 0);
+  guest.lost();
+  guest.connected(0);
+  guest.hear({ t: "sorry", why: "unknown" }, 0);
+  guest.hear({ t: "welcome", you: 2, pass: [2], acts: 0 }, 0);
+  assert.equal(guest.board, null);
+  guest.hear(drawn(1, "blank"), 0);
+  assert.ok(guest.board);
+});
+
+test("only the last place of the laser is sent", () => {
+  const touches = new Touches();
+  for (const point of [[1, 1], [2, 2], null]) touches.add({ point }, 1);
+  assert.deepEqual(touches.take().map((it) => it.touch), [{ point: null }]);
+  const long = Array.from({ length: 65 }, (_, i) => ({ pull: { to: [[i, i]], even: false } }));
+  for (const touch of long) touches.add(touch, 1);
+  assert.deepEqual(touches.take().map((it) => [it.number, it.touch.pull.to.length]), [[2, 64], [3, 1]]);
 });
 
 test("an older state is not shown", () => {
