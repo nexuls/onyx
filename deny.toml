@@ -29,13 +29,17 @@ allow = [
 private = { ignore = true }
 
 # MPL-2.0 covers only the files of the crate itself, so it does not reach our
-# code. GPUI brings both of these in, and we use them unchanged.
+# code. GPUI brings all of these in, and we use them unchanged.
 [[licenses.exceptions]]
 crate = "cbindgen" # build tool, not part of the program
 allow = ["MPL-2.0"]
 
 [[licenses.exceptions]]
 crate = "option-ext"
+allow = ["MPL-2.0"]
+
+[[licenses.exceptions]]
+crate = "dwrote" # reads fonts, on Windows only
 allow = ["MPL-2.0"]
 
 [bans]

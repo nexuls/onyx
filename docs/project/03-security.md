@@ -73,7 +73,7 @@ This is [tested against a hostile repository](04-testing.md#the-hostile-reposito
 | Check | Result |
 | --- | --- |
 | Advisories | passed. [RUSTSEC-2026-0724](https://rustsec.org/advisories/RUSTSEC-2026-0724) in `zbus` was fixed that day with versions 5.19.1 and 6.9.0 |
-| Licenses | **failed**: `dwrote` (MPL-2.0), which GPUI needs on Windows only |
+| Licenses | passed. Three crates that come with GPUI are allowed under MPL-2.0 by name |
 | Bans | passed |
 | Sources | passed, everything comes from crates.io |
 
