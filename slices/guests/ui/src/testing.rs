@@ -9,6 +9,8 @@ use onyx_guests::{Address, Heard, Line, Loss, Quality, Settings, Way};
 use onyx_ui::change_settings;
 
 use crate::Sharing;
+/// The other side: a visit whose speaker is pretended.
+pub use crate::visit::pretended;
 
 /// A meeting point that takes calls and never answers, while this is kept.
 pub struct Silence(#[expect(dead_code, reason = "is kept to go on")] TcpListener);
