@@ -76,13 +76,15 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
-      - run: cargo clippy --locked --workspace --all-targets -- -D warnings
+      # A run takes long, so each step goes on after a failure and tells of all there are.
+      - run: cargo clippy --locked --workspace --all-targets --keep-going -- -D warnings
       - run: cargo build --locked -p onyx
+        if: ${{ !cancelled() }}
       - name: Test everything
-        if: runner.os == 'Linux'
+        if: runner.os == 'Linux' && !cancelled()
         run: cargo test --locked --workspace --no-fail-fast
       - name: Test without the interface
-        if: runner.os != 'Linux'
+        if: runner.os != 'Linux' && !cancelled()
         run: cargo xtask test logic
       # Not all of the interface works there until M10. The failures are shown, and this
       # line goes once there are none.
