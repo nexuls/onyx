@@ -26,6 +26,16 @@ pub enum WindowEdge {
     Right,
 }
 
+/// Where nobody has chosen, as on Windows. GPUI has the same, but only on Linux.
+const USUAL: WindowButtonLayout = WindowButtonLayout {
+    left: [None; 3],
+    right: [
+        Some(WindowButton::Minimize),
+        Some(WindowButton::Maximize),
+        Some(WindowButton::Close),
+    ],
+};
+
 /// What closing does.
 type OnClose = Rc<dyn Fn(&mut Window, &mut App)>;
 
@@ -63,8 +73,7 @@ impl WindowControls {
         {
             return Vec::new();
         }
-        let layout = cx.button_layout();
-        let layout = layout.unwrap_or_else(WindowButtonLayout::linux_default);
+        let layout = cx.button_layout().unwrap_or(USUAL);
         let buttons = match self.edge {
             WindowEdge::Left => layout.left,
             WindowEdge::Right => layout.right,
