@@ -48,6 +48,7 @@ The ones worth learning. `F1` in the app shows them all, and there you can [chan
 | `Shift+F9` | keys to the sidebar |
 | `Ctrl+Shift+B` | pin a folder |
 | `Ctrl+Shift+G` | Geode and back |
+| `Ctrl+Alt+J` | join a presentation |
 | `Ctrl+,`, `F1` | settings, all shortcuts |
 
 ## Git

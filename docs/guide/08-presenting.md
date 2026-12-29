@@ -72,6 +72,14 @@ Somebody in another place can follow the slides in a browser, and change them if
 - **Guests find you through a meeting point** at `onyx.nexul.in`, a small program that only passes messages on. You can [run your own](../../web/meeting/README.md) for free, and enter its address in **Settings, Preview, Meeting point**.
 - At most 20 guests. There is no sound: call each other for that.
 
+### Join from Onyx
+
+Guests who have Onyx need no browser. Press `Ctrl+Alt+J`, or choose **Join a presentation** in the menu of a folder's background. Enter the code or paste the link, and your name. After the speaker lets you in, the tab shows the slides, the notes and the time.
+
+- **Ask for control** tells the speaker that you would like to change slides. With control, the keys of a talk work in the tab: arrows, `Home`, `End`, numbers, `G`, `B` and `W`.
+- **Leave**, or closing the tab, ends your visit. The tab does not come back when you start Onyx again.
+- **The status bar** tells how good the connection is, and how many slides are here already.
+
 What guests and the meeting point can learn is under [privacy](15-safety-and-privacy.md#privacy).
 
 ## Before an important talk
