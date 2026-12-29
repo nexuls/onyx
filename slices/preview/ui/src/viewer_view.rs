@@ -23,6 +23,7 @@ use crate::document_view::DocumentView;
 
 mod card;
 mod render;
+mod talking;
 #[cfg(test)]
 mod tests;
 mod types;
@@ -134,12 +135,6 @@ impl ViewerView {
     #[must_use]
     pub fn is_settled(&self, cx: &App) -> bool {
         self.glance.read(cx).is_drawn(cx)
-    }
-
-    /// Whether the tab has the speaker view of a talk now.
-    #[must_use]
-    pub fn is_presenting(&self, cx: &App) -> bool {
-        self.glance.read(cx).is_presenting(cx)
     }
 
     #[cfg(test)]

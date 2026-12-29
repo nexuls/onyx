@@ -141,7 +141,7 @@ impl DocumentView {
         }
     }
 
-    #[cfg(test)]
+    /// The talk about the document, while it goes on.
     pub(crate) fn talk(&self) -> Option<Entity<Presentation>> {
         self.talk.as_ref().map(|talk| talk.model.clone())
     }

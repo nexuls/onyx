@@ -205,6 +205,7 @@ impl TalkView {
     }
 
     fn slides(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Div {
+        self.tell_seen(window, cx);
         let content = match (self.grid(cx), self.talk.read(cx).show.scene()) {
             (Some(grid), _) => return div().size_full().child(grid),
             (None, Scene::Empty(Shade::Black)) => None,

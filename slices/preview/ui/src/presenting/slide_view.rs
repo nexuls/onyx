@@ -84,6 +84,15 @@ impl SlideView {
         self.wanted(cx).is_none_or(|it| self.sheets.is_settled(it))
     }
 
+    /// What came of the slide that belongs here: `None` while it is not on screen, and then
+    /// whether it could be drawn.
+    pub(super) fn result(&self, cx: &App) -> Option<bool> {
+        let wanted = self.wanted(cx)?;
+        let deck = &self.talk.read(cx).deck;
+        let is_there = deck.is_same(&self.deck) && self.sheets.is_settled(wanted);
+        is_there.then(|| !self.sheets.has_failed(wanted))
+    }
+
     pub(super) fn size(&self, slide: usize) -> Option<PageSize> {
         self.deck.pages().get(slide).copied()
     }

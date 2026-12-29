@@ -16,6 +16,7 @@ use onyx_preview::{
 
 use self::hand::Hand;
 pub use self::now::{TalkNow, follow_talk, show_speaker_view, talk_now};
+pub use self::shared::{Stand, TalkHandle, TalkNews};
 pub(crate) use self::talk_view::TalkView;
 use self::windows::{Part, close};
 
@@ -34,6 +35,8 @@ mod options;
 mod pointer;
 mod pointing;
 mod pulling;
+mod seen;
+mod shared;
 mod slide_view;
 mod speaker;
 mod strip;
@@ -66,6 +69,8 @@ pub(crate) struct Presentation {
     /// The window with the slides, once it is open.
     slides: Option<AnyWindowHandle>,
     is_over: bool,
+    /// For those who show it to others.
+    shared: shared::Shared,
     /// Dropped with this, which lets the screen go dark again.
     _awake: Task<(Option<Awake>, Option<ActivityGuard>)>,
     _closed: Subscription,
@@ -112,12 +117,14 @@ impl Presentation {
             home,
             slides: None,
             is_over: false,
+            shared: shared::Shared::default(),
             _awake: stay_awake(cx),
             _closed: Self::follow_windows(cx),
         });
         this.update(cx, |this, cx| {
             this.open_slides(elsewhere.or(home), cx);
             this.tell(cx);
+            this.leave_sight(cx);
         });
         this
     }
@@ -136,6 +143,8 @@ impl Presentation {
     pub(crate) fn renew(&mut self, deck: Deck, cx: &mut Context<Self>) {
         self.show.resize(deck.pages().len());
         self.deck = deck;
+        self.leave_sight(cx);
+        cx.emit(TalkNews::Deck);
         self.tell(cx);
         cx.notify();
     }
@@ -164,12 +173,20 @@ impl Presentation {
 
     /// The only way to another slide or scene, whoever wants it.
     fn obey(&mut self, command: TalkCommand, cx: &mut Context<Self>) {
-        let before = self.show.slide();
-        self.show.obey(command);
-        if before != self.show.slide() {
+        self.change(cx, |show| show.obey(command));
+    }
+
+    fn change(&mut self, cx: &mut Context<Self>, change: impl FnOnce(&mut Show)) {
+        let before = self.stand();
+        change(&mut self.show);
+        let now = self.stand();
+        if before.slide != now.slide {
             // The dot comes back when the pointer moves, and does not mark what nobody meant.
             self.hold(self.hand.tool, cx);
             self.tell(cx);
+        }
+        if before != now {
+            self.leave_sight(cx);
         }
         cx.notify();
     }

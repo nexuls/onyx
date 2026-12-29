@@ -2,6 +2,7 @@
 
 mod notes;
 mod received;
+mod shared;
 mod tools;
 
 use std::time::Duration;

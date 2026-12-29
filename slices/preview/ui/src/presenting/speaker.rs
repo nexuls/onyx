@@ -3,7 +3,8 @@
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    App, Context, Div, Entity, Pixels, Role, SharedString, Size, canvas, div, px, relative,
+    App, Context, Div, Entity, MouseButton, MouseUpEvent, Pixels, Role, SharedString, Size, canvas,
+    div, px, relative,
 };
 use onyx_preview::{Scene, Shade, Show};
 use onyx_ui::tokens::{space, text};
@@ -27,7 +28,9 @@ impl TalkView {
             return grid.read(cx).is_settled(cx);
         }
         let has_next = match Arrangement::of(self.room) {
-            Arrangement::Beside | Arrangement::Below => true,
+            Arrangement::Beside => true,
+            // The panel takes its place.
+            Arrangement::Below => self.talk.read(cx).shared.panel.is_none(),
             Arrangement::Slide | Arrangement::Bare => false,
         };
         let is_next_there = !has_next || self.next.read(cx).is_settled(cx);
@@ -47,6 +50,16 @@ impl TalkView {
             .text_color(cx.strata().palette().text.hsla())
             .child(Self::measure(cx))
             .child(self.header(cx));
+        let panel = self.panel(cx);
+        let arrangement = Arrangement::of(self.room);
+        // With no room beside the slide it stands above, since somebody may be waiting.
+        let above = matches!(arrangement, Arrangement::Slide | Arrangement::Bare) || grid.is_some();
+        let view = view.children(panel.filter(|_| above).map(|panel| {
+            let panel = panel.max_h(relative(0.5)).p(space::MEDIUM);
+            panel
+                .border_b_1()
+                .border_color(cx.strata().palette().hairline.hsla())
+        }));
         let body = match grid {
             Some(grid) => div().size_full().child(grid),
             None if self.room == Size::default() => div(),
@@ -92,17 +105,25 @@ impl TalkView {
             Arrangement::Beside => {
                 // The next slide needs less room than what is to be read.
                 let notes = self.notes(cx);
-                let most = if notes.is_some() { 0.45 } else { 1.0 };
+                let panel = self.panel(cx).map(|it| it.max_h(relative(0.6)));
+                let most = match (&notes, &panel) {
+                    (None, None) => 1.0,
+                    (Some(_), None) | (None, Some(_)) => 0.45,
+                    (Some(_), Some(_)) => 0.25,
+                };
                 let next = self.upcoming(cx).h(self.high(cx)).max_h(relative(most));
                 let beside = div().flex().flex_col().gap(space::MEDIUM);
-                all.child(share(slide, SLIDE))
-                    .child(share(beside.child(next).children(notes), 1.0))
+                all.child(share(slide, SLIDE)).child(share(
+                    beside.child(next).children(panel).children(notes),
+                    1.0,
+                ))
             }
             Arrangement::Below => {
                 let notes = self
                     .notes(cx)
                     .map(|notes| share(div().flex().flex_col().child(notes), 1.0));
-                let next = share(self.upcoming(cx), 1.0);
+                let panel = self.panel(cx).map(gpui_kit::Styled::size_full);
+                let next = share(panel.unwrap_or_else(|| self.upcoming(cx)), 1.0);
                 let below = div().flex().gap(space::MEDIUM).child(next).children(notes);
                 all.flex_col()
                     .child(share(slide, 2.0))
@@ -110,6 +131,14 @@ impl TalkView {
             }
             Arrangement::Slide | Arrangement::Bare => all.child(slide),
         }
+    }
+
+    /// What others have added. After a click there, the keys go to the talk again.
+    fn panel(&self, cx: &Context<Self>) -> Option<Div> {
+        let panel = self.talk.read(cx).shared.panel.clone()?;
+        let keys = cx.listener(|view, _: &MouseUpEvent, window, cx| view.take_keys(window, cx));
+        let place = div().flex().flex_col().min_h_0().flex_shrink(1.0);
+        Some(place.on_mouse_up(MouseButton::Left, keys).child(panel))
     }
 
     /// As much as the next slide needs beside this one, so that the notes follow at once.

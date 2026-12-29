@@ -7,15 +7,18 @@ use gpui_kit::assets::IconName;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::button::ButtonVariants as _;
 use gpui_kit::prelude::*;
-use gpui_kit::{ClickEvent, Context, Role, SharedString, div, px};
+use gpui_kit::{ClickEvent, Context, Div, Pixels, Role, SharedString, div, px};
 use jiff::ZonedDateTime;
 use onyx_ui::components::{Room, icon_button, word_button};
 use onyx_ui::tokens::space;
 use onyx_ui::{ActiveStrata as _, ToHsla as _, time_of_day};
 
-use super::Presentation;
 use super::commands::{SwapScreens, ToggleFullScreen, ToggleSpeakerView};
 use super::talk_view::TalkView;
+use super::{Presentation, TalkNews};
+
+/// In less room the time of the day is left out, so that the end stays.
+const FOR_THE_CLOCK: Pixels = px(520.0);
 
 impl TalkView {
     pub(super) fn header(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
@@ -46,8 +49,7 @@ impl TalkView {
             .gap(space::TIGHT)
             .border_b_1()
             .border_color(palette.hairline.hsla())
-            .child(self.time(cx))
-            .child(div().flex_1())
+            .child(self.time(cx).flex_1().min_w_0().overflow_hidden())
             .children(elsewhere)
             .child(self.button(
                 IconName::Maximize,
@@ -55,11 +57,12 @@ impl TalkView {
                 &ToggleFullScreen,
             ))
             .child(self.button(IconName::Projector, "Go to the slides", &ToggleSpeakerView))
+            .children(self.talk.read(cx).shared.button.clone())
             .child(end)
     }
 
     /// How long it goes on, and what time it is.
-    fn time(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
+    fn time(&self, cx: &Context<Self>) -> Div {
         let palette = cx.strata().palette();
         let watch = self.talk.read(cx).watch;
         let now = cx.background_executor().now();
@@ -75,6 +78,7 @@ impl TalkView {
                 let now = cx.background_executor().now();
                 view.talk.update(cx, |talk, cx| {
                     change(talk, now);
+                    cx.emit(TalkNews::Time);
                     cx.notify();
                 });
             })
@@ -108,12 +112,12 @@ impl TalkView {
                     .tooltip("Begin at 0:00")
                     .on_click(change(|talk, now| talk.watch.reset(now))),
             )
-            .child(
+            .children((self.room.width >= FOR_THE_CLOCK).then(|| {
                 div()
                     .pl(space::MEDIUM)
                     .text_size(px(18.0))
                     .text_color(palette.muted.hsla())
-                    .child(time_of_day(&ZonedDateTime::now())),
-            )
+                    .child(time_of_day(&ZonedDateTime::now()))
+            }))
     }
 }
