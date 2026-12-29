@@ -15,6 +15,8 @@ cargo xtask <command>
 
   check                 run everything CI runs
   check --fast          the same, without the crates that need GPUI
+  test logic            all tests of the crates without GPUI, also after one fails
+  test interface        the same for the crates with GPUI
   rules                 only the repository rules (a second or less)
   commits <range>       check commit messages, for example main..HEAD";
 
@@ -23,6 +25,8 @@ fn main() -> Result<()> {
     match args.iter().map(String::as_str).collect::<Vec<_>>()[..] {
         ["check"] => check::run(check::Scope::Everything),
         ["check", "--fast"] => check::run(check::Scope::WithoutUi),
+        ["test", "logic"] => check::test(check::Part::Logic),
+        ["test", "interface"] => check::test(check::Part::Interface),
         ["rules"] => rules::run(&rules::Repo::load()?),
         ["commits", range] => commits::run(range),
         [] | ["help" | "--help" | "-h"] => {
