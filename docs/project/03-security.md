@@ -68,21 +68,14 @@ This is [tested against a hostile repository](04-testing.md#the-hostile-reposito
 
 ## Dependencies
 
-`cargo deny` 0.22.3, run on 2026-12-28:
+`cargo deny` 0.22.3, run on 2026-12-29:
 
 | Check | Result |
 | --- | --- |
-| Advisories | **failed**, see below |
+| Advisories | passed. [RUSTSEC-2026-0724](https://rustsec.org/advisories/RUSTSEC-2026-0724) in `zbus` was fixed that day with versions 5.19.1 and 6.9.0 |
 | Licenses | **failed**: `dwrote` (MPL-2.0), which GPUI needs on Windows only |
 | Bans | passed |
 | Sources | passed, everything comes from crates.io |
-
-**[RUSTSEC-2026-0724](https://rustsec.org/advisories/RUSTSEC-2026-0724) in `zbus`.** Another program on your D-Bus can cut Onyx off from it with one odd message. Drives, media controls and keeping the screen on could stop working until Onyx is started again. The advisory names no way to read or change data. Two versions are in the lock file:
-
-| Version | Comes from | Fix |
-| --- | --- | --- |
-| 6.8.0 | our own code, and the UI library | `cargo update -p zbus@6.8.0`, to 6.9.0 or later |
-| 5.19.0 | GPUI's support for screen readers | has to come from GPUI |
 
 ## Loopholes
 
@@ -118,7 +111,6 @@ What we know is open, most serious first.
 | **The network code for guests runs in the app itself,** not in a helper | An error in `str0m`, `rustls` or our code could be used by a guest, in part before they are admitted |
 | **"Load images" also asks addresses in your own network** | A text could make you send a request there. The answer is shown to nobody else |
 | **After you trust a repository,** its programs run with your rights | As in every git client. You are asked again when the list changes |
-| **The known vulnerability in `zbus`** | See above |
 | **No one outside has reviewed any of this** | See [how it is built](07-ai-development.md) |
 
 ## Reporting a problem

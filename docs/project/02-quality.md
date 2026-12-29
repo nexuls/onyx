@@ -46,9 +46,7 @@ More is in [stats](06-stats.md).
 
 ## Weak points
 
-- **CI is paused.** Since 2026-12-25 it runs only when started by hand, so all of this depends on running the check locally. Nothing on the server stops a bad push.
-- **The last CI run that got through did not pass everywhere.** One test failed on Windows, one on macOS, and one license was rejected.
-- **`cargo deny` is not part of `cargo xtask check`.** It runs only in CI, so it is not running at all now. Run by hand on 2026-12-28, it [found a vulnerability](03-security.md#dependencies) that nobody had noticed.
-- **The CI file is out of date.** On Windows and macOS it leaves out five interface crates by name. There are 15 slices with an interface today, so the others would be tested there by accident.
+- **CI is new.** The workflows were rewritten on 2026-12-29, after CI had been paused for four days. They have not yet passed on Windows and macOS, and failures of the interface tests there are shown but do not stop anything.
+- **`cargo deny` is not part of `cargo xtask check`.** It runs only in CI. Known vulnerabilities are shown there, but do not fail the run.
 - **No coverage is measured.** We know how many tests there are, not how much of the code they reach.
 - **Few people have looked at it.** See [how it is built](07-ai-development.md).

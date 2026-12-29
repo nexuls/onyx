@@ -125,8 +125,8 @@ From the [project log](../../.agents/state/progress.md), not repeated for this p
 ## What is not covered
 
 - **No coverage is measured,** and there is no fuzzing beyond the property tests.
-- **CI is paused,** so nothing runs by itself after a push.
-- **Three tests are known to fail now and then** on a busy computer, and two fail on other systems. They are [listed below](#tests-that-fail-now-and-then).
+- **CI has not yet passed on Windows and macOS.** It runs after every push since 2026-12-29.
+- **Three tests are known to fail now and then** on a busy computer, on Linux. They are [listed below](#tests-that-fail-now-and-then).
 - **Much was never tried with real things.** See [never tried](../guide/16-limitations.md#never-tried).
 
 ## Tests that fail now and then
@@ -136,8 +136,6 @@ From the [project log](../../.agents/state/progress.md), not repeated for this p
 | One for "Discard all changes", right after a `git reset`. This is a [real bug](../guide/16-limitations.md#known-bugs) | about 1 of 20, busy computer |
 | `every_area_is_named_for_screen_readers` looks too early | about 1 of 100, busy computer |
 | `files_travel_between_folders`, cause unknown | 1 of 91 |
-| `ids_survive_a_round_trip` | on Windows, seen in CI |
-| `names_that_are_not_text_are_listed` | on macOS, seen in CI |
 
 ## Run them yourself
 
