@@ -14,6 +14,8 @@ use crate::host::{Host, Order};
 use crate::new_pass;
 use crate::secret::{Greeting, Keys, Opener, Sealer, Side};
 
+mod hostile;
+
 const GUEST: u32 = 7;
 
 struct Stage {
@@ -65,6 +67,7 @@ fn stage() -> Stage {
 impl Stage {
     fn accept(&self) -> Call {
         let (tcp, _) = self.listener.accept().unwrap();
+        tcp.set_nodelay(true).unwrap();
         tcp.set_read_timeout(Some(Duration::from_secs(10))).unwrap();
         let (mut path, mut proof) = (String::new(), String::new());
         let look = |request: &Request, answer: Response| {
@@ -105,8 +108,13 @@ impl Call {
     fn greet(&mut self, keys: &Keys) -> Guest {
         let greeting = Greeting::new();
         self.send(self.guest, greeting.public());
-        let (to, theirs) = self.read();
-        assert_eq!(to, self.guest);
+        let theirs = loop {
+            // Others may be asked for their numbers meanwhile.
+            let (to, theirs) = self.read();
+            if to == self.guest {
+                break theirs;
+            }
+        };
         let (sealer, opener) = greeting.agree(Side::Guest, &theirs, keys).unwrap();
         Guest { sealer, opener }
     }
@@ -197,11 +205,10 @@ fn a_guest_gets_slides_once_they_are_in() {
     // The end is said to everybody, and to the meeting point.
     obey(&stage.wire, host.end());
     drop(stage.wire);
-    let data = call.hear(&mut guest);
-    let Some(Frame::Words(words)) = Frame::read(&data) else {
-        panic!("the talk is over");
-    };
-    assert!(words.contains("over"), "{words}");
+    // What was said before may still be on its way.
+    let over =
+        |data: &[u8]| matches!(Frame::read(data), Some(Frame::Words(it)) if it.contains("over"));
+    while !over(&call.hear(&mut guest)) {}
     assert_eq!(call.read(), (GUEST, Vec::new()));
     assert_eq!(call.read(), (0, Vec::new()));
 }

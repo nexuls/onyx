@@ -154,6 +154,49 @@ fn onyx_connects_to_onyx() {
     );
 }
 
+/// Whoever may be in can offer anything, and whoever finds the port can send anything.
+#[test]
+fn a_broken_offer_or_packet_does_no_harm() {
+    let mut now = Instant::now();
+    let mut rtc = Rtc::builder().build(now);
+    let mut change = rtc.sdp_api();
+    change.add_channel(WORDS.into());
+    let offer = change.apply().unwrap().0.to_sdp_string();
+    let lines: Vec<_> = offer.lines().collect();
+    for skipped in 0..lines.len() {
+        let mut fewer = lines.clone();
+        let line = fewer.remove(skipped);
+        let twice = [&lines[..], &[line]].concat();
+        let half = line.split_at(line.len() / 2).0;
+        let mut cut = lines.clone();
+        cut[skipped] = half;
+        let huge = line.replace(|it: char| it.is_ascii_digit(), "99999");
+        let mut large = lines.clone();
+        large[skipped] = &huge;
+        for offer in [fewer, twice, cut, large] {
+            let _any = Peer::answer(&offer.join("\r\n"), vec![candidate(OURS)], now);
+        }
+    }
+    let (mut peer, mut browser) = connect(now);
+    let post = |_: &Transmit| {};
+    let (from, to) = (THEIRS.parse().unwrap(), OURS.parse().unwrap());
+    for packet in browser.work(now) {
+        for at in 0..packet.len() {
+            now += Duration::from_micros(10);
+            let mut broken = packet.clone();
+            broken[at] ^= 0xff;
+            for data in [&broken[..], &packet[..at]] {
+                peer.hear(&Packet { from, to, data }, now, &post);
+            }
+        }
+    }
+    for kind in 0..=255 {
+        let data = &[kind; 1400];
+        peer.hear(&Packet { from, to, data }, now, &post);
+    }
+    peer.drive(now, &post, &mut Vec::new());
+}
+
 /// They would fill the memory of the speaker.
 #[test]
 fn a_guest_who_takes_nothing_is_let_go() {

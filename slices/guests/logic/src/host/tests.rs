@@ -4,6 +4,7 @@ use onyx_talk::{FromGuest, GuestName, Pass, Sorry, VERSION};
 
 use super::*;
 
+mod hostile;
 mod people;
 
 struct Room {

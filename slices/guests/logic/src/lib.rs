@@ -15,6 +15,8 @@
 //! - An act is done at most once, and only if its guest had seen what is on now.
 //! - A guest never shows a slide that the audience has not got to see.
 
+#[cfg(test)]
+mod anything;
 mod board;
 mod guest;
 mod host;
