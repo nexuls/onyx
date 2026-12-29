@@ -15,6 +15,10 @@ use onyx_preview_ui::{PanelPlace, Stand, TalkHandle, TalkNews};
 use onyx_settings::General;
 use onyx_ui::{ActiveSettings as _, follow_settings};
 
+use self::order::nearest;
+
+mod order;
+
 /// The presentation that goes on, with its guests.
 pub(crate) struct SharedTalk {
     talk: TalkHandle,
@@ -251,17 +255,6 @@ impl SharedTalk {
     }
 }
 
-/// The one that is needed next: the slide itself, then those around it.
-fn nearest(left: &BTreeSet<usize>, now: usize) -> Option<usize> {
-    let after = left.range(now..).next().copied();
-    let before = left.range(..now).next_back().copied();
-    match (before, after) {
-        (Some(before), Some(after)) if now - before < after - now => Some(before),
-        (_, Some(after)) => Some(after),
-        (before, None) => before,
-    }
-}
-
 const fn scene(stand: Stand) -> Scene {
     match stand.empty {
         None => Scene::Slide,
@@ -282,16 +275,5 @@ mod tests {
     #[test]
     fn the_built_in_meeting_point_is_an_address() {
         assert!(MEETING_POINT.is_empty() || Address::parse(MEETING_POINT).is_ok());
-    }
-
-    #[test]
-    fn slides_come_from_the_current_one_outwards() {
-        let mut left: BTreeSet<usize> = (0..6).collect();
-        let mut order = Vec::new();
-        while let Some(slide) = nearest(&left, 2) {
-            left.remove(&slide);
-            order.push(slide);
-        }
-        assert_eq!(order, [2, 3, 1, 4, 0, 5]);
     }
 }
