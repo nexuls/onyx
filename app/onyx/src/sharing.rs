@@ -12,16 +12,20 @@ use onyx_guests::{Address, Drawn, Settings};
 use onyx_guests_ui::{Front, GuestsPanel, RemoteControl, Sharing, SharingEvent};
 use onyx_preview::Shade;
 use onyx_preview_ui::{PanelPlace, Stand, TalkHandle, TalkNews};
+use onyx_settings::General;
 use onyx_ui::{ActiveSettings as _, follow_settings};
 
 /// The presentation that goes on, with its guests.
 pub(crate) struct SharedTalk {
     talk: TalkHandle,
     sharing: Entity<Sharing>,
+    button: Entity<RemoteControl>,
     panel: Entity<GuestsPanel>,
     /// Makes the pictures. Runs only while the talk is shared.
     pictures: Task<()>,
-    _events: [Subscription; 5],
+    /// Where the panel is now.
+    place: Option<PanelPlace>,
+    _events: [Subscription; 6],
 }
 
 /// Keeps it while it goes on. Afterwards it has the task that tells the guests goodbye.
@@ -70,8 +74,7 @@ pub(crate) fn follow(talk: TalkHandle, cx: &mut App) {
     cx.set_global(Now::Presenting(shared));
 }
 
-/// The guests of the presentation that goes on, for tests.
-#[cfg(test)]
+/// The guests of the presentation that goes on.
 pub(crate) fn guests(cx: &App) -> Option<Entity<Sharing>> {
     match cx.try_global::<Now>()? {
         Now::Presenting(shared) => Some(shared.read(cx).sharing.clone()),
@@ -115,11 +118,18 @@ impl SharedTalk {
             cx.subscribe(&sharing, |shared, _, event, cx| shared.obey(*event, cx)),
             follow_settings::<Settings, _>(cx, |shared, cx| shared.describe(cx)),
             cx.observe(&sharing, |shared, _, cx| shared.arrange(cx)),
+            follow_settings::<General, _>(cx, |shared, cx| shared.sign(cx)),
         ];
-        let button = cx.new(|cx| RemoteControl::new(sharing.clone(), cx));
-        talk.set_button(AnyView::from(button), cx);
+        let button = cx.new(|cx| {
+            let mut button = RemoteControl::new(sharing.clone(), cx);
+            button.set_sign(!cx.settings::<General>().status_bars, cx);
+            button
+        });
+        talk.set_button(AnyView::from(button.clone()), cx);
         Self {
             panel: cx.new(|cx| GuestsPanel::new(sharing.clone(), cx)),
+            button,
+            place: None,
             talk,
             sharing,
             pictures: Task::ready(()),
@@ -128,15 +138,26 @@ impl SharedTalk {
     }
 
     /// The tabs of the panel stand above the notes, or its list instead of them.
-    fn arrange(&self, cx: &mut Context<Self>) {
+    fn arrange(&mut self, cx: &mut Context<Self>) {
         let sharing = self.sharing.read(cx);
         let place = sharing.front().map(|front| match front {
             Front::Guests => PanelPlace::InsteadOfNotes,
             Front::Notes if sharing.has_knock() => PanelPlace::Urgent,
             Front::Notes => PanelPlace::AboveNotes,
         });
+        // The connections are measured all the time, and move nothing.
+        if place == self.place {
+            return;
+        }
+        self.place = place;
         let panel = place.map(|place| (AnyView::from(self.panel.clone()), place));
         self.talk.set_panel(panel, cx);
+    }
+
+    /// Without status bars, the button tells how good the connection is.
+    fn sign(&self, cx: &mut Context<Self>) {
+        let has_sign = !cx.settings::<General>().status_bars;
+        self.button.update(cx, |it, cx| it.set_sign(has_sign, cx));
     }
 
     fn hear(&mut self, news: TalkNews, cx: &mut Context<Self>) {

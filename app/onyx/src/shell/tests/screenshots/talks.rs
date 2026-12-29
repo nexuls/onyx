@@ -1,7 +1,8 @@
 //! Pictures of the speaker view, in wide panes and in small ones.
 
 use onyx_guests_ui::testing::{
-    admit, ask, knock, meet, open_panel, set_silent_meeting_point, turn_to_notes,
+    admit, ask, knock, measure, meet, open_panel, set_silent_meeting_point, show_connections,
+    turn_to_notes,
 };
 use onyx_preview::testing::{FakeOffice, pdf, read_here, set_office, slides};
 
@@ -112,6 +113,12 @@ fn share_with_guests(cx: &mut App) {
     for (line, name) in (1..).zip(["Mira", "Jonas Albrecht", "Phone at the back"]) {
         knock(&sharing, line, name, cx);
         admit(&sharing, name, line == 1, cx);
+        measure(
+            &sharing,
+            line,
+            [42, 210, 640][usize::try_from(line).unwrap() - 1],
+            cx,
+        );
     }
     ask(&sharing, 2, cx);
     knock(&sharing, 4, "Tomoko", cx);
@@ -121,6 +128,12 @@ fn share_with_guests(cx: &mut App) {
 fn share_and_read(cx: &mut App) {
     share_with_guests(cx);
     turn_to_notes(&crate::sharing::guests(cx).unwrap(), cx);
+}
+
+/// All numbers are open.
+fn share_and_measure(cx: &mut App) {
+    share_and_read(cx);
+    show_connections(&crate::sharing::guests(cx).unwrap(), cx);
 }
 
 fn share_nowhere(cx: &mut App) {
@@ -144,6 +157,8 @@ fn save_screenshots_of_a_shared_talk() {
         share_with_guests,
     );
     save_talk_after("guests-notes", large, dark, odp, "right", share_and_read);
+    let tall = (1280.0, 1100.0);
+    save_talk_after("guests-lines", tall, dark, odp, "right", share_and_measure);
     save_talk_after("guests-nowhere", large, light, odp, "", share_nowhere);
 }
 

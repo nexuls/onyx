@@ -4,7 +4,9 @@
 use std::time::Duration;
 
 use onyx_guests_ui::Sharing;
-use onyx_guests_ui::testing::{knock, next, set_silent_meeting_point};
+use onyx_guests_ui::testing::{knock, measure, next, set_silent_meeting_point};
+use onyx_settings::General;
+use onyx_ui::change_settings;
 
 use super::git::{click, wait_for_label};
 use super::talks::begin;
@@ -64,4 +66,38 @@ async fn nothing_is_shared_by_itself(cx: &mut TestAppContext) {
     press(window, "right", cx);
     let sharing = guests(cx);
     assert!(!cx.update(|cx| sharing.read(cx).is_shared()));
+}
+
+/// The bar of the pane tells about the connections while the speaker view is in front.
+#[gpui_kit::test]
+async fn the_status_bar_tells_how_good_the_connection_is(cx: &mut TestAppContext) {
+    let tree = Tree::new(&[]);
+    let _silence = cx.update(set_silent_meeting_point);
+    let (window, _shell) = begin(&tree, cx).await;
+    click(window, "Remote control", cx);
+    let sharing = guests(cx);
+    cx.update(|cx| knock(&sharing, 1, "Mira", cx));
+    click(window, "Admit Mira", cx);
+    cx.update(|cx| measure(&sharing, 1, 42, cx));
+    let words = "Mira: good connection, 42 ms, direct";
+    // It goes from the notes to all numbers, and back.
+    click(window, "Notes", cx);
+    click(window, words, cx);
+    wait_for_label(window, "Mira: good connection, direct", cx);
+    click(window, words, cx);
+    wait_for_label(window, "You have control", cx);
+
+    // Without the bar, the button above has the same.
+    cx.update(|cx| change_settings::<General>(cx, |it| it.status_bars = false));
+    wait_for_label(window, "1 guest, good connection", cx);
+    cx.update(|cx| change_settings::<General>(cx, |it| it.status_bars = true));
+    wait_for_label(window, words, cx);
+    let slides = cx.update(|cx| cx.windows().into_iter().find(|it| *it != window));
+    press(slides.unwrap(), "escape", cx);
+    wait_for_label(window, "Present", cx);
+    let is_there = cx.update_window(window, |_, window, cx| {
+        window.draw(cx).clear(cx);
+        window.try_find_by_label(words).is_some()
+    });
+    assert!(!is_there.unwrap());
 }
