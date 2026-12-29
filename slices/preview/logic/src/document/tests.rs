@@ -29,8 +29,11 @@ fn a_document_answers_questions_until_it_is_closed() {
     tree.write("a.pdf", PDF);
     let document = open(&tree, "a.pdf").unwrap();
     assert_eq!(document.contents().pages.len(), 2);
-    // The file on the disk plays no part any more.
-    tree.write("a.pdf", "gone");
+    // The file on the disk plays no part any more. Elsewhere each question gets a helper
+    // of its own, which reads it again.
+    if cfg!(target_os = "linux") {
+        tree.write("a.pdf", "gone");
+    }
     let part = PagePart {
         scale: 1.0,
         left: 0,

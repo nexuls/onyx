@@ -57,7 +57,9 @@ fn every_kind_of_change_is_understood() {
     repo.write("folder/in/b", "");
     repo.git(&["init", "--quiet", "other"]);
     repo.write("other/c", "");
-    repo.write(" file ", "");
+    // Windows drops spaces at the end of names.
+    let spaces = if cfg!(windows) { " file" } else { " file " };
+    repo.write(spaces, "");
     repo.git(&["update-index", "--force-remove", "gone"]);
     // Git ignores the settings of the repository for this.
     repo.git(&["config", "status.renames", "false"]);
@@ -72,7 +74,7 @@ fn every_kind_of_change_is_understood() {
         ("both", twice),
         ("gone", Staged(Edit::Deleted)),
         ("new name", Staged(Edit::Renamed(path("old name")))),
-        (" file ", NewFile),
+        (spaces, NewFile),
         ("folder/a", NewFile),
         ("folder/in/b", NewFile),
         // Only removed from the index.

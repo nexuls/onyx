@@ -45,6 +45,8 @@ fn thumbnails_are_kept_and_found_again() {
     let texts = old.info().uncompressed_latin1_text.clone();
     let mut pixels = vec![0; old.output_buffer_size().unwrap()];
     old.next_frame(&mut pixels).unwrap();
+    // Windows replaces no file that is open.
+    drop(old);
     for colour in &mut pixels {
         *colour = colour.saturating_sub(100);
     }

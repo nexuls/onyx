@@ -100,7 +100,8 @@ fn only_the_pdf_of_the_document_as_it_is_now_is_found() {
     kept.keep(&open(&tree, "whole").1).unwrap();
     assert!(kept.find().is_some());
 
-    file.set_modified(std::time::UNIX_EPOCH).unwrap();
+    let writable = File::options().write(true).open(path.as_path()).unwrap();
+    writable.set_modified(std::time::UNIX_EPOCH).unwrap();
     let changed = Kept::in_folder(&cache, &path, &file).unwrap();
     assert!(changed.find().is_none());
     // As after a power cut.

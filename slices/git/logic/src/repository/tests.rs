@@ -32,7 +32,9 @@ fn a_repository_is_found_from_any_folder_in_it() {
     repo.write(&format!("{name}/c.txt"), "");
     let root = repo.path().as_path().canonicalize().unwrap();
     for folder in [repo.path(), at(&repo, name)] {
-        assert_eq!(around(&folder, &repo).unwrap().root().as_path(), root);
+        let found = around(&folder, &repo).unwrap();
+        // Systems differ in how they write a resolved path.
+        assert_eq!(found.root().as_path().canonicalize().unwrap(), root);
     }
     if !cfg!(windows) {
         let inner = at(&repo, name);

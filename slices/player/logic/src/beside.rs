@@ -107,9 +107,12 @@ mod tests {
             "4 program.ts = 1",
             "10 ten.flac = 1",
             "11 last.mkv = 1",
-            ".12 hidden.mp3 = 1",
             "20 folder.mp3/",
         ]);
+        // Windows hides files by a mark, not by their name.
+        if !cfg!(windows) {
+            tree.write(".12 hidden.mp3", "1");
+        }
         let path = |name: &str| AbsPath::parse(tree.at(name)).unwrap();
         let beside = |name: &str| {
             let found = Beside::among(&path(name), |it| it != &path("4 program.ts"));

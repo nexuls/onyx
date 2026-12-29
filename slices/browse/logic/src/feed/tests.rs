@@ -81,7 +81,11 @@ fn a_deleted_folder_is_shown_again_when_it_returns() {
 
 #[test]
 fn options_are_applied_without_listing_again() {
-    let tree = Tree::new(&["apple", "banana", ".hidden"]);
+    let tree = Tree::new(&["apple", "banana"]);
+    // Windows hides files by a mark, not by their name.
+    if !cfg!(windows) {
+        tree.write(".hidden", "");
+    }
     let open = open(&tree.path());
     open.until_names(&["apple", "banana"]);
     open.feed.set_options(Options {

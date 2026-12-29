@@ -1,5 +1,6 @@
 //! Tests of the [`Feed`] against real repositories, changed as in a terminal.
 
+use std::path::Path;
 use std::sync::mpsc::Receiver;
 #[cfg(unix)]
 use std::sync::mpsc::RecvTimeoutError;
@@ -62,8 +63,8 @@ impl Followed {
     fn wait_for_changes(&self, wanted: &[&str]) {
         self.wait_for_state(&format!("{wanted:?}"), |state| {
             let changes = state.status.changes.iter();
-            let paths = changes.map(|change| change.path.as_path().to_str().unwrap());
-            paths.eq(wanted.iter().copied())
+            let paths = changes.map(|change| change.path.as_path());
+            paths.eq(wanted.iter().map(Path::new))
         });
     }
 }
@@ -191,6 +192,8 @@ fn folders_that_come_later_are_followed() {
     }
 }
 
+/// Windows lets nobody rename a folder while something in it is watched.
+#[cfg(not(windows))]
 #[test]
 fn a_repository_that_goes_and_returns_is_noticed() {
     for way in WAYS {

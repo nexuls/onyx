@@ -204,7 +204,8 @@ mod tests {
         ] {
             let path = AbsPath::parse(folder.path().join(name)).unwrap();
             save_cached(&path, b"1234").unwrap();
-            let file = std::fs::File::open(path.as_path()).unwrap();
+            let file = std::fs::File::options().write(true).open(path.as_path());
+            let file = file.unwrap();
             file.set_modified(now - hour * hours).unwrap();
         }
         let left = |room| {

@@ -211,17 +211,17 @@ fn current_changes_are_staged_ones_then_others_then_new_files() {
     let listed = diff.changed();
     let listed: Vec<_> = listed
         .iter()
-        .map(|file| (file.path.as_path().to_str().unwrap(), file.area, file.mark))
+        .map(|file| (file.path.clone(), file.area, file.mark))
         .collect();
     let new = Some(Mark::New);
     assert_eq!(
         listed,
         [
-            ("a", Area::Staged, Some(Mark::Added)),
-            ("a", Area::Files, Some(Mark::Changed)),
-            (".gitignore", Area::Files, new),
-            ("inner", Area::Files, new),
-            ("new/c", Area::Files, new),
+            (path("a"), Area::Staged, Some(Mark::Added)),
+            (path("a"), Area::Files, Some(Mark::Changed)),
+            (path(".gitignore"), Area::Files, new),
+            (path("inner"), Area::Files, new),
+            (path("new/c"), Area::Files, new),
         ]
     );
     assert_eq!(written(&diff.files[0]), ["1+ one"]);

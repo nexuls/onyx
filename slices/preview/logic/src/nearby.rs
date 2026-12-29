@@ -102,13 +102,11 @@ mod tests {
 
     #[test]
     fn pictures_follow_each_other_by_name() {
-        let tree = Tree::new(&[
-            "a10.png = 1",
-            "a2.png = 1",
-            "a3.txt = 1",
-            "b.png/",
-            ".c.png = 1",
-        ]);
+        let tree = Tree::new(&["a10.png = 1", "a2.png = 1", "a3.txt = 1", "b.png/"]);
+        // Windows hides files by a mark, not by their name.
+        if !cfg!(windows) {
+            tree.write(".c.png", "1");
+        }
         let path = |name| AbsPath::parse(tree.at(name)).unwrap();
         let nearby = Nearby::read(&path("a2.png"));
         assert_eq!(nearby.position(&path("a2.png")), Some((1, 2)));
