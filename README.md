@@ -20,7 +20,8 @@
 - **Browse:** tabs and split panes, list and tiles, live updates, type to find, drives in the sidebar.
 - **Change files without fear:** a question before anything is replaced, the trash by default, and undo.
 - **Look before you open:** pictures, PDFs, Markdown, code, tables, Word and Writer texts, films and music.
-- **Give talks:** present PDFs and slides, with a laser, drawing and a speaker view. Guests can follow and control them from a browser.
+- **Give talks:** present PDFs and slides, with a laser, drawing and a speaker view.
+- **Give them together:** guests join with a link in any browser, or a code in Onyx. They follow the slides, and the one you give control changes them and draws. No account needed.
 - **Use git:** changed files marked in folders, history with a graph, staging down to single lines, branches, stash, push and pull.
 - **Work in place:** a text editor and terminals in tabs, and *Geode*, which turns a folder into a workspace.
 - **Fit in:** your GTK, KDE or Qt colours and icons, or one of the built-in themes.
@@ -28,6 +29,7 @@
 | | |
 | --- | --- |
 | ![The history of a repository with its graph](docs/images/git-history-dark.png) | ![A Markdown page beside the files](docs/images/aside-page-dark.png) |
+| ![The speaker view with the guests of a talk](docs/images/talk-guests.png) | ![The same talk in the browser of a guest](docs/images/talk-page.png) |
 | ![A film goes on in the corner beside a folder](docs/images/small-player.png) | ![The question about a name that is taken](docs/images/conflict-file.png) |
 
 [More screenshots](docs/guide/19-screenshots.md)
@@ -47,18 +49,19 @@ To install it for your user, run `packaging/linux/install.sh`. [Install](docs/gu
 | System | State |
 | --- | --- |
 | Linux (Wayland, X11) | works, developed here |
-| Windows, macOS | planned. Parts of it compile, the app was never run there |
+| Windows | not usable yet. It builds and was tried once, with many faults |
+| macOS | planned. Parts of it compile, the app was never run there |
 
 ## In numbers
 
-Measured on 2026-12-28, on a laptop with an AMD Ryzen 5 5500H:
+Measured on 2026-12-28, and the tests on 2026-12-29, on a laptop with an AMD Ryzen 5 5500H:
 
 | | |
 | --- | --- |
 | First rows of a folder with 100,000 files | about 60 ms |
 | The same folder complete and sorted | about 0.35 s |
 | Window on screen, warm start | about 0.3 s |
-| Tests | 1304 passed, 0 failed, 52 need special conditions |
+| Tests | 1565 passed, 0 failed, 63 need special conditions |
 | `unsafe` in our code | none |
 
 How this was measured is in [performance](docs/project/05-performance.md) and [tests](docs/project/04-testing.md).
