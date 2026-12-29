@@ -13,7 +13,7 @@ What keeps the code in order, and how it is enforced. A rule that a machine chec
 | Clippy | `all` and `pedantic`, warnings are errors, in every crate and test |
 | Tests | the whole workspace |
 
-It passed on 2026-12-28 at commit `094296b`. The output is in [testing](04-testing.md#the-full-check).
+It passed on 2026-12-29 at commit `a065017`. The output is in [testing](04-testing.md#the-full-check).
 
 ## Rules
 
@@ -49,6 +49,6 @@ More is in [stats](06-stats.md).
 - **CI is paused.** Since 2026-12-25 it runs only when started by hand, so all of this depends on running the check locally. Nothing on the server stops a bad push.
 - **The last CI run that got through did not pass everywhere.** One test failed on Windows, one on macOS, and one license was rejected.
 - **`cargo deny` is not part of `cargo xtask check`.** It runs only in CI, so it is not running at all now. Run by hand on 2026-12-28, it [found a vulnerability](03-security.md#dependencies) that nobody had noticed.
-- **The CI file is out of date.** On Windows and macOS it leaves out five interface crates by name. There are 14 slices with an interface today, so the others would be tested there by accident.
+- **The CI file is out of date.** On Windows and macOS it leaves out five interface crates by name. There are 15 slices with an interface today, so the others would be tested there by accident.
 - **No coverage is measured.** We know how many tests there are, not how much of the code they reach.
 - **Few people have looked at it.** See [how it is built](07-ai-development.md).

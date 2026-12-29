@@ -4,12 +4,12 @@ This is the short version. The working documents are in [`.agents/architecture`]
 
 ## The shape
 
-Onyx is a Cargo workspace of 37 crates. Dependencies point down only.
+Onyx is a Cargo workspace of 41 crates. Dependencies point down only.
 
 ```text
  app/onyx        the program: windows, and the wiring between features
      │
- slices/*        14 features, each as two crates: ui ──► logic
+ slices/*        16 features, nearly all as two crates: ui ──► logic
      │           (no feature may depend on another)
  foundation/*    file system, jobs, platform, shared UI, theme
      │
@@ -41,9 +41,11 @@ Onyx is a Cargo workspace of 37 crates. Dependencies point down only.
 | `git` | status, diffs, history, commits, branches, servers |
 | `properties` | details, permissions, checksums |
 | `preview` | pictures, PDFs, tables, documents, presenting |
+| `guests` | guests of a talk, control, their connection |
 | `player` | films and music |
 | `apps` | "open with" |
 | `appearance` | themes and icons |
+| `settings` | the file that settings are kept in |
 
 ## Processes
 
@@ -59,6 +61,7 @@ flowchart LR
   App -- arguments, never a shell --> Git[git]
   App -- after a click --> Curl[curl]
   Curl -- picture --> Helper
+  App -- slides and notes, encrypted --> Guests[Guests of a talk]
 ```
 
 [Security](03-security.md) says how strong each of these walls is.
@@ -72,6 +75,7 @@ flowchart LR
 | Unknown files | a helper process | [0013](../../.agents/decisions/0013-decoding-process.md) |
 | PDF | `hayro` | [0014](../../.agents/decisions/0014-hayro.md) |
 | Films and music | the installed `ffmpeg` | [0015](../../.agents/decisions/0015-ffmpeg.md) |
+| Guests of a talk | WebRTC with `str0m`, and a small meeting point | [0022](../../.agents/decisions/0022-webrtc-for-guests.md) |
 | Terminal | `alacritty_terminal` | [0009](../../.agents/decisions/0009-terminal-engine.md) |
 
-All 19 decisions, with their alternatives, are in the [decision log](../../.agents/decisions/README.md).
+All 23 decisions, with their alternatives, are in the [decision log](../../.agents/decisions/README.md).

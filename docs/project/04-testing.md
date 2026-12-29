@@ -1,6 +1,18 @@
 # Tests and proofs
 
-What was tested, how, and with which result. Everything under "Run on 2026-12-28" was run for this page, on commit `094296b`. The computer: Arch Linux (kernel 7.3.9), AMD Ryzen 5 5500H, 13 GB of memory, NVIDIA graphics, Rust 1.100.1.
+What was tested, how, and with which result. What is under a date was run on that day: on 2026-12-28 on commit `094296b`, and on 2026-12-29 on `a065017`. The computer: Arch Linux (kernel 7.3.9), AMD Ryzen 5 5500H, 13 GB of memory, NVIDIA graphics, Rust 1.100.1.
+
+## Run on 2026-12-29
+
+| What | Result |
+| --- | --- |
+| `cargo xtask check` | **passed**, 1565 tests, 0 failed, 63 left out. Those were not run again as a whole |
+| `npm test` in `web/meeting`: the page of a guest | **passed**, 17 of 17 |
+| A talk with 20 guests, with the real app and a meeting point on the same computer | **passed**. A 21st was told that it is full |
+| Nonsense, floods and endless drawing from a guest | **passed**, after a limit for drawing was added. The slides went on |
+| The network of the speaker cut during a talk | **passed**. Slides took the same 200 ms, and the guest was back 0.6 s after it returned |
+
+Guests in Safari or Firefox, and in the network of a college or company, were not tried.
 
 ## Run on 2026-12-28
 
@@ -46,10 +58,10 @@ They need something special, so `cargo test` skips them. All of them were run by
 | Kind | Covers |
 | --- | --- |
 | Unit | rules, parsers, state changes, beside the code |
-| Property (`proptest`), in 24 files | thousands of random inputs: paths, sorting, permissions, tabs, diffs, the graph of commits |
+| Property (`proptest`), in 34 files | thousands of random inputs: paths, sorting, permissions, tabs, diffs, the graph of commits |
 | File system | real files, links and errors in temporary folders |
 | Interface | real views without a window: clicks, keys, focus |
-| Hostile input | a repository full of traps, broken files, a server that redirects |
+| Hostile input | a repository full of traps, broken files, a server that redirects, guests who send anything |
 | Pictures | every state in light and dark, looked at by eye |
 
 ## Data safety

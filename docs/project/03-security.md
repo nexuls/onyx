@@ -55,6 +55,9 @@ This is [tested against a hostile repository](04-testing.md#the-hostile-reposito
 - **What a guest can do is a short list:** next, back, go to a slide, black or white screen, ask for control, leave, and press one of the buttons that the speaker has made. Such a signal shows the words of the speaker, so without control a guest cannot write anything on their screen but a name. **The guest with control** can also point, draw and write on the slides, which the audience sees. What they drew stays when control is taken back, and `Shift+C` clears it. Nothing in it names a file or a program. It is read once, with limits on size, number and how often.
 - **Encrypted between you and each guest,** with keys of its own for each connection ([0023](../../.agents/decisions/0023-encryption-of-a-browser.md)). The meeting point only passes it on.
 - **Guests get pictures and notes, never the file.**
+- **A guest cannot slow down your talk.** Whoever sends nonsense, or more than a hand can do, is sent away. A guest who takes no data is let go after 16 MB, and one with control can fill a slide only so far. The meeting point can be lost at any time, and the slides go on.
+
+[Tests](04-testing.md) send random and broken messages of many guests, and check that nobody does more than they may.
 
 ## Privacy
 
