@@ -102,7 +102,7 @@ impl Hand {
                 Pull::Draws(slide, mark)
             }
             Brush::Eraser => {
-                ink.erase(slide, at, reach);
+                ink.erase(slide, (at, at), reach);
                 Pull::Erases(at)
             }
         });
@@ -117,9 +117,7 @@ impl Hand {
                 }
             }
             Some(Pull::Erases(from)) => {
-                for spot in between(*from, to, reach) {
-                    ink.erase(slide, spot, reach);
-                }
+                ink.erase(slide, (*from, to), reach);
                 *from = to;
             }
             Some(Pull::Elsewhere) | None => {}
@@ -131,37 +129,5 @@ impl Hand {
         if let Some(Pull::Draws(slide, mark)) = self.pull.take() {
             ink.add(slide, mark);
         }
-    }
-}
-
-/// So many places on the way that nothing between them is missed by a quick hand.
-fn between(from: Spot, to: Spot, step: f32) -> impl Iterator<Item = Spot> {
-    let (x, y) = (to.x - from.x, to.y - from.y);
-    #[expect(
-        clippy::cast_possible_truncation,
-        clippy::cast_sign_loss,
-        reason = "a slide is not longer than a few hundred steps"
-    )]
-    let steps = (x.hypot(y) / step.max(0.1)).ceil().clamp(1.0, 1000.0) as u16;
-    (1..=steps).map(move |number| {
-        let part = f32::from(number) / f32::from(steps);
-        Spot {
-            x: from.x + part * x,
-            y: from.y + part * y,
-        }
-    })
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_quick_hand_leaves_no_gaps() {
-        let (from, to) = (Spot { x: 0.0, y: 0.0 }, Spot { x: 95.0, y: 0.0 });
-        let spots: Vec<_> = between(from, to, 10.0).collect();
-        assert_eq!((spots.len(), spots[9]), (10, to));
-        assert!(spots.windows(2).all(|it| it[1].x - it[0].x <= 10.0));
-        assert_eq!(between(to, to, 10.0).count(), 1);
     }
 }

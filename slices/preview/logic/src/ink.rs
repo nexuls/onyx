@@ -9,6 +9,7 @@ use std::sync::Arc;
 pub use mark::{Form, LINE, Mark, Pen, Shape, Spot};
 
 mod mark;
+mod near;
 #[cfg(test)]
 mod tests;
 
@@ -89,12 +90,13 @@ impl Ink {
         }
     }
 
-    /// Takes away what something round touches. Tells whether there was anything.
-    pub fn erase(&mut self, slide: usize, spot: Spot, reach: f32) -> bool {
+    /// Takes away what something round touches on its way from one place to another. Tells
+    /// whether there was anything.
+    pub fn erase(&mut self, slide: usize, way: (Spot, Spot), reach: f32) -> bool {
         let Some(sheet) = self.0.get_mut(&slide) else {
             return false;
         };
-        let touches = |mark: &Arc<Mark>| mark.is_touched(spot, reach);
+        let touches = |mark: &Arc<Mark>| mark.is_touched(way, reach);
         let has_any = sheet.now.iter().any(touches);
         if has_any {
             sheet.change(|marks| marks.retain(|mark| !touches(mark)));
@@ -105,8 +107,9 @@ impl Ink {
     /// The uppermost words at a place, to change them.
     #[must_use]
     pub fn words_at(&self, slide: usize, spot: Spot) -> Option<Arc<Mark>> {
-        let is_there =
-            |mark: &&Arc<Mark>| matches!(***mark, Mark::Text { .. }) && mark.is_touched(spot, 0.0);
+        let is_there = |mark: &&Arc<Mark>| {
+            matches!(***mark, Mark::Text { .. }) && mark.is_touched((spot, spot), 0.0)
+        };
         self.on(slide).iter().rev().find(is_there).cloned()
     }
 

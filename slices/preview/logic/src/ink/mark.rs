@@ -12,7 +12,7 @@ pub struct Spot {
 }
 
 impl Spot {
-    fn distance(self, other: Self) -> f32 {
+    pub(super) fn distance(self, other: Self) -> f32 {
         (self.x - other.x).hypot(self.y - other.y)
     }
 }
@@ -204,32 +204,6 @@ impl Mark {
             },
         }
     }
-
-    /// Whether something round touches it.
-    pub(super) fn is_touched(&self, spot: Spot, reach: f32) -> bool {
-        match self {
-            Self::Text {
-                at, height, length, ..
-            } => {
-                let (right, bottom) = (at.x + length, at.y + height * LINE);
-                let nearest = Spot {
-                    x: spot.x.clamp(at.x, right.max(at.x)),
-                    y: spot.y.clamp(at.y, bottom.max(at.y)),
-                };
-                spot.distance(nearest) <= reach
-            }
-            Self::Stroke { pen, .. } | Self::Shape { pen, .. } => {
-                let reach = reach + pen.width / 2.0;
-                let touches = |line: &Vec<Spot>| match line.as_slice() {
-                    [only] => only.distance(spot) <= reach,
-                    line => line
-                        .windows(2)
-                        .any(|ends| from_line(spot, ends[0], ends[1]) <= reach),
-                };
-                self.lines().iter().any(touches)
-            }
-        }
-    }
 }
 
 /// The two short lines at the end of an arrow.
@@ -259,19 +233,4 @@ fn ellipse(a: Spot, b: Spot) -> Vec<Spot> {
             }
         })
         .collect()
-}
-
-/// How far a spot is from a line between two others.
-fn from_line(spot: Spot, a: Spot, b: Spot) -> f32 {
-    let (x, y) = (b.x - a.x, b.y - a.y);
-    let square = x * x + y * y;
-    let along = if square > 0.0 {
-        (((spot.x - a.x) * x + (spot.y - a.y) * y) / square).clamp(0.0, 1.0)
-    } else {
-        0.0
-    };
-    spot.distance(Spot {
-        x: a.x + along * x,
-        y: a.y + along * y,
-    })
 }

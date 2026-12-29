@@ -101,7 +101,11 @@ fn the_eraser_takes_what_it_touches() {
     ] {
         let mut ink = Ink::default();
         ink.add(0, mark.clone());
-        assert_eq!(ink.erase(0, spot, 5.0), is_hit, "{mark:?} at {spot:?}");
+        assert_eq!(
+            ink.erase(0, (spot, spot), 5.0),
+            is_hit,
+            "{mark:?} at {spot:?}"
+        );
         assert_eq!(ink.is_empty(), is_hit);
     }
 }
