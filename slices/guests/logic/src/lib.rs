@@ -19,6 +19,7 @@ mod guest;
 mod host;
 #[cfg(test)]
 mod network;
+mod qr;
 mod room;
 mod secret;
 mod settings;
@@ -29,6 +30,7 @@ pub use guest::{Guest, Seat, Stage, Waiting};
 pub use host::{Drawn, Host, Order, Person, Role};
 /// What both sides speak.
 pub use onyx_talk as talk;
+pub use qr::QrCode;
 pub use room::{Door, Line};
 pub use secret::{new_code, new_pass};
 pub use settings::Settings;

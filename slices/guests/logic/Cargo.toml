@@ -17,6 +17,7 @@ log.workspace = true
 mio.workspace = true
 onyx-fs.workspace = true
 onyx-talk.workspace = true
+qrcode.workspace = true
 rustls.workspace = true
 rustls-native-certs.workspace = true
 serde_json.workspace = true
