@@ -116,7 +116,7 @@ jobs:
       - name: Start it once
         run: |
           if [ "$RUNNER_OS" = Linux ]; then
-            sudo apt-get install -y xvfb mesa-vulkan-drivers
+            sudo apt-get install -y xvfb mesa-vulkan-drivers patchelf
             xvfb-run -a packaging/starts.sh target/release/onyx
           else
             packaging/starts.sh target/release/onyx.exe
@@ -131,6 +131,14 @@ jobs:
             program=$program.exe
           fi
           "packaging/$FOLDER/package.sh" "$program" "$VERSION"
+          if [ "$RUNNER_OS" = Linux ]; then
+            packaging/linux/appimage.sh "$program" "$VERSION"
+          fi
+      - name: Install and start the packages
+        if: runner.os == 'Linux'
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: xvfb-run -a packaging/linux/try.sh "$VERSION"
       - uses: actions/upload-artifact@v7
         with:
           name: package-${{ matrix.os }}
