@@ -6125,6 +6125,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "onyx-guests"
+version = "0.1.0"
+dependencies = [
+ "onyx-talk",
+ "proptest",
+]
+
+[[package]]
 name = "onyx-jobs"
 version = "0.1.0"
 dependencies = [

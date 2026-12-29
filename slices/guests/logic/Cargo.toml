@@ -1,0 +1,17 @@
+[package]
+name = "onyx-guests"
+description = "The rules of a talk with guests: who is in, who has control, and what that allows"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+onyx-talk.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true
