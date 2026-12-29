@@ -43,6 +43,8 @@ impl Presentation {
             display_id: display,
             window_min_size: Some(size(px(480.0), px(320.0))),
             app_id: Some("onyx".into()),
+            // The speaker works in the other window, and the slides must not wait for that.
+            inactive_frame_interval: None,
             ..TitleBar::window_options()
         };
         let is_elsewhere = display.is_some() && display != self.home;
