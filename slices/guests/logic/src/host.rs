@@ -13,29 +13,22 @@
 use std::time::{Duration, Instant};
 
 use onyx_talk::{
-    Act, Action, Deed, FromHost, GuestId, Outcome, Scene, Shown, Sorry, TalkState, Time, View,
+    Act, Action, Deed, FromHost, GuestId, Outcome, Scene, Shown, TalkState, Time, View,
 };
 
-pub use self::door::Door;
-pub use self::people::Person;
-use self::people::{People, Place};
+use crate::room::{Line, News, Post, Room};
+
+pub use self::role::{Person, Role};
 
 mod acts;
-mod door;
-mod people;
+mod role;
 #[cfg(test)]
 mod tests;
 
 /// Whoever had control keeps it that long without a connection.
 const CONTROL_WAITS: Duration = Duration::from_secs(20);
-/// A place in the talk is kept that long.
-const PLACE_WAITS: Duration = Duration::from_mins(10);
 /// The state is told again after that, in case that one was lost.
 const AGAIN: Duration = Duration::from_secs(5);
-
-/// One connection. Each has its own number, also when the same guest comes again.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub struct Line(pub u64);
 
 /// What is to be done, in this order.
 #[derive(Clone, Debug, PartialEq)]
@@ -47,6 +40,15 @@ pub enum Order {
     /// Bring this before the audience, and call [`Host::shown`] when it is there. It has to
     /// be begun before the host hears of anything else.
     Show(View),
+}
+
+impl From<Post> for Order {
+    fn from(post: Post) -> Self {
+        match post {
+            Post::Tell(line, words) => Self::Tell(line, words),
+            Post::Close(line) => Self::Close(line),
+        }
+    }
 }
 
 /// Whether a slide could be drawn.
@@ -77,8 +79,7 @@ struct Doing {
 /// The side of the speaker.
 #[derive(Debug)]
 pub struct Host {
-    door: Door,
-    people: People,
+    room: Room<Role>,
     /// One, or nobody. That there are never two is this type.
     control: Option<GuestId>,
     shown: Shown,
@@ -97,8 +98,7 @@ impl Host {
     #[must_use]
     pub fn new(view: View, now: Instant) -> Self {
         Self {
-            door: Door::Open,
-            people: People::default(),
+            room: Room::new(),
             control: None,
             shown: Shown { number: 1, view },
             phase: Phase::Still,
@@ -113,12 +113,6 @@ impl Host {
         }
     }
 
-    /// Everybody who is in, or waits at the door.
-    #[must_use]
-    pub fn people(&self) -> &[Person] {
-        self.people.all()
-    }
-
     /// Who has control.
     #[must_use]
     pub const fn control(&self) -> Option<GuestId> {
@@ -129,18 +123,6 @@ impl Host {
     #[must_use]
     pub const fn last(&self) -> Option<&Deed> {
         self.last.as_ref()
-    }
-
-    /// Hands control to one guest, who has to be there, or to nobody. Whoever had it loses it.
-    pub fn hand_control(&mut self, to: Option<GuestId>, now: Instant) -> Vec<Order> {
-        if let Some(id) = to {
-            match self.people.get_mut(id) {
-                Some(person) if person.line().is_some() && person.is_in() => person.asks = false,
-                Some(_) | None => return Vec::new(),
-            }
-        }
-        self.control = to;
-        self.tell_all(now)
     }
 
     /// The talk has left what the audience sees, for whatever reason.
@@ -190,28 +172,31 @@ impl Host {
 
     /// Has to be called about once in a second.
     pub fn tick(&mut self, now: Instant) -> Vec<Order> {
-        let gone = |person: &Person, most| match person.place {
-            Place::Away { since, .. } => now.saturating_duration_since(since) >= most,
-            Place::AtDoor(_) | Place::Here { .. } => false,
-        };
-        let control = self.control.and_then(|id| self.people.get(id));
-        let is_lost = control.is_some_and(|person| gone(person, CONTROL_WAITS));
-        if is_lost {
+        let mut news = self.room.tick(now);
+        let is_gone = |id: &GuestId| self.room.is_away(*id, CONTROL_WAITS, now);
+        if self.control.as_ref().is_some_and(is_gone) {
             self.control = None;
+            news.is_changed = true;
         }
-        let has_left = self.people.retain(|person| !gone(person, PLACE_WAITS));
-        let is_time = now.saturating_duration_since(self.told_at) >= AGAIN;
-        if is_lost || has_left || is_time {
-            return self.tell_all(now);
-        }
-        Vec::new()
+        news.is_changed |= now.saturating_duration_since(self.told_at) >= AGAIN;
+        self.follow(news, now)
     }
 
     /// Ends the talk for everybody.
     #[must_use]
     pub fn end(self) -> Vec<Order> {
-        let lines = self.people.all().iter().filter_map(Person::line);
-        lines.flat_map(|line| sorry(line, Sorry::Over)).collect()
+        self.room.end().into_iter().map(Order::from).collect()
+    }
+
+    /// Says what the room has to say, and then to all what is new. Control never stays with
+    /// somebody who is not in.
+    fn follow(&mut self, news: News, now: Instant) -> Vec<Order> {
+        self.control = self.control.filter(|id| self.room.guest(*id).is_some());
+        let mut orders: Vec<_> = news.posts.into_iter().map(Order::from).collect();
+        if news.is_changed {
+            orders.extend(self.tell_all(now));
+        }
+        orders
     }
 
     /// Tells all guests where the talk stands. Those at the door do not hear it.
@@ -228,25 +213,14 @@ impl Host {
             self.number,
             self.shown,
             time,
-            self.people.listed(),
+            self.listed(),
             self.control,
             self.last.clone(),
         )
         .expect("no more are let in than fit, and control goes with its guest");
-        let inside = self.people.all().iter().filter(|person| person.is_in());
-        let lines = inside.filter_map(Person::line);
-        lines
-            .map(|line| Order::Tell(line, FromHost::State(state.clone())))
-            .collect()
+        let posts = self.room.tell_all(&FromHost::State(state));
+        posts.into_iter().map(Order::from).collect()
     }
-}
-
-/// Says why, and ends the connection.
-fn sorry(line: Line, why: Sorry) -> [Order; 2] {
-    [
-        Order::Tell(line, FromHost::Sorry { why }),
-        Order::Close(line),
-    ]
 }
 
 /// Where an action leads from what the audience sees. `None` if there is no such slide.

@@ -1,8 +1,9 @@
 //! Tests of the host with three guests, each on a line with the number of the guest.
 
-use onyx_talk::{FromGuest, GuestName, Pass, VERSION};
+use onyx_talk::{FromGuest, GuestName, Pass, Sorry, VERSION};
 
 use super::*;
+use crate::room::Door;
 
 struct Room {
     host: Host,

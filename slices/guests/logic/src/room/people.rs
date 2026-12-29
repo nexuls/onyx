@@ -1,20 +1,19 @@
 //! [`People`]: everybody who has asked to join, and how they can be reached.
 
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
-use onyx_talk::{GuestId, GuestName, Listed, Outcome, Pass, Presence};
+use onyx_talk::{GuestId, GuestName, Pass, Presence};
 
 use super::Line;
 
-/// Somebody who wants to be in the talk, or is.
+/// Somebody who wants to be in the room, or is.
 #[derive(Clone, Debug)]
-pub struct Person {
+pub struct Person<T> {
     pub(super) id: GuestId,
     pub(super) name: GuestName,
     pub(super) place: Place,
-    pub(super) asks: bool,
-    /// The number of their last act, and what became of it unless it is being done.
-    pub(super) act: (u32, Option<Outcome>),
+    /// What the owner of the room knows of them.
+    pub(crate) own: T,
 }
 
 /// Only somebody who was let in has a pass, and only they can be away: whoever leaves the
@@ -26,7 +25,7 @@ pub(super) enum Place {
     Away { since: Instant, pass: Pass },
 }
 
-impl Person {
+impl<T> Person<T> {
     /// Who it is.
     #[must_use]
     pub const fn id(&self) -> GuestId {
@@ -45,18 +44,28 @@ impl Person {
         !matches!(self.place, Place::AtDoor(_))
     }
 
-    /// Whether they would like to have control.
-    #[must_use]
-    pub const fn asks(&self) -> bool {
-        self.asks
-    }
-
     /// How they are reached. `None` if their connection is gone.
     #[must_use]
     pub const fn line(&self) -> Option<Line> {
         match self.place {
             Place::AtDoor(line) | Place::Here { line, .. } => Some(line),
             Place::Away { .. } => None,
+        }
+    }
+
+    /// Whether they can be reached.
+    pub(crate) const fn presence(&self) -> Presence {
+        match self.place {
+            Place::AtDoor(_) | Place::Here { .. } => Presence::Here,
+            Place::Away { .. } => Presence::Away,
+        }
+    }
+
+    /// Whether they have been without a connection for this long.
+    pub(super) fn is_away(&self, most: Duration, now: Instant) -> bool {
+        match self.place {
+            Place::Away { since, .. } => now.saturating_duration_since(since) >= most,
+            Place::AtDoor(_) | Place::Here { .. } => false,
         }
     }
 
@@ -69,15 +78,24 @@ impl Person {
 }
 
 /// In the order in which they came.
-#[derive(Debug, Default)]
-pub(super) struct People {
-    all: Vec<Person>,
+#[derive(Debug)]
+pub(super) struct People<T> {
+    all: Vec<Person<T>>,
     /// How many there have been.
     count: u32,
 }
 
-impl People {
-    pub(super) fn all(&self) -> &[Person] {
+impl<T> Default for People<T> {
+    fn default() -> Self {
+        Self {
+            all: Vec::new(),
+            count: 0,
+        }
+    }
+}
+
+impl<T: Default> People<T> {
+    pub(super) fn all(&self) -> &[Person<T>] {
         &self.all
     }
 
@@ -95,24 +113,23 @@ impl People {
             id: GuestId(self.count),
             name: own,
             place: Place::AtDoor(line),
-            asks: false,
-            act: (0, None),
+            own: T::default(),
         });
     }
 
-    pub(super) fn get(&self, id: GuestId) -> Option<&Person> {
+    pub(super) fn get(&self, id: GuestId) -> Option<&Person<T>> {
         self.all.iter().find(|person| person.id == id)
     }
 
-    pub(super) fn get_mut(&mut self, id: GuestId) -> Option<&mut Person> {
+    pub(super) fn get_mut(&mut self, id: GuestId) -> Option<&mut Person<T>> {
         self.all.iter_mut().find(|person| person.id == id)
     }
 
-    pub(super) fn on(&mut self, line: Line) -> Option<&mut Person> {
+    pub(super) fn on(&mut self, line: Line) -> Option<&mut Person<T>> {
         self.all.iter_mut().find(|it| it.line() == Some(line))
     }
 
-    pub(super) fn with(&mut self, pass: &Pass) -> Option<&mut Person> {
+    pub(super) fn with(&mut self, pass: &Pass) -> Option<&mut Person<T>> {
         self.all.iter_mut().find(|it| it.pass() == Some(pass))
     }
 
@@ -123,24 +140,9 @@ impl People {
     }
 
     /// Whether anybody had to go.
-    pub(super) fn retain(&mut self, stays: impl FnMut(&Person) -> bool) -> bool {
+    pub(super) fn retain(&mut self, stays: impl FnMut(&Person<T>) -> bool) -> bool {
         let before = self.all.len();
         self.all.retain(stays);
         self.all.len() != before
-    }
-
-    /// Those who are in, as all may see them.
-    pub(super) fn listed(&self) -> Vec<Listed> {
-        let inside = self.all.iter().filter(|person| person.is_in());
-        let listed = inside.map(|person| Listed {
-            id: person.id,
-            name: person.name.clone(),
-            presence: match person.line() {
-                Some(_) => Presence::Here,
-                None => Presence::Away,
-            },
-            asks: person.asks,
-        });
-        listed.collect()
     }
 }

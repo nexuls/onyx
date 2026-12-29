@@ -6,6 +6,9 @@
 //! speaker and the time go in, and what is to be said comes out. The network is outside, and
 //! so is the talk itself, so that tests can lose messages and turn the clock.
 //!
+//! Coming and going is the same for all that can be done together, and has files of its own:
+//! `room` for the host, and `visit` for the guest.
+//!
 //! Three things hold whatever the network does, and the tests in `network` try to break them:
 //!
 //! - Never more than one guest has control.
@@ -16,8 +19,11 @@ mod guest;
 mod host;
 #[cfg(test)]
 mod network;
+mod room;
+mod visit;
 
 pub use guest::{Guest, Seat, Stage, Waiting};
-pub use host::{Door, Drawn, Host, Line, Order, Person};
+pub use host::{Drawn, Host, Order, Person, Role};
 /// What both sides speak.
 pub use onyx_talk as talk;
+pub use room::{Door, Line};

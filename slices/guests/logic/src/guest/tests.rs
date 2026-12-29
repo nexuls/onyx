@@ -1,8 +1,9 @@
 //! Tests of a guest who hears what a host might say.
 
-use onyx_talk::{Listed, Presence, Scene, Shown, Time, View};
+use onyx_talk::{Listed, Presence, Scene, Shown, Sorry, Time, View};
 
 use super::*;
+use crate::visit::AGAIN;
 
 const YOU: GuestId = GuestId(7);
 
