@@ -8,12 +8,15 @@ function kindOf(parts) {
   return first === 0x52 && second === 0x49 ? "image/webp" : null;
 }
 
+/// No talk has more, and room is made for all of them.
+export const MOST_SLIDES = 10_000;
+
 export class Deck {
   number = 0;
   #slides = new Map();
 
   #slide(deck, slide) {
-    if (deck < this.number) return null;
+    if (deck < this.number || !(slide >= 0 && slide < MOST_SLIDES)) return null;
     if (deck > this.number) this.clear(deck);
     if (!this.#slides.has(slide)) this.#slides.set(slide, {});
     return this.#slides.get(slide);
@@ -30,7 +33,9 @@ export class Deck {
 
   describe({ deck, slide, size, note }) {
     const place = this.#slide(deck, slide);
-    if (place) Object.assign(place, { size, note });
+    // Everything is measured with it.
+    const isSize = Array.isArray(size) && size.length === 2 && size.every((it) => it >= 1 && it <= 100_000);
+    if (place) Object.assign(place, { size: isSize ? size : undefined, note });
   }
 
   /// Width and height in points, or undefined until they have arrived.

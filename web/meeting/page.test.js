@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { Touches } from "../page/js/board.js";
+import { Deck } from "../page/js/deck.js";
 import { Kind, Pieces, read, write } from "../page/js/frame.js";
 import { Guest } from "../page/js/guest.js";
 import { Pulse } from "../page/js/pulse.js";
@@ -200,4 +201,39 @@ test("a slow line shows its numbers", () => {
   assert.equal(pulse.quality(now), null, "another way has other numbers");
   pulse.answered(pulse.ask(now), now + 617);
   assert.deepEqual([pulse.quality(now).grade, pulse.quality(now).loss], ["poor", null]);
+});
+
+test("a talk that cannot be is not shown", () => {
+  const guest = inTalk();
+  for (const [slide, count] of [[1, 4e9], [9, 9], [-1, 9], [0.5, 9], ["1", 9]]) {
+    const wrong = state(5, slide);
+    wrong.shown.view.count = count;
+    guest.hear(wrong, 0);
+    assert.equal(guest.state.number, 1, `${slide} of ${count}`);
+  }
+  const drawn = (number, change) => guest.hear({ t: "drawn", number, change }, 0);
+  let number = 1;
+  drawn(number, "blank");
+  const mark = { t: "stroke", points: [] };
+  for (const marks of [{ at: -1, gone: 0 }, { at: 1, gone: 0 }, { at: 0, gone: 9 }]) {
+    const change = { slide: 0, marks: [mark], ...marks };
+    assert.equal(drawn((number += 1), { marks: change })?.t, "ask_for_drawings");
+    drawn((number += 1), "blank");
+  }
+  guest.hear(state(5, 3), 0);
+  assert.equal(guest.state.number, 5, "it goes on");
+});
+
+test("slides that cannot be take no room", () => {
+  const deck = new Deck();
+  for (const slide of [-1, 10_000, 4e9, "x"]) deck.describe({ deck: 1, slide, size: [10, 10], note: null });
+  assert.equal(deck.number, 0);
+  for (const size of [[0, 9], [9, 1e9], [9], "99", null, [NaN, 9]]) {
+    deck.describe({ deck: 1, slide: 2, size, note: null });
+    assert.equal(deck.size(2), undefined);
+  }
+  deck.describe({ deck: 1, slide: 2, size: [960, 540], note: null });
+  assert.deepEqual(deck.size(2), [960, 540]);
+  deck.add({ deck: 1, slide: 2, small: false, parts: [new TextEncoder().encode("<svg onload=x>")] });
+  assert.equal(deck.picture(2), undefined, "only pictures are");
 });

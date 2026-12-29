@@ -3,6 +3,7 @@
 // slices/guests/logic/src/guest.rs. Times are in milliseconds.
 
 import { Board, Touches } from "./board.js";
+import { MOST_SLIDES } from "./deck.js";
 
 const VERSION = 1;
 /// An answer that takes longer was lost, or its question was.
@@ -11,6 +12,10 @@ const AGAIN = 2000;
 const LONG = 1000;
 /// The host takes no signals that follow each other sooner.
 const REST = 4000;
+
+/// A page that shows a slide out of billions would never be done with it.
+const isTalk = ({ shown: { view } }) =>
+  Number.isInteger(view.slide) && view.slide >= 0 && view.slide < view.count && view.count <= MOST_SLIDES;
 
 export class Guest {
   /// "knocking", "door", "in", "returning" or "out".
@@ -104,7 +109,7 @@ export class Guest {
         this.why = message.why;
         break;
       case "state":
-        if (this.stage === "in" && (!this.state || message.number > this.state.number)) {
+        if (this.stage === "in" && isTalk(message) && !(message.number <= this.state?.number)) {
           this.state = message;
           this.stateAt = now;
         }
