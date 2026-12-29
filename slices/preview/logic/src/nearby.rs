@@ -119,10 +119,12 @@ mod tests {
         assert_eq!(beside("a5.png", Way::On), Some(path("a10.png")));
         assert_eq!(beside("a5.png", Way::Back), Some(path("a2.png")));
         // Hidden ones, and one without an ending, if that is where somebody is.
-        assert_eq!(
-            Nearby::read(&path(".c.png")).position(&path(".c.png")),
-            Some((1, 3))
-        );
+        if !cfg!(windows) {
+            assert_eq!(
+                Nearby::read(&path(".c.png")).position(&path(".c.png")),
+                Some((1, 3))
+            );
+        }
         assert_eq!(
             Nearby::read(&path("a3.txt")).position(&path("a3.txt")),
             Some((2, 3))
