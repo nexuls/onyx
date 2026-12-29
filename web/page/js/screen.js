@@ -24,7 +24,7 @@ export function lobby(stage, title = "", more = "", canAsk = false) {
 /// Draws the talk as it stands.
 export function talk(guest, deck, way, now) {
   document.body.dataset.stage = "talk";
-  const { shown, guests, control, last } = guest.state;
+  const { shown, host, guests, control, last } = guest.state;
   const { slide, count, scene } = shown.view;
   const isIn = guest.stage === "in";
   const holder = guests.find((it) => it.id === control);
@@ -45,7 +45,7 @@ export function talk(guest, deck, way, now) {
     text("notes", note || "No notes for this slide");
     $("notes").scrollTop = 0;
   }
-  list(guests, control, guest.listed?.id);
+  list(host, guests, control, guest.listed?.id);
 
   text("place", `${slide + 1} / ${count}`);
   $("place").setAttribute("aria-label", `Slide ${slide + 1} of ${count}. Show all slides`);
@@ -55,7 +55,9 @@ export function talk(guest, deck, way, now) {
   for (const id of ["place", "black", "white"]) $(id).disabled = !isIn;
   $("controls").hidden = !holder || holder.id !== guest.listed?.id;
   $("watching").hidden = !$("controls").hidden;
-  text("who", holder ? `${holder.name} has control` : "You are watching");
+  const isYou = holder && holder.id === guest.listed?.id;
+  text("holder", isYou ? "You have control" : `${holder?.name ?? words.speaker(host)} has control`);
+  $("holder").toggleAttribute("data-you", Boolean(isYou));
   $("ask").disabled = !isIn || Boolean(guest.listed?.asks);
   text("ask", guest.listed?.asks ? "Asked for control" : "Ask for control");
 
@@ -75,20 +77,26 @@ export function tick(guest, now) {
   text("clock", new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }));
 }
 
-function list(guests, control, you) {
-  text("tab-guests", `Guests ${guests.length}`);
-  const lines = guests.map(({ id, name, presence, asks }) => {
-    const line = document.createElement("li");
-    const [who, what] = [document.createElement("span"), document.createElement("span")];
-    who.textContent = id === you ? `${name} (you)` : name;
-    if (id === control) what.textContent = "Has control";
-    else if (presence === "away") what.textContent = "Not connected";
-    else if (asks) what.textContent = "Asks for control";
-    line.toggleAttribute("data-control", id === control);
-    line.append(who, what);
-    return line;
+/// Everybody as cards, the speaker first, who has control whenever no guest has it.
+function list(host, guests, control, you) {
+  const speaker = card(words.speaker(host), control === null ? "Has control" : "Presenting", control === null);
+  const others = guests.map(({ id, name, presence, asks }) => {
+    const has = id === control;
+    const state = presence === "away" ? "Not connected" : has ? "Has control" : asks ? "Asks for control" : "Watching";
+    return card(id === you ? `${name} (you)` : name, state, has);
   });
-  $("guests").replaceChildren(...lines);
+  text("tab-guests", `Guests ${guests.length}`);
+  $("cards").replaceChildren(speaker, ...others);
+}
+
+function card(name, state, hasControl) {
+  const [line, who, what] = ["li", "strong", "span"].map((it) => document.createElement(it));
+  who.textContent = name;
+  who.title = name;
+  what.textContent = state;
+  line.toggleAttribute("data-control", hasControl);
+  line.append(who, what);
+  return line;
 }
 
 /// All slides, once somebody has opened them.
@@ -112,9 +120,9 @@ export function grid(guest, deck) {
   }
 }
 
-/// Shows one of the two lists beside the slide.
+/// Shows one of the two tabs beside the slide.
 export function tab(name) {
-  for (const it of ["notes", "guests"]) {
+  for (const it of ["reading", "guests"]) {
     $(it).hidden = it !== name;
     $(`tab-${it}`).setAttribute("aria-selected", String(it === name));
     $(`tab-${it}`).tabIndex = it === name ? 0 : -1;

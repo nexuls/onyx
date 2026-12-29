@@ -52,16 +52,20 @@
           <img id="next-picture" alt="">
         </div>
         <div id="tabs" role="tablist">
-          <button role="tab" id="tab-notes" aria-controls="notes" aria-selected="true">Notes</button>
+          <button role="tab" id="tab-reading" aria-controls="reading" aria-selected="true">Notes</button>
           <button role="tab" id="tab-guests" aria-controls="guests" aria-selected="false" tabindex="-1">Guests</button>
         </div>
-        <div id="notes" role="tabpanel" aria-labelledby="tab-notes" tabindex="0"></div>
-        <ul id="guests" role="tabpanel" aria-labelledby="tab-guests" hidden></ul>
+        <section id="reading" role="tabpanel" aria-labelledby="tab-reading">
+          <p id="holder"></p>
+          <div id="notes" role="region" aria-label="Notes" tabindex="0"></div>
+        </section>
+        <div id="guests" role="tabpanel" aria-labelledby="tab-guests" tabindex="0" hidden>
+          <ul id="cards" role="list" aria-label="Everybody in this presentation"></ul>
+        </div>
       </aside>
       <footer>
         <p id="message" role="status"></p>
         <div id="watching">
-          <span id="who"></span>
           <button id="ask">Ask for control</button>
         </div>
         <div id="controls">

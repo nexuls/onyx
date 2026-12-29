@@ -192,10 +192,10 @@ $("leave").addEventListener("click", () => {
   setTimeout(() => leaving.draw(), 150);
 });
 $("ask").addEventListener("click", () => visit?.say({ t: "ask_for_control" }));
-for (const name of ["notes", "guests"]) $(`tab-${name}`).addEventListener("click", () => screen.tab(name));
+for (const name of ["reading", "guests"]) $(`tab-${name}`).addEventListener("click", () => screen.tab(name));
 $("tabs").addEventListener("keydown", ({ key }) => {
   if (key !== "ArrowLeft" && key !== "ArrowRight") return;
-  const other = $("notes").hidden ? "notes" : "guests";
+  const other = $("reading").hidden ? "reading" : "guests";
   screen.tab(other);
   $(`tab-${other}`).focus();
 });

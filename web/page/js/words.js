@@ -17,6 +17,11 @@ export const outcome = {
   no_such_slide: "There is no such slide any more.",
 };
 
+/// The speaker in the list, where everybody has to see who that is.
+export function speaker(name = "Host") {
+  return name === "Host" ? name : `${name} (host)`;
+}
+
 /// What a guest did last.
 export function deed({ who, action }) {
   if (typeof action === "object") return `${who} went to slide ${action.go_to + 1}`;

@@ -266,14 +266,36 @@ img:not([src]) {
   border-color: var(--text);
 }
 
-#notes,
+#reading,
 #guests {
   flex: 1;
   min-height: 0;
-  overflow-y: auto;
+}
+
+#reading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+
+/* Seen at a glance while the notes are read. */
+#holder {
+  padding: 5px 10px;
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+  background: var(--raised);
+  font-size: 0.875rem;
+}
+
+#holder[data-you] {
+  background: var(--selection);
+  border-color: var(--jade);
 }
 
 #notes {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
   white-space: pre-wrap;
   font-size: 1.125rem;
   line-height: 1.55;
@@ -285,24 +307,49 @@ img:not([src]) {
 }
 
 #guests {
+  overflow-y: auto;
+}
+
+#cards {
   list-style: none;
   padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
+  gap: 8px;
 }
 
 #guests li {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 8px 10px;
+  display: grid;
+  padding: 7px 10px;
+  border: 1px solid var(--hairline);
   border-radius: 8px;
+  background: var(--raised);
+  font-size: 0.875rem;
+  line-height: 1.4;
 }
 
-#guests li span:last-child {
+#guests strong,
+#guests span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#guests strong {
+  font-weight: 550;
+}
+
+#guests span {
   color: var(--muted);
 }
 
 #guests li[data-control] {
   background: var(--selection);
+  border-color: var(--jade);
+}
+
+#guests li[data-control] span {
+  color: inherit;
 }
 
 #talk > footer {
@@ -436,19 +483,19 @@ img:not([src]) {
     gap: 8px var(--gap);
   }
 
-  #next {
-    grid-area: 1 / 2 / 3 / 3;
-    align-content: start;
-    font-size: 0.875rem;
-  }
-
   #tabs {
     grid-area: 1 / 1;
   }
 
-  #notes,
+  #reading,
   #guests {
     grid-area: 2 / 1;
+  }
+
+  #next {
+    grid-area: 1 / 2 / 3 / 3;
+    align-content: start;
+    font-size: 0.875rem;
   }
 
   #controls {
