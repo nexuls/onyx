@@ -110,7 +110,7 @@ guest: shows 13 ◄──────────── state 57: slide 13 ◄�
 | Send a signal | every admitted guest |
 | Next, back, first, last, go to a slide | the one who has it |
 | Black, white, back to the slide | the one who has it |
-| Laser, then pen, shapes, text and undo | the one who has it, with task 8 |
+| Laser, then pen, shapes, text and undo | the one who has it |
 
 Only the host can end the talk, admit, remove, hand over control, change the time and change the buttons. No command names a file or a program.
 
@@ -262,7 +262,7 @@ Built on 2026-12-29, but for the tries in real networks. What the plan did not s
 - **A guest always begins through the meeting point** and changes to the direct way when it stands, usually within half a second. If that breaks, they come back with their pass. There is never a way back within one connection, which would need rules for messages that were lost.
 - **Pictures are sent as fast as the line takes them.** The host watches how late the answers come. A command never waits behind more than what the line carries in a quarter of a second.
 - **"The audience sees it"** is said after the frame with the slide was drawn. If the window with the slides is covered, no frame comes, so after 100 ms it counts as seen.
-- **Guests do not see what the host draws.** That comes with [task 8](#8-laser-and-drawing-by-the-guest).
+- **Guests did not see what the host draws** until [task 8](#8-laser-and-drawing-by-the-guest).
 - **Loading the page again** needs no new admission. A phone stays awake while the page is open.
 
 ### 5. The status bar
@@ -310,6 +310,10 @@ Built on 2026-12-29. What the plan did not say:
 ### 8. Laser and drawing by the guest
 
 - The same rule: a line appears for the guest when the host has drawn it. On slow lines it follows the hand late, so the action delay stays in sight.
+- **A guest sends what the hand does,** never what is drawn: press, pull, lift, point, write, undo. The host does it with a second hand on the same slide.
+- **The host sends what has changed,** to all guests and whoever has drawn it. Each guest has numbers of their own, and one who misses a number asks for everything. A new connection begins with everything.
+- **Both sides wait 30 ms at most** and put into one message what happened until then. For the host that is longer than a frame, so the audience sees it first.
+- **When control is taken,** or the slide changes, a line that was begun ends there. Touches for another slide are dropped.
 
 ### 9. Together
 

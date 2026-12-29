@@ -198,6 +198,8 @@ Things that surprised us and would cost time again. One short entry each: the fa
 
 - **An observer can hear of a change before events of the same update.** The first `notify` stands in the queue, and later ones are not added. So an observer may see a state whose events are still to come. (Seen 2026-12-29)
 
+- **Frames in `Xvfb` are slow even with a graphics card,** about 50 ms for each window, since the kernel copies them back. Look at user and system time of the main thread in `/proc` before looking for a fault in our code. (Seen 2026-12-29)
+
 ## User preferences
 
 - **Git rules are strict**, above all no `Co-Authored-By` line, ever. See [AGENTS.md](../../AGENTS.md#git-rules-strict-no-exceptions).

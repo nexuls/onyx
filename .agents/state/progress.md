@@ -8,6 +8,17 @@ Newest entry first. Each entry says what changed, how it was checked, and what w
 
 ## Log
 
+### 2026-12-29: Guests point and draw
+
+[Task 8 of M11](../plans/m11-guests.md#8-laser-and-drawing-by-the-guest), TLK-09. The guest with control has the laser, pen, eraser, text and shapes, in Onyx and in the browser. Everybody sees what anybody draws, also the speaker's own lines and laser.
+
+- **The host draws, never the guest.** A guest sends what the hand does. The host does it on the slide, and tells everybody what has changed since.
+- **New:** `drawing.rs` and `touch.rs` in `onyx-talk`, `board.rs` and `drawing.rs` of both sides in `onyx-guests`, `touch.rs`, `tools.rs` and `drawn.rs` in `presenting` of `onyx-preview-ui`, `talk_ink.rs` in the app, and `board.js`, `ink.js`, `icons.js` and `tools.js` in the page.
+- **Checked:** `cargo xtask check`, `npm test`, and two real apps with Chromium and a local meeting point. Lines, shapes, words, laser, undo and redo of the browser and of Onyx were on all three. A line ended where control was taken away, a guest who came late saw everything, and drawings stayed with their slide. A made-up bad network loses, doubles and delays messages, and all boards are the same at the end. Looked at in pictures, dark and light, wide and narrow, and the page also as on a phone.
+- **Found with that:** a guest in Onyx who had control before the first drawing came got no tools, and a browser that had to join anew ignored drawings.
+- **How late a guest sees it:** about 140 ms in a virtual screen, of which 1 to 4 ms are the network. The rest is that screen, which copies each picture from the graphics card. On a real screen it should be much less.
+- **Not checked:** a real screen, two computers, a finger on a real phone, the deployed page, Safari and Firefox.
+
 ### 2026-12-29: Signals from guests
 
 [Task 7 of M11](../plans/m11-guests.md#7-signals), TLK-08. Any guest can press "5 minutes left", "Louder, please", "Question" or what the speaker has made in the settings. The speaker and all guests see it large for six seconds, and the audience does not.
