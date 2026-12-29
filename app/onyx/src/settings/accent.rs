@@ -7,7 +7,9 @@ use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::input::{Input, InputState};
 use gpui_kit::component::{Icon, Sizable as _};
 use gpui_kit::prelude::*;
-use gpui_kit::{App, Entity, IntoElement, RenderOnce, Role, Toggled, Window, div, px};
+use gpui_kit::{
+    App, Entity, IntoElement, RenderOnce, Role, SharedString, Toggled, Window, div, px,
+};
 use onyx_theme::Color;
 use onyx_ui::tokens::space;
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
@@ -44,40 +46,50 @@ pub(super) fn swatches(
     }
 }
 
+/// A colour that can be chosen.
+pub(super) fn swatch(
+    name: SharedString,
+    color: Color,
+    is_chosen: bool,
+    cx: &App,
+) -> impl StatefulInteractiveElement + IntoElement + use<> {
+    let palette = cx.strata().palette();
+    let ink = palette.text.hsla();
+    div()
+        .id(name.clone())
+        .role(Role::RadioButton)
+        .aria_label(name)
+        .aria_toggled(if is_chosen {
+            Toggled::True
+        } else {
+            Toggled::False
+        })
+        .test_support()
+        .tab_index(0)
+        .size(px(22.0))
+        .flex()
+        .items_center()
+        .justify_center()
+        .rounded_full()
+        .bg(color.hsla())
+        .border_2()
+        .border_color(palette.sheet.hsla())
+        .focus_visible(|swatch| swatch.border_color(ink))
+        .cursor_pointer()
+        // Not only another colour says which one it is.
+        .when(is_chosen, |swatch| {
+            let tick = Icon::new(IconName::Check).with_size(px(12.0));
+            swatch.child(tick.text_color(palette.sheet.hsla()))
+        })
+}
+
 impl RenderOnce for Swatches {
     fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
-        let palette = cx.strata().palette();
-        let ink = palette.text.hsla();
         let colors = COLORS.map(|(hex, name)| {
             let color = Color::hex(hex);
-            let (is_chosen, choose) = (self.now == Some(color), Rc::clone(&self.choose));
-            div()
-                .id(name)
-                .role(Role::RadioButton)
-                .aria_label(name)
-                .aria_toggled(if is_chosen {
-                    Toggled::True
-                } else {
-                    Toggled::False
-                })
-                .test_support()
-                .tab_index(0)
-                .size(px(22.0))
-                .flex()
-                .items_center()
-                .justify_center()
-                .rounded_full()
-                .bg(color.hsla())
-                .border_2()
-                .border_color(palette.sheet.hsla())
-                .focus_visible(|swatch| swatch.border_color(ink))
-                .cursor_pointer()
+            let choose = Rc::clone(&self.choose);
+            swatch(name.into(), color, self.now == Some(color), cx)
                 .on_click(move |_, window, cx| choose(Some(color), window, cx))
-                // Not only another colour says which one it is.
-                .when(is_chosen, |swatch| {
-                    let tick = Icon::new(IconName::Check).with_size(px(12.0));
-                    swatch.child(tick.text_color(palette.sheet.hsla()))
-                })
         });
         div()
             .flex()
