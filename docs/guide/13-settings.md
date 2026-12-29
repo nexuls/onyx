@@ -16,7 +16,7 @@
 | **Folders** | list or grid, order, columns, hidden files, single or double click, endings of names |
 | **File operations** | whether to ask before the trash, what dragging does, what happens when a name is taken |
 | **Default apps** | which types of files open elsewhere |
-| **Preview** | when the panel comes, small pictures, limits for large files, meeting point for guests of a talk |
+| **Preview** | when the panel comes, small pictures, limits for large files, your name and the meeting point for guests of a talk |
 | **Editor** | wrapping, line numbers, indentation, saving by itself, Markdown |
 | **Terminal** | which shell, whether a tab or your terminal app opens "here", which app that is, history, cursor, copying |
 | **Player** | volume, speed, what happens at the end, subtitles, the small player |

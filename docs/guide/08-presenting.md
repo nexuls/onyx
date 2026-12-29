@@ -57,10 +57,12 @@ Somebody in another place can follow the slides in a browser, and change them if
 1. Press **Remote control** in the speaker view. You get a code, a link and a QR code.
 2. Send the link, or let somebody scan the picture. They enter a name and ask to join.
 3. Press **Admit**. They see the slide, the next one, your notes and the time.
-4. Press **Give control** beside a name. Only one guest has it at a time, and you can take it back at any moment. You can always change slides yourself.
+4. In the tab **Guests**, everybody has a card, and the one with control stands out. Click a guest to give them control, and click again to take it back. Only one guest has it at a time. You can always change slides yourself.
 
 - **Your audience sees a change first,** and the guest right after it. So a guest never talks about a slide that is not on yet.
 - **Guests get pictures of the slides, never the file.** What you draw does not reach them yet.
+- **You are "Host" for your guests.** The pencil on your card changes that name, and Onyx remembers it.
+- **The tab Notes** shows who has control, who asks for it and who wants to join, above your notes. Guests have the same two tabs.
 - **Your notes** go to all guests. Switch off "Guests see my notes" if they should not.
 - **If a guest loses the connection,** they come back by themselves. Control waits for them for 20 seconds.
 - **If you lose yours,** the slides go on as if nothing had happened.
