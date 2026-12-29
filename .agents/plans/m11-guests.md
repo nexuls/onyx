@@ -3,7 +3,7 @@
 **Goal:** somebody in another place controls a talk that is given with Onyx, from Onyx or from a browser, without an account and without a server that costs money.
 **Features:** TLK-01 to TLK-10, listed [below](#features). They are in [features](../product/features.md) as well.
 
-**Status:** planned on 2026-12-28, and its open questions are [decided](#decided-by-the-user). [Task 1](#1-the-speaker-view-in-the-tab) is built; nothing about guests is. Separate from [M7](m7-preview.md), which it builds on. The numbers of the milestones stay as they are and say nothing about the order. No voice. A chat is looked at again when everything here is done.
+**Status:** planned on 2026-12-28, and its open questions are [decided](#decided-by-the-user). [Task 1](#1-the-speaker-view-in-the-tab) is built, and [task 2](#2-prototype-of-the-connection-thrown-away-afterwards) has shown that the connection works; nothing about guests is in Onyx yet. Separate from [M7](m7-preview.md), which it builds on. The numbers of the milestones stay as they are and say nothing about the order. No voice. A chat is looked at again when everything here is done.
 
 ## Exit criteria
 
@@ -218,6 +218,24 @@ Built on 2026-12-28, see [0021](../decisions/0021-speaker-view-in-the-tab.md). T
 
 - Onyx to Chrome, Firefox and Safari, and Onyx to Onyx. Between home Wi-Fi, mobile data and a college or company network.
 - Measure: how often it is direct, latency, time until the first slide, and the same through the Worker.
+- **Done on 2026-12-29,** see [0022](../decisions/0022-webrtc-for-guests.md). Built outside of this repository, and not needed any more.
+- **Found on real networks,** on 2026-12-29, with a host on home Wi-Fi and a guest in Chrome 159 on a phone. One test each, so these are first numbers. The guest of the second test left the name of the network empty; the user says it was mobile data.
+
+  | | Same Wi-Fi | Mobile data |
+  | --- | --- | --- |
+  | Direct | yes, IPv6 | yes, IPv6 |
+  | Time to connect | 1.5 s | 1.4 s |
+  | "Next" until the answer, median and p95 | 18 and 113 ms | 63 and 278 ms |
+  | The same through the meeting point | 617 and 740 ms | 618 and 671 ms |
+  | First slide, direct and through the meeting point | 0.2 and 1.8 s | 0.6 and 4.5 s |
+  | All 44 slides, direct and through the meeting point | 3 and 12 s | 3.5 and 14 s |
+
+  - The way through the meeting point is slow because this network reaches `workers.dev` in Singapore. It does for joining, and is only a last resort for control.
+  - Both direct ways used IPv6 without NAT. Nothing is known yet about two ends that have only IPv4.
+- **Found on one computer:**
+  - Firefox 162, Chromium 161 and a second str0m connect to a host with str0m. Command and answer take about 1 ms directly.
+  - str0m refuses more than 128 KB that wait to be sent, and says so only by its return value. At 100 ms of latency that allows 9 Mbit/s. With 1 MB it was 33.
+  - With 100 ms and 1% of packets lost, a direct way carried only 1 Mbit/s, and 44 slides of 150 KB took 46 s. TCP through the local meeting point took 9 s. So pictures have to be small, the slide that is on goes first, and commands need a channel of their own.
 - **Done when:** the numbers are in a decision record. If str0m does not hold, another WebRTC library is tried. The rest of this plan stays.
 
 ### 3. Protocol and rules
@@ -229,6 +247,7 @@ Built on 2026-12-28, see [0021](../decisions/0021-speaker-view-in-the-tab.md). T
 ### 4. Guests in the browser
 
 - The Worker, the page, the code, the door, the list and control. The layout for phones has large buttons for back and next, notes and time.
+- Tried as well in the network of a college or company, in Safari, and between two ends without IPv6, which the prototype has not seen.
 - **Done when:** the workflow above works from step 1 to 8 with a browser in another network.
 
 ### 5. The status bar
@@ -264,7 +283,7 @@ Built on 2026-12-28, see [0021](../decisions/0021-speaker-view-in-the-tab.md). T
 ## Decision records to write
 
 - With task 1: the speaker view is a tab, [0021](../decisions/0021-speaker-view-in-the-tab.md).
-- With task 2: WebRTC, str0m, and the meeting point on a free plan.
+- With task 2: WebRTC, str0m, and the meeting point on a free plan, [0022](../decisions/0022-webrtc-for-guests.md).
 
 ## Decided by the user
 
