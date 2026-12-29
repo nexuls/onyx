@@ -82,7 +82,7 @@ The other tasks are in the plan.
 
 ## Waiting for the user
 
-- [Guests in a talk](../plans/m11-guests.md): the word to start task 3, protocol and rules. Tasks 1 and 2 are done.
+- [Guests in a talk](../plans/m11-guests.md): the word to start task 4, guests in the browser. Tasks 1 to 3 are done. It needs the user's Cloudflare account again.
 - A talk on Wayland and on two real screens: `F5`, `X`, `F` and `P`.
 
 - Whether the limits proposed for the new features are right: an editor without autocomplete, and FTP last. See the [roadmap](../plans/roadmap.md).

@@ -8,6 +8,16 @@ Newest entry first. Each entry says what changed, how it was checked, and what w
 
 ## Log
 
+### 2026-12-29: The rules of a talk with guests
+
+Task 3 of [guests in a talk](../plans/m11-guests.md#3-protocol-and-rules). Nothing of it can be seen in the app yet.
+
+- **`onyx-talk`** has the messages between host and guests, read once and with limits. **`onyx-guests`** has the rules of both sides, without a network.
+- **The host acts first:** an act of a guest is done if they have control and had seen what is on. Guests hear of it when the slide is drawn. A guest's side has no way to go to a slide by itself.
+- **`Deck`** in `preview`: a talk shows a document, or pictures that arrive. Those stay packed, a helper opens them, and the slide before stays on until the next one is there.
+- **Checked:** `cargo xtask check` (1436 tests), and pictures of the speaker view, which has not changed. A made-up network delays, loses, doubles and mixes up messages in 200 random talks for each run, and breaks connections. Eight rules were taken out one by one, and tests failed each time.
+- **Not checked:** a real network, and a build for WebAssembly.
+
 ### 2026-12-28: A prototype of the connection for guests
 
 Task 2 of [guests in a talk](../plans/m11-guests.md#2-prototype-of-the-connection-thrown-away-afterwards), outside of this repository. What was found is in the plan.

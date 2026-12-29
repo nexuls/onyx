@@ -3,7 +3,7 @@
 **Goal:** somebody in another place controls a talk that is given with Onyx, from Onyx or from a browser, without an account and without a server that costs money.
 **Features:** TLK-01 to TLK-10, listed [below](#features). They are in [features](../product/features.md) as well.
 
-**Status:** planned on 2026-12-28, and its open questions are [decided](#decided-by-the-user). [Task 1](#1-the-speaker-view-in-the-tab) is built, and [task 2](#2-prototype-of-the-connection-thrown-away-afterwards) has shown that the connection works; nothing about guests is in Onyx yet. Separate from [M7](m7-preview.md), which it builds on. The numbers of the milestones stay as they are and say nothing about the order. No voice. A chat is looked at again when everything here is done.
+**Status:** planned on 2026-12-28, and its open questions are [decided](#decided-by-the-user). [Task 1](#1-the-speaker-view-in-the-tab) is built, and [task 2](#2-prototype-of-the-connection-thrown-away-afterwards) has shown that the connection works. [Task 3](#3-protocol-and-rules) has the rules, which nothing uses yet. Separate from [M7](m7-preview.md), which it builds on. The numbers of the milestones stay as they are and say nothing about the order. No voice. A chat is looked at again when everything here is done.
 
 ## Exit criteria
 
@@ -244,9 +244,16 @@ Built on 2026-12-28, see [0021](../decisions/0021-speaker-view-in-the-tab.md). T
 - Slides from two sources in `preview`.
 - **Done when:** tests show that two guests can never have control together, that a late "Next" does nothing, and that a guest never shows a slide before the host.
 
+Built on 2026-12-29. What the plan did not say:
+
+- **"Late" is stricter than another slide.** Each view that the audience gets to see has a number, and an act names the one that its guest saw. While a slide is still being drawn, every act is late. So two people who press "Next" together go on by one slide.
+- **A guest has one act at a time.** Pressing again before the answer does nothing.
+- **A place is kept for ten minutes** after the connection is lost, control for 20 seconds. Two guests with the same name get a number.
+- **Left for task 4,** where they can be tried: the encryption, limits on how often a guest may speak, in which order pictures are sent, and turning what a guest wants into a `TalkCommand`.
+
 ### 4. Guests in the browser
 
-- The Worker, the page, the code, the door, the list and control. The layout for phones has large buttons for back and next, notes and time.
+- What [task 3](#3-protocol-and-rules) has left, the Worker, the page, the code, the door, the list and control. The layout for phones has large buttons for back and next, notes and time.
 - Tried as well in the network of a college or company, in Safari, and between two ends without IPv6, which the prototype has not seen.
 - **Done when:** the workflow above works from step 1 to 8 with a browser in another network.
 
