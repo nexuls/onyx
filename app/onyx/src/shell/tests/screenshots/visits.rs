@@ -2,7 +2,7 @@
 
 use onyx_guests::Gone;
 use onyx_guests::talk::Detail;
-use onyx_guests_ui::testing::pretended::{admit, join, lose, measure, send_slide, show};
+use onyx_guests_ui::testing::pretended::{admit, join, lose, measure, send_slide, show, signal};
 use onyx_guests_ui::testing::set_silent_meeting_point;
 use onyx_guests_ui::{Front, Visiting};
 use onyx_preview::testing::read_here;
@@ -69,6 +69,10 @@ fn save_screenshots_of_a_visit() {
     let large = (1280.0, 760.0);
     save_visit("visit-watching", large, dark, |it, cx| watch(it, false, cx));
     save_visit("visit-control", large, light, |it, cx| watch(it, true, cx));
+    save_visit("visit-signal", large, light, |it, cx| {
+        watch(it, false, cx);
+        signal(it, "Mira", 2, cx);
+    });
     save_visit("visit-guests", large, dark, |it, cx| {
         watch(it, true, cx);
         it.update(cx, |it, cx| it.turn_to(Front::Guests, cx));

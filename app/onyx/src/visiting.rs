@@ -10,7 +10,9 @@ use gpui_kit::{
 };
 use onyx_core::AbsPath;
 use onyx_guests::talk::{Scene, TalkState};
-use onyx_guests_ui::{Front, VisitButtons, VisitDoor, VisitEvent, VisitPanel, Visiting};
+use onyx_guests_ui::{
+    Front, SignalBanner, VisitButtons, VisitDoor, VisitEvent, VisitPanel, Visiting,
+};
 use onyx_preview::Shade;
 use onyx_preview_ui::{GuestStand, GuestTalk, PanelPlace, Stand};
 use onyx_ui::{Shortcut, ShortcutGroup, main_key};
@@ -188,6 +190,8 @@ impl VisitView {
                 let wishes = talk.on_wish(cx, Self::wish);
                 let button = AnyView::from(self.buttons.clone());
                 talk.handle().set_button(button, cx);
+                let banner = cx.new(|cx| SignalBanner::of_visit(self.visiting.clone(), cx));
+                talk.handle().set_banner(AnyView::from(banner), cx);
                 self.talk = Some((talk, wishes));
                 cx.notify();
             }

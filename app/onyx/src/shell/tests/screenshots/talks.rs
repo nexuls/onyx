@@ -2,7 +2,7 @@
 
 use onyx_guests_ui::testing::{
     admit, ask, knock, measure, meet, open_panel, set_silent_meeting_point, show_connections,
-    turn_to_notes,
+    signal, turn_to_notes,
 };
 use onyx_preview::testing::{FakeOffice, pdf, read_here, set_office, slides};
 
@@ -130,6 +130,14 @@ fn share_and_read(cx: &mut App) {
     turn_to_notes(&crate::sharing::guests(cx).unwrap(), cx);
 }
 
+/// Two of them tell something.
+fn share_and_signal(cx: &mut App) {
+    share_and_read(cx);
+    let sharing = crate::sharing::guests(cx).unwrap();
+    signal(&sharing, 3, "Louder, please", cx);
+    signal(&sharing, 2, "5 minutes left", cx);
+}
+
 /// All numbers are open.
 fn share_and_measure(cx: &mut App) {
     share_and_read(cx);
@@ -157,6 +165,8 @@ fn save_screenshots_of_a_shared_talk() {
         share_with_guests,
     );
     save_talk_after("guests-notes", large, dark, odp, "right", share_and_read);
+    save_talk_after("signals-dark", large, dark, odp, "right", share_and_signal);
+    save_talk_after("signals-light", large, light, odp, "g", share_and_signal);
     let tall = (1280.0, 1100.0);
     save_talk_after("guests-lines", tall, dark, odp, "right", share_and_measure);
     save_talk_after("guests-nowhere", large, light, odp, "", share_nowhere);

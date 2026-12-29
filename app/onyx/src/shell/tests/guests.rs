@@ -4,7 +4,7 @@
 use std::time::Duration;
 
 use onyx_guests_ui::Sharing;
-use onyx_guests_ui::testing::{knock, measure, next, set_silent_meeting_point};
+use onyx_guests_ui::testing::{knock, measure, next, set_silent_meeting_point, signal};
 use onyx_settings::General;
 use onyx_ui::change_settings;
 
@@ -39,6 +39,26 @@ async fn a_guest_with_control_changes_the_slide_for_the_audience(cx: &mut TestAp
     wait_for_label(window, "Present", cx);
     assert!(!cx.update(|cx| sharing.read(cx).is_shared()));
     assert!(cx.update(|cx| crate::sharing::guests(cx)).is_none());
+}
+
+/// What a guest tells is for the speaker. The audience sees nothing but the slides.
+#[gpui_kit::test]
+async fn the_audience_never_sees_a_signal(cx: &mut TestAppContext) {
+    let tree = Tree::new(&[]);
+    let _silence = cx.update(set_silent_meeting_point);
+    let (window, _shell) = begin(&tree, cx).await;
+    click(window, "Remote control", cx);
+    let sharing = guests(cx);
+    cx.update(|cx| knock(&sharing, 1, "Mira", cx));
+    click(window, "Admit Mira", cx);
+    cx.update(|cx| signal(&sharing, 1, "5 minutes left", cx));
+    wait_for_label(window, "Mira: 5 minutes left", cx);
+    let audience = cx.update(|cx| cx.windows().into_iter().find(|it| *it != window));
+    let is_seen = cx.update_window(audience.unwrap(), |_, window, cx| {
+        window.draw(cx).clear(cx);
+        window.try_find_by_label("Mira: 5 minutes left").is_some()
+    });
+    assert!(!is_seen.unwrap());
 }
 
 /// Letters and digits are commands of the talk, except in the field.

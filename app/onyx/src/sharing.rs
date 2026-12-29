@@ -1,4 +1,4 @@
-//! Connects a presentation with the guests who see it from another place (TLK-02, TLK-03).
+//! Connects a presentation with the guests who see it from another place (TLK-02, TLK-03, TLK-08).
 //!
 //! The two slices know nothing of each other. [`SharedTalk`] tells the guests what the
 //! audience sees, has the presentation do what a guest wants, and makes the pictures of the
@@ -9,7 +9,7 @@ use std::collections::BTreeSet;
 use gpui_kit::{AnyView, App, AppContext as _, Context, Entity, Global, Subscription, Task};
 use onyx_guests::talk::{Detail, Note, Scene, View};
 use onyx_guests::{Address, Drawn, Settings};
-use onyx_guests_ui::{Front, GuestsPanel, RemoteControl, Sharing, SharingEvent};
+use onyx_guests_ui::{Front, GuestsPanel, RemoteControl, Sharing, SharingEvent, SignalBanner};
 use onyx_preview::Shade;
 use onyx_preview_ui::{PanelPlace, Stand, TalkHandle, TalkNews};
 use onyx_settings::General;
@@ -130,6 +130,8 @@ impl SharedTalk {
             button
         });
         talk.set_button(AnyView::from(button.clone()), cx);
+        let banner = cx.new(|cx| SignalBanner::of_talk(sharing.clone(), cx));
+        talk.set_banner(AnyView::from(banner), cx);
         Self {
             panel: cx.new(|cx| GuestsPanel::new(sharing.clone(), cx)),
             button,
