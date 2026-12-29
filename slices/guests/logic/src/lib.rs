@@ -17,6 +17,7 @@
 
 mod guest;
 mod host;
+mod host_name;
 #[cfg(test)]
 mod network;
 mod qr;
@@ -28,6 +29,7 @@ mod wire;
 
 pub use guest::{Guest, Seat, Stage, Waiting};
 pub use host::{Drawn, Host, Order, Person, Role};
+pub use host_name::HostName;
 /// What both sides speak.
 pub use onyx_talk as talk;
 pub use qr::QrCode;

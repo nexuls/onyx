@@ -12,7 +12,7 @@ impl Host {
     pub fn hear(&mut self, line: Line, message: FromGuest, now: Instant) -> Vec<Order> {
         let news = match message {
             FromGuest::Join { version, name } => News {
-                posts: self.room.join(line, version, &name),
+                posts: self.room.join(line, version, &name, &self.name),
                 is_changed: false,
             },
             FromGuest::Return { version, pass } => self.room.come_back(line, version, pass),

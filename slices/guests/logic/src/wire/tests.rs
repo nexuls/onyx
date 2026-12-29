@@ -161,7 +161,7 @@ fn a_guest_gets_slides_once_they_are_in() {
     assert_eq!(words, join());
     let view = View::new(1, 2, 3, onyx_talk::Scene::Slide).unwrap();
     let now = std::time::Instant::now();
-    let mut host = Host::new(view, now);
+    let mut host = Host::new(view, crate::HostName::default().into(), now);
     obey(&stage.wire, host.hear(line, words, now));
     // An offer from somebody at the door is not answered. The answer to the ping comes next.
     call.say(&mut guest, &Frame::Signal("v=0"));

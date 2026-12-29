@@ -3,13 +3,15 @@
 use onyx_fs::Field;
 use serde_json::Value;
 
-use crate::{Address, Direct};
+use crate::{Address, Direct, HostName};
 
 onyx_fs::stored! {
     /// The choices of the user about sharing talks.
     pub struct Settings in "guests.json", "The settings of remote control" {
         /// Where host and guests meet. Without it, nothing can be shared.
         meeting: Option<Address> = None, "meeting point";
+        /// What the speaker is called in the list of guests.
+        name: HostName = HostName::default(), "your name";
         /// Whether guests may connect directly, which tells them our IP address.
         is_direct: bool = true, "connect directly";
         /// Whether guests see what the speaker wrote for each slide.
@@ -49,6 +51,7 @@ mod tests {
     fn an_address_is_kept_and_nonsense_is_not() {
         let settings = Settings {
             meeting: Address::parse("https://talk.example").ok(),
+            name: HostName::typed("Asha"),
             ..Settings::default()
         };
         assert_eq!(Settings::parse(&settings.to_text()), (settings, true));

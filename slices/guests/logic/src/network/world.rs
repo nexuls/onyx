@@ -8,7 +8,7 @@ use onyx_talk::{Action, FromGuest, FromHost, GuestId, GuestName, Scene, View};
 
 use super::dice::Dice;
 use super::{COUNT, STEP, state};
-use crate::{Drawn, Guest, Host, Line, Order};
+use crate::{Drawn, Guest, Host, HostName, Line, Order};
 
 pub(super) enum Packet {
     ToHost(Line, String),
@@ -49,7 +49,7 @@ impl World {
             now,
             dice: Dice(seed | 1),
             is_bad: true,
-            host: Host::new(on, now),
+            host: Host::new(on, HostName::default().into(), now),
             seats: Vec::new(),
             packets: Vec::new(),
             lines: 0,

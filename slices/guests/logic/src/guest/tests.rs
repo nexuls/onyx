@@ -22,7 +22,8 @@ fn state(number: u32, slide: u32, control: Option<GuestId>) -> FromHost {
         presence: Presence::Here,
         asks: false,
     };
-    FromHost::State(TalkState::new(number, shown, time, vec![you], control, None).unwrap())
+    let host = GuestName::parse("Host").unwrap();
+    FromHost::State(TalkState::new(number, shown, time, host, vec![you], control, None).unwrap())
 }
 
 fn welcome() -> FromHost {

@@ -26,6 +26,7 @@ fn state(guests: u32, control: Option<u32>) -> Option<TalkState> {
         57,
         Shown { number: 9, view },
         time,
+        GuestName::parse("Host").unwrap(),
         (0..guests).map(listed).collect(),
         control.map(GuestId),
         Some(deed),

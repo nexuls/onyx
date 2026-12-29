@@ -58,6 +58,7 @@ pub struct TalkState {
     number: u32,
     shown: Shown,
     time: Time,
+    host: GuestName,
     guests: Vec<Listed>,
     control: Option<GuestId>,
     last: Option<Deed>,
@@ -68,6 +69,7 @@ struct Raw {
     number: u32,
     shown: Shown,
     time: Time,
+    host: GuestName,
     guests: Vec<Listed>,
     control: Option<GuestId>,
     last: Option<Deed>,
@@ -80,6 +82,7 @@ impl TalkState {
         number: u32,
         shown: Shown,
         time: Time,
+        host: GuestName,
         guests: Vec<Listed>,
         control: Option<GuestId>,
         last: Option<Deed>,
@@ -92,6 +95,7 @@ impl TalkState {
             number,
             shown,
             time,
+            host,
             guests,
             control,
             last,
@@ -114,6 +118,12 @@ impl TalkState {
     #[must_use]
     pub const fn time(&self) -> Time {
         self.time
+    }
+
+    /// What the speaker is called. They have control whenever no guest has it.
+    #[must_use]
+    pub const fn host(&self) -> &GuestName {
+        &self.host
     }
 
     /// Everybody who was admitted.
@@ -139,7 +149,9 @@ impl TryFrom<Raw> for TalkState {
     type Error = &'static str;
 
     fn try_from(it: Raw) -> Result<Self, Self::Error> {
-        Self::new(it.number, it.shown, it.time, it.guests, it.control, it.last)
-            .ok_or("the list of guests makes no sense")
+        Self::new(
+            it.number, it.shown, it.time, it.host, it.guests, it.control, it.last,
+        )
+        .ok_or("the list of guests makes no sense")
     }
 }

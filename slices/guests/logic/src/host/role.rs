@@ -2,7 +2,7 @@
 
 use std::time::Instant;
 
-use onyx_talk::{GuestId, Listed, Outcome, Pass};
+use onyx_talk::{GuestId, GuestName, Listed, Outcome, Pass};
 
 use super::{Host, Order};
 use crate::room::{self, Door, Line, Own};
@@ -33,6 +33,21 @@ impl Person {
 }
 
 impl Host {
+    /// What the speaker is called.
+    #[must_use]
+    pub const fn name(&self) -> &GuestName {
+        &self.name
+    }
+
+    /// The speaker wants to be called something else.
+    pub fn set_name(&mut self, name: GuestName, now: Instant) -> Vec<Order> {
+        if self.name == name {
+            return Vec::new();
+        }
+        self.name = name;
+        self.tell_all(now)
+    }
+
     /// Everybody who is in, or waits at the door.
     #[must_use]
     pub fn people(&self) -> &[Person] {

@@ -13,7 +13,7 @@
 use std::time::{Duration, Instant};
 
 use onyx_talk::{
-    Act, Action, Deed, FromHost, GuestId, Outcome, Scene, Shown, TalkState, Time, View,
+    Act, Action, Deed, FromHost, GuestId, GuestName, Outcome, Scene, Shown, TalkState, Time, View,
 };
 
 use crate::room::{Line, News, Post, Room};
@@ -80,6 +80,8 @@ struct Doing {
 #[derive(Debug)]
 pub struct Host {
     room: Room<Role>,
+    /// What the speaker is called.
+    name: GuestName,
     /// One, or nobody. That there are never two is this type.
     control: Option<GuestId>,
     shown: Shown,
@@ -96,9 +98,10 @@ pub struct Host {
 impl Host {
     /// Begins without guests. The view has to be before the audience already.
     #[must_use]
-    pub fn new(view: View, now: Instant) -> Self {
+    pub fn new(view: View, name: GuestName, now: Instant) -> Self {
         Self {
             room: Room::new(),
+            name,
             control: None,
             shown: Shown { number: 1, view },
             phase: Phase::Still,
@@ -213,6 +216,7 @@ impl Host {
             self.number,
             self.shown,
             time,
+            self.name.clone(),
             self.listed(),
             self.control,
             self.last.clone(),

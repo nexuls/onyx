@@ -1,13 +1,10 @@
-//! [`GuestName`]: what a guest wants to be called. The host reads it before letting anybody
+//! [`GuestName`]: what a guest wants to be called, or the host. The host reads it before letting anybody
 //! in, so it must not look like something else.
 
 use std::fmt;
 
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
-
-/// In letters.
-const LONGEST: usize = 40;
 
 /// One to 40 letters in one line, without signs that nobody sees.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -26,6 +23,9 @@ pub enum NameError {
 }
 
 impl GuestName {
+    /// In letters.
+    pub const LONGEST: usize = 40;
+
     /// Reads what was typed. Spaces at the ends and signs that nobody sees are left out.
     ///
     /// # Errors
@@ -38,7 +38,7 @@ impl GuestName {
         let name = words.join(" ");
         match name.chars().count() {
             0 => Err(NameError::Empty),
-            1..=LONGEST => Ok(Self(name)),
+            1..=Self::LONGEST => Ok(Self(name)),
             _ => Err(NameError::TooLong),
         }
     }
@@ -53,7 +53,7 @@ impl GuestName {
     #[must_use]
     pub fn numbered(&self, number: usize) -> Self {
         let end = format!(" {number}");
-        let room = LONGEST.saturating_sub(end.len());
+        let room = Self::LONGEST.saturating_sub(end.len());
         let begin: String = self.0.chars().take(room).collect();
         Self(format!("{}{end}", begin.trim_end()))
     }

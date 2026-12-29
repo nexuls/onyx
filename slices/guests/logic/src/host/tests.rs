@@ -30,7 +30,7 @@ impl Room {
     /// The speaker is at slide 11, counted from 0.
     fn new() -> Self {
         let now = Instant::now();
-        let host = Host::new(view(11), now);
+        let host = Host::new(view(11), crate::HostName::default().into(), now);
         Self { host, now }
     }
 
@@ -261,6 +261,16 @@ fn the_door_can_be_closed_and_the_room_be_full() {
     assert_eq!(names[..3], ["Asha", "Asha 2", "Asha 3"]);
     names.dedup();
     assert_eq!(names.len(), 20);
+}
+
+#[test]
+fn nobody_gets_the_name_of_the_speaker() {
+    let mut room = Room::full();
+    let rao = GuestName::parse("Rao").unwrap();
+    assert_eq!(room.host.set_name(rao.clone(), room.now).len(), 3);
+    assert_eq!(room.host.set_name(rao, room.now), []);
+    room.join(4, "rao");
+    assert_eq!(room.host.people()[3].name().as_str(), "rao 2");
 }
 
 #[test]

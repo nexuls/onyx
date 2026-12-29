@@ -100,9 +100,11 @@ impl<T: Default> People<T> {
     }
 
     /// Puts somebody at the door.
-    pub(super) fn add(&mut self, line: Line, name: &GuestName) {
+    pub(super) fn add(&mut self, line: Line, name: &GuestName, host: &GuestName) {
         self.count += 1;
-        let is_taken = |name: &GuestName| self.all.iter().any(|it| it.name.is_like(name));
+        let is_taken = |name: &GuestName| {
+            host.is_like(name) || self.all.iter().any(|it| it.name.is_like(name))
+        };
         let mut own = name.clone();
         let mut number = 2;
         while is_taken(&own) {

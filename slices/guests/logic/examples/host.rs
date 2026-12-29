@@ -14,7 +14,7 @@ use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 use onyx_guests::talk::{Detail, FromHost, Note, Scene, View};
-use onyx_guests::{Address, Door, Drawn, Heard, Host, Order, Wire, new_code, new_pass};
+use onyx_guests::{Address, Door, Drawn, Heard, Host, HostName, Order, Wire, new_code, new_pass};
 
 /// What wakes the host.
 enum Event {
@@ -49,7 +49,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     let mut slide = 0;
     let view = |slide, scene| View::new(1, slide, count, scene);
     let first = view(0, Scene::Slide).ok_or("no pictures")?;
-    let mut host = Host::new(first, Instant::now());
+    let mut host = Host::new(first, HostName::default().into(), Instant::now());
     let events = events(heard);
     for event in events {
         let now = Instant::now();

@@ -28,8 +28,14 @@ impl<T: Own> Room<T> {
         self.door = door;
     }
 
-    /// Somebody asks to be let in.
-    pub(crate) fn join(&mut self, line: Line, version: u16, name: &GuestName) -> Vec<Post> {
+    /// Somebody asks to be let in. Nobody gets the name of the host.
+    pub(crate) fn join(
+        &mut self,
+        line: Line,
+        version: u16,
+        name: &GuestName,
+        host: &GuestName,
+    ) -> Vec<Post> {
         // They ask again when an answer was lost.
         if let Some(person) = self.people.on(line) {
             let id = person.id;
@@ -43,7 +49,7 @@ impl<T: Own> Room<T> {
         {
             Sorry::Full
         } else {
-            self.people.add(line, name);
+            self.people.add(line, name, host);
             return vec![Post::Tell(line, FromHost::Wait)];
         };
         sorry(line, why).into()
