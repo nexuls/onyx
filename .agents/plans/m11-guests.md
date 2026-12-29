@@ -295,6 +295,18 @@ Built on 2026-12-29. What the plan did not say:
 
 ### 7. Signals
 
+- The buttons in the settings, on the page and in Onyx, and what all of them see after a press.
+- **Done when:** a guest without control presses one, and the speaker and all guests see it, but not the audience.
+
+Built on 2026-12-29. What the plan did not say:
+
+- **A signal is a part of the state** for the six seconds in which it is shown, and the host takes it out again. So no guest needs a clock for it, whoever comes back sees the right thing, and nobody joins into an old one.
+- **A guest sends only the words of a button.** The host looks for them among its own, so nothing that a guest makes up is ever shown. If the button was changed meanwhile, nothing happens.
+- **It is not sent again if it gets lost.** "Louder, please" half a minute later would only confuse.
+- **Three at a time are shown,** one of each guest, the newest first.
+- **The version stays the same.** An older host has no buttons to offer, and an older guest passes over what it does not know.
+- **Colours are names,** and each side has its own shade for them, so that they can be read in every theme.
+
 ### 8. Laser and drawing by the guest
 
 - The same rule: a line appears for the guest when the host has drawn it. On slow lines it follows the hand late, so the action delay stays in sight.

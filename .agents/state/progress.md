@@ -8,6 +8,15 @@ Newest entry first. Each entry says what changed, how it was checked, and what w
 
 ## Log
 
+### 2026-12-29: Signals from guests
+
+[Task 7 of M11](../plans/m11-guests.md#7-signals), TLK-08. Any guest can press "5 minutes left", "Louder, please", "Question" or what the speaker has made in the settings. The speaker and all guests see it large for six seconds, and the audience does not.
+
+- **New:** `signal.rs` in `onyx-talk`, `host/signals.rs` and `own_signals.rs` in `onyx-guests`, `signals.rs` in `onyx-guests-ui`, in the settings of the app, and in the page. `TalkHandle::set_banner` puts something over the slide in the speaker view.
+- **Checked:** `cargo xtask check`, `npm test`, and two real apps with Chromium and a local meeting point. A signal from Onyx was on all three after about 140 ms, and one from the browser after 13 to 90 ms. It was gone again by itself, a second press at once did nothing, and buttons that were changed during the talk were on both guests. A test looks at the window of the audience. Looked at in pictures, dark and light, wide and narrow, and the page also as on a phone, upright and on its side.
+- **Found with that:** on a phone on its side the picture of the slide covered the buttons below it.
+- **Not checked:** the deployed page, two computers, Safari and Firefox.
+
 ### 2026-12-29: Guests in Onyx
 
 [Task 6 of M11](../plans/m11-guests.md#6-guests-in-onyx), TLK-07. "Join a presentation" in the menu of a folder, or Ctrl+Alt+J, opens a tab that asks for the code or link and a name. Then it is the speaker view of a guest.
