@@ -17,7 +17,7 @@ Everything an agent or a new contributor needs to continue the work without aski
 ## Index
 
 - **State:** [progress](state/progress.md) · [upcoming](state/upcoming.md) · [project map](state/project-map.md) · [memory](state/memory.md)
-- **Plans:** [roadmap](plans/roadmap.md) · [M0 foundation](plans/m0-foundation.md) · [M1 browse](plans/m1-browse.md) · [M2 transfer](plans/m2-transfer.md) · [M3 workspace tools](plans/m3-workspace-tools.md) · [M4 git](plans/m4-git.md) · [M11 guests in a talk](plans/m11-guests.md)
+- **Plans:** [roadmap](plans/roadmap.md) · [M0 foundation](plans/m0-foundation.md) · [M1 browse](plans/m1-browse.md) · [M2 transfer](plans/m2-transfer.md) · [M3 workspace tools](plans/m3-workspace-tools.md) · [M4 git](plans/m4-git.md) · [M11 guests in a talk](plans/m11-guests.md) · [M12 a PDF for many hands](plans/m12-shared-pdf.md)
 - **Product:** [vision](product/vision.md) · [features](product/features.md)
 - **Architecture:** [overview](architecture/overview.md) · [slices](architecture/slices.md) · [domain types](architecture/domain-types.md) · [data safety](architecture/data-safety.md) · [concurrency](architecture/concurrency.md) · [platform](architecture/platform.md) · [design system](architecture/design-system.md)
 - **Decisions:** [log](decisions/README.md)

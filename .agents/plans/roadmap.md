@@ -17,6 +17,7 @@ Milestones are ordered so the app is usable as early as possible and data safety
 | M9 Find and customise | Search, palette, settings | below |
 | M10 Release | Windows and macOS parity, packages, translations | below |
 | M11 Guests in a talk | The speaker view in a tab, controlled from elsewhere by Onyx or a browser | [plan](m11-guests.md) |
+| M12 A PDF for many hands | Drawing on a PDF, alone and together, with comments and chat | [plan](m12-shared-pdf.md) |
 
 ## M2: Transfer
 

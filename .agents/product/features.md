@@ -126,7 +126,23 @@ Planned in [M11](../plans/m11-guests.md). The first one is part of `preview`.
 | TLK-07 | Joining from Onyx with the code | M11 | building |
 | TLK-08 | Buttons of the host that send a signal | M11 | planned |
 | TLK-09 | Laser and drawing by the guest | M11 | planned |
-| TLK-10 | Chat | M11 | later |
+| TLK-10 | Chat, the same as SHR-08 | M12 | later |
+
+## A PDF for many hands
+
+Planned in [M12](../plans/m12-shared-pdf.md), after M11. The first two are useful alone.
+
+| ID | Feature | Milestone | Status |
+| --- | --- | --- | --- |
+| SHR-01 | Draw, write and highlight on a PDF | M12 | planned |
+| SHR-02 | Save that as a new PDF, with annotations that other programs know | M12 | planned |
+| SHR-03 | Share a PDF with code, link and door | M12 | planned |
+| SHR-04 | Draw together, with marks that know who drew them | M12 | planned |
+| SHR-05 | Allow drawing for each guest | M12 | planned |
+| SHR-06 | See who is on which page, and follow somebody | M12 | planned |
+| SHR-07 | Comments on a place, with answers | M12 | planned |
+| SHR-08 | Chat | M12 | planned |
+| SHR-09 | Send guests the file, and keep the marks on it in step | M12 | planned |
 
 ## Player (`player`)
 
