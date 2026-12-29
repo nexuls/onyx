@@ -57,6 +57,30 @@ fn save_screenshots_of_the_settings_in_the_light() {
     );
 }
 
+#[test]
+#[ignore = "writes files, and needs a graphics driver"]
+fn save_screenshots_of_the_signals_in_the_settings() {
+    let tree = Tree::new(FILES);
+    for (name, look, width) in [
+        ("settings-signals", Appearance::Dark, 1100.0),
+        ("settings-signals-narrow", Appearance::Light, 520.0),
+    ] {
+        save_sized(
+            name,
+            size(px(width), px(640.0)),
+            look,
+            &tree.path(),
+            open_at(Page::Preview),
+            |window, cx| {
+                for key in ["s", "i", "g", "n", "a", "l"] {
+                    window.dispatch_keystroke(Keystroke::parse(key).unwrap(), cx);
+                    window.draw(cx).clear(cx);
+                }
+            },
+        );
+    }
+}
+
 /// A tall window, so that the themes below the lines are seen too.
 #[test]
 #[ignore = "writes files, and needs a graphics driver"]

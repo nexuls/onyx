@@ -31,6 +31,7 @@ mod pages;
 mod render;
 mod setting;
 mod shortcuts_page;
+mod signals;
 
 pub(crate) use self::actions::{OpenSettings, ShowShortcuts, init};
 use self::font_lists::FontLists;

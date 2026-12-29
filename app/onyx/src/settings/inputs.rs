@@ -19,8 +19,8 @@ use onyx_terminal::Settings as Shells;
 use onyx_theme::Color;
 use onyx_ui::follow_settings_in;
 
-use super::SettingsView;
 use super::choices::{Shared, Source};
+use super::{SettingsView, signals};
 use crate::sharing::MEETING_POINT;
 
 type Sync = Rc<dyn Fn(&mut Window, &mut App)>;
@@ -34,6 +34,8 @@ pub(super) struct Inputs {
     pub(super) meeting: Entity<InputState>,
     /// What those guests see as the name of the speaker.
     pub(super) host: Entity<InputState>,
+    /// What those guests can tell with one press.
+    pub(super) signals: Vec<Entity<InputState>>,
     _events: Vec<Subscription>,
 }
 
@@ -142,6 +144,7 @@ impl Inputs {
             accent,
             meeting,
             host,
+            signals: signals::fields(&mut events, window, cx),
             _events: events,
         }
     }

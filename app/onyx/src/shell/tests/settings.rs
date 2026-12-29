@@ -10,6 +10,7 @@ use super::*;
 mod changes;
 mod keys;
 mod lines;
+mod signals;
 
 const PAGES: [&str; 4] = ["Appearance", "Icons", "Folders", "Keyboard shortcuts"];
 

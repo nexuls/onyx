@@ -10,6 +10,7 @@ use crate::settings::asking::button;
 use crate::settings::choices::{Choices, Field, Shared, at, number_at};
 use crate::settings::inputs::field;
 use crate::settings::setting::Setting;
+use crate::settings::signals;
 
 pub(super) fn sections(view: &SettingsView, cx: &App) -> Vec<Section> {
     let all = Choices::<Settings, _>::of(Shared, cx);
@@ -95,6 +96,7 @@ pub(super) fn sections(view: &SettingsView, cx: &App) -> Vec<Section> {
             ],
         ),
         remote_control(view, cx),
+        signals::section(view, cx),
     ]
 }
 
