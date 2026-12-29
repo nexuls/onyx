@@ -3,7 +3,7 @@
 **Goal:** somebody in another place controls a talk that is given with Onyx, from Onyx or from a browser, without an account and without a server that costs money.
 **Features:** TLK-01 to TLK-10, listed [below](#features). They are in [features](../product/features.md) as well.
 
-**Status:** planned on 2026-12-28, and its open questions are [decided](#decided-by-the-user). [Task 1](#1-the-speaker-view-in-the-tab) is built, and [task 2](#2-prototype-of-the-connection-thrown-away-afterwards) has shown that the connection works. [Task 3](#3-protocol-and-rules) has the rules. [Task 4](#4-guests-in-the-browser) is built, and waits for a try in real networks. Separate from [M7](m7-preview.md), which it builds on. The numbers of the milestones stay as they are and say nothing about the order. No voice. A chat comes with [M12](m12-shared-pdf.md), where guests work on a PDF together. It follows when everything here is done.
+**Status:** planned on 2026-12-28, and its open questions are [decided](#decided-by-the-user). [Task 1](#1-the-speaker-view-in-the-tab) is built, and [task 2](#2-prototype-of-the-connection-thrown-away-afterwards) has shown that the connection works. [Task 3](#3-protocol-and-rules) has the rules. [Task 4](#4-guests-in-the-browser) is built, and waits for a try in more networks. [Task 5](#5-the-status-bar) is built. Separate from [M7](m7-preview.md), which it builds on. The numbers of the milestones stay as they are and say nothing about the order. No voice. A chat comes with [M12](m12-shared-pdf.md), where guests work on a PDF together. It follows when everything here is done.
 
 ## Exit criteria
 
@@ -13,7 +13,7 @@
 - [ ] What a guest does is seen on the host's slides first, and only then on the guest's screen, also on a slow line
 - [ ] It works between home Wi-Fi, a phone on mobile data and the network of a college or company
 - [ ] Pulling the host's network cable does not disturb the slides for the audience
-- [ ] The status bar tells how good the connection is, on both sides
+- [x] The status bar tells how good the connection is, on both sides
 - [ ] A hostile guest can do nothing but what is in the [list of commands](#what-a-guest-can-send)
 
 ## How it goes
@@ -269,6 +269,15 @@ Built on 2026-12-29, but for the tries in real networks. What the plan did not s
 
 - Measuring on both sides, the line and its details.
 - **Done when:** a line that is made slow on purpose shows the right numbers.
+
+Built on 2026-12-29. What the plan did not say:
+
+- **The details are in the tab "Guests",** below the cards. A click on the status bar goes there, and another one back to the notes. So they need no window of their own, and work without a status bar as well.
+- **Loss has a channel of its own** where nothing is sent twice. On the others a lost packet only comes later. Through the meeting point there is no such channel, so loss is not claimed there.
+- **Asked every 2 seconds directly,** and every 4 through the meeting point, which costs somebody. The numbers are from the last 30 questions.
+- **The host's "Slide change"** is its own part plus the latency. The guest measures the whole.
+- **Good** is up to 150 ms, 50 ms of jitter and 4% lost, **fair** up to 400 ms, 150 ms and 12%. These are guesses until a real talk.
+- **Without status bars** the button "Remote control" has the word, such as "3 guests, good connection".
 
 ### 6. Guests in Onyx
 

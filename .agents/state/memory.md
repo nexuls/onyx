@@ -192,6 +192,8 @@ Things that surprised us and would cost time again. One short entry each: the fa
 - **str0m fails when more than 30 packets wait** for `poll_output`. Call it after each packet, not after all that have arrived. (Seen 2026-12-29)
 - **Chrome slows down timers in tabs behind others** to one second. Bring the page to the front before measuring. (Seen 2026-12-29)
 - **Windows out of sight get few frames or none.** niri draws them once in a second, X11 never. Nothing that others wait for may depend on a frame alone. To try it, run `niri -c FILE` in Xvfb and change the workspace with `niri msg action`. (Seen 2026-12-29)
+- **A line can be made slow without root.** `unshare -rn --pid --fork --mount-proc --kill-child` gives a network of its own, where `tc qdisc add dev lo root netem delay 40ms loss 25%` works, also for Xvfb, Chrome (`--no-sandbox`) and `wrangler dev`. A dummy device with an address is needed for a direct way. (Seen 2026-12-29)
+- **On a reliable channel no answer is ever lost,** only late. Loss is measured on one with `maxRetransmits: 0`. (Seen 2026-12-29)
 - **`gpui` tests deliver no frames,** so `on_next_frame` never runs. Call `window.simulate_next_frame`, or `advance_clock` where a timer stands in for it.
 
 ## User preferences

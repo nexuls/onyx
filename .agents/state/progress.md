@@ -8,6 +8,15 @@ Newest entry first. Each entry says what changed, how it was checked, and what w
 
 ## Log
 
+### 2026-12-29: The status bar tells about the connection
+
+[Task 5 of M11](../plans/m11-guests.md#5-the-status-bar), TLK-06.
+
+- **Now** the bar of the pane says "3 guests, Mira has control" and "Mira: good connection, 42 ms, direct". A click shows latency, jitter, how long a slide change takes, lost answers and speed for each guest. The page has the same at its foot, with the slides that are loaded.
+- **Checked:** the real app and two guests in Chrome, in a network that was made slow on purpose. With 40 ms each way, `ping` said 80 ms, the host 80 and the page 81. "Slide change" was 168 ms on the page and 165 on the host, and 170 by the clock. With 25% of packets lost each way, 6 and 4 of 21 answers were missing, where 6 are expected. Tests cover the same numbers, the bar, the button and both sides of the page. Looked at in pictures, dark and light, wide and narrow.
+- **Old and new fit together:** tried with the page of before and with an Onyx of before. An older page has no channel for measuring, and answers on the other, so nothing seems to be lost there.
+- **Not checked:** real networks, Firefox and Safari.
+
 ### 2026-12-29: Guests do not wait for a hidden window
 
 Found by the user: with another program in front of Onyx, "Next" took one to two seconds for guests. They are told of a slide when its window has drawn it, which takes two frames, and niri gives a window out of sight one frame in a second.
