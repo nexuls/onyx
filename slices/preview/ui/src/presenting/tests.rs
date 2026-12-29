@@ -1,5 +1,6 @@
 //! Tests of a talk with one screen and with two, as somebody at the keys sees it.
 
+mod guest;
 mod notes;
 mod received;
 mod shared;
@@ -44,13 +45,13 @@ impl Hall {
     }
 
     fn slides(&self) -> AnyWindowHandle {
-        self.read(|talk| talk.slides).unwrap()
+        self.read(Presentation::slides).unwrap()
     }
 
     fn hand(&self, part: Part) -> VisualTestContext {
         let window = match part {
             Part::Audience => self.slides(),
-            Part::Speaker => self.read(|talk| talk.opener),
+            Part::Speaker => self.read(|talk| talk.role.stage().unwrap().opener),
         };
         VisualTestContext::from_window(window, &self.look.hand)
     }
@@ -83,7 +84,7 @@ impl Hall {
                 .executor()
                 .advance_clock(Duration::from_millis(50));
             self.look.hand.run_until_parked();
-            if self.read(|talk| talk.slides.is_some())
+            if self.read(|talk| talk.slides().is_some())
                 && self.labels(Part::Audience, &format!("Slide {}", self.slide() + 1))
             {
                 return;

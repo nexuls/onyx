@@ -5,28 +5,22 @@
 //! not here yet gets the answer when it comes.
 
 use std::io;
-use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Condvar, Mutex};
 use std::thread;
-use std::time::Duration;
 
-use async_channel::{Receiver, Sender};
+use async_channel::Receiver;
 use image::ImageFormat;
-use onyx_platform::confined::Patience;
 
-use self::cutting::{covers_all, cut};
+use self::line::{Line, Packed, Question, State};
 use crate::document::{Contents, Desk, PageSize};
-use crate::picture::{Picture, Side, Unreadable};
-use crate::queue::{PreviewError, held};
-use crate::wire::{self, PagePart, Request};
+use crate::picture::Picture;
+use crate::queue::PreviewError;
+use crate::wire::PagePart;
 
 mod cutting;
+mod line;
 #[cfg(test)]
 mod tests;
-
-/// For one picture.
-const TIME: Duration = Duration::from_secs(10);
-/// A helper without work goes after this time.
-const REST: Duration = Duration::from_secs(20);
 
 type Drawn = Result<Picture, PreviewError>;
 
@@ -45,36 +39,17 @@ pub struct Received {
     pages: Vec<PageSize>,
     /// One for each slide.
     notes: Vec<String>,
-    line: Arc<Line>,
+    held: Arc<Held>,
 }
 
-/// What the thread that opens pictures shares with the deck.
+/// Lets the thread go when the last deck with these pictures is gone.
 #[derive(Debug)]
-struct Line {
-    state: Mutex<State>,
-    changed: Condvar,
-}
+struct Held(Arc<Line>);
 
-#[derive(Debug)]
-struct State {
-    slides: Vec<Packed>,
-    questions: Vec<Question>,
-    closed: bool,
-}
-
-/// The pictures of a slide, as they came.
-#[derive(Clone, Debug, Default)]
-struct Packed {
-    small: Option<Arc<[u8]>>,
-    full: Option<Arc<[u8]>>,
-}
-
-#[derive(Debug)]
-struct Question {
-    slide: usize,
-    page: PageSize,
-    part: PagePart,
-    answer: Sender<Drawn>,
+impl Drop for Held {
+    fn drop(&mut self) {
+        self.0.close();
+    }
 }
 
 impl Received {
@@ -92,9 +67,7 @@ impl Received {
         slides: Vec<(PageSize, String)>,
         desk: impl FnOnce() -> io::Result<Desk> + Send + 'static,
     ) -> Option<Self> {
-        let (pages, notes) = slides.into_iter().unzip();
-        let outline = Vec::new();
-        let Contents { pages, .. } = Contents { pages, outline }.checked()?;
+        let (pages, notes) = checked(slides)?;
         let state = State {
             slides: vec![Packed::default(); pages.len()],
             questions: Vec::new(),
@@ -110,7 +83,41 @@ impl Received {
             log::error!("no thread for the slides of a talk: {error}");
             line.close();
         }
-        Some(Self { pages, notes, line })
+        let held = Arc::new(Held(line));
+        Some(Self { pages, notes, held })
+    }
+
+    /// The same pictures with other sizes and notes, which come later than the first pictures.
+    /// `None` as for [`Self::new`], and if it is another number of slides.
+    #[must_use]
+    pub fn described(&self, slides: Vec<(PageSize, String)>) -> Option<Self> {
+        let (pages, notes) = checked(slides).filter(|it| it.0.len() == self.pages.len())?;
+        let held = Arc::clone(&self.held);
+        Some(Self { pages, notes, held })
+    }
+
+    /// How many slides there are.
+    #[must_use]
+    pub const fn count(&self) -> usize {
+        self.pages.len()
+    }
+
+    /// Whether this slide can be shown as it is meant to be.
+    #[must_use]
+    pub fn has(&self, slide: usize) -> bool {
+        let state = self.line().lock();
+        state.slides.get(slide).is_some_and(|it| it.full.is_some())
+    }
+
+    /// How many slides that are.
+    #[must_use]
+    pub fn loaded(&self) -> usize {
+        let state = self.line().lock();
+        state.slides.iter().filter(|it| it.full.is_some()).count()
+    }
+
+    fn line(&self) -> &Line {
+        &self.held.0
     }
 
     /// Takes a picture that has come. Whether it is one, only its first bytes tell here.
@@ -124,7 +131,7 @@ impl Received {
             log::warn!("what came for slide {} is no picture", slide + 1);
             return;
         }
-        let mut state = self.line.lock();
+        let mut state = self.line().lock();
         if let Some(packed) = state.slides.get_mut(slide) {
             let place = match sharpness {
                 Sharpness::Small => &mut packed.small,
@@ -133,7 +140,7 @@ impl Received {
             *place = Some(picture.into());
         }
         drop(state);
-        self.line.changed.notify_all();
+        self.line().changed.notify_all();
     }
 
     pub(super) fn pages(&self) -> &[PageSize] {
@@ -152,7 +159,7 @@ impl Received {
     /// picture is on its way.
     pub(super) fn part(&self, slide: usize, part: PagePart) -> Receiver<Drawn> {
         let (answer, receiver) = async_channel::bounded(1);
-        let mut state = self.line.lock();
+        let mut state = self.line().lock();
         let page = self.pages.get(slide).filter(|_| !state.closed);
         // Without a slide or a thread the answer is dropped, which says enough.
         if let Some(&page) = page {
@@ -164,108 +171,15 @@ impl Received {
             });
         }
         drop(state);
-        self.line.changed.notify_all();
+        self.line().changed.notify_all();
         receiver
     }
 }
 
-impl Drop for Received {
-    fn drop(&mut self) {
-        self.line.close();
-    }
-}
-
-impl State {
-    /// A question that can be answered now, and the picture for it.
-    fn next(&mut self) -> Option<(Question, Arc<[u8]>)> {
-        self.questions.retain(|it| !it.answer.is_closed());
-        let found = self.questions.iter().enumerate().find_map(|(at, it)| {
-            let packed = self.slides.get(it.slide)?;
-            let is_small = it.part.width.max(it.part.height) <= Received::SMALL;
-            let small = packed.small.as_ref().filter(|_| is_small);
-            Some((at, Arc::clone(small.or(packed.full.as_ref())?)))
-        });
-        found.map(|(at, picture)| (self.questions.remove(at), picture))
-    }
-}
-
-impl Line {
-    fn lock(&self) -> MutexGuard<'_, State> {
-        // Nothing is left half done under this lock.
-        self.state.lock().unwrap_or_else(PoisonError::into_inner)
-    }
-
-    fn close(&self) {
-        let mut state = self.lock();
-        state.closed = true;
-        state.questions.clear();
-        drop(state);
-        self.changed.notify_all();
-    }
-
-    /// Answers until the deck is gone.
-    fn serve(&self, desk: io::Result<Desk>) {
-        let mut desk = match desk {
-            Ok(desk) => desk,
-            Err(error) => {
-                log::warn!("no helper for the slides of a talk: {error}");
-                return self.close();
-            }
-        };
-        while let Some((question, picture)) = self.wait(&mut desk) {
-            let given_up = || question.answer.is_closed() || self.lock().closed;
-            let drawn = open(&mut desk, &picture, &question, &given_up);
-            // Fails when nobody waits any more.
-            drop(question.answer.try_send(drawn));
-        }
-    }
-
-    /// Returns `None` when the deck is gone.
-    fn wait(&self, desk: &mut Desk) -> Option<(Question, Arc<[u8]>)> {
-        let mut state = self.lock();
-        loop {
-            if state.closed {
-                return None;
-            }
-            if let Some(next) = state.next() {
-                return Some(next);
-            }
-            let woken = self.changed.wait_timeout(state, REST);
-            let (guard, time) = woken.unwrap_or_else(PoisonError::into_inner);
-            state = guard;
-            if time.timed_out() {
-                // Takes a moment, and the interface may need the lock.
-                drop(state);
-                desk.rest();
-                state = self.lock();
-            }
-        }
-    }
-}
-
-/// Has a picture opened, and gives the part of it. It may have fewer pixels than were asked
-/// for, but it is all of the part.
-fn open(
-    desk: &mut Desk,
-    picture: &[u8],
-    &Question { page, part, .. }: &Question,
-    given_up: &dyn Fn() -> bool,
-) -> Drawn {
-    let file = held(picture).map_err(PreviewError::NoHelper)?;
-    let is_all = covers_all(page, part);
-    let side = if is_all {
-        Side::new(part.width.max(part.height))
-    } else {
-        Side::LARGEST
-    };
-    let patience = Patience {
-        time: TIME,
-        given_up,
-    };
-    let reply = desk.ask(&file, &Request::picture(side), patience)?;
-    let picture = wire::parse_reply(reply, side)?.picture;
-    if is_all {
-        return Ok(picture);
-    }
-    Ok(cut(&picture, page, part).ok_or(Unreadable::Broken)?)
+/// The sizes and the notes, if there can be such slides.
+fn checked(slides: Vec<(PageSize, String)>) -> Option<(Vec<PageSize>, Vec<String>)> {
+    let (pages, notes) = slides.into_iter().unzip();
+    let outline = Vec::new();
+    let Contents { pages, .. } = Contents { pages, outline }.checked()?;
+    Some((pages, notes))
 }

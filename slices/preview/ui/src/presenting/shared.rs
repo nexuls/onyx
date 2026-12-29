@@ -7,7 +7,7 @@
 use std::time::Duration;
 
 use gpui_kit::{AnyView, App, Context, Entity, EventEmitter, Subscription, Task};
-use onyx_preview::{Deck, Scene, Shade, TalkCommand};
+use onyx_preview::{Deck, Scene, Shade, Show, TalkCommand};
 
 use super::{Presentation, TalkStep};
 
@@ -38,6 +38,17 @@ pub struct Stand {
     pub slide: usize,
     /// The colour of the screen, if it is empty.
     pub empty: Option<Shade>,
+}
+
+impl Stand {
+    pub(super) const fn of(show: &Show) -> Self {
+        let empty = match show.scene() {
+            Scene::Empty(shade) => Some(shade),
+            Scene::Slide | Scene::Grid { .. } => None,
+        };
+        let slide = show.slide();
+        Self { slide, empty }
+    }
 }
 
 /// What happens in a talk.
@@ -89,14 +100,7 @@ impl Presentation {
     /// What the audience sees, or will see in a moment. How the speaker looks for a slide is
     /// nobody's business.
     pub(super) const fn stand(&self) -> Stand {
-        let empty = match self.show.scene() {
-            Scene::Empty(shade) => Some(shade),
-            Scene::Slide | Scene::Grid { .. } => None,
-        };
-        Stand {
-            slide: self.show.slide(),
-            empty,
-        }
+        Stand::of(&self.show)
     }
 
     /// Something else is on its way to the audience.

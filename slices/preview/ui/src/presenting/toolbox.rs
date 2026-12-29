@@ -1,6 +1,7 @@
 //! The buttons of a talk. They float over the slides, or stand below the slide for the speaker.
 
 use gpui_kit::assets::IconName;
+use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::Selectable as _;
 use gpui_kit::component::button::Button;
 use gpui_kit::prelude::*;
@@ -43,29 +44,32 @@ impl TalkView {
 
     /// Back and on, with the number of the slide between.
     pub(super) fn steps(&self, cx: &Context<Self>) -> Div {
-        let show = &self.talk.read(cx).show;
+        let talk = self.talk.read(cx);
+        let show = &talk.show;
+        let may_choose = talk.role.may_choose();
         let is_grid = matches!(show.scene(), Scene::Grid { .. });
         let place = SharedString::from(format!("{} / {}", show.slide() + 1, show.count()));
+        let back = self
+            .button(IconName::ChevronLeft, "Previous slide", &PreviousSlide)
+            .available(is_grid || show.slide() > 0);
+        let on = self
+            .button(IconName::ChevronRight, "Next slide", &NextSlide)
+            .available(is_grid || show.next().is_some());
         group()
-            .child(
-                self.button(IconName::ChevronLeft, "Previous slide", &PreviousSlide)
-                    .available(is_grid || show.slide() > 0),
-            )
+            .children(may_choose.then_some(back))
             .child(
                 div()
                     .id("place")
                     .role(Role::Status)
                     .aria_label(place.clone())
+                    .test_support()
                     .min_w(px(52.0))
                     .text_center()
                     .text_size(text::SMALL)
                     .text_color(cx.strata().palette().muted.hsla())
                     .child(place),
             )
-            .child(
-                self.button(IconName::ChevronRight, "Next slide", &NextSlide)
-                    .available(is_grid || show.next().is_some()),
-            )
+            .children(may_choose.then_some(on))
     }
 
     pub(super) fn tools(&self, cx: &Context<Self>) -> Div {

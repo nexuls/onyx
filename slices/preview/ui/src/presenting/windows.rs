@@ -27,7 +27,8 @@ impl Presentation {
         cx.on_window_closed(move |cx, closed| {
             let _ = this.update(cx, |this, cx| {
                 let is_mine = |window: AnyWindowHandle| window.window_id() == closed;
-                if this.slides.is_some_and(is_mine) || is_mine(this.opener) {
+                let stage = this.role.stage();
+                if stage.is_some_and(|it| it.slides.is_some_and(is_mine) || is_mine(it.opener)) {
                     this.end(cx);
                 }
             });
@@ -47,7 +48,10 @@ impl Presentation {
             inactive_frame_interval: None,
             ..TitleBar::window_options()
         };
-        let is_elsewhere = display.is_some() && display != self.home;
+        let Some(stage) = self.role.stage() else {
+            return;
+        };
+        let is_elsewhere = display.is_some() && display != stage.home;
         cx.spawn(async move |this, cx| {
             let Some(talk) = this.upgrade() else {
                 return;
@@ -58,21 +62,21 @@ impl Presentation {
                 })
             });
             let opened = opening.await;
-            let _ = this.update(cx, |this, cx| match opened {
-                Ok((window, _)) if this.is_over => close(window, cx),
-                Ok((window, _)) => {
-                    if let Some(before) = this.slides.replace(window) {
+            let _ = this.update(cx, |this, cx| match (opened, this.role.stage_mut()) {
+                (Ok((window, _)), Some(stage)) if !this.is_over => {
+                    if let Some(before) = stage.slides.replace(window) {
                         close(before, cx);
                     }
                     if is_elsewhere {
                         // The keys stay with the speaker, who sees both.
-                        to_front(this.opener, cx);
+                        to_front(stage.opener, cx);
                     }
                     cx.notify();
                 }
-                Err(error) => {
+                (Ok((window, _)), _) => close(window, cx),
+                (Err(error), _) => {
                     log::error!("no window for a presentation: {error:#}");
-                    if this.slides.is_none() {
+                    if this.slides().is_none() {
                         this.end(cx);
                     }
                 }
@@ -81,9 +85,14 @@ impl Presentation {
         .detach();
     }
 
+    /// The window with the slides, once it is open.
+    pub(super) fn slides(&self) -> Option<AnyWindowHandle> {
+        self.role.stage()?.slides
+    }
+
     /// Brings the slides to the front.
     pub(crate) fn show_slides(&self, cx: &mut App) {
-        if let Some(window) = self.slides {
+        if let Some(window) = self.slides() {
             to_front(window, cx);
         }
     }
@@ -104,7 +113,7 @@ impl Presentation {
 
     /// Moves the slides to the next screen, for when they came up on the wrong one.
     pub(super) fn move_slides(&self, cx: &mut Context<Self>) {
-        let Some(window) = self.slides else {
+        let Some(window) = self.slides() else {
             return;
         };
         let this = cx.weak_entity();
@@ -123,7 +132,7 @@ impl Presentation {
 
     /// Lets the slides fill their screen, or makes them a window that can be moved by hand.
     pub(super) fn toggle_full(&self, cx: &mut App) {
-        let Some(window) = self.slides else {
+        let Some(window) = self.slides() else {
             return;
         };
         cx.defer(move |cx| {

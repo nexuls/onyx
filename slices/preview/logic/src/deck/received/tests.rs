@@ -129,3 +129,26 @@ fn a_deck_has_slides_that_can_be() {
         (Some(""), Some("Begin slowly"))
     );
 }
+
+#[test]
+fn words_that_come_later_keep_the_pictures() {
+    let first = deck(2);
+    let answer = first.part(1, WHOLE);
+    first.take(0, Sharpness::Full, picture(1000));
+    let square = PageSize {
+        width: 100.0,
+        height: 100.0,
+    };
+    let slides = vec![(square, "Begin with the harbour".to_owned()); 2];
+    assert!(first.described(slides[..1].to_vec()).is_none());
+    let later = first.described(slides).unwrap();
+    drop(first);
+    assert_eq!(
+        (later.has(0), later.has(1), later.loaded()),
+        (true, false, 1)
+    );
+    assert_eq!(later.pages(), [square, square]);
+    // Whoever asked before still gets an answer.
+    later.take(1, Sharpness::Full, picture(1000));
+    assert!(answer.recv_blocking().unwrap().is_ok());
+}

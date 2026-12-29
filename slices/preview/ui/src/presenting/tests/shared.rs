@@ -3,6 +3,7 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
+use gpui_kit::Subscription;
 use onyx_preview::Shade;
 
 use super::*;

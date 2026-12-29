@@ -186,3 +186,32 @@ endstream endobj
     pdf.push_str("trailer <</Root 1 0 R>>\n%%EOF\n");
     pdf
 }
+
+/// A picture of a slide, as it comes from another computer. Each number has its colour.
+///
+/// # Panics
+///
+/// Never, since there is room in the memory.
+#[must_use]
+pub fn slide_picture(number: u8) -> Vec<u8> {
+    let tint = [
+        number.wrapping_mul(70),
+        110,
+        200_u8.wrapping_sub(number.wrapping_mul(40)),
+    ];
+    let picture = image::RgbImage::from_fn(960, 540, |x, y| {
+        let is_title = (80..620).contains(&x) && (90..150).contains(&y);
+        let is_line = (80..860).contains(&x) && y > 210 && y < 470 && (y - 210) % 60 < 18;
+        image::Rgb(if is_title {
+            tint
+        } else if is_line {
+            [190, 195, 205]
+        } else {
+            [250, 250, 252]
+        })
+    });
+    let mut bytes = std::io::Cursor::new(Vec::new());
+    let written = picture.write_to(&mut bytes, image::ImageFormat::Png);
+    written.expect("room in the memory");
+    bytes.into_inner()
+}

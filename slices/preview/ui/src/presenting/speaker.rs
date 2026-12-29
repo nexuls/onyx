@@ -175,11 +175,12 @@ impl TalkView {
 
     /// The slide that is on, and below it what can be done with it.
     fn slide(&self, arrangement: Arrangement, cx: &Context<Self>) -> Div {
-        let show = &self.talk.read(cx).show;
-        let state = match show.scene() {
-            Scene::Empty(Shade::Black) => Some("The screen is black"),
-            Scene::Empty(Shade::White) => Some("The screen is white"),
-            Scene::Slide | Scene::Grid { .. } => None,
+        let talk = self.talk.read(cx);
+        let (show, role) = (&talk.show, &talk.role);
+        let state: Option<SharedString> = match show.scene() {
+            Scene::Empty(Shade::Black) => Some("The screen is black".into()),
+            Scene::Empty(Shade::White) => Some("The screen is white".into()),
+            Scene::Slide | Scene::Grid { .. } => talk.missing(),
         };
         let tools = div()
             .id("talk-tools")
@@ -200,6 +201,10 @@ impl TalkView {
             .child(self.steps(cx));
         let tools = if arrangement == Arrangement::Bare {
             tools.child(row)
+        } else if role.is_guest() {
+            let views = role.may_choose().then(|| self.views(cx));
+            let line = views.is_some().then(|| Self::line(cx));
+            tools.child(row.children(line).children(views))
         } else {
             tools.children(self.options(cx)).child(
                 row.child(Self::line(cx))
@@ -215,7 +220,7 @@ impl TalkView {
             .flex_col()
             .gap(space::SMALL)
             .children(told(show).map(|words| line(words, true, cx)))
-            .children(state.map(|state| line(state.into(), true, cx)))
+            .children(state.map(|state| line(state, true, cx)))
             .child(div().flex_1().min_h_0().child(self.current.clone()))
             .child(tools)
     }

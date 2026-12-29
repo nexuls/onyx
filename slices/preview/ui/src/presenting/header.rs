@@ -23,6 +23,23 @@ const FOR_THE_CLOCK: Pixels = px(520.0);
 impl TalkView {
     pub(super) fn header(&self, cx: &Context<Self>) -> impl IntoElement + use<> {
         let palette = cx.strata().palette();
+        let bar = div()
+            .id("talk-header")
+            .role(Role::Group)
+            .aria_label("Talk")
+            .flex_none()
+            .h(px(44.0))
+            .px(space::MEDIUM)
+            .flex()
+            .items_center()
+            .gap(space::TIGHT)
+            .border_b_1()
+            .border_color(palette.hairline.hsla())
+            .child(self.time(cx).flex_1().min_w_0().overflow_hidden());
+        let added = self.talk.read(cx).shared.button.clone();
+        if self.talk.read(cx).role.is_guest() {
+            return bar.children(added);
+        }
         let talk = self.talk.clone();
         // Escape does not end it from here, so no key is promised.
         let end = word_button("end", "End", Room::Bar)
@@ -37,27 +54,14 @@ impl TalkView {
                 &SwapScreens,
             )
         });
-        div()
-            .id("talk-header")
-            .role(Role::Group)
-            .aria_label("Talk")
-            .flex_none()
-            .h(px(44.0))
-            .px(space::MEDIUM)
-            .flex()
-            .items_center()
-            .gap(space::TIGHT)
-            .border_b_1()
-            .border_color(palette.hairline.hsla())
-            .child(self.time(cx).flex_1().min_w_0().overflow_hidden())
-            .children(elsewhere)
+        bar.children(elsewhere)
             .child(self.button(
                 IconName::Maximize,
                 "Full screen for the slides",
                 &ToggleFullScreen,
             ))
             .child(self.button(IconName::Projector, "Go to the slides", &ToggleSpeakerView))
-            .children(self.talk.read(cx).shared.button.clone())
+            .children(added)
             .child(end)
     }
 
@@ -83,6 +87,16 @@ impl TalkView {
                 });
             })
         };
+        let stop = icon_button("stop-time", icon, Room::Bar)
+            .accessibility_label(words)
+            .tooltip(words)
+            .on_click(change(|talk, now| talk.watch.toggle(now)));
+        let reset = icon_button("reset-time", IconName::RotateCcw, Room::Bar)
+            .accessibility_label("Begin at 0:00")
+            .tooltip("Begin at 0:00")
+            .on_click(change(|talk, now| talk.watch.reset(now)));
+        // It is the time of the speaker.
+        let is_guest = self.talk.read(cx).role.is_guest();
         div()
             .flex()
             .items_center()
@@ -100,18 +114,8 @@ impl TalkView {
                     })
                     .child(passed),
             )
-            .child(
-                icon_button("stop-time", icon, Room::Bar)
-                    .accessibility_label(words)
-                    .tooltip(words)
-                    .on_click(change(|talk, now| talk.watch.toggle(now))),
-            )
-            .child(
-                icon_button("reset-time", IconName::RotateCcw, Room::Bar)
-                    .accessibility_label("Begin at 0:00")
-                    .tooltip("Begin at 0:00")
-                    .on_click(change(|talk, now| talk.watch.reset(now))),
-            )
+            .children((!is_guest).then_some(stop))
+            .children((!is_guest).then_some(reset))
             .children((self.room.width >= FOR_THE_CLOCK).then(|| {
                 div()
                     .pl(space::MEDIUM)

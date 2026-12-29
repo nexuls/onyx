@@ -21,6 +21,15 @@ impl Stopwatch {
         }
     }
 
+    /// The same as another one, where so much has passed.
+    #[must_use]
+    pub fn of(passed: Duration, is_running: bool, now: Instant) -> Self {
+        Self {
+            before: passed,
+            since: is_running.then_some(now),
+        }
+    }
+
     /// Whether it counts now.
     #[must_use]
     pub const fn is_running(&self) -> bool {

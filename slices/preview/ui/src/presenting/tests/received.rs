@@ -8,16 +8,16 @@ use onyx_preview::{PageSize, Received, Sharpness};
 
 use super::*;
 
-const NOTE: &str = "Begin with the harbour";
+pub(super) const NOTE: &str = "Begin with the harbour";
 
-fn picture() -> Vec<u8> {
+pub(super) fn picture() -> Vec<u8> {
     let mut bytes = Cursor::new(Vec::new());
     let image = RgbImage::new(160, 90);
     image.write_to(&mut bytes, ImageFormat::Png).unwrap();
     bytes.into_inner()
 }
 
-fn received(slides: usize) -> Rc<Received> {
+pub(super) fn received(slides: usize) -> Rc<Received> {
     let page = PageSize {
         width: 960.0,
         height: 540.0,

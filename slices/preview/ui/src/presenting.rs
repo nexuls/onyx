@@ -4,18 +4,19 @@
 //! slides to the audience, in a window. The other takes the place of the document in its tab,
 //! and has the next slide, the notes and the time. Both only draw what is here, so that they
 //! always agree.
+//!
+//! A guest has the same with pictures from the speaker, but only the view in the tab. See `role`.
 
 use gpui_kit::prelude::*;
-use gpui_kit::{
-    ActivityGuard, AnyWindowHandle, App, Context, DisplayId, Entity, EventEmitter, SharedString,
-    Subscription, Task, Window,
-};
+use gpui_kit::{ActivityGuard, App, Context, Entity, EventEmitter, SharedString, Task, Window};
 use onyx_preview::{
     Awake, Deck, Desk, Ink, Leaving, Move, Scene, Show, Stopwatch, TalkCommand, Tool, keep_awake,
 };
 
+pub use self::guest_talk::{GuestStand, GuestTalk};
 use self::hand::Hand;
 pub use self::now::{TalkNow, follow_talk, show_speaker_view, talk_now};
+use self::role::{Role, Stage};
 pub use self::shared::{PanelPlace, Stand, TalkHandle, TalkNews};
 pub(crate) use self::talk_view::TalkView;
 use self::windows::{Part, close};
@@ -25,6 +26,7 @@ pub(crate) mod commands;
 mod drawing;
 mod floating;
 mod grid_view;
+mod guest_talk;
 mod hand;
 mod header;
 mod laser;
@@ -35,6 +37,7 @@ mod options;
 mod pointer;
 mod pointing;
 mod pulling;
+mod role;
 mod seen;
 mod shared;
 mod slide_view;
@@ -62,18 +65,13 @@ pub(crate) struct Presentation {
     columns: usize,
     /// Where the grid was opened, or a number typed. Nobody else has to see that.
     asked_in: Part,
-    /// Where it was started. Without that window there is no app any more.
-    opener: AnyWindowHandle,
-    /// The screen that the speaker looks at.
-    home: Option<DisplayId>,
-    /// The window with the slides, once it is open.
-    slides: Option<AnyWindowHandle>,
+    /// Whose talk it is.
+    role: Role,
     is_over: bool,
     /// For those who show it to others.
     shared: shared::Shared,
     /// Dropped with this, which lets the screen go dark again.
     _awake: Task<(Option<Awake>, Option<ActivityGuard>)>,
-    _closed: Subscription,
 }
 
 /// What the tab has to know.
@@ -103,23 +101,15 @@ impl Presentation {
         let mut displays = cx.displays().into_iter().map(|it| it.id());
         let elsewhere = displays.find(|it| home.is_some_and(|home| home != *it));
         let opener = window.window_handle();
-        let this = cx.new(|cx| Self {
-            name,
-            show: Show::new(slide, deck.pages().len()),
-            deck,
-            watch: Stopwatch::start(cx.background_executor().now()),
-            hand: Hand::default(),
-            desk: hand::last_desk(cx),
-            ink,
-            columns: 1,
-            asked_in: Part::default(),
-            opener,
-            home,
-            slides: None,
-            is_over: false,
-            shared: shared::Shared::default(),
-            _awake: stay_awake(cx),
-            _closed: Self::follow_windows(cx),
+        let this = cx.new(|cx| {
+            let role = Role::Speaker(Stage {
+                opener,
+                home,
+                slides: None,
+                _closed: Self::follow_windows(cx),
+            });
+            let watch = Stopwatch::start(cx.background_executor().now());
+            Self::new(name, deck, ink, slide, watch, role, cx)
         });
         this.update(cx, |this, cx| {
             this.open_slides(elsewhere.or(home), cx);
@@ -127,6 +117,32 @@ impl Presentation {
             this.leave_sight(cx);
         });
         this
+    }
+
+    fn new(
+        name: SharedString,
+        deck: Deck,
+        ink: Ink,
+        slide: usize,
+        watch: Stopwatch,
+        role: Role,
+        cx: &App,
+    ) -> Self {
+        Self {
+            name,
+            show: Show::new(slide, deck.pages().len()),
+            deck,
+            watch,
+            hand: Hand::default(),
+            desk: hand::last_desk(cx),
+            ink,
+            columns: 1,
+            asked_in: Part::default(),
+            role,
+            is_over: false,
+            shared: shared::Shared::default(),
+            _awake: stay_awake(cx),
+        }
     }
 
     /// The slide that is on.
@@ -177,6 +193,9 @@ impl Presentation {
     }
 
     fn change(&mut self, cx: &mut Context<Self>, change: impl FnOnce(&mut Show)) {
+        if self.role.is_guest() {
+            return self.wish(cx, change);
+        }
         let before = self.stand();
         change(&mut self.show);
         let now = self.stand();
@@ -194,6 +213,11 @@ impl Presentation {
     /// Takes away what is in front of the slide. With nothing left, it ends the talk, but not
     /// from the tab: there Escape is pressed for many reasons.
     fn leave(&mut self, part: Part, cx: &mut Context<Self>) {
+        if self.role.is_guest() {
+            return self.wish(cx, |show| {
+                show.leave();
+            });
+        }
         if self.show.scene() == Scene::Slide && self.hand.tool != Tool::Pointer {
             // The first press only puts the tool away.
             self.hold(Tool::Pointer, cx);
@@ -207,7 +231,7 @@ impl Presentation {
         if std::mem::replace(&mut self.is_over, true) {
             return;
         }
-        if let Some(window) = self.slides.take() {
+        if let Some(window) = self.role.stage_mut().and_then(|it| it.slides.take()) {
             close(window, cx);
         }
         Self::fall_silent(cx);

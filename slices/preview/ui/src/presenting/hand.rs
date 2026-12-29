@@ -67,6 +67,12 @@ impl Presentation {
     }
 
     pub(super) fn hold(&mut self, tool: Tool, cx: &mut Context<Self>) {
+        // What a guest draws would be seen by nobody else.
+        let tool = if self.role.is_guest() {
+            Tool::Pointer
+        } else {
+            tool
+        };
         self.lift(cx);
         self.hand = Hand {
             tool,
@@ -97,6 +103,9 @@ impl Presentation {
 
     /// Where one of the views has small pictures of all slides.
     pub(super) const fn strip(&self, part: Part) -> Strip {
+        if !self.role.may_choose() {
+            return Strip::Hidden;
+        }
         match part {
             Part::Audience => self.desk.strip_for_all,
             Part::Speaker => self.desk.strip,

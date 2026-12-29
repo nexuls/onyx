@@ -120,6 +120,12 @@ impl Show {
     }
 
     /// Goes through the slides, or through the grid while that is open.
+    /// Somebody else has gone to this slide. Whoever chooses one among all, or types a number,
+    /// can go on with that.
+    pub fn slip(&mut self, slide: usize) {
+        self.slide = slide.min(self.count - 1);
+    }
+
     fn go(&mut self, way: Move) {
         self.typed = None;
         if let Scene::Grid { chosen } = self.scene {
