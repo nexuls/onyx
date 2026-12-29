@@ -50,7 +50,7 @@ To install it for your user, run `packaging/linux/install.sh`. [Install](docs/gu
 | --- | --- |
 | Linux (Wayland, X11) | works, developed here |
 | Windows | not usable yet. It builds and was tried once, with many faults |
-| macOS | planned. Parts of it compile, the app was never run there |
+| macOS | not planned |
 
 ## In numbers
 

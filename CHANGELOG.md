@@ -10,6 +10,6 @@ The first release. Onyx is early: keep backups, and read the
 [limitations](https://github.com/nexuls/onyx/blob/main/docs/guide/16-limitations.md).
 
 - Linux is where Onyx is developed and used.
-- Windows and macOS are there to try. Much is missing or faulty on both.
+- Windows is there to try. Much is missing or faulty.
 
 What Onyx can do is in [the guide](https://github.com/nexuls/onyx/blob/main/docs/guide/README.md).

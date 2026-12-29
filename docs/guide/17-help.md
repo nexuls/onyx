@@ -29,7 +29,7 @@ After installing something, start Onyx again.
 
 **Can I make it look like my desktop?** Yes: [settings](13-settings.md), choose the theme **System** and the icons of your desktop.
 
-**Can I use it on Windows or macOS?** Not yet.
+**Can I use it on Windows or macOS?** On Windows not yet. macOS is not planned.
 
 **How do I start fresh?** Close Onyx and rename `~/.config/onyx`.
 

@@ -6,7 +6,7 @@ Onyx is a file manager people enjoy opening: fast enough to trust, expressive en
 
 - **Everyday Linux users** who want one good file manager on any desktop, not one tied to GNOME or KDE.
 - **Keyboard-driven power users** who want tabs, panes, a command palette and no waiting.
-- **People who move between systems** and want the same tool on Windows and macOS.
+- **People who move between systems** and want the same tool on Linux and Windows.
 
 ## Principles, in priority order
 

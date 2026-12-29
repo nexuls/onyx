@@ -248,7 +248,7 @@ Planned in [M12](../plans/m12-shared-pdf.md), after M11. The first two are usefu
 | APP-12 | Use the colours of the system or of any installed GTK, KDE or Qt theme (Linux) | M0 | done |
 | APP-13 | Use the icon pack of the system or any installed one (Linux) | M0 | done |
 | APP-14 | Built-in themes, and a page to pick theme and icons | M0 | done |
-| APP-15 | Accent colour and theme of Windows and macOS | M10 | planned |
+| APP-15 | Accent colour and theme of Windows | M10 | planned |
 | APP-16 | Icons per file type from the pack, not only per category (Linux) | M1 | done |
 | APP-17 | Use the interface font of the system | M9 | planned |
 | APP-18 | List of all keyboard shortcuts, read from the keys in use | M1 | done |

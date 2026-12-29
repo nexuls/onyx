@@ -9,7 +9,7 @@ on:
       system:
         description: Where to hunt
         type: choice
-        options: [all, Linux, Windows, macOS]
+        options: [all, Linux, Windows]
         default: all
       minutes:
         description: Minutes of random use, after the tours
@@ -33,8 +33,8 @@ jobs:
       fail-fast: false
       matrix:
         # The labels of the computers, for the systems that were chosen.
-        system: ${{ fromJSON(inputs.system == 'all' && '["Linux", "Windows", "macOS"]' || format('["{0}"]', inputs.system)) }}
-    runs-on: ${{ matrix.system == 'Linux' && 'ubuntu-latest' || matrix.system == 'Windows' && 'windows-latest' || 'macos-latest' }}
+        system: ${{ fromJSON(inputs.system == 'all' && '["Linux", "Windows"]' || format('["{0}"]', inputs.system)) }}
+    runs-on: ${{ matrix.system == 'Linux' && 'ubuntu-latest' || 'windows-latest' }}
     timeout-minutes: 180
     defaults:
       run:

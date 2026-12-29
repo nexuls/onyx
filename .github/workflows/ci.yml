@@ -70,7 +70,6 @@ jobs:
         include:
           - { system: Linux, os: ubuntu-latest }
           - { system: Windows, os: windows-latest }
-          - { system: macOS, os: macos-latest }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
     steps:

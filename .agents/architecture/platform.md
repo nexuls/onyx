@@ -1,12 +1,12 @@
 # Platform support
 
-Linux is where we develop and polish first. Windows and macOS compile and pass tests from M0, so portability never becomes a rewrite.
+Linux is where we develop and polish first. Windows compiles and passes tests from M0, so portability never becomes a rewrite.
 
 | Platform | Role | Until M10 | From M10 |
 | --- | --- | --- | --- |
 | Linux, Wayland and X11 | primary | every feature | every feature |
 | Windows 10 and 11 | supported | builds, core tests pass | parity except where noted |
-| macOS | supported | builds, core tests pass | parity except where noted |
+| macOS | dropped, [0024](../decisions/0024-linux-and-windows.md) | its code stays, unchecked | nothing planned |
 
 ## Structure
 
@@ -36,6 +36,8 @@ foundation/platform/src/
 - Slices receive services from the app crate, so tests can pass fakes from `onyx-testkit`.
 
 ## Services
+
+What is planned here for macOS falls away with [0024](../decisions/0024-linux-and-windows.md).
 
 | Service | Linux | macOS | Windows |
 | --- | --- | --- | --- |

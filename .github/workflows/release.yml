@@ -93,7 +93,6 @@ jobs:
           - { name: Linux x86_64, os: ubuntu-24.04, folder: linux }
           - { name: Linux ARM, os: ubuntu-24.04-arm, folder: linux }
           - { name: Windows, os: windows-latest, folder: windows }
-          - { name: macOS, os: macos-latest, folder: macos }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 120
     defaults:
@@ -119,10 +118,8 @@ jobs:
           if [ "$RUNNER_OS" = Linux ]; then
             sudo apt-get install -y xvfb mesa-vulkan-drivers
             xvfb-run -a packaging/starts.sh target/release/onyx
-          elif [ "$RUNNER_OS" = Windows ]; then
-            packaging/starts.sh target/release/onyx.exe
           else
-            packaging/starts.sh target/release/onyx
+            packaging/starts.sh target/release/onyx.exe
           fi
       - name: Pack
         env:

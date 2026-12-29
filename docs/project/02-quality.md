@@ -46,7 +46,7 @@ More is in [stats](06-stats.md).
 
 ## Weak points
 
-- **CI is new.** The workflows were rewritten on 2026-12-29, after CI had been paused for four days. They have not yet passed on Windows and macOS, and failures of the interface tests there are shown but do not stop anything.
+- **CI is new.** The workflows were rewritten on 2026-12-29, after CI had been paused for four days. They have not yet passed on Windows, and failures of the interface tests there are shown but do not stop anything.
 - **`cargo deny` is not part of `cargo xtask check`.** It runs only in CI. Known vulnerabilities are shown there, but do not fail the run.
 - **No coverage is measured.** We know how many tests there are, not how much of the code they reach.
 - **Few people have looked at it.** See [how it is built](07-ai-development.md).

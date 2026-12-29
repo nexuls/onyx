@@ -77,7 +77,7 @@ Co-author and "Generated with" lines are not allowed, and the hook rejects them.
 
 Before you open one:
 
-- [ ] `cargo xtask check` passes. CI runs the same on Linux, Windows and macOS
+- [ ] `cargo xtask check` passes. CI runs the same on Linux and Windows
 - [ ] New behaviour has tests, and any new way of writing files covers [the required cases](.agents/architecture/data-safety.md#tests-required-for-any-new-write-path)
 - [ ] Changes to the interface were tried in the app, with pictures in light and dark
 - [ ] Documents that the change makes wrong are corrected, also in `docs/`: `guide/` when users notice the change, `project/` for the rest

@@ -1,6 +1,6 @@
 # Onyx: agent guide
 
-Onyx is a cross-platform file manager in Rust and GPUI. Linux comes first; Windows and macOS are supported targets.
+Onyx is a cross-platform file manager in Rust and GPUI. Linux comes first, and Windows is supported too. macOS was dropped ([0024](.agents/decisions/0024-linux-and-windows.md)).
 `CLAUDE.md` is a symlink to this file. Edit `AGENTS.md` only.
 
 ## Git rules (strict, no exceptions)

@@ -125,7 +125,7 @@ From the [project log](../../.agents/state/progress.md), not repeated for this p
 ## What is not covered
 
 - **No coverage is measured,** and there is no fuzzing beyond the property tests.
-- **CI has not yet passed on Windows and macOS.** It runs after every push since 2026-12-29.
+- **CI has not yet passed on Windows.** It runs after every push since 2026-12-29.
 - **Two tests are known to fail now and then** on a busy computer, on Linux. They are [listed below](#tests-that-fail-now-and-then).
 - **Much was never tried with real things.** See [never tried](../guide/16-limitations.md#never-tried).
 
