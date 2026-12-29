@@ -1,4 +1,5 @@
 // Shows what the guest knows. Nothing here decides anything.
+import * as signals from "./signals.js";
 import * as words from "./words.js";
 
 const $ = (id) => document.getElementById(id);
@@ -21,8 +22,8 @@ export function lobby(stage, title = "", more = "", canAsk = false) {
   $("again").hidden = !canAsk;
 }
 
-/// Draws the talk as it stands.
-export function talk(guest, deck, wire, now) {
+/// Draws the talk as it stands. A signal that is pressed goes to `signal`.
+export function talk(guest, deck, wire, now, signal) {
   document.body.dataset.stage = "talk";
   const { shown, host, guests, control, last } = guest.state;
   const { slide, count, scene } = shown.view;
@@ -61,6 +62,10 @@ export function talk(guest, deck, wire, now) {
   $("ask").disabled = !isIn || Boolean(guest.listed?.asks);
   text("ask", guest.listed?.asks ? "Asked for control" : "Ask for control");
 
+  // Speakers with an older Onyx have none. Without a connection nobody would say when one is over.
+  signals.buttons($("signals"), guest.state.signals ?? [], signal);
+  signals.banners($("sent"), isIn ? (guest.state.sent ?? []) : []);
+
   text("deed", last ? words.deed(last) : "");
   const waits = guest.waiting(now) === "long" ? "Waiting for the speaker’s computer" : "";
   text("message", isIn ? waits || (words.outcome[guest.outcome] ?? "") : "Connection lost. Reconnecting");
@@ -73,6 +78,7 @@ export function tick(guest, deck, wire, now) {
   if (!guest.state) return;
   text("time", words.clock(guest.passed(now)));
   text("clock", new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }));
+  for (const button of $("signals").children) button.setAttribute("aria-disabled", String(!guest.canSignal(now)));
   connection(guest, deck, wire, now);
 }
 

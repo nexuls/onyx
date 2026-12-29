@@ -12,6 +12,12 @@
   --jade: #5fc9a2;
   --on-jade: #06140f;
   --danger: #f4877f;
+  --yellow: #e2b467;
+  --red: #f0837a;
+  --green: #5fc9a2;
+  --blue: #78abee;
+  --violet: #b79cf0;
+  --on-hue: #000;
   --gap: 12px;
   color-scheme: dark light;
   font: 16px/1.5 system-ui, sans-serif;
@@ -29,6 +35,12 @@
     --jade: #0f7355;
     --on-jade: #fff;
     --danger: #b9333a;
+    --yellow: #976500;
+    --red: #c43f3a;
+    --green: #0f7f5e;
+    --blue: #2468bd;
+    --violet: #7a4bc0;
+    --on-hue: #fff;
   }
 }
 
@@ -197,6 +209,8 @@ body:not([data-stage="wait"]) #wait {
   grid-area: now;
   position: relative;
   display: grid;
+  /* Otherwise a low window has the height of the picture, which covers the buttons. */
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   place-items: center;
   min-height: 0;
 }
@@ -223,6 +237,103 @@ body:not([data-stage="wait"]) #wait {
 
 #now-words:empty {
   display: none;
+}
+
+/* Signals. The colour comes from the speaker, and one that this page does not know is blue. */
+[data-hue] {
+  --hue: var(--blue);
+}
+
+[data-hue="yellow"] {
+  --hue: var(--yellow);
+}
+
+[data-hue="red"] {
+  --hue: var(--red);
+}
+
+[data-hue="green"] {
+  --hue: var(--green);
+}
+
+[data-hue="violet"] {
+  --hue: var(--violet);
+}
+
+[data-hue] svg {
+  flex: none;
+  width: 1.125em;
+  height: 1.125em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#signals {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  /* A button that is cut off says enough. */
+  scrollbar-width: none;
+  /* Room for the frame of the focus, which would be cut off. */
+  padding: 4px;
+  margin: -4px;
+}
+
+#signals button {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+#signals svg {
+  color: var(--hue);
+}
+
+#signals [aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: default;
+}
+
+#sent {
+  grid-area: now;
+  z-index: 1;
+  align-self: start;
+  justify-self: center;
+  max-width: 100%;
+  padding: 12px;
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  pointer-events: none;
+}
+
+#sent > div {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 20px;
+  border-radius: 14px;
+  background: var(--hue);
+  color: var(--on-hue);
+  font-size: 1.625rem;
+  line-height: 1.25;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 35%);
+}
+
+#sent > div > div {
+  display: grid;
+}
+
+#sent strong {
+  font-weight: 650;
+}
+
+#sent span {
+  font-size: 0.9375rem;
 }
 
 aside {
@@ -499,6 +610,18 @@ img:not([src]) {
   background: var(--selection);
 }
 
+@media (max-width: 720px), (max-height: 480px) {
+  #sent > div {
+    gap: 12px;
+    padding: 8px 14px;
+    font-size: 1.25rem;
+  }
+
+  #sent span {
+    font-size: 0.8125rem;
+  }
+}
+
 /* A phone: the slide above, the thumb below, and what is read between them. */
 @media (max-width: 720px) and (orientation: portrait) {
   #talk {
@@ -581,5 +704,24 @@ img:not([src]) {
 
   #talk {
     --gap: 8px;
+  }
+
+  #talk > footer {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  #message {
+    flex-basis: 100%;
+  }
+
+  #message:empty {
+    display: none;
+  }
+
+  /* Beside the others, and moved with a finger if there are many. */
+  #signals {
+    flex: 1 1 0;
+    min-width: 130px;
   }
 }

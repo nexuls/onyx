@@ -109,7 +109,11 @@ class Visit {
       this.end();
       screen.lobby("wait", title, more, why !== "over" && typeof why !== "object");
     } else if (state) {
-      screen.talk(this.guest, this.deck, this.wire, now());
+      screen.talk(this.guest, this.deck, this.wire, now(), (words) => {
+        // The buttons outlive a visit.
+        visit?.say(visit.guest.signal(words, now()));
+        visit?.draw();
+      });
     } else if (this.hasNoHost) {
       screen.lobby("wait", "Nobody presents with this code", "Check the code. If the speaker has only lost the connection, this page goes on by itself.");
     } else if (stage === "door") {

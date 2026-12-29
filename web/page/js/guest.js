@@ -7,6 +7,8 @@ const VERSION = 1;
 const AGAIN = 2000;
 /// Waiting is worth words after that.
 const LONG = 1000;
+/// The host takes no signals that follow each other sooner.
+const REST = 4000;
 
 export class Guest {
   /// "knocking", "door", "in", "returning" or "out".
@@ -23,6 +25,7 @@ export class Guest {
   #pass = null;
   #you = null;
   #saidAt = 0;
+  #signalledAt = -Infinity;
 
   /// With a pass from before, they come back without being asked for.
   constructor(name, pass = null) {
@@ -116,6 +119,18 @@ export class Guest {
     this.outcome = null;
     this.#saidAt = now;
     return act;
+  }
+
+  canSignal(now) {
+    return this.stage === "in" && now - this.#signalledAt >= REST;
+  }
+
+  /// Tells the speaker something, which needs no control. Gives what has to be sent. It is not
+  /// sent again if it gets lost: too late, it would only confuse.
+  signal(words, now) {
+    if (!this.canSignal(now)) return null;
+    this.#signalledAt = now;
+    return { t: "signal", words };
   }
 
   /// "no", "yes" or "long".

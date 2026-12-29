@@ -89,6 +89,16 @@ test("without control nothing can be pressed", () => {
   assert.equal(guest.press("next", 0), null);
 });
 
+test("a signal needs no control but a rest", () => {
+  const guest = inTalk();
+  guest.hear(state(2, 0, null), 0);
+  assert.deepEqual(guest.signal("Question", 10), { t: "signal", words: "Question" });
+  assert.equal(guest.signal("Question", 3000), null, "not that often");
+  assert.ok(guest.canSignal(4010));
+  guest.lost();
+  assert.equal(guest.signal("Question", 9000), null, "nobody would hear it");
+});
+
 test("an older state is not shown", () => {
   const guest = inTalk();
   guest.hear(state(5, 4), 0);
