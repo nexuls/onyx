@@ -82,7 +82,7 @@ The other tasks are in the plan.
 
 ## Waiting for the user
 
-- When [guests in a talk](../plans/m11-guests.md) goes on with task 2, the prototype of the connection. Task 1, the speaker view in the tab, is built.
+- [Guests in a talk](../plans/m11-guests.md): the word to start task 3, protocol and rules. Tasks 1 and 2 are done.
 - A talk on Wayland and on two real screens: `F5`, `X`, `F` and `P`.
 
 - Whether the limits proposed for the new features are right: an editor without autocomplete, and FTP last. See the [roadmap](../plans/roadmap.md).

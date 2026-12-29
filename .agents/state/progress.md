@@ -8,6 +8,14 @@ Newest entry first. Each entry says what changed, how it was checked, and what w
 
 ## Log
 
+### 2026-12-28: A prototype of the connection for guests
+
+Task 2 of [guests in a talk](../plans/m11-guests.md#2-prototype-of-the-connection-thrown-away-afterwards), outside of this repository. What was found is in the plan.
+
+- **Checked:** a host with str0m, with guests in Firefox, Chromium and str0m, directly and through a local meeting point, and str0m also on a line that was made slow and lossy.
+- **On 2026-12-29** the user tried it with a phone, through the real meeting point: direct on the same Wi-Fi and on mobile data.
+- **Not checked:** the network of a college or company, Safari, and two ends without IPv6. They are part of task 4. The decision is [0022](../decisions/0022-webrtc-for-guests.md).
+
 ### 2026-12-28: The speaker view is the tab
 
 Task 1 of [guests in a talk](../plans/m11-guests.md), useful without any guest. Why it is built so is in [0021](../decisions/0021-speaker-view-in-the-tab.md).
