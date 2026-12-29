@@ -3,18 +3,18 @@
 **Goal:** somebody in another place controls a talk that is given with Onyx, from Onyx or from a browser, without an account and without a server that costs money.
 **Features:** TLK-01 to TLK-10, listed [below](#features). They are in [features](../product/features.md) as well.
 
-**Status:** planned on 2026-12-28, and its open questions are [decided](#decided-by-the-user). [Task 1](#1-the-speaker-view-in-the-tab) is built, and [task 2](#2-prototype-of-the-connection-thrown-away-afterwards) has shown that the connection works. [Task 3](#3-protocol-and-rules) has the rules. [Task 4](#4-guests-in-the-browser) is built, and waits for a try in more networks. [Task 5](#5-the-status-bar) and [task 6](#6-guests-in-onyx) are built. Separate from [M7](m7-preview.md), which it builds on. The numbers of the milestones stay as they are and say nothing about the order. No voice. A chat comes with [M12](m12-shared-pdf.md), where guests work on a PDF together. It follows when everything here is done.
+**Status:** planned on 2026-12-28, and its open questions are [decided](#decided-by-the-user). [Task 1](#1-the-speaker-view-in-the-tab) is built, and [task 2](#2-prototype-of-the-connection-thrown-away-afterwards) has shown that the connection works. [Task 3](#3-protocol-and-rules) has the rules. [Task 4](#4-guests-in-the-browser) is built. [Tasks 5](#5-the-status-bar) to [9](#9-together) are built, and only [the real talk](#the-real-talk) is left. Separate from [M7](m7-preview.md), which it builds on. The numbers of the milestones stay as they are and say nothing about the order. No voice. A chat comes with [M12](m12-shared-pdf.md), where guests work on a PDF together. It follows when everything here is done.
 
 ## Exit criteria
 
 - [x] F5 in a tab opens the slides in a window of their own, and the tab becomes the speaker view
 - [ ] A guest in another network joins with the link in a browser, and another with the code in Onyx. Both wait until the host admits them
-- [ ] Everybody sees who is there and who has control. Never more than one guest has it
-- [ ] What a guest does is seen on the host's slides first, and only then on the guest's screen, also on a slow line
+- [x] Everybody sees who is there and who has control. Never more than one guest has it
+- [x] What a guest does is seen on the host's slides first, and only then on the guest's screen, also on a slow line
 - [ ] It works between home Wi-Fi, a phone on mobile data and the network of a college or company
-- [ ] Pulling the host's network cable does not disturb the slides for the audience
+- [x] Pulling the host's network cable does not disturb the slides for the audience
 - [x] The status bar tells how good the connection is, on both sides
-- [ ] A hostile guest can do nothing but what is in the [list of commands](#what-a-guest-can-send)
+- [x] A hostile guest can do nothing but what is in the [list of commands](#what-a-guest-can-send)
 
 ## How it goes
 
@@ -318,6 +318,22 @@ Built on 2026-12-29. What the plan did not say:
 ### 9. Together
 
 - A real talk with a guest in another place. Guide, limitations, and hostile messages against host and page.
+
+Built on 2026-12-29, but for the real talk, which needs people in two places. What the plan did not say:
+
+- **A slide has a limit for guests,** in points and in length of lines, since long lines cost as much to paint as many points. Without it, a program with control made each slide take 2 to 5 seconds. Taking away always works.
+- **What a guest does gets a fifth of the time** of the app at most, 100 ms at once. The rest is dropped.
+- **Whoever takes no data is let go:** a guest after 16 MB, the meeting point after 64 MB.
+- **The page checks the host as well:** slides out of billions, or without a size, are not shown.
+
+#### The real talk
+
+By hand, with the page deployed and Onyx started anew:
+
+- [ ] A guest in another home with a browser, and one with Onyx. Change slides, draw, send a signal
+- [ ] A phone on mobile data: draw with a finger, lock the screen and come back
+- [ ] Safari on an iPhone or a Mac
+- [ ] A network of a college or company. "Through the meeting point" is fine there
 
 ## Risks
 

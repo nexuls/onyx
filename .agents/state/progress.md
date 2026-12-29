@@ -8,6 +8,15 @@ Newest entry first. Each entry says what changed, how it was checked, and what w
 
 ## Log
 
+### 2026-12-29: Hostile guests and a full room
+
+[Task 9 of M11](../plans/m11-guests.md#9-together), all but the real talk with people in two places.
+
+- **New:** `ink/near.rs` in `onyx-preview`, `sharing/strain.rs` in the app, limits in `wire/direct.rs`, `wire/dial.rs` and `presenting/touch.rs`, checks in the page, and tests named `hostile`.
+- **Checked:** `cargo xtask check`, `npm test`, and the real app with a local meeting point. 20 guests were in after 5.4 s, number 21 heard that it is full, and slides reached all of them as fast as one. Nonsense was sent away after 20 ms, a flood after 1.3 s. 19 guests who pressed everything without control changed nothing. With the network cut, slides took the same 200 ms, and the guest was back 0.6 s after it returned.
+- **Found with that:** a guest with control could draw so much with a program that each slide took 2 to 5 s. Now it stays at 0.3 s while they try.
+- **Not checked:** two places, mobile data with drawing, Safari, Firefox, the network of a college or company. The list is [in the plan](../plans/m11-guests.md#the-real-talk).
+
 ### 2026-12-29: Guests point and draw
 
 [Task 8 of M11](../plans/m11-guests.md#8-laser-and-drawing-by-the-guest), TLK-09. The guest with control has the laser, pen, eraser, text and shapes, in Onyx and in the browser. Everybody sees what anybody draws, also the speaker's own lines and laser.

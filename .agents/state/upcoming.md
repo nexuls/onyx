@@ -31,6 +31,12 @@ Every feature is built. What is left is trying two things by hand:
 - [ ] 1. Writing with an input method, in the editor and in a terminal
 - [ ] 2. Dropping files on a terminal
 
+## Also: [M11 guests in a talk](../plans/m11-guests.md#the-real-talk)
+
+Every feature is built. What is left needs people in two places:
+
+- [ ] 1. The real talk: another home, mobile data, Safari, the network of a college or company
+
 ## Then: [M4 git](../plans/m4-git.md)
 
 - [x] 1. Running git safely

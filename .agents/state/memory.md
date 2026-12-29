@@ -200,6 +200,9 @@ Things that surprised us and would cost time again. One short entry each: the fa
 
 - **Frames in `Xvfb` are slow even with a graphics card,** about 50 ms for each window, since the kernel copies them back. Look at user and system time of the main thread in `/proc` before looking for a fault in our code. (Seen 2026-12-29)
 
+- **Painting a line costs by its length,** not only by its points: GPUI cuts paths into tiles. Weigh drawings with `Mark::weight`. (Seen 2026-12-29)
+- **A test that plays a server needs `set_nodelay`,** or each answer waits 40 ms. (Seen 2026-12-29)
+
 ## User preferences
 
 - **Git rules are strict**, above all no `Co-Authored-By` line, ever. See [AGENTS.md](../../AGENTS.md#git-rules-strict-no-exceptions).
