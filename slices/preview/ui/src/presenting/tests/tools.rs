@@ -58,7 +58,7 @@ async fn the_laser_is_on_the_same_spot_everywhere(cx: &mut TestAppContext) {
     let quarter = point(slide.size.width / 4.0, slide.size.height / 2.0);
     hall.moves(Part::Speaker, slide.origin + quarter, None);
     let spot = hall.read(|talk| talk.hand.at).unwrap();
-    let page = hall.read(|talk| talk.document.contents().pages[2]);
+    let page = hall.read(|talk| talk.deck.pages()[2]);
     assert!((spot.x - page.width / 4.0).abs() < 1.0);
     assert!((spot.y - page.height / 2.0).abs() < 1.0);
     // Hiding the pointer looks to GPUI as if a key was pressed, and the dot stays.

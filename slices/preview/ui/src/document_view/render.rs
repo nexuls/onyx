@@ -6,7 +6,7 @@ use gpui_kit::{
     App, Bounds, Context, Entity, MouseButton, MouseMoveEvent, MouseUpEvent, PinchEvent, Pixels,
     Role, Window, canvas, div, px,
 };
-use onyx_preview::Layout;
+use onyx_preview::{Deck, Layout};
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
 
 use super::DocumentView;
@@ -83,13 +83,14 @@ impl DocumentView {
         let beside = if self.layout == Layout::Two { 2 } else { 1 };
         let near = visible.start.saturating_sub(beside)..=visible.end + beside - 1;
         let scale = self.shelf.scale() * self.density;
+        let deck = Deck::from(&self.document);
         // What is in sight comes first.
         let beside = near.clone().filter(|page| !visible.contains(page));
         for page in visible.clone().chain(beside) {
             let seen = self.seen(page);
             let wish = Wish { page, scale, seen };
             self.pages
-                .draw(&self.document, wish, |view: &mut Self| &mut view.pages, cx);
+                .draw(&deck, wish, |view: &mut Self| &mut view.pages, cx);
         }
         self.pages.keep(&near, cx);
         for page in visible {

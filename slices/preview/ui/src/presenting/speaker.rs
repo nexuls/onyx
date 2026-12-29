@@ -116,7 +116,7 @@ impl TalkView {
     fn high(&self, cx: &Context<Self>) -> Pixels {
         let talk = self.talk.read(cx);
         let next = talk.show.next().unwrap_or_else(|| talk.slide());
-        let ratio = talk.document.contents().pages.get(next);
+        let ratio = talk.deck.pages().get(next);
         let ratio = ratio.map_or(1.0, |page| page.height / page.width);
         let width = (self.room.width - space::MEDIUM * 3.0) / (SLIDE + 1.0);
         width * ratio + px(TITLE)

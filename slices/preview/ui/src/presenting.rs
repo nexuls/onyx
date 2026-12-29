@@ -1,11 +1,9 @@
-//! [`Presentation`]: a document as a talk in full screen (PRV-14).
+//! [`Presentation`]: a document, or pictures of one, as a talk in full screen (PRV-14).
 //!
 //! It is held by the document that it was started from, and by its two views. One shows the
 //! slides to the audience, in a window. The other takes the place of the document in its tab,
 //! and has the next slide, the notes and the time. Both only draw what is here, so that they
 //! always agree.
-
-use std::rc::Rc;
 
 use gpui_kit::prelude::*;
 use gpui_kit::{
@@ -13,8 +11,7 @@ use gpui_kit::{
     Subscription, Task, Window,
 };
 use onyx_preview::{
-    Awake, Desk, Document, Ink, Leaving, Move, Scene, Show, Stopwatch, TalkCommand, Tool,
-    keep_awake,
+    Awake, Deck, Desk, Ink, Leaving, Move, Scene, Show, Stopwatch, TalkCommand, Tool, keep_awake,
 };
 
 use self::hand::Hand;
@@ -52,7 +49,7 @@ mod writing;
 /// A talk that goes on.
 pub(crate) struct Presentation {
     name: SharedString,
-    document: Rc<Document>,
+    deck: Deck,
     show: Show,
     watch: Stopwatch,
     hand: Hand,
@@ -91,7 +88,7 @@ impl Presentation {
     /// Begins a talk with a slide. The slides go to another screen, if there is one.
     pub(crate) fn start(
         name: SharedString,
-        document: Rc<Document>,
+        deck: Deck,
         ink: Ink,
         slide: usize,
         window: &Window,
@@ -103,8 +100,8 @@ impl Presentation {
         let opener = window.window_handle();
         let this = cx.new(|cx| Self {
             name,
-            show: Show::new(slide, document.contents().pages.len()),
-            document,
+            show: Show::new(slide, deck.pages().len()),
+            deck,
             watch: Stopwatch::start(cx.background_executor().now()),
             hand: Hand::default(),
             desk: hand::last_desk(cx),
@@ -136,9 +133,9 @@ impl Presentation {
     }
 
     /// The file has changed. The talk goes on with the new state.
-    pub(crate) fn renew(&mut self, document: Rc<Document>, cx: &mut Context<Self>) {
-        self.show.resize(document.contents().pages.len());
-        self.document = document;
+    pub(crate) fn renew(&mut self, deck: Deck, cx: &mut Context<Self>) {
+        self.show.resize(deck.pages().len());
+        self.deck = deck;
         self.tell(cx);
         cx.notify();
     }

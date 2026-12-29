@@ -15,7 +15,7 @@ use gpui_kit::{
     Subscription, Window, px, size,
 };
 use onyx_core::AbsPath;
-use onyx_preview::{Contents, Document, Ink, Layout, Shelf, Zoom};
+use onyx_preview::{Contents, Deck, Document, Ink, Layout, Shelf, Zoom};
 
 use self::choice::{Choice, Held};
 use self::find::Find;
@@ -184,8 +184,8 @@ impl DocumentView {
         self.shelf = self.lay(page, self.zoom);
         self.search(cx);
         if let Some(talk) = &self.talk {
-            let document = Rc::clone(&self.document);
-            talk.model.update(cx, |talk, cx| talk.renew(document, cx));
+            let deck = Deck::from(&self.document);
+            talk.model.update(cx, |talk, cx| talk.renew(deck, cx));
         }
         cx.notify();
     }
@@ -199,10 +199,10 @@ impl DocumentView {
             return talk.model.update(cx, |talk, cx| talk.show_slides(cx));
         }
         let name = self.path.name().map(|name| name.display().to_string());
-        let (name, document) = (name.unwrap_or_default(), Rc::clone(&self.document));
+        let (name, deck) = (name.unwrap_or_default(), Deck::from(&self.document));
         let model = Presentation::start(
             name.into(),
-            document,
+            deck,
             self.ink.clone(),
             self.current(),
             window,

@@ -98,7 +98,7 @@ fn read(given: &Given, helper: &mut Confined) -> Answer {
 }
 
 /// The helper takes only files.
-fn held(bytes: &[u8]) -> io::Result<File> {
+pub(crate) fn held(bytes: &[u8]) -> io::Result<File> {
     let mut file = tempfile::tempfile()?;
     file.write_all(bytes)?;
     file.rewind()?;

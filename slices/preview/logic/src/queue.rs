@@ -20,6 +20,7 @@ use onyx_platform::volumes::{Place, place_of};
 pub use self::error::PreviewError;
 use self::given::Given;
 pub use self::given::Origin;
+pub(crate) use self::given::held;
 use crate::helper;
 use crate::picture::{Decoded, Picture, Side, Unreadable};
 use crate::settings::Reach;

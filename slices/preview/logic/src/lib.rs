@@ -13,6 +13,7 @@
 mod beginning;
 mod bytes;
 mod cache;
+mod deck;
 mod decode;
 mod desk;
 mod document;
@@ -41,6 +42,7 @@ mod wire;
 
 pub use beginning::Beginning;
 pub use bytes::{BytesPart, letter};
+pub use deck::{Deck, Received, Sharpness};
 pub use desk::{Desk, Dock, Hue, Strip, Tool, Width};
 pub use document::{
     Area, Contents, Document, Heading, Layout, Nearer, PageLink, PageSize, Place, Shelf, Target,

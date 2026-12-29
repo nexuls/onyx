@@ -16,7 +16,7 @@ impl TalkView {
         let palette = cx.strata().palette();
         let talk = self.talk.read(cx);
         let slide = talk.slide();
-        let note = SharedString::from(talk.document.note(slide)?.to_owned());
+        let note = SharedString::from(talk.deck.note(slide)?.to_owned());
         let page = div()
             // Each begins at its top.
             .id(("notes", slide))

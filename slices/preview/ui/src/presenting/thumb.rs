@@ -3,7 +3,7 @@
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::prelude::*;
 use gpui_kit::{Div, Pixels, Role, SharedString, black, div, px, white};
-use onyx_preview::{Document, Marks, PageSize};
+use onyx_preview::{Deck, Marks, PageSize};
 use onyx_ui::ToHsla as _;
 use onyx_ui::tokens::{Palette, text};
 
@@ -26,10 +26,9 @@ pub(super) enum Mood {
 
 /// The height of small slides for each pixel of width. It is that of most slides, so that
 /// one page in another format does not spoil all lines.
-pub(super) fn ratio(document: &Document) -> f32 {
-    let mut ratios: Vec<_> = document
-        .contents()
-        .pages
+pub(super) fn ratio(deck: &Deck) -> f32 {
+    let mut ratios: Vec<_> = deck
+        .pages()
         .iter()
         .map(|page| page.height / page.width)
         .collect();

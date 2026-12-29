@@ -1,7 +1,6 @@
 //! [`GridView`]: all slides beside each other, to choose one.
 
 use std::ops::Range;
-use std::rc::Rc;
 
 use gpui_kit::assets::IconName;
 use gpui_kit::base::{Scrollbar, TestSupportExt as _};
@@ -10,7 +9,7 @@ use gpui_kit::{
     AnyElement, App, Context, Entity, Pixels, Role, ScrollStrategy, SharedString, Size,
     Subscription, UniformListScrollHandle, Window, canvas, div, px, uniform_list,
 };
-use onyx_preview::{Document, Scene, TalkCommand};
+use onyx_preview::{Deck, Scene, TalkCommand};
 use onyx_ui::components::{Room, icon_button};
 use onyx_ui::tokens::{bar, space, text};
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
@@ -35,7 +34,7 @@ const NEAR: usize = 2;
 
 pub(super) struct GridView {
     talk: Entity<Presentation>,
-    document: Rc<Document>,
+    deck: Deck,
     sheets: Sheets,
     painted: Painted,
     ratio: f32,
@@ -50,10 +49,10 @@ pub(super) struct GridView {
 
 impl GridView {
     pub(super) fn new(talk: Entity<Presentation>, cx: &mut Context<Self>) -> Self {
-        let document = Rc::clone(&talk.read(cx).document);
+        let deck = talk.read(cx).deck.clone();
         Self {
-            ratio: ratio(&document),
-            document,
+            ratio: ratio(&deck),
+            deck,
             sheets: Sheets::default(),
             painted: Painted::default(),
             scroll: UniformListScrollHandle::new(),
@@ -94,7 +93,7 @@ impl GridView {
 
     fn line(&mut self, line: usize, cx: &mut Context<Self>) -> AnyElement {
         let columns = self.columns();
-        let count = self.document.contents().pages.len();
+        let count = self.deck.pages().len();
         let slides = line * columns..((line + 1) * columns).min(count);
         let slides: Vec<_> = slides.map(|slide| self.slide(slide, cx)).collect();
         div().flex().children(slides).into_any_element()
@@ -102,7 +101,7 @@ impl GridView {
 
     fn slide(&mut self, slide: usize, cx: &Context<Self>) -> AnyElement {
         let (width, height) = self.cell();
-        let Some(&size) = self.document.contents().pages.get(slide) else {
+        let Some(&size) = self.deck.pages().get(slide) else {
             return div().into_any_element();
         };
         let scale = scale(size, width, height);
@@ -112,7 +111,7 @@ impl GridView {
             seen: None,
         };
         self.sheets
-            .draw(&self.document, wish, |view: &mut Self| &mut view.sheets, cx);
+            .draw(&self.deck, wish, |view: &mut Self| &mut view.sheets, cx);
         let mood = if self.chosen(cx) == Some(slide) {
             Mood::Chosen
         } else {
@@ -207,10 +206,10 @@ impl GridView {
 impl Render for GridView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.density = window.scale_factor();
-        let document = Rc::clone(&self.talk.read(cx).document);
-        if !Rc::ptr_eq(&document, &self.document) {
-            self.ratio = ratio(&document);
-            self.document = document;
+        let deck = self.talk.read(cx).deck.clone();
+        if !deck.is_same(&self.deck) {
+            self.ratio = ratio(&deck);
+            self.deck = deck;
             self.sheets.grow_old();
         }
         let columns = self.columns();
@@ -225,7 +224,7 @@ impl Render for GridView {
             self.scroll.scroll_to_item(chosen / columns, way);
             self.seen = (self.room.width > px(0.0)).then_some((chosen, columns));
         }
-        let count = self.document.contents().pages.len().div_ceil(columns);
+        let count = self.deck.pages().len().div_ceil(columns);
         let this = cx.entity();
         let measure = canvas(
             move |bounds, window, cx| {

@@ -8,7 +8,7 @@ use gpui_kit::{
     AnyElement, App, Bounds, Context, CursorStyle, Entity, FocusHandle, Pixels, Role, SharedString,
     Subscription, Task, Window, canvas, div, point, px, size, white,
 };
-use onyx_preview::{Area, Document, PageSize, Tool, Words};
+use onyx_preview::{Area, Deck, PageSize, Tool, Words};
 
 use super::Presentation;
 use super::drawing::{Painted, draft, drawing};
@@ -28,7 +28,7 @@ pub(super) enum Which {
 pub(super) struct SlideView {
     pub(super) talk: Entity<Presentation>,
     pub(super) which: Which,
-    pub(super) document: Rc<Document>,
+    pub(super) deck: Deck,
     sheets: Sheets,
     painted: Painted,
     /// The slide on screen. It stays until the next one is drawn, so that nothing flashes.
@@ -53,7 +53,7 @@ impl SlideView {
     ) -> Self {
         let model = talk.read(cx);
         Self {
-            document: Rc::clone(&model.document),
+            deck: model.deck.clone(),
             shown: model.slide(),
             which,
             sheets: Sheets::default(),
@@ -85,7 +85,7 @@ impl SlideView {
     }
 
     pub(super) fn size(&self, slide: usize) -> Option<PageSize> {
-        self.document.contents().pages.get(slide).copied()
+        self.deck.pages().get(slide).copied()
     }
 
     /// Our pixels for each point, so that all of a slide can be seen.
@@ -124,7 +124,7 @@ impl SlideView {
                 }),
             };
             self.sheets
-                .draw(&self.document, wish, |view: &mut Self| &mut view.sheets, cx);
+                .draw(&self.deck, wish, |view: &mut Self| &mut view.sheets, cx);
         }
     }
 
@@ -231,9 +231,9 @@ impl SlideView {
 
 impl Render for SlideView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let document = Rc::clone(&self.talk.read(cx).document);
-        if !Rc::ptr_eq(&document, &self.document) {
-            self.document = document;
+        let deck = self.talk.read(cx).deck.clone();
+        if !deck.is_same(&self.deck) {
+            self.deck = deck;
             self.sheets.grow_old();
             (self.words, self.reading) = (None, None);
         }

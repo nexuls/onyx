@@ -10,7 +10,7 @@ use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, Context, Entity, Role, ScrollStrategy, Size, Subscription, Window, div, px, size,
 };
-use onyx_preview::{Document, Strip};
+use onyx_preview::{Deck, Strip};
 use onyx_ui::tokens::space;
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
 
@@ -35,7 +35,7 @@ const NEAR: usize = 4;
 pub(super) struct StripView {
     talk: Entity<Presentation>,
     part: Part,
-    document: Rc<Document>,
+    deck: Deck,
     sheets: Sheets,
     painted: Painted,
     scroll: VirtualListScrollHandle,
@@ -49,11 +49,11 @@ pub(super) struct StripView {
 
 impl StripView {
     pub(super) fn new(talk: Entity<Presentation>, part: Part, cx: &mut Context<Self>) -> Self {
-        let document = Rc::clone(&talk.read(cx).document);
+        let deck = talk.read(cx).deck.clone();
         Self {
-            ratio: ratio(&document),
+            ratio: ratio(&deck),
             part,
-            document,
+            deck,
             sheets: Sheets::default(),
             painted: Painted::default(),
             scroll: VirtualListScrollHandle::new(),
@@ -94,7 +94,7 @@ impl StripView {
     }
 
     fn slide(&mut self, slide: usize, strip: Strip, cx: &Context<Self>) -> AnyElement {
-        let Some(&page) = self.document.contents().pages.get(slide) else {
+        let Some(&page) = self.deck.pages().get(slide) else {
             return div().into_any_element();
         };
         let (width, height) = self.cell(strip);
@@ -105,7 +105,7 @@ impl StripView {
             seen: None,
         };
         self.sheets
-            .draw(&self.document, wish, |view: &mut Self| &mut view.sheets, cx);
+            .draw(&self.deck, wish, |view: &mut Self| &mut view.sheets, cx);
         let talk = self.talk.read(cx);
         let is_current = talk.slide() == slide;
         let palette = cx.strata().palette();
@@ -154,10 +154,10 @@ impl Render for StripView {
         self.density = window.scale_factor();
         let talk = self.talk.read(cx);
         let (current, strip) = (talk.slide(), talk.strip(self.part));
-        let document = Rc::clone(&talk.document);
-        if !Rc::ptr_eq(&document, &self.document) {
-            self.ratio = ratio(&document);
-            self.document = document;
+        let deck = talk.deck.clone();
+        if !deck.is_same(&self.deck) {
+            self.ratio = ratio(&deck);
+            self.deck = deck;
             self.sheets.grow_old();
         }
         if self.seen != Some((current, strip)) {
@@ -175,7 +175,7 @@ impl Render for StripView {
             self.seen = Some((current, strip));
         }
         let (width, height) = self.cell(strip);
-        let count = self.document.contents().pages.len();
+        let count = self.deck.pages().len();
         let sizes = |one: Size<_>| Rc::new(vec![one; count]);
         let this = cx.entity();
         let palette = cx.strata().palette();

@@ -5,12 +5,11 @@
 
 use std::collections::BTreeMap;
 use std::ops::RangeInclusive;
-use std::rc::Rc;
 use std::sync::Arc;
 use std::time::Duration;
 
 use gpui_kit::{App, Context, RenderImage, Task};
-use onyx_preview::{Area, Document, PagePart, PageSize};
+use onyx_preview::{Area, Deck, PagePart, PageSize};
 
 pub(crate) use self::paint::{on_page, picture, rounded_picture};
 use self::parts::{around, covers, whole};
@@ -169,12 +168,12 @@ impl Sheets {
     /// the view that owns them.
     pub(crate) fn draw<V: 'static>(
         &mut self,
-        document: &Rc<Document>,
+        deck: &Deck,
         Wish { page, scale, seen }: Wish,
         find: fn(&mut V) -> &mut Self,
         cx: &Context<V>,
     ) {
-        let Some(&size) = document.contents().pages.get(page) else {
+        let Some(&size) = deck.pages().get(page) else {
             return;
         };
         let sheet = self.0.entry(page).or_default();
@@ -189,10 +188,10 @@ impl Sheets {
         let part = match wanted {
             Wanted::Whole(part) | Wanted::Close(part) => part,
         };
-        let document = Rc::downgrade(document);
+        let question = deck.part(page, part);
         let task = cx.spawn(async move |view, cx| {
             cx.background_executor().timer(wait).await;
-            let Some(answer) = document.upgrade().map(|it| it.part(page, part)) else {
+            let Some(answer) = question() else {
                 return;
             };
             let image = match answer.recv().await {

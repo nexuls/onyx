@@ -1,6 +1,7 @@
 //! Tests of a talk with one screen and with two, as somebody at the keys sees it.
 
 mod notes;
+mod received;
 mod tools;
 
 use std::time::Duration;

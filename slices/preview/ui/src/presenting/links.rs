@@ -17,7 +17,7 @@ impl SlideView {
         if self.which == Which::Next || is_here || is_coming {
             return;
         }
-        let answer = self.document.words(slide);
+        let answer = self.deck.words(slide);
         let reading = cx.spawn(async move |view, cx| {
             let words = match answer.recv().await {
                 Ok(Ok(words)) => words,

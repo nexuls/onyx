@@ -115,7 +115,7 @@ impl Presentation {
 
     /// How far the eraser reaches on a slide, in points.
     pub(super) fn reach(&self, slide: usize) -> f32 {
-        let page = self.document.contents().pages.get(slide);
+        let page = self.deck.pages().get(slide);
         page.map_or(1.0, |page| page.width.min(page.height) * REACH)
     }
 
@@ -135,7 +135,7 @@ impl Presentation {
 
     /// The button goes down on a slide. Words are begun by the window that they are typed in.
     pub(super) fn press(&mut self, slide: usize, spot: Spot, cx: &mut Context<Self>) {
-        let Some(&page) = self.document.contents().pages.get(slide) else {
+        let Some(&page) = self.deck.pages().get(slide) else {
             return;
         };
         let pen = Pen {
