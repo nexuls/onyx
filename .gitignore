@@ -1,6 +1,7 @@
 # Build output
 /target/
 /dist/
+/output/
 
 # Local tooling and editor state
 .idea/
