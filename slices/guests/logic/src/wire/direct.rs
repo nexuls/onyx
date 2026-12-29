@@ -26,6 +26,9 @@ const PULSE: &str = "pulse";
 /// More is not taken by the library. Without this it would be 128 KB, too few for a line that
 /// is fast and long.
 const BUFFER: usize = 2 * 1024 * 1024;
+/// What waits for somebody who does not take it. All drawings of a long talk are smaller, and
+/// whoever is sent away for it comes back and gets the latest.
+const MOST_WAITING: usize = 16 * 1024 * 1024;
 /// Until a connection has to be there.
 const PATIENCE: Duration = Duration::from_secs(20);
 
@@ -50,6 +53,8 @@ pub(super) struct Peer {
 struct Channel {
     id: Option<ChannelId>,
     waiting: VecDeque<Vec<u8>>,
+    /// How much that is, in bytes.
+    size: usize,
 }
 
 /// With the addresses where we can be reached.
@@ -131,6 +136,11 @@ impl Peer {
         let data = frame.write();
         let bytes = data.len();
         channel.waiting.push_back(data);
+        channel.size += bytes;
+        if channel.size > MOST_WAITING {
+            log::info!("a guest takes nothing of what is sent");
+            self.rtc.disconnect();
+        }
         bytes
     }
 
@@ -217,6 +227,7 @@ impl Peer {
                 if !matches!(open.write(true, next), Ok(true)) {
                     break;
                 }
+                channel.size -= next.len();
                 channel.waiting.pop_front();
                 has_any = true;
             }

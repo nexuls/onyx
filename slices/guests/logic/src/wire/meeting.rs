@@ -40,6 +40,8 @@ enum State {
         socket: Box<Socket>,
         heard: Instant,
         pinged: Instant,
+        /// The line takes nothing any more, and something could not be sent.
+        is_full: bool,
     },
 }
 
@@ -91,6 +93,7 @@ impl Meeting {
                             socket: Box::new(socket),
                             heard: now,
                             pinged: now,
+                            is_full: false,
                         };
                         posts.push(Post::Met);
                     }
@@ -127,6 +130,7 @@ impl Meeting {
             socket,
             heard,
             pinged,
+            is_full,
         } = &mut self.state
         else {
             return;
@@ -152,6 +156,8 @@ impl Meeting {
         };
         if let Some(why) = why {
             log::info!("the meeting point is gone: {why}");
+        } else if *is_full {
+            log::info!("the line to the meeting point is too slow");
         } else if now.saturating_duration_since(*heard) > SILENCE {
             log::info!("the meeting point is silent");
         } else {
@@ -171,10 +177,14 @@ impl Meeting {
     }
 
     fn write(&mut self, message: Message) {
-        if let State::Here { socket, .. } = &mut self.state
+        if let State::Here {
+            socket, is_full, ..
+        } = &mut self.state
             && let Err(error) = socket.write(message)
             && !is_later(&error)
         {
+            // Guests cannot open what comes after a gap, so all of them have to begin anew.
+            *is_full |= matches!(error, Error::WriteBufferFull(_));
             // Reading fails as well then, and that is where it is dealt with.
             log::debug!("nothing can be sent to the meeting point: {error}");
         }

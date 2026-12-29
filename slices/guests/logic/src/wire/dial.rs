@@ -28,6 +28,8 @@ const ONE: Duration = Duration::from_secs(5);
 const PAUSE: Duration = Duration::from_millis(5);
 /// In bytes. The meeting point passes on nothing that is longer than 64 KB.
 const LONGEST_MESSAGE: usize = 80 * 1024;
+/// What waits for a line that takes nothing. For the whole talk, so more than for one guest.
+const MOST_WAITING: usize = 64 * 1024 * 1024;
 /// In which the host shows that it is the one who has begun the talk.
 const PROOF: &str = "onyx-proof";
 
@@ -134,7 +136,8 @@ fn dial(address: &Address, keys: &Keys, caller: &Caller) -> Result<Socket, NotMe
     }
     let config = WebSocketConfig::default()
         .max_message_size(Some(LONGEST_MESSAGE))
-        .max_frame_size(Some(LONGEST_MESSAGE));
+        .max_frame_size(Some(LONGEST_MESSAGE))
+        .max_write_buffer_size(MOST_WAITING);
     let mut call = tungstenite::client::client_with_config(request, stream, Some(config));
     loop {
         match call {

@@ -153,3 +153,30 @@ fn onyx_connects_to_onyx() {
         "it measures on a channel of its own"
     );
 }
+
+/// They would fill the memory of the speaker.
+#[test]
+fn a_guest_who_takes_nothing_is_let_go() {
+    let mut now = Instant::now();
+    let (mut peer, mut browser) = connect(now);
+    let sent = RefCell::new(Vec::new());
+    let post = |it: &Transmit| sent.borrow_mut().push(it.contents.to_vec());
+    while !peer.is_open() {
+        now += Duration::from_millis(5);
+        let mut packets = browser.work(now);
+        for packet in sent.take() {
+            packets.extend(browser.hear(&packet, now));
+        }
+        for data in &packets {
+            let (from, to) = (THEIRS.parse().unwrap(), OURS.parse().unwrap());
+            peer.hear(&Packet { from, to, data }, now, &post);
+        }
+        peer.drive(now, &post, &mut Vec::new());
+    }
+    let mut pieces = 0;
+    while peer.is_alive(now) && pieces < 10_000 {
+        peer.send(&Frame::Piece(&[7; 10_000]));
+        pieces += 1;
+    }
+    assert!((1000..3000).contains(&pieces), "{pieces} pieces of 10 KB");
+}
