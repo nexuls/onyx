@@ -3,6 +3,7 @@
 use super::*;
 
 /// Makes a request to copy or to move.
+#[cfg(target_os = "linux")]
 type Make = fn(&Tree, &[&str], &str) -> Request;
 
 /// A tree where `a` and `to/a` both exist, as files or as folders.
@@ -42,6 +43,7 @@ fn keeping_both_gives_a_number() {
     );
 }
 
+#[cfg(target_os = "linux")]
 #[test]
 fn a_replaced_file_is_in_the_trash_and_comes_back() {
     for request in [copy as Make, move_to] {
@@ -71,6 +73,7 @@ fn a_file_that_cannot_come_leaves_the_old_one() {
     drop(socket);
 }
 
+#[cfg(target_os = "linux")]
 #[test]
 fn folders_are_put_together() {
     for (request, stays) in [(copy as Make, true), (move_to, false)] {
@@ -98,6 +101,7 @@ fn a_merged_folder_stays_while_something_is_left_in_it() {
     assert!(!tree.at("a/mine").exists());
 }
 
+#[cfg(target_os = "linux")]
 #[test]
 fn an_answer_for_all_is_asked_for_once() {
     let (tree, trash) = (
@@ -132,7 +136,7 @@ fn a_folder_that_holds_the_source_is_not_replaced() {
     }
 }
 
-#[cfg(unix)]
+#[cfg(target_os = "linux")]
 #[test]
 fn a_broken_link_can_replace_and_be_replaced() {
     let (tree, trash) = (Tree::new(&["to/a = old", "b = new"]), Tree::new(&[]));

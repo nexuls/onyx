@@ -27,6 +27,7 @@ fn a_locked_target_takes_nothing_and_loses_nothing() {
     }
 }
 
+#[cfg(target_os = "linux")]
 #[test]
 fn nothing_leaves_a_locked_folder() {
     let (tree, trash) = (Tree::new(&["from/a = 1", "to/"]), Tree::new(&[]));

@@ -1,4 +1,7 @@
 //! Tests of whole requests, on real files in temporary folders.
+//!
+//! Those that put something in the trash run on Linux only. Elsewhere it would be the real
+//! trash of whoever runs them, and nothing in it could be found again.
 
 use std::collections::VecDeque;
 
@@ -12,9 +15,12 @@ use crate::{Choice, Problem, Reason};
 
 #[cfg(unix)]
 mod access;
+#[cfg(target_os = "linux")]
+mod cancelling;
 mod conflicts;
 #[cfg(unix)]
 mod denied;
+#[cfg(target_os = "linux")]
 mod discard;
 #[cfg(unix)]
 mod links;
@@ -45,6 +51,7 @@ const fn once(choice: Choice) -> Answer {
     Answer { choice, for_all }
 }
 
+#[cfg(target_os = "linux")]
 const fn always(choice: Choice) -> Answer {
     let for_all = true;
     Answer { choice, for_all }
@@ -240,29 +247,6 @@ fn deleting_for_good_leaves_nothing() {
     let report = run_well(Request::Delete(confirmed), &trash);
     assert!(report.journal.is_empty() && trash.list().is_empty());
     assert_eq!(tree.list(), ["c = 2"]);
-}
-
-#[test]
-fn a_cancelled_copy_keeps_what_is_finished_and_no_part() {
-    let (tree, trash) = (Tree::new(&["a = 1", "b = 2", "to/b = old"]), Tree::new(&[]));
-    let job = start(
-        copy(&tree, &["a", "b"], "to"),
-        Trash::new(Some(trash.path())),
-    );
-    // The question about `b` is a moment when `a` is surely finished.
-    let question = job.events.recv_blocking().unwrap();
-    job.control.cancel();
-    let Ok(Event::Finished(report)) = job.events.recv_blocking() else {
-        panic!("no report");
-    };
-    drop(question);
-    assert!(report.cancelled);
-    assert_eq!(
-        tree.list(),
-        ["a = 1", "b = 2", "to/", "to/a = 1", "to/b = old"]
-    );
-    run_well(Request::Undo(report.journal), &trash);
-    assert_eq!(tree.list(), ["a = 1", "b = 2", "to/", "to/b = old"]);
 }
 
 #[test]

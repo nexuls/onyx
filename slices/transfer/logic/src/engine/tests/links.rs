@@ -29,6 +29,7 @@ fn links_get_names_that_are_free() {
     assert_eq!(target(&tree, "to/f"), tree.at("f"));
 }
 
+#[cfg(target_os = "linux")]
 #[test]
 fn undoing_takes_the_link_and_not_its_target() {
     let (tree, trash) = (Tree::new(&["f/", "f/x = 1", "to/"]), Tree::new(&[]));

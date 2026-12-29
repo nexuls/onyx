@@ -16,6 +16,7 @@ fn there_and_back(tree: &Tree, trash: &Tree, request: Request) {
     assert_eq!(tree.list(), before);
 }
 
+#[cfg(target_os = "linux")]
 #[test]
 fn everything_but_deleting_can_be_undone_and_redone() {
     let (tree, trash) = (Tree::new(&["a/x = 1", "b = 2", "to/"]), Tree::new(&[]));
@@ -41,6 +42,16 @@ fn everything_but_deleting_can_be_undone_and_redone() {
     }
 }
 
+/// Works without the trash, so on every system.
+#[test]
+fn what_was_moved_goes_back_and_there_again() {
+    let (tree, trash) = (Tree::new(&["a/x = 1", "b = 2", "to/"]), Tree::new(&[]));
+    let (item, name) = (path(&tree, "a"), new_name("new"));
+    there_and_back(&tree, &trash, move_to(&tree, &["a", "b"], "to"));
+    there_and_back(&tree, &trash, Request::Rename { item, name });
+}
+
+#[cfg(target_os = "linux")]
 #[test]
 fn a_copy_that_was_written_to_stays() {
     let (tree, trash) = (Tree::new(&["a = 1", "b = 2", "to/"]), Tree::new(&[]));
@@ -54,6 +65,7 @@ fn a_copy_that_was_written_to_stays() {
     );
 }
 
+#[cfg(target_os = "linux")]
 #[test]
 fn a_name_that_is_taken_again_is_left_alone() {
     let (tree, trash) = (Tree::new(&["a = old", "b = 2"]), Tree::new(&[]));
