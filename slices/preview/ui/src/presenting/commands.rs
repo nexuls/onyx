@@ -61,7 +61,8 @@ actions!(
 );
 
 pub(crate) fn bind_keys(cx: &mut App) {
-    let talk = Some(TALK);
+    // Not while words are typed in a field that others have put into the speaker view.
+    let talk = Some("Talk && !Input");
     let mut keys = Vec::new();
     for place in [VIEWER, DOCUMENT, TYPING_IN_DOCUMENT] {
         keys.push(KeyBinding::new("f5", Present, Some(place)));
@@ -195,7 +196,10 @@ pub(super) fn hear_digits<E: InteractiveElement>(
     part: Part,
 ) -> E {
     let digits = talk.clone();
-    view.on_key_down(move |event: &KeyDownEvent, _, cx| {
+    view.on_key_down(move |event: &KeyDownEvent, window, cx| {
+        if window.context_stack().iter().any(|it| it.contains("Input")) {
+            return;
+        }
         let key = &event.keystroke;
         if let (false, Ok(digit @ 0..=9)) = (key.modifiers.modified(), key.key.parse::<u8>()) {
             digits.update(cx, |talk, cx| talk.digit(digit, part, cx));
