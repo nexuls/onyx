@@ -18,3 +18,7 @@
 
 # Left behind by assets/brand/build.py
 __pycache__/
+
+# The meeting point, tried on this computer
+/web/meeting/node_modules/
+/web/meeting/.wrangler/

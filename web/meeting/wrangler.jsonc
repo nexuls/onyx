@@ -1,0 +1,22 @@
+{
+  "name": "onyx-talk",
+  "main": "worker.js",
+  // Cloudflare makes the DNS record and the certificate. The app has the same address in
+  // app/onyx/.env. Whoever runs their own takes this line out, and gets one at workers.dev.
+  "routes": [{ "pattern": "onyx.nexul.in", "custom_domain": true }],
+  // Only one address, so that nobody shares a link to another one.
+  "workers_dev": false,
+  "preview_urls": false,
+  "compatibility_date": "2026-12-01",
+  // The page has the same address, so it needs to know no other.
+  "assets": { "directory": "../page", "run_worker_first": ["/host", "/guest"] },
+  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }] },
+  // The kind that the free plan has.
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }],
+  // Attempts to get in, from one IP address in a minute.
+  "ratelimits": [
+    { "name": "ATTEMPTS", "namespace_id": "4201", "simple": { "limit": 60, "period": 60 } }
+  ],
+  // Requests hold the name of a room, so they are not written down.
+  "observability": { "enabled": false }
+}
