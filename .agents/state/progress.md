@@ -8,6 +8,17 @@ Newest entry first. Each entry says what changed, how it was checked, and what w
 
 ## Log
 
+### 2026-12-29: Guests as cards, with the host among them
+
+Wishes of the user after trying task 4 on `onyx.nexul.in`, which worked.
+
+- **Cards** instead of lines: the one with control stands out, and a click on a card gives control or takes it back. They come before the code as soon as somebody is in.
+- **Two tabs, "Notes" and "Guests",** for the speaker and for guests. All cards above the notes took too much room, so only who has control stands there. Whoever wants to join shows in both tabs of the speaker.
+- **The host is in the list,** called "Host" or what they type on their card or in the settings. No guest gets the same name. The state of a talk carries it. A page that was deployed before still works, but shows the old list.
+- **Keys of a talk** do nothing while something is typed in a field of the speaker view.
+- **Checked:** `cargo xtask check`, `npm test`, pictures, and the real app with two guests in Chromium.
+- **Not checked:** a list with 20 guests on a real phone.
+
 ### 2026-12-29: Guests in the browser
 
 Task 4 of [guests in a talk](../plans/m11-guests.md#4-guests-in-the-browser). "Remote control" in the speaker view gives a code, a link and a QR code. Guests follow in a browser, and one of them can have control. The encryption is [0023](../decisions/0023-encryption-of-a-browser.md).

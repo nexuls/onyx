@@ -82,7 +82,7 @@ The other tasks are in the plan.
 
 ## Waiting for the user
 
-- [Guests in a talk](../plans/m11-guests.md): deploy the meeting point to `onyx.nexul.in` (`web/meeting/README.md`), then try [task 4](../plans/m11-guests.md#4-guests-in-the-browser) with a phone on mobile data, in the network of a college or company, and in Safari.
+- [Guests in a talk](../plans/m11-guests.md): deploy the page with the cards (`web/meeting/README.md`). The user has tried the one before on `onyx.nexul.in`. Still to try: [task 4](../plans/m11-guests.md#4-guests-in-the-browser) with a phone on mobile data, in the network of a college or company, and in Safari.
 - A talk on Wayland and on two real screens: `F5`, `X`, `F` and `P`.
 
 - Whether the limits proposed for the new features are right: an editor without autocomplete, and FTP last. See the [roadmap](../plans/roadmap.md).

@@ -26,7 +26,7 @@
 4. **The guest waits.** The host sees "Asha wants to join" with *Admit* and *Refuse*. The audience never sees it.
 5. **The guest sees the speaker view** with the same slides, notes and time, and with fewer controls. Without control, they only watch.
 6. **The host hands control to one guest,** or to nobody. Giving it to another takes it from the first. Only the host decides this: a guest can ask for control, but not pass it on. The host can always act too, and take it back at any moment.
-7. **Everybody sees** the list of guests, who has control, and what was done last: "Asha went to slide 12".
+7. **Everybody sees** the list with the host and the guests, who has control, and what was done last: "Asha went to slide 12".
 8. **A guest with control acts.** The host is not asked again. The host's Onyx does it first, and the guest's screen follows.
 
 ## The speaker view in a tab
@@ -52,7 +52,7 @@
 
 - **Above:** what concerns the whole talk: time, clock, remote control, end.
 - **Left:** the slide, as large as possible, with its tools right below it.
-- **Right:** the next slide, then the guests if they are open, then the notes. No tabs: notes are needed while somebody asks to join. Such a question shows also when the guests are closed.
+- **Right:** the next slide, and below it the tabs "Notes" and "Guests" while the talk is shared. Above the notes stands who has control. Whoever asks to join shows in both tabs.
 - **Narrow panes:** the right side goes below the slide. If that is too narrow as well, the next slide goes first, then the tools. The slide, the steps and "End" always stay.
 
 ### What changes for presenting
