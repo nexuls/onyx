@@ -59,9 +59,15 @@ Somebody in another place can follow the slides in a browser, and change them if
 3. Press **Admit**. They see the slide, the next one, your notes and the time.
 4. In the tab **Guests**, everybody has a card, and the one with control stands out. Click a guest to give them control, and click again to take it back. Only one guest has it at a time. You can always change slides yourself.
 
+![The speaker view with the guests as cards](../images/talk-guests.png)
+
+This is what the guest with control has in the browser:
+
+![The slide with a line under a word, and buttons for the tools and slides](../images/talk-page.png)
+
 - **Your audience sees a change first,** and the guest right after it. So a guest never talks about a slide that is not on yet. If the slides are hidden behind something else, nobody waits for them.
 - **Guests get pictures of the slides, never the file.** They see what is drawn on them, and your laser.
-- **The guest with control can draw too,** with the same tools and keys, also with a finger on a phone. A line begins on your computer and comes back to the guest, so on a slow line it follows the hand a little late. Everybody shares the same drawings: `Ctrl+Z` takes back the last one, whoever made it.
+- **The guest with control can draw too,** with the same tools and keys, also with a finger on a phone. A line begins on your computer and comes back to the guest, so on a slow line it follows the hand a little late. Everybody shares the same drawings: `Ctrl+Z` takes back the last one, whoever made it. A very full slide takes no more lines of guests until something is erased.
 - **You are "Host" for your guests.** The pencil on your card changes that name, and Onyx remembers it.
 - **The tab Notes** shows who has control, who asks for it and who wants to join, above your notes. Guests have the same two tabs.
 - **The status bar** tells how good the connection is: for the guest with control, and otherwise for the worst one. Click it for all numbers. Guests have the same line at the foot of their page. Without status bars, the button above says whether it is good, fair or poor.

@@ -8,7 +8,8 @@ What does not work, is missing, or was never tried. For your files and your priv
 | --- | --- |
 | Linux, Wayland | developed and used here |
 | Linux, X11 | runs, mostly tried in a virtual screen; files cannot be dragged out to other apps |
-| Windows, macOS | not usable yet. **The app was never run there** |
+| Windows | not usable yet. It was tried once, with many faults |
+| macOS | not usable yet. **The app was never run there** |
 
 ## Never tried
 
@@ -51,6 +52,7 @@ Tests that sometimes fail are listed for developers under [tests](../project/04-
 ## Limits by design
 
 - Never more than 20 guests can join a talk.
+- Guests cannot draw without end. After some minutes of drawing without a rest, a slide counts as full for them, until something is erased.
 - Text files above 16 MB are not opened, and above 1 MB they have no colours.
 - Of a file shown as bytes, the first 16 MB can be seen.
 - Tables stop at 12 million cells or 64 MB of text, and say so.

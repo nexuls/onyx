@@ -111,6 +111,14 @@ All files, drives and names in them are made up. Nothing is retouched, only made
 
 ![The slide, the next one, and the notes](../images/speaker-view.png)
 
+**Guests of a talk**, and who has control ●
+
+![The slide with a line that a guest has drawn, and the guests as cards](../images/talk-guests.png)
+
+**The page of a guest**, in a browser ●
+
+![A slide with buttons for tools, signals and slides](../images/talk-page.png)
+
 **A film** in a tab ●
 
 ![A film with its controls](../images/player.png)

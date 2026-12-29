@@ -35,6 +35,12 @@ Some everyday tasks, step by step.
 2. `L` for the laser, `D` to draw, `B` to get the attention back to you.
 3. [More about presenting](08-presenting.md)
 
+## Give a talk with somebody far away
+
+1. Press `F5` in the document, then **Remote control**, and send the link.
+2. Press **Admit** when they ask to join, and click their card to give them control.
+3. Call each other for the sound. [More about guests](08-presenting.md#guests-and-remote-control)
+
 ## Watch a lecture and take notes
 
 1. Open the film, then press `I`. It goes on in the corner.
