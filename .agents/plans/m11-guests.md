@@ -261,7 +261,7 @@ Built on 2026-12-29, but for the tries in real networks. What the plan did not s
 
 - **A guest always begins through the meeting point** and changes to the direct way when it stands, usually within half a second. If that breaks, they come back with their pass. There is never a way back within one connection, which would need rules for messages that were lost.
 - **Pictures are sent as fast as the line takes them.** The host watches how late the answers come. A command never waits behind more than what the line carries in a quarter of a second.
-- **"The audience sees it"** is said after the frame with the slide was drawn. If the window with the slides is covered, no frame comes, so after two seconds it counts as seen.
+- **"The audience sees it"** is said after the frame with the slide was drawn. If the window with the slides is covered, no frame comes, so after 100 ms it counts as seen.
 - **Guests do not see what the host draws.** That comes with [task 8](#8-laser-and-drawing-by-the-guest).
 - **Loading the page again** needs no new admission. A phone stays awake while the page is open.
 

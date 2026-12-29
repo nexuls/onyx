@@ -191,6 +191,7 @@ Things that surprised us and would cost time again. One short entry each: the fa
 
 - **str0m fails when more than 30 packets wait** for `poll_output`. Call it after each packet, not after all that have arrived. (Seen 2026-12-29)
 - **Chrome slows down timers in tabs behind others** to one second. Bring the page to the front before measuring. (Seen 2026-12-29)
+- **Windows out of sight get few frames or none.** niri draws them once in a second, X11 never. Nothing that others wait for may depend on a frame alone. To try it, run `niri -c FILE` in Xvfb and change the workspace with `niri msg action`. (Seen 2026-12-29)
 - **`gpui` tests deliver no frames,** so `on_next_frame` never runs. Call `window.simulate_next_frame`, or `advance_clock` where a timer stands in for it.
 
 ## User preferences

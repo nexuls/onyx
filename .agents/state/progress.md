@@ -8,6 +8,14 @@ Newest entry first. Each entry says what changed, how it was checked, and what w
 
 ## Log
 
+### 2026-12-29: Guests do not wait for a hidden window
+
+Found by the user: with another program in front of Onyx, "Next" took one to two seconds for guests. They are told of a slide when its window has drawn it, which takes two frames, and niri gives a window out of sight one frame in a second.
+
+- **Now** a window without a frame for 100 ms counts as out of sight, and guests go on. Slides whose picture is still being made are waited for as before, up to 2 seconds.
+- **Checked:** the real app in a nested niri with a guest in Chromium: 1850 ms before and 104 ms now on another workspace, and about 25 ms in sight. On X11 with hidden windows 2000 ms before, and 104 ms now.
+- **Not checked:** other compositors, Windows and macOS.
+
 ### 2026-12-29: Guests as cards, with the host among them
 
 Wishes of the user after trying task 4 on `onyx.nexul.in`, which worked.
