@@ -3,6 +3,9 @@
 //! This crate is the composition root. It creates windows and connects slices to
 //! each other. Rules about files belong in the slices, not here.
 
+// Windows would open a console beside the window. Developers keep it, to read the log.
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
 mod aside;
 mod begun;
 mod closing;
