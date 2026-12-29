@@ -1,0 +1,18 @@
+# What every job needs before it can build Onyx. The repository is checked out before.
+name: Set up
+description: Installs Rust, the libraries of Linux, and what was built before
+
+runs:
+  using: composite
+  steps:
+    # The version is in rust-toolchain.toml.
+    - run: rustup show active-toolchain || rustup toolchain install
+      shell: bash
+    - name: Install Linux libraries
+      if: runner.os == 'Linux'
+      shell: bash
+      run: >
+        sudo apt-get update && sudo apt-get install -y
+        libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libxcb1-dev
+        libfontconfig-dev libvulkan-dev libasound2-dev
+    - uses: Swatinem/rust-cache@v2

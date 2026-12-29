@@ -2,23 +2,25 @@
 # The table in .agents/guides/maintenance.md says what runs where, and why.
 name: CI
 
-# Paused by the user on 2026-12-25: it runs only when started by hand. To turn it
-# on again, put these back under `on`:
-#   push:
-#     branches: [main]
-#   pull_request:
 on:
+  push:
+    branches: [main]
+  pull_request:
   workflow_dispatch:
+  workflow_call: # a release runs all of this first
 
 permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  # The name is that of the workflow that calls, so a release and a push never meet.
+  group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 env:
   CARGO_TERM_COLOR: always
+  # Debug information of all crates would fill the disk. Panics still name their line.
+  CARGO_PROFILE_DEV_DEBUG: 0
 
 jobs:
   # Fails within a minute, before the long builds matter.
@@ -40,35 +42,51 @@ jobs:
           RANGE: ${{ github.event_name == 'pull_request' && format('origin/{0}..{1}', github.base_ref, github.event.pull_request.head.sha) || 'HEAD' }}
 
   dependencies:
-    name: Licenses and advisories
+    name: Licenses and sources
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          command: check bans licenses sources
+
+  # A new advisory can appear on any day without a change of ours. So it is shown, but
+  # it does not stop work on something else.
+  advisories:
+    name: Known vulnerabilities
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v7
+      - uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          command: check advisories
 
   build:
-    name: Build and test (${{ matrix.os }})
+    name: Build and test (${{ matrix.system }})
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        include:
+          - { system: Linux, os: ubuntu-latest }
+          - { system: Windows, os: windows-latest }
+          - { system: macOS, os: macos-latest }
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
-      - run: rustup show active-toolchain || rustup toolchain install
-      - uses: Swatinem/rust-cache@v2
-      - name: Install Linux libraries
-        if: runner.os == 'Linux'
-        run: >
-          sudo apt-get update && sudo apt-get install -y
-          libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libxcb1-dev
-          libfontconfig-dev libvulkan-dev libasound2-dev
-      - run: cargo clippy --workspace --all-targets -- -D warnings
-      - run: cargo build -p onyx
-      # The interface is tested on Linux only until M10.
+      - uses: ./.github/actions/setup
+      - run: cargo clippy --locked --workspace --all-targets -- -D warnings
+      - run: cargo build --locked -p onyx
       - name: Test everything
         if: runner.os == 'Linux'
-        run: cargo test --workspace
+        run: cargo test --locked --workspace --no-fail-fast
       - name: Test without the interface
         if: runner.os != 'Linux'
-        run: cargo test --workspace --exclude onyx --exclude onyx-ui --exclude onyx-appearance-ui --exclude onyx-browse-ui --exclude onyx-places-ui --exclude onyx-workbench-ui
+        run: cargo xtask test logic
+      # Not all of the interface works there until M10. The failures are shown, and this
+      # line goes once there are none.
+      - name: Test the interface
+        if: runner.os != 'Linux' && !cancelled()
+        continue-on-error: true
+        run: cargo xtask test interface
