@@ -2,12 +2,12 @@
 // allow it. If it breaks, all of it is made again. The other half is
 // slices/guests/logic/src/wire.
 import { Kind, read, write } from "./frame.js";
+import { Pulse } from "./pulse.js";
 import { greet, keysOf } from "./secret.js";
 
 const SERVERS = [{ urls: "stun:stun.cloudflare.com:3478" }, { urls: "stun:stun.l.google.com:19302" }];
-/// The host answers a ping, so it is gone after that.
+/// The host answers all questions, so it is gone after that.
 const SILENCE = 12_000;
-const PING = 4_000;
 /// Until our addresses are known. What is found later is left out.
 const LOOK = 2_000;
 /// The meeting point is left when the direct way has held for that long.
@@ -24,6 +24,8 @@ export const Ended = { over: 4000, sentAway: 4001, nobody: 4004, full: 4029 };
 export class Wire {
   /// "none", "meeting" or "direct".
   way = "none";
+  /// Measures the way that is used now.
+  pulse = new Pulse();
   #to;
   #keys = null;
   #link = null;
@@ -46,7 +48,7 @@ export class Wire {
     this.#timer = 0;
     const keys = await this.#keys;
     if (this.#isOver || this.#link) return;
-    this.#link = new Link(keys, {
+    this.#link = new Link(keys, this.pulse, {
       ...this.#to,
       connected: () => {
         this.#pause = 1_000;
@@ -70,6 +72,7 @@ export class Wire {
   }
 
   #go(way) {
+    this.pulse.begin(way, performance.now());
     this.way = way;
     this.#to.way();
   }
@@ -104,6 +107,7 @@ export class Wire {
 /// One connection, from the first word to the last.
 class Link {
   #to;
+  #pulse;
   #socket;
   #greeting = null;
   #seal = null;
@@ -112,13 +116,15 @@ class Link {
   #in = Promise.resolve();
   #peer = null;
   #words = null;
+  /// Only for measuring: what gets lost there is not sent again.
+  #questions = null;
   #heard = performance.now();
-  #pinged = 0;
   #got = 0;
   #isEnded = false;
 
-  constructor(keys, to) {
+  constructor(keys, pulse, to) {
     this.#to = to;
+    this.#pulse = pulse;
     const address = new URL(`/guest?room=${keys.room}`, location.href);
     address.protocol = address.protocol === "https:" ? "wss:" : "ws:";
     this.#socket = new WebSocket(address);
@@ -152,6 +158,7 @@ class Link {
   #hear(data) {
     if (this.#isEnded) return;
     this.#heard = performance.now();
+    this.#pulse.got(data.length);
     const frame = read(data);
     switch (frame?.kind) {
       case Kind.words:
@@ -166,6 +173,9 @@ class Link {
       case Kind.ping:
         this.send(Kind.pong, frame.number);
         break;
+      case Kind.pong:
+        this.#pulse.answered(frame.number, performance.now());
+        break;
       default:
     }
   }
@@ -173,10 +183,15 @@ class Link {
   send(kind, content) {
     const data = write(kind, content);
     if (this.#words) {
-      if (this.#words.readyState === "open") this.#words.send(data);
+      const measures = (kind === Kind.ping || kind === Kind.pong) && this.#questions.readyState === "open";
+      const channel = measures ? this.#questions : this.#words;
+      if (channel.readyState !== "open") return;
+      this.#pulse.sent(data.length);
+      channel.send(data);
       return;
     }
     if (!this.#seal) return;
+    this.#pulse.sent(data.length);
     this.#out = this.#out
       .then(() => this.#seal.sealer.seal(data))
       .then((sealed) => this.#socket.readyState === WebSocket.OPEN && this.#socket.send(sealed))
@@ -190,9 +205,12 @@ class Link {
 
   tick(now) {
     if (now - this.#heard > SILENCE) return this.end();
-    if (now - this.#pinged < PING) return;
-    this.#pinged = now;
-    this.send(Kind.ping, 0);
+    this.#ask(now);
+  }
+
+  #ask(now) {
+    const number = this.#seal && this.#pulse.ask(now);
+    if (number) this.send(Kind.ping, number);
   }
 
   async goDirect() {
@@ -200,7 +218,9 @@ class Link {
     const peer = new RTCPeerConnection({ iceServers: SERVERS });
     this.#peer = peer;
     const channels = ["words", "pictures"].map((name) => peer.createDataChannel(name));
-    const opened = channels.map(
+    const questions = peer.createDataChannel("pulse", { ordered: false, maxRetransmits: 0 });
+    const all = [...channels, questions];
+    const opened = all.map(
       (channel) =>
         new Promise((open) => {
           channel.binaryType = "arraybuffer";
@@ -227,13 +247,14 @@ class Link {
     // What is being sealed still goes the old way, and may arrive later. The numbers in the
     // messages take care of that.
     this.#words = channels[0];
+    this.#questions = questions;
     peer.onconnectionstatechange = () => {
       if (["failed", "closed"].includes(peer.connectionState)) this.end();
     };
-    for (const channel of channels) channel.onclose = () => this.end();
-    // The host learns of the new way with the first word on it.
-    this.send(Kind.ping, 0);
+    for (const channel of all) channel.onclose = () => this.end();
     this.#to.direct();
+    // The host learns of the new way with the first question on it.
+    this.#ask(performance.now());
     setTimeout(() => this.#socket.close(), LEAVE);
   }
 

@@ -22,7 +22,7 @@ export function lobby(stage, title = "", more = "", canAsk = false) {
 }
 
 /// Draws the talk as it stands.
-export function talk(guest, deck, way, now) {
+export function talk(guest, deck, wire, now) {
   document.body.dataset.stage = "talk";
   const { shown, host, guests, control, last } = guest.state;
   const { slide, count, scene } = shown.view;
@@ -64,17 +64,33 @@ export function talk(guest, deck, way, now) {
   text("deed", last ? words.deed(last) : "");
   const waits = guest.waiting(now) === "long" ? "Waiting for the speaker’s computer" : "";
   text("message", isIn ? waits || (words.outcome[guest.outcome] ?? "") : "Connection lost. Reconnecting");
-  const ways = { direct: "Connected directly", meeting: "Connected through the meeting point" };
-  text("way", ways[way] ?? "Not connected");
-  tick(guest, now);
+  tick(guest, deck, wire, now);
   grid(guest, deck);
 }
 
 /// What changes with every second.
-export function tick(guest, now) {
+export function tick(guest, deck, wire, now) {
   if (!guest.state) return;
   text("time", words.clock(guest.passed(now)));
   text("clock", new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }));
+  connection(guest, deck, wire, now);
+}
+
+/// How good the connection is, and all numbers while they are open.
+export function connection(guest, deck, { way, pulse }, now) {
+  const quality = way === "none" ? null : pulse.quality(now);
+  text("way", words.connection(way, quality));
+  $("way").toggleAttribute("data-poor", way === "none" || quality?.grade === "poor");
+  if (!$("numbers").matches(":popover-open")) return;
+  const all = words.numbers(quality, guest.delay, deck.loaded, guest.state.shown.view.count);
+  const lines = all.map(([name, value]) => {
+    const [line, what, much] = ["div", "dt", "dd"].map((it) => document.createElement(it));
+    what.textContent = name;
+    much.textContent = value;
+    line.append(what, much);
+    return line;
+  });
+  $("numbers-list").replaceChildren(...lines);
 }
 
 /// Everybody as cards, the speaker first, who has control whenever no guest has it.

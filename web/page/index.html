@@ -75,8 +75,12 @@
           <button id="black" data-scene="black" aria-pressed="false" aria-keyshortcuts="B">Black</button>
           <button id="white" data-scene="white" aria-pressed="false" aria-keyshortcuts="W">White</button>
         </div>
-        <p id="way"></p>
+        <button id="way" popovertarget="numbers"></button>
       </footer>
+      <section id="numbers" popover aria-labelledby="numbers-title">
+        <h2 id="numbers-title">Your connection to the speaker</h2>
+        <dl id="numbers-list"></dl>
+      </section>
     </main>
 
     <dialog id="grid" aria-labelledby="grid-title">

@@ -16,6 +16,8 @@ export class Guest {
   state = null;
   stateAt = 0;
   outcome = null;
+  /// From pressing until the audience had the slide, the last time. null before.
+  delay = null;
   #act = null;
   #acts = 0;
   #pass = null;
@@ -94,6 +96,7 @@ export class Guest {
         break;
       case "answer":
         if (this.#act?.number === message.number) {
+          if (["done", "not_drawn"].includes(message.outcome)) this.delay = now - this.#act.since;
           this.#act = null;
           this.outcome = message.outcome;
         }

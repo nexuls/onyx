@@ -393,8 +393,51 @@ img:not([src]) {
   color: var(--base);
 }
 
+/* Always there, but it says something only to whoever looks for it. */
 #way {
+  justify-self: start;
+  min-height: 32px;
+  padding: 0 8px;
+  margin-left: -8px;
+  border-color: transparent;
+  background: none;
   font-size: 0.875rem;
+  font-weight: 400;
+  text-align: left;
+}
+
+#way[data-poor] {
+  color: var(--danger);
+}
+
+/* Above the buttons, which are still needed. */
+#numbers {
+  inset: auto auto calc(116px + env(safe-area-inset-bottom)) max(var(--gap), env(safe-area-inset-left));
+  width: min(360px, calc(100vw - 2 * var(--gap)));
+  padding: 14px 16px;
+  border: 1px solid var(--hairline);
+  border-radius: 12px;
+  background: var(--sheet);
+  color: var(--text);
+  font-size: 0.875rem;
+}
+
+#numbers h2 {
+  margin-bottom: 8px;
+  font-size: 1rem;
+}
+
+#numbers dl div {
+  display: grid;
+  grid-template-columns: 7rem 1fr;
+}
+
+#numbers dt {
+  color: var(--muted);
+}
+
+#numbers dd {
+  font-variant-numeric: tabular-nums;
 }
 
 /* All slides */
@@ -496,6 +539,10 @@ img:not([src]) {
     grid-area: 1 / 2 / 3 / 3;
     align-content: start;
     font-size: 0.875rem;
+  }
+
+  #numbers {
+    bottom: calc(52px + env(safe-area-inset-bottom));
   }
 
   #controls {

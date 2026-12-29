@@ -37,6 +37,40 @@ export function deed({ who, action }) {
   return `${who} ${did[action] ?? "did something"}`;
 }
 
+/// How good the connection is, in a few words.
+export function connection(way, quality) {
+  if (way === "none") return "Not connected";
+  const ways = { direct: "direct", meeting: "through the meeting point" };
+  if (!quality) return `Measuring the connection, ${ways[way]}`;
+  const { grade, latency, percent } = quality;
+  const lost = percent ? `, ${percent} % lost` : "";
+  return `${grade[0].toUpperCase()}${grade.slice(1)} connection, ${milliseconds(latency)}, ${ways[way]}${lost}`;
+}
+
+const milliseconds = (it) => (it < 1 ? "under 1 ms" : `${Math.round(it)} ms`);
+
+function speed(bytes) {
+  const whole = Math.round(bytes);
+  if (whole < 1000) return `${whole} ${whole === 1 ? "byte" : "bytes"} per second`;
+  if (bytes < 1e6) return `${(bytes / 1000).toFixed(1)} KB per second`;
+  return `${(bytes / 1e6).toFixed(1)} MB per second`;
+}
+
+/// All numbers with their names.
+export function numbers(quality, delay, loaded, count) {
+  const none = "Not measured yet";
+  const loss = quality?.loss;
+  const without = quality?.way === "meeting" ? "Not measured this way" : none;
+  return [
+    ["Latency", quality ? `${milliseconds(quality.latency)}, varies by ${milliseconds(quality.jitter)}` : none],
+    ["Slide change", delay === null ? "None by you yet" : milliseconds(delay)],
+    ["Lost", loss ? `${loss.lost} of ${loss.of} answers` : without],
+    ["Arrives", quality ? speed(quality.down) : none],
+    ["Sent", quality ? speed(quality.up) : none],
+    ["Slides loaded", `${loaded} of ${count}`],
+  ];
+}
+
 export function clock(milliseconds) {
   const all = Math.max(0, Math.floor(milliseconds / 1000));
   const two = (it) => String(it).padStart(2, "0");

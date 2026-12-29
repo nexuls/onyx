@@ -4,6 +4,7 @@ import { test } from "node:test";
 
 import { Kind, Pieces, read, write } from "../page/js/frame.js";
 import { Guest } from "../page/js/guest.js";
+import { Pulse } from "../page/js/pulse.js";
 import { greet, keysOf, readCode } from "../page/js/secret.js";
 
 const state = (number, slide, control = 1) => ({
@@ -79,6 +80,7 @@ test("pressing changes nothing until the host says so", () => {
   guest.hear({ t: "answer", number: 1, outcome: "done" }, 2600);
   assert.equal(guest.state.shown.view.slide, 1);
   assert.equal(guest.waiting(2600), "no");
+  assert.equal(guest.delay, 2590);
 });
 
 test("without control nothing can be pressed", () => {
@@ -102,4 +104,27 @@ test("who has lost the connection comes back with the pass", () => {
   assert.deepEqual(guest.connected(0), { t: "return", version: 1, pass: [1] });
   assert.equal(guest.hear({ t: "sorry", why: "unknown" }, 0).t, "join");
   assert.equal(guest.stage, "knocking");
+});
+
+test("a slow line shows its numbers", () => {
+  const pulse = new Pulse();
+  pulse.begin("direct", 0);
+  assert.equal(pulse.quality(0), null, "nothing is made up");
+  let now = 0;
+  for (let i = 1; i <= 30; i += 1, now += 2000) {
+    pulse.got(4000);
+    const number = pulse.ask(now);
+    assert.equal(pulse.ask(now + 1000), null, "not that often");
+    // 80 and 100 in turn, and each tenth is lost.
+    if (i % 10) pulse.answered(number, now + 80 + (i % 2) * 20);
+  }
+  const quality = pulse.quality(now + 3000);
+  assert.deepEqual(quality.loss, { lost: 3, of: 30 });
+  assert.ok(quality.latency >= 80 && quality.latency <= 100);
+  assert.ok(quality.jitter > 15 && quality.jitter <= 20);
+  assert.deepEqual([quality.grade, quality.down], ["fair", 2000]);
+  pulse.begin("meeting", now);
+  assert.equal(pulse.quality(now), null, "another way has other numbers");
+  pulse.answered(pulse.ask(now), now + 617);
+  assert.deepEqual([pulse.quality(now).grade, pulse.quality(now).loss], ["poor", null]);
 });

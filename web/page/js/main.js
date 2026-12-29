@@ -64,7 +64,7 @@ class Visit {
       this.say(this.guest.tick(now()));
       // The words about waiting come with time alone.
       if (this.guest.waiting(now()) === "long") this.draw();
-      else screen.tick(this.guest, now());
+      else screen.tick(this.guest, this.deck, this.wire, now());
     }, 1000);
     this.draw();
   }
@@ -109,7 +109,7 @@ class Visit {
       this.end();
       screen.lobby("wait", title, more, why !== "over" && typeof why !== "object");
     } else if (state) {
-      screen.talk(this.guest, this.deck, this.wire.way, now());
+      screen.talk(this.guest, this.deck, this.wire, now());
     } else if (this.hasNoHost) {
       screen.lobby("wait", "Nobody presents with this code", "Check the code. If the speaker has only lost the connection, this page goes on by itself.");
     } else if (stage === "door") {
@@ -130,6 +130,7 @@ class Visit {
 
   end() {
     $("grid").close();
+    $("numbers").hidePopover();
     clearInterval(this.beat);
     this.wire.end();
     this.#lock?.release();
@@ -220,6 +221,10 @@ $("slides").addEventListener("click", ({ target }) => {
   visit?.act({ go_to: Number(button.dataset.slide) });
 });
 
+$("numbers").addEventListener("toggle", () => {
+  if (visit?.guest.state) screen.tick(visit.guest, visit.deck, visit.wire, now());
+});
+
 const KEYS = {
   ArrowRight: "next",
   ArrowDown: "next",
@@ -234,7 +239,7 @@ const KEYS = {
 addEventListener("keydown", (event) => {
   const { key, target } = event;
   if (event.ctrlKey || event.altKey || event.metaKey || !visit?.guest.hasControl) return;
-  if ($("grid").open || target.closest("input, #tabs, #notes, #guests")) return;
+  if ($("grid").open || target.closest("input, #tabs, #notes, #guests, #numbers")) return;
   if (key === " " && target.closest("button")) return;
   if (key === "b" || key === "w") toggle(key === "b" ? "black" : "white");
   else if (KEYS[key]) visit.act(KEYS[key]);

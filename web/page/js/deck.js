@@ -48,6 +48,11 @@ export class Deck {
     return wantsSmall ? (small ?? full) : (full ?? small);
   }
 
+  /// How many slides can be shown as they are meant to be.
+  get loaded() {
+    return [...this.#slides.values()].filter((it) => it.full).length;
+  }
+
   /// `undefined` until it has arrived, and null if there is none.
   note(slide) {
     return this.#slides.get(slide)?.note;
