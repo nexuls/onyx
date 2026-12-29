@@ -1,0 +1,78 @@
+# Uses the real app like a user, and then like nobody would, to find crashes, panics
+# and freezes. How it works is in .agents/guides/testing.md. Started by hand:
+# Actions, Bug hunt, Run workflow.
+name: Bug hunt
+
+on:
+  workflow_dispatch:
+    inputs:
+      system:
+        description: Where to hunt
+        type: choice
+        options: [all, Linux, Windows, macOS]
+        default: all
+      minutes:
+        description: Minutes of random use, after the tours
+        type: number
+        default: 10
+      seed:
+        description: Number to start from. Empty takes a new one, a number repeats a hunt
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  hunt:
+    name: Hunt (${{ matrix.system }})
+    strategy:
+      fail-fast: false
+      matrix:
+        # The labels of the computers, for the systems that were chosen.
+        system: ${{ fromJSON(inputs.system == 'all' && '["Linux", "Windows", "macOS"]' || format('["{0}"]', inputs.system)) }}
+    runs-on: ${{ matrix.system == 'Linux' && 'ubuntu-latest' || matrix.system == 'Windows' && 'windows-latest' || 'macos-latest' }}
+    timeout-minutes: 180
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - name: Install a virtual screen
+        if: runner.os == 'Linux'
+        run: sudo apt-get install -y xvfb imagemagick mesa-vulkan-drivers
+      - name: Build
+        run: cargo build --locked -p onyx --features driver -p xtask
+        env:
+          # Random clicks must not reach the real meeting point.
+          ONYX_MEETING_POINT: ""
+      - name: Hunt
+        run: |
+          screen=()
+          if [ "$RUNNER_OS" = Linux ]; then
+            screen=(xvfb-run -a -s "-screen 0 1600x1000x24")
+          fi
+          program=target/debug/onyx
+          if [ "$RUNNER_OS" = Windows ]; then
+            program=$program.exe
+          fi
+          "${screen[@]}" cargo xtask hunt "$program" hunt \
+            --seed "${SEED:-$GITHUB_RUN_ID}" --minutes "$MINUTES"
+        env:
+          ONYX_HUNT_MAY_HARM: "yes"
+          SEED: ${{ inputs.seed }}
+          MINUTES: ${{ inputs.minutes }}
+      - name: Show the report
+        if: always()
+        run: if [ -f hunt/report.md ]; then cat hunt/report.md >>"$GITHUB_STEP_SUMMARY"; fi
+      - name: Keep the commands, logs and pictures
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: hunt-${{ matrix.system }}
+          path: hunt/
+          if-no-files-found: ignore
