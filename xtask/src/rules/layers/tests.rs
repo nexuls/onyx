@@ -22,6 +22,7 @@ fn problems(folder: &str, dependencies: &[&str]) -> usize {
         crate_at("foundation/core", "core", &[]),
         crate_at("foundation/fs", "fs", &["core"]),
         crate_at("foundation/ui", "ui", &["core", "gpui-kit"]),
+        crate_at("foundation/talk", "talk", &["serde"]),
         crate_at("foundation/testkit", "testkit", &["core"]),
         crate_at("slices/browse/logic", "browse", &["core", "fs"]),
         crate_at("slices/browse/ui", "browse-ui", &["core", "ui", "browse"]),
@@ -63,6 +64,14 @@ fn slices_must_not_know_each_other() {
 #[test]
 fn views_must_not_reach_the_file_system() {
     assert_eq!(problems("slices/search/ui", &["fs"]), 1);
+}
+
+#[test]
+fn the_protocol_of_talks_stands_alone() {
+    assert_eq!(problems("slices/guests/logic", &["core", "talk"]), 0);
+    assert_eq!(problems("slices/guests/ui", &["ui", "talk"]), 0);
+    assert_eq!(problems("foundation/talk", &["core"]), 1);
+    assert_eq!(problems("foundation/fs", &["talk"]), 1);
 }
 
 #[test]

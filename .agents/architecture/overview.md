@@ -33,6 +33,7 @@ onyx/
 │   ├── fs/                   onyx-fs: read and write the file system safely
 │   ├── jobs/                 onyx-jobs: long work, progress, cancel
 │   ├── platform/             onyx-platform: OS services behind traits
+│   ├── talk/                 onyx-talk: what host and guests of a talk say; pure, no I/O
 │   ├── theme/                onyx-theme: palettes and theme file formats; pure, no I/O
 │   ├── ui/                   onyx-ui: design tokens and shared components
 │   └── testkit/              onyx-testkit: fixtures and fakes (dev only, from M1)
@@ -47,10 +48,11 @@ onyx/
 | --- | --- | --- |
 | `onyx-core` | small pure crates | do I/O, know GPUI or the OS |
 | `onyx-theme` | `core` | do I/O, know GPUI or the OS |
+| `onyx-talk` | nothing of Onyx, as the page for browsers is built from it | do I/O, know the rules of who may do what |
 | `onyx-fs`, `onyx-jobs`, `onyx-platform` | `core`, `theme` | know GPUI or any slice |
 | `onyx-ui` | `core`, `theme`, GPUI Kit | know any slice, do I/O |
 | `onyx-<slice>` (logic) | foundation except `ui` | depend on GPUI or another slice |
-| `onyx-<slice>-ui` | its own logic, `ui`, `theme`, `core` | do I/O directly, depend on another slice |
+| `onyx-<slice>-ui` | its own logic, `ui`, `talk`, `theme`, `core` | do I/O directly, depend on another slice |
 | `onyx` (app) | everything | hold business rules |
 
 The foundation crates have one internal rule: `fs`, `jobs` and `platform` depend on `core` and `theme`, not on each other. Long `onyx-fs` functions take a closure that hears about progress and may stop them, so they need not know about jobs.

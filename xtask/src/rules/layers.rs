@@ -22,6 +22,7 @@ pub(super) enum Layer<'a> {
     Service,
     Theme,
     Core,
+    Talk,
     Testkit,
     Xtask,
 }
@@ -45,6 +46,7 @@ impl<'a> Layer<'a> {
             ["slices", slice, "logic"] => Self::SliceLogic(slice),
             ["foundation", "ui"] => Self::Ui,
             ["foundation", "core"] => Self::Core,
+            ["foundation", "talk"] => Self::Talk,
             ["foundation", "theme"] => Self::Theme,
             ["foundation", "testkit"] => Self::Testkit,
             ["foundation", "fs" | "jobs" | "platform"] => Self::Service,
@@ -61,15 +63,17 @@ impl<'a> Layer<'a> {
         match self {
             Self::App => !matches!(other, Self::App | Self::Xtask | Self::Testkit),
             Self::SliceUi(slice) => {
-                matches!(other, Self::Core | Self::Theme | Self::Ui)
+                matches!(other, Self::Core | Self::Talk | Self::Theme | Self::Ui)
                     || other == Self::SliceLogic(slice)
             }
-            Self::SliceLogic(_) | Self::Testkit => {
-                matches!(other, Self::Core | Self::Theme | Self::Service)
+            Self::SliceLogic(_) => {
+                matches!(other, Self::Core | Self::Talk | Self::Theme | Self::Service)
             }
+            Self::Testkit => matches!(other, Self::Core | Self::Theme | Self::Service),
             Self::Ui | Self::Service => matches!(other, Self::Core | Self::Theme),
             Self::Theme => other == Self::Core,
-            Self::Core | Self::Xtask => false,
+            // The page for the browser is built from it, so it brings nothing along.
+            Self::Core | Self::Talk | Self::Xtask => false,
         }
     }
 }

@@ -39,6 +39,7 @@ onyx-preview-ui = { path = "slices/preview/ui" }
 onyx-properties = { path = "slices/properties/logic" }
 onyx-properties-ui = { path = "slices/properties/ui" }
 onyx-settings = { path = "slices/settings/logic" }
+onyx-talk = { path = "foundation/talk" }
 onyx-terminal = { path = "slices/terminal/logic" }
 onyx-terminal-ui = { path = "slices/terminal/ui" }
 onyx-testkit = { path = "foundation/testkit" }
