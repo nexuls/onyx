@@ -1,0 +1,179 @@
+# Makes a release: checks, version, packages, commit, tag and page. Started by hand:
+# Actions, Release, Run workflow. See .agents/guides/maintenance.md#releases.
+#
+# Nothing is pushed until every package was built and has started once. The commit with
+# the new version travels to the other jobs as a git bundle, so a release that fails
+# leaves nothing behind.
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: Which part of the version to raise
+        type: choice
+        options: [patch, minor, major]
+        default: minor
+      version:
+        description: Or the exact version, such as 0.1.0. Goes before the choice above
+        type: string
+        default: ""
+      dry_run:
+        description: Only try it. Builds the packages, but commits and publishes nothing
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  checks:
+    name: Checks
+    uses: ./.github/workflows/ci.yml
+
+  prepare:
+    name: Version and notes
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - name: Only from main
+        if: github.ref != 'refs/heads/main' && !inputs.dry_run
+        run: |
+          echo "::error::A release is made from main"
+          exit 1
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the notes need the commits since the last tag
+      - run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      - name: Raise the version
+        id: version
+        env:
+          STEP: ${{ inputs.version || inputs.bump }}
+        run: |
+          version=$(cargo xtask release prepare "$STEP")
+          echo "version=$version" >>"$GITHUB_OUTPUT"
+          cargo xtask release notes "$version" >notes.md
+          sed "s/@VERSION@/$version/g" packaging/downloads.md >>notes.md
+          cat notes.md >>"$GITHUB_STEP_SUMMARY"
+      - name: Commit
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          git config core.hooksPath .githooks
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Cargo.toml Cargo.lock CHANGELOG.md
+          git commit -m "chore(release): prepare version $VERSION" -m "Raise the version of all crates, and move what was unreleased in the
+          changelog to this version, with the features and fixes since the last one."
+          git bundle create release.bundle "$GITHUB_SHA..HEAD"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: prepared
+          path: |
+            release.bundle
+            notes.md
+
+  package:
+    name: Package (${{ matrix.name }})
+    needs: prepare
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Not the newest Linux: a program needs the glibc it was built with, or a
+          # newer one.
+          - { name: Linux x86_64, os: ubuntu-24.04, folder: linux }
+          - { name: Linux ARM, os: ubuntu-24.04-arm, folder: linux }
+          - { name: Windows, os: windows-latest, folder: windows }
+          - { name: macOS, os: macos-latest, folder: macos }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: prepared
+      - name: Take the commit with the version
+        run: git fetch release.bundle HEAD && git checkout --detach FETCH_HEAD
+      - uses: ./.github/actions/setup
+      - name: Build
+        run: |
+          if [ "$RUNNER_OS" = Windows ]; then
+            # Otherwise users would have to install a library of Microsoft first.
+            export RUSTFLAGS="-C target-feature=+crt-static"
+          fi
+          cargo build --locked --release -p onyx
+      - name: Start it once
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then
+            sudo apt-get install -y xvfb mesa-vulkan-drivers
+            xvfb-run -a packaging/starts.sh target/release/onyx
+          elif [ "$RUNNER_OS" = Windows ]; then
+            packaging/starts.sh target/release/onyx.exe
+          else
+            packaging/starts.sh target/release/onyx
+          fi
+      - name: Pack
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+          FOLDER: ${{ matrix.folder }}
+        run: |
+          program=target/release/onyx
+          if [ "$RUNNER_OS" = Windows ]; then
+            program=$program.exe
+          fi
+          "packaging/$FOLDER/package.sh" "$program" "$VERSION"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: package-${{ matrix.os }}
+          path: dist/
+          if-no-files-found: error
+          compression-level: 0 # packed already
+
+  publish:
+    name: Publish
+    needs: [checks, prepare, package]
+    if: ${{ !inputs.dry_run }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ needs.prepare.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: prepared
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: package-*
+          path: dist
+          merge-multiple: true
+      - name: Checksums
+        run: cd dist && sha256sum -- * | tee SHA256SUMS
+      - name: Push the commit and its tag
+        run: |
+          # There already if only the next step failed, and this job was started again.
+          if git ls-remote --exit-code origin "refs/tags/v$VERSION"; then
+            exit
+          fi
+          git fetch release.bundle HEAD
+          git tag "v$VERSION" FETCH_HEAD
+          # Both or none. It fails if main has moved on; then start the release again.
+          git push --atomic origin "v$VERSION^{commit}:refs/heads/main" "refs/tags/v$VERSION"
+      - name: Publish the release
+        run: |
+          gh release create "v$VERSION" --verify-tag --title "Onyx $VERSION" \
+            --notes-file notes.md dist/*
