@@ -16,7 +16,7 @@ Newest entry first. Each entry says what changed, how it was checked, and what w
 - **Fixed:** the known vulnerability in `zbus`, by an update of both versions, and three tests that expected a file system of Linux.
 - **Repaired:** Clippy for Windows and macOS, which code since 2026-12-24 no longer passed. Checked for 22 logic crates; those with GPUI and for guests cannot be checked on Linux.
 - **Checked** here: `cargo xtask check` (1584 tests; `changes_go_to_the_trash_and_come_back` failed once before, while the computer was busy), the tours and about 14 random rounds without a finding, that the hunt finds a panic, a crash, a freeze and an early end of a made-up app, and the steps of a release in a clone with a remote of its own, with the package of Linux installed from it.
-- **Not checked:** anything on GitHub, so nothing on Windows, macOS and ARM. The license of `dwrote` still fails, and waits for the user.
+- **Not checked:** anything on GitHub, so nothing on Windows, macOS and ARM. The user allowed `dwrote` under MPL-2.0, so all of `cargo deny` passes.
 
 ### 2026-12-29: Hostile guests and a full room
 

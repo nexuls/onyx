@@ -93,8 +93,6 @@ The other tasks are in the plan.
 
 - Whether the limits proposed for the new features are right: an editor without autocomplete, and FTP last. See the [roadmap](../plans/roadmap.md).
 
-- Whether `dwrote` under MPL-2.0 is allowed, see [bugs](#bugs). Until then the job "Licenses and sources" fails, and with it every release.
-
 ## To investigate
 
 | Question | When |
@@ -121,5 +119,3 @@ The other tasks are in the plan.
 
 - The slowest frames of `draw` are slower than on 2026-12-25: 3.5 to 3.9 ms instead of 1.6 ms for rows while scrolling slowly, and up to 9.7 ms for tiles with pictures. Usual frames are as fast as before. Seen in two runs on 2026-12-28, with the processor in `powersave`. Not looked into yet.
 - Notes of GitHub in Markdown, such as `> [!WARNING]`, are shown as a quote that begins with "[!WARNING]". Seen in our README on 2026-12-28.
-
-- Licenses: `cargo deny` rejects `dwrote` 0.11.5 under MPL-2.0. It comes with GPUI and reads fonts on Windows, so it cannot be avoided there.
