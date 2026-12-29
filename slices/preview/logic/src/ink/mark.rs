@@ -131,6 +131,9 @@ pub enum Mark {
 
 /// Lines are this much higher than their letters.
 pub const LINE: f32 = 1.25;
+/// Points of a line by hand, after which it goes on as another one. It takes half a minute to
+/// draw that many, and the whole line is sent to guests at once.
+const MOST_POINTS: usize = 2500;
 /// Corners of an ellipse. So many that none is seen on a large screen.
 const CORNERS: u8 = 96;
 
@@ -154,6 +157,18 @@ impl Mark {
                 };
             }
             Self::Text { .. } => {}
+        }
+    }
+
+    /// The line that goes on from here, if this one is as long as one can be.
+    #[must_use]
+    pub fn next_part(&self) -> Option<Self> {
+        match self {
+            Self::Stroke { points, pen } if points.len() >= MOST_POINTS => Some(Self::Stroke {
+                points: vec![*points.last()?],
+                pen: *pen,
+            }),
+            Self::Stroke { .. } | Self::Shape { .. } | Self::Text { .. } => None,
         }
     }
 

@@ -134,6 +134,25 @@ fn a_hand_that_rests_adds_no_points() {
 }
 
 #[test]
+fn an_endless_line_goes_on_as_another_one() {
+    let mut mark = stroke(&[at(0.0, 0.0)]);
+    for x in 1..2500_u16 {
+        assert_eq!(mark.next_part(), None);
+        mark.go_on(at(f32::from(x) * 2.0, 0.0), Form::Free);
+    }
+    assert_eq!(mark.next_part(), Some(stroke(&[at(4998.0, 0.0)])));
+}
+
+#[test]
+fn words_are_found_where_they_begin() {
+    let mut ink = Ink::default();
+    ink.show(3, Arc::new(vec![Arc::new(words("here"))]));
+    assert!(ink.words_from(3, at(100.004, 100.0)).is_some());
+    assert!(ink.words_from(3, at(101.0, 100.0)).is_none());
+    assert_eq!(ink.slides().count(), 1);
+}
+
+#[test]
 fn words_are_changed_in_one_step() {
     let mut ink = Ink::default();
     ink.add(0, words("old"));

@@ -53,6 +53,16 @@ impl Ink {
             .map_or_else(Marks::default, |sheet| Arc::clone(&sheet.now))
     }
 
+    /// The slides that something was drawn on. It may be gone already.
+    pub fn slides(&self) -> impl Iterator<Item = (usize, &Marks)> {
+        self.0.iter().map(|(slide, sheet)| (*slide, &sheet.now))
+    }
+
+    /// Shows what was drawn elsewhere, where the steps back are known as well.
+    pub fn show(&mut self, slide: usize, marks: Marks) {
+        self.0.entry(slide).or_default().now = marks;
+    }
+
     /// Whether nothing is drawn on any slide.
     #[must_use]
     pub fn is_empty(&self) -> bool {
@@ -98,6 +108,17 @@ impl Ink {
         let is_there =
             |mark: &&Arc<Mark>| matches!(***mark, Mark::Text { .. }) && mark.is_touched(spot, 0.0);
         self.on(slide).iter().rev().find(is_there).cloned()
+    }
+
+    /// The uppermost words that begin at a place. It may be off by a trifle, since numbers
+    /// lose some digits on their way to another computer.
+    #[must_use]
+    pub fn words_from(&self, slide: usize, spot: Spot) -> Option<Arc<Mark>> {
+        let begins = |mark: &&Arc<Mark>| match ***mark {
+            Mark::Text { at, .. } => (at.x - spot.x).abs().max((at.y - spot.y).abs()) < 0.05,
+            Mark::Stroke { .. } | Mark::Shape { .. } => false,
+        };
+        self.on(slide).iter().rev().find(begins).cloned()
     }
 
     /// Puts something in the place of a mark, as one step. If there is nothing to see of
