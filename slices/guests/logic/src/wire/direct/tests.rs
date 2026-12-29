@@ -110,3 +110,46 @@ fn a_busy_computer_keeps_its_guests() {
         "only {most} packets at once, so this shows nothing"
     );
 }
+
+/// A guest in Onyx makes the offer that a browser would make.
+#[test]
+fn onyx_connects_to_onyx() {
+    let mut now = Instant::now();
+    let (mut guest, offer) = Peer::offer(vec![candidate(THEIRS)], now).unwrap();
+    let (mut host, answer) = Peer::answer(&offer, vec![candidate(OURS)], now).unwrap();
+    assert!(guest.accept(&answer));
+    assert!(!guest.accept(&answer), "there is only one answer");
+    let (to_guest, to_host) = (RefCell::new(Vec::new()), RefCell::new(Vec::new()));
+    let post_host = |it: &Transmit| to_guest.borrow_mut().push(it.contents.to_vec());
+    let post_guest = |it: &Transmit| to_host.borrow_mut().push(it.contents.to_vec());
+    let (ours, theirs) = (OURS.parse().unwrap(), THEIRS.parse().unwrap());
+    let (mut said, mut answered) = (Vec::new(), Vec::new());
+    let mut has_begun = false;
+    for _ in 0..2000 {
+        now += Duration::from_millis(5);
+        if guest.is_open() && guest.pulse.id.is_some() && host.is_open() && !has_begun {
+            has_begun = true;
+            guest.send(&Frame::Words("next"));
+            host.send(&Frame::Ping(7));
+        }
+        for data in &to_host.take() {
+            let (from, to) = (theirs, ours);
+            host.hear(&Packet { from, to, data }, now, &post_host);
+        }
+        for data in &to_guest.take() {
+            let (from, to) = (ours, theirs);
+            guest.hear(&Packet { from, to, data }, now, &post_guest);
+        }
+        host.drive(now, &post_host, &mut said);
+        guest.drive(now, &post_guest, &mut answered);
+        if !said.is_empty() && !answered.is_empty() {
+            break;
+        }
+    }
+    assert_eq!(said, [Frame::Words("next").write()]);
+    assert_eq!(answered, [Frame::Ping(7).write()]);
+    assert!(
+        host.pulse.id.is_some(),
+        "it measures on a channel of its own"
+    );
+}

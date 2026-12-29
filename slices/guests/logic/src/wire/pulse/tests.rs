@@ -24,7 +24,7 @@ fn play(pulse: &mut Pulse, start: Instant, answer: impl Fn(u32) -> Option<u64>) 
 #[test]
 fn a_slow_line_shows_its_numbers() {
     let start = Instant::now();
-    let mut pulse = Pulse::new(start);
+    let mut pulse = Pulse::new(crate::secret::Side::Host, start);
     pulse.go_direct(start);
     assert_eq!(pulse.quality(start), None, "nothing is made up");
     // 80 and 100 in turn, and each tenth is lost.
@@ -40,7 +40,7 @@ fn a_slow_line_shows_its_numbers() {
 #[test]
 fn one_slow_answer_moves_nothing() {
     let start = Instant::now();
-    let mut pulse = Pulse::new(start);
+    let mut pulse = Pulse::new(crate::secret::Side::Host, start);
     let end = play(&mut pulse, start, |it| {
         Some(if it == 30 { 900 } else { 40 })
     });
@@ -51,7 +51,7 @@ fn one_slow_answer_moves_nothing() {
 #[test]
 fn silence_shows_as_loss() {
     let start = Instant::now();
-    let mut pulse = Pulse::new(start);
+    let mut pulse = Pulse::new(crate::secret::Side::Host, start);
     pulse.go_direct(start);
     play(&mut pulse, start, |it| (it == 1).then_some(40));
     assert!(pulse.is_missing());
@@ -68,7 +68,7 @@ fn silence_shows_as_loss() {
 #[test]
 fn an_act_takes_what_we_need_and_the_way() {
     let start = Instant::now();
-    let mut pulse = Pulse::new(start);
+    let mut pulse = Pulse::new(crate::secret::Side::Host, start);
     play(&mut pulse, start, |_| Some(40));
     let act = |number| {
         FromGuest::Act(Act {
@@ -94,7 +94,7 @@ fn an_act_takes_what_we_need_and_the_way() {
 #[test]
 fn speed_is_what_really_went() {
     let start = Instant::now();
-    let mut pulse = Pulse::new(start);
+    let mut pulse = Pulse::new(crate::secret::Side::Host, start);
     pulse.go_direct(start);
     let first = pulse.ask(start).unwrap();
     pulse.answered(first, start + ms(1));

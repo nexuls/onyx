@@ -1,21 +1,22 @@
-//! [`Peer`]: a direct connection to one guest, with WebRTC.
+//! [`Peer`]: a direct connection between the host and one guest, with WebRTC.
 //!
 //! It has two channels. What is said has one of its own, so that no picture holds it up. A
 //! third one is only for measuring: what gets lost there is not sent again. An older page does
-//! not have it. The guest opens them and makes the offer, since they are the one who knows when
-//! they are in.
+//! not have it. The guest opens them and makes the offer, in `offer`, since they are the one who
+//! knows when they are in.
 
 use std::collections::VecDeque;
 use std::time::{Duration, Instant};
 
 use onyx_talk::{Frame, LONGEST_FRAME};
-use str0m::change::SdpOffer;
+use str0m::change::{SdpOffer, SdpPendingOffer};
 use str0m::channel::ChannelId;
 use str0m::net::{Protocol, Receive, Transmit};
 use str0m::{Candidate, Event, IceConnectionState, Input, Output, Rtc, RtcError};
 
 use super::udp::Packet;
 
+mod offer;
 #[cfg(test)]
 mod tests;
 
@@ -39,6 +40,8 @@ pub(super) struct Peer {
     words: Channel,
     pictures: Channel,
     pulse: Channel,
+    /// Of a guest, until the host has answered.
+    offer: Option<SdpPendingOffer>,
     /// It is given up if it is not open by then.
     until: Instant,
 }
@@ -49,6 +52,17 @@ struct Channel {
     waiting: VecDeque<Vec<u8>>,
 }
 
+/// With the addresses where we can be reached.
+fn begin(ours: Vec<Candidate>, now: Instant) -> Rtc {
+    let mut rtc = Rtc::builder()
+        .set_sctp_max_buffered_amount(BUFFER)
+        .build(now);
+    for candidate in ours {
+        rtc.add_local_candidate(candidate);
+    }
+    rtc
+}
+
 impl Peer {
     /// Answers the offer of a guest. `None` if it is not understood.
     pub(super) fn answer(
@@ -56,12 +70,7 @@ impl Peer {
         ours: Vec<Candidate>,
         now: Instant,
     ) -> Option<(Self, String)> {
-        let mut rtc = Rtc::builder()
-            .set_sctp_max_buffered_amount(BUFFER)
-            .build(now);
-        for candidate in ours {
-            rtc.add_local_candidate(candidate);
-        }
+        let mut rtc = begin(ours, now);
         let offer = SdpOffer::from_sdp_string(offer);
         let answer = offer.map_err(|error| error.to_string()).and_then(|offer| {
             let answer = rtc.sdp_api().accept_offer(offer);
@@ -69,20 +78,25 @@ impl Peer {
         });
         match answer {
             Ok(answer) => {
-                let peer = Self {
-                    rtc,
-                    events: Vec::new(),
-                    words: Channel::default(),
-                    pictures: Channel::default(),
-                    pulse: Channel::default(),
-                    until: now + PATIENCE,
-                };
+                let peer = Self::new(rtc, None, now);
                 Some((peer, answer.to_sdp_string()))
             }
             Err(error) => {
                 log::info!("no direct connection, since the offer is not understood: {error}");
                 None
             }
+        }
+    }
+
+    fn new(rtc: Rtc, offer: Option<SdpPendingOffer>, now: Instant) -> Self {
+        Self {
+            rtc,
+            events: Vec::new(),
+            words: Channel::default(),
+            pictures: Channel::default(),
+            pulse: Channel::default(),
+            offer,
+            until: now + PATIENCE,
         }
     }
 

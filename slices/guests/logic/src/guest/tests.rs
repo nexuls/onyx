@@ -137,3 +137,21 @@ fn the_time_goes_on_without_messages() {
     let later = now + Duration::from_secs(5);
     assert_eq!(seat(&guest).time(later), Some(Duration::from_secs(65)));
 }
+
+#[test]
+fn a_wish_becomes_the_nearest_way() {
+    let now = Instant::now();
+    for (slide, scene, action) in [
+        (12, Scene::Slide, Action::Next),
+        (10, Scene::Slide, Action::Back),
+        (0, Scene::Slide, Action::GoTo(0)),
+        (11, Scene::White, Action::White),
+    ] {
+        let Some(FromGuest::Act(act)) = inside(now).want(slide, scene, now) else {
+            panic!("they have control");
+        };
+        assert_eq!(act.action, action);
+    }
+    // It is on already.
+    assert_eq!(inside(now).want(11, Scene::Slide, now), None);
+}

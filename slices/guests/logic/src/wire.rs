@@ -1,6 +1,7 @@
-//! The network of the host: one [`Wire`] for each talk that is shared.
+//! The network. A host has one [`Wire`] for each talk that is shared, and a guest one [`Call`]
+//! for the talk that they see.
 //!
-//! It connects to the meeting point, greets the guests, and carries what is said, directly
+//! The wire connects to the meeting point, greets the guests, and carries what is said, directly
 //! where that is possible. It knows neither who has control nor what an act does, which is
 //! the matter of [`crate::Host`]. In return, that one never waits for the network.
 //!
@@ -21,9 +22,11 @@ use crate::room::Line;
 use self::serve::Serve;
 
 pub use self::address::{Address, NoAddress};
+pub use self::call::{Call, Gone, Told};
 
 mod address;
 mod allowance;
+mod call;
 mod connection;
 mod dial;
 mod direct;

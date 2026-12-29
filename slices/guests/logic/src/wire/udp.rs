@@ -19,6 +19,8 @@ use crate::secret::random;
 const SERVERS: [&str; 2] = ["stun.cloudflare.com:3478", "stun.l.google.com:19302"];
 /// The way through a router is forgotten after half a minute without packets.
 const AGAIN: Duration = Duration::from_secs(20);
+/// Nobody waits longer until a server has told our address.
+const LOOK: Duration = Duration::from_secs(2);
 
 /// A packet that has arrived.
 pub(super) struct Packet<'a> {
@@ -43,6 +45,7 @@ pub(super) struct Udp {
     /// Which way was asked about with it.
     asked: HashMap<Question, usize>,
     again: Instant,
+    opened: Instant,
 }
 
 impl Udp {
@@ -78,6 +81,7 @@ impl Udp {
             found,
             asked: HashMap::new(),
             again: Instant::now(),
+            opened: Instant::now(),
         })
     }
 
@@ -150,7 +154,15 @@ impl Udp {
         true
     }
 
-    /// Where a guest can try to reach us.
+    /// When it is known where we can be reached, or no use to wait for more. `None` if that is
+    /// already so.
+    pub(super) fn knows_at(&self, now: Instant) -> Option<Instant> {
+        let is_known = self.ways.iter().all(|it| it.public.is_some());
+        let end = self.opened + LOOK;
+        (!is_known && now < end).then_some(end)
+    }
+
+    /// Where the other side can try to reach us.
     pub(super) fn candidates(&self) -> Vec<Candidate> {
         let ways = self.ways.iter();
         ways.flat_map(|way| {

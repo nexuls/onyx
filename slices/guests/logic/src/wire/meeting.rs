@@ -6,13 +6,12 @@
 
 use std::io::ErrorKind;
 use std::sync::{Arc, mpsc};
-use std::thread;
 use std::time::{Duration, Instant};
 
 use mio::{Interest, Registry, Waker};
 use tungstenite::{Bytes, Error, Message};
 
-use super::dial::{Socket, dial};
+use super::dial::{Caller, Socket, call, is_later};
 use super::{Address, MEETING, NotMet};
 use crate::secret::{Keys, new_proof};
 
@@ -26,7 +25,7 @@ const LONGEST_PAUSE: Duration = Duration::from_secs(30);
 pub(super) struct Meeting {
     address: Address,
     keys: Keys,
-    proof: String,
+    caller: Caller,
     waker: Arc<Waker>,
     state: State,
     /// Until it is called again. Grows each time that it does not answer.
@@ -58,7 +57,7 @@ impl Meeting {
         Self {
             address,
             keys,
-            proof: new_proof(),
+            caller: Caller::Host { proof: new_proof() },
             waker,
             state: State::Away(Instant::now()),
             pause: SHORTEST_PAUSE,
@@ -112,21 +111,9 @@ impl Meeting {
     }
 
     fn call(&self) -> State {
-        let (tell, call) = mpsc::channel();
         let (address, keys) = (self.address.clone(), self.keys.clone());
-        let (proof, waker) = (self.proof.clone(), Arc::clone(&self.waker));
-        let thread = thread::Builder::new().name("guests-call".to_owned());
-        let thread = thread.spawn(move || {
-            // Nobody listens if the talk was ended meanwhile.
-            if tell.send(dial(&address, &keys, &proof)).is_ok() {
-                let _ = waker.wake();
-            }
-        });
-        if let Err(error) = thread {
-            // The channel is closed then, and it is tried again.
-            log::error!("the meeting point cannot be called: {error}");
-        }
-        State::Calling(call)
+        let waker = Arc::clone(&self.waker);
+        State::Calling(call(address, keys, self.caller.clone(), waker))
     }
 
     fn lose(&mut self, why: NotMet, now: Instant, posts: &mut Vec<Post>) {
@@ -200,9 +187,4 @@ impl Meeting {
             State::Away(_) | State::Calling(_) => true,
         }
     }
-}
-
-/// Whether it is kept, and sent when there is room.
-fn is_later(error: &Error) -> bool {
-    matches!(error, Error::Io(it) if it.kind() == ErrorKind::WouldBlock)
 }

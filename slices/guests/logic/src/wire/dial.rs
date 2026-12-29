@@ -1,11 +1,13 @@
-//! Calls the meeting point, which may take long. The rest happens in `meeting`.
+//! Calls the meeting point, which may take long. The rest happens in `meeting` for a host, and in
+//! `call` for a guest.
 
 use std::io::{self, Read, Write};
 use std::net::{TcpStream as Tcp, ToSocketAddrs as _};
-use std::sync::Arc;
+use std::sync::{Arc, mpsc};
 use std::thread;
 use std::time::{Duration, Instant};
 
+use mio::Waker;
 use mio::net::TcpStream;
 use rustls::crypto::aws_lc_rs;
 use rustls::pki_types::ServerName;
@@ -30,6 +32,25 @@ const LONGEST_MESSAGE: usize = 80 * 1024;
 const PROOF: &str = "onyx-proof";
 
 pub(super) type Socket = WebSocket<Stream>;
+
+/// Who calls.
+#[derive(Clone, Debug)]
+pub(super) enum Caller {
+    /// With what shows that it is the same as before.
+    Host {
+        proof: String,
+    },
+    Guest,
+}
+
+impl Caller {
+    pub(super) const fn path(&self) -> &'static str {
+        match self {
+            Self::Host { .. } => "host",
+            Self::Guest => "guest",
+        }
+    }
+}
 
 /// TCP, with encryption unless it stays on this computer.
 pub(super) enum Stream {
@@ -71,8 +92,30 @@ impl Write for Stream {
     }
 }
 
+/// Calls on a thread of its own, which wakes ours when it is done.
+pub(super) fn call(
+    address: Address,
+    keys: Keys,
+    caller: Caller,
+    waker: Arc<Waker>,
+) -> mpsc::Receiver<Result<Socket, NotMet>> {
+    let (tell, call) = mpsc::channel();
+    let thread = thread::Builder::new().name("guests-call".to_owned());
+    let thread = thread.spawn(move || {
+        // Nobody listens if it was ended meanwhile.
+        if tell.send(dial(&address, &keys, &caller)).is_ok() {
+            let _ = waker.wake();
+        }
+    });
+    if let Err(error) = thread {
+        // The channel is closed then, and it is tried again.
+        log::error!("the meeting point cannot be called: {error}");
+    }
+    call
+}
+
 /// Connects, and gives a socket that never waits.
-pub(super) fn dial(address: &Address, keys: &Keys, proof: &str) -> Result<Socket, NotMet> {
+fn dial(address: &Address, keys: &Keys, caller: &Caller) -> Result<Socket, NotMet> {
     let end = Instant::now() + LONGEST;
     let tcp = connect(address).map_err(|error| {
         log::info!("the meeting point does not answer: {error}");
@@ -83,10 +126,12 @@ pub(super) fn dial(address: &Address, keys: &Keys, proof: &str) -> Result<Socket
     } else {
         Stream::Plain(tcp)
     };
-    let request = address.socket(keys).into_client_request();
+    let request = address.socket(keys, caller).into_client_request();
     let mut request = request.map_err(|_| NotMet::Strange)?;
-    let proof = HeaderValue::from_str(proof).map_err(|_| NotMet::Strange)?;
-    request.headers_mut().insert(PROOF, proof);
+    if let Caller::Host { proof } = caller {
+        let proof = HeaderValue::from_str(proof).map_err(|_| NotMet::Strange)?;
+        request.headers_mut().insert(PROOF, proof);
+    }
     let config = WebSocketConfig::default()
         .max_message_size(Some(LONGEST_MESSAGE))
         .max_frame_size(Some(LONGEST_MESSAGE));
@@ -152,4 +197,9 @@ fn not_met(error: &Error) -> NotMet {
         status if status.is_server_error() => NotMet::Busy,
         _ => NotMet::Strange,
     }
+}
+
+/// Whether something is kept, and sent when there is room.
+pub(super) fn is_later(error: &Error) -> bool {
+    matches!(error, Error::Io(it) if it.kind() == io::ErrorKind::WouldBlock)
 }

@@ -67,7 +67,7 @@ impl Connection {
             allowance: Allowance::new(now),
             window: Window::new(),
             progress: Progress::default(),
-            pulse: Pulse::new(now),
+            pulse: Pulse::new(Side::Host, now),
             is_measured: false,
             heard: now,
             asked: now,

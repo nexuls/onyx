@@ -5,7 +5,9 @@
 
 use std::time::{Duration, Instant};
 
-use onyx_talk::{Act, Action, FromGuest, FromHost, GuestId, GuestName, Outcome, Pass, TalkState};
+use onyx_talk::{
+    Act, Action, FromGuest, FromHost, GuestId, GuestName, Outcome, Pass, Scene, TalkState, View,
+};
 
 use crate::visit::{self, Sit, Visit};
 
@@ -148,6 +150,25 @@ impl Guest {
         seat.outcome = None;
         self.0.says(now);
         Some(FromGuest::Act(act))
+    }
+
+    /// The same, told by what everybody should see. `None` as well if they see it already.
+    pub fn want(&mut self, slide: u32, scene: Scene, now: Instant) -> Option<FromGuest> {
+        let shown = self.0.seat()?.state()?.shown();
+        self.press(way(shown.view, slide, scene)?, now)
+    }
+}
+
+/// What leads from one view to another. The nearest way has a name that others understand.
+fn way(from: View, slide: u32, scene: Scene) -> Option<Action> {
+    match scene {
+        _ if from.scene() == scene && from.slide() == slide => None,
+        Scene::Black => Some(Action::Black),
+        Scene::White => Some(Action::White),
+        Scene::Slide if from.slide() == slide => Some(Action::Slide),
+        Scene::Slide if from.slide() + 1 == slide => Some(Action::Next),
+        Scene::Slide if from.slide() == slide + 1 => Some(Action::Back),
+        Scene::Slide => Some(Action::GoTo(slide)),
     }
 }
 

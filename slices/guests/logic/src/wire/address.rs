@@ -7,6 +7,7 @@ use onyx_talk::Code;
 use thiserror::Error;
 use tungstenite::http::Uri;
 
+use super::dial::Caller;
 use crate::secret::Keys;
 
 /// The address of a meeting point, which also serves the page for browsers.
@@ -69,10 +70,10 @@ impl Address {
         format!("{}/#{}", self.base, code.letters())
     }
 
-    /// Where the host connects to.
-    pub(super) fn socket(&self, keys: &Keys) -> String {
+    /// Where host and guests connect to.
+    pub(super) fn socket(&self, keys: &Keys, caller: &Caller) -> String {
         let base = self.base.replacen("http", "ws", 1);
-        format!("{base}/host?room={}", keys.room())
+        format!("{base}/{}?room={}", caller.path(), keys.room())
     }
 
     pub(super) const fn is_secure(&self) -> bool {

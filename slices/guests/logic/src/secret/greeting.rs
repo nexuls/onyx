@@ -19,7 +19,6 @@ pub(crate) struct Greeting {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Side {
     Host,
-    #[cfg_attr(not(test), expect(dead_code, reason = "Onyx as a guest is task 6"))]
     Guest,
 }
 

@@ -1,4 +1,4 @@
-//! [`Pulse`]: measures the connection to one guest.
+//! [`Pulse`]: measures the connection between the host and one guest, on either side.
 //!
 //! It asks again and again whether they are there, and looks when the answer comes. On a
 //! direct way this has a channel where nothing is sent twice, or a lost packet would only look
@@ -10,6 +10,7 @@ use std::time::{Duration, Instant};
 use onyx_talk::{FromGuest, FromHost, Outcome};
 
 use crate::quality::{Loss, Quality, Way};
+use crate::secret::Side;
 
 /// Between two questions on the direct way. Through the meeting point it is less often, since
 /// that costs somebody.
@@ -33,13 +34,15 @@ struct Question {
 
 #[derive(Debug)]
 pub(super) struct Pulse {
+    /// Ours.
+    side: Side,
     way: Way,
     number: u32,
     questions: VecDeque<Question>,
     /// Stays while no answer comes.
     latency: Option<Duration>,
     due: Instant,
-    /// Bytes to the guest and from them, since then.
+    /// Bytes to the other side and from there, since then.
     bytes: (u64, u64),
     since: Instant,
     /// The same in a second, the last time that was looked at.
@@ -47,13 +50,15 @@ pub(super) struct Pulse {
     /// The highest number of an act, so that one that is sent again does not count.
     acts: u32,
     act: Option<(u32, Instant)>,
-    /// How long it took us to do the last one.
+    /// How long the last one took, as far as this side can see: for the host until it was done,
+    /// and for the guest until they heard of that.
     ours: Option<Duration>,
 }
 
 impl Pulse {
-    pub(super) fn new(now: Instant) -> Self {
+    pub(super) fn new(side: Side, now: Instant) -> Self {
         Self {
+            side,
             way: Way::Meeting,
             number: 0,
             questions: VecDeque::new(),
@@ -140,7 +145,7 @@ impl Pulse {
         self.bytes.1 += bytes as u64;
     }
 
-    /// The guest has said this.
+    /// The guest says this.
     pub(super) const fn heard(&mut self, words: &FromGuest, now: Instant) {
         if let FromGuest::Act(act) = words
             && act.number > self.acts
@@ -150,7 +155,7 @@ impl Pulse {
         }
     }
 
-    /// We say this to them.
+    /// The host says this to them.
     pub(super) fn tells(&mut self, words: &FromHost, now: Instant) {
         let FromHost::Answer { number, outcome } = words else {
             return;
@@ -173,14 +178,22 @@ impl Pulse {
         let steps = times.windows(2).map(|it| it[0].abs_diff(it[1]));
         let between = u32::try_from(times.len().saturating_sub(1)).unwrap_or(u32::MAX);
         let jitter = steps.sum::<Duration>() / between.max(1);
+        let (to_guest, from_guest) = match self.side {
+            Side::Host => self.speed,
+            Side::Guest => (self.speed.1, self.speed.0),
+        };
+        let way = match self.side {
+            Side::Host => latency,
+            Side::Guest => Duration::ZERO,
+        };
         Some(Quality {
             way: self.way,
             latency,
             jitter,
             loss: self.loss(now),
-            delay: self.ours.map(|ours| ours + latency),
-            to_guest: self.speed.0,
-            from_guest: self.speed.1,
+            delay: self.ours.map(|ours| ours + way),
+            to_guest,
+            from_guest,
         })
     }
 
