@@ -1,0 +1,35 @@
+# The editor, a terminal, git and Geode.
+wait 1000
+type a no
+wait 1500
+key secondary-e
+wait 1500
+type changed 
+key secondary-s
+wait 1000
+key secondary-w
+wait 700
+
+# What is typed in a terminal goes to the shell.
+key f4
+wait 3000
+type mkdir from-the-shell
+key enter
+exists from-the-shell
+type exit
+key enter
+wait 1500
+
+# A repository with a change.
+type project
+wait 1500
+key enter
+wait 1500
+key secondary-alt-g
+wait 2000
+key secondary-w
+wait 700
+key secondary-shift-g
+wait 2000
+key secondary-shift-g
+wait 1000

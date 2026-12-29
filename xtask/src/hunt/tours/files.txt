@@ -1,0 +1,61 @@
+# Files are made, renamed, copied, thrown away and brought back.
+wait 1000
+
+# A new folder and a new file, with their names typed.
+key secondary-shift-n
+wait 300
+key secondary-a
+type fresh folder
+key enter
+exists fresh folder
+wait 500
+key secondary-alt-n
+wait 300
+key secondary-a
+type fresh.txt
+key enter
+exists fresh.txt
+wait 500
+
+# Typing finds a file.
+key escape
+type table
+wait 1500
+key f2
+wait 300
+key secondary-a
+type renamed.csv
+key enter
+exists renamed.csv
+gone table.csv
+wait 500
+key secondary-z
+exists table.csv
+gone renamed.csv
+wait 1500
+
+# A copy in another folder, which leaves the first alone.
+type table
+wait 1500
+key secondary-c
+wait 300
+key escape
+type fresh f
+wait 1500
+key enter
+wait 1000
+key secondary-v
+exists fresh folder/table.csv
+exists table.csv
+wait 500
+key backspace
+wait 1000
+
+# Into the trash and back.
+type table
+wait 1500
+key @trash
+gone table.csv
+wait 500
+key secondary-z
+exists table.csv

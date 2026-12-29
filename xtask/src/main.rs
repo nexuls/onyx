@@ -6,6 +6,7 @@
 
 mod check;
 mod commits;
+mod hunt;
 mod rules;
 
 use anyhow::{Result, bail};
@@ -18,7 +19,8 @@ cargo xtask <command>
   test logic            all tests of the crates without GPUI, also after one fails
   test interface        the same for the crates with GPUI
   rules                 only the repository rules (a second or less)
-  commits <range>       check commit messages, for example main..HEAD";
+  commits <range>       check commit messages, for example main..HEAD
+  hunt <program> <dir>  use the real app in every way, to find bugs";
 
 fn main() -> Result<()> {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -28,6 +30,7 @@ fn main() -> Result<()> {
         ["test", "logic"] => check::test(check::Part::Logic),
         ["test", "interface"] => check::test(check::Part::Interface),
         ["rules"] => rules::run(&rules::Repo::load()?),
+        ["hunt", ref rest @ ..] => hunt::run(rest),
         ["commits", range] => commits::run(range),
         [] | ["help" | "--help" | "-h"] => {
             println!("{HELP}");

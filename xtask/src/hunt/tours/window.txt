@@ -1,0 +1,61 @@
+# Panes, tabs, sizes, colours and the dialogs of the window.
+wait 1000
+find role:main
+key alt-2
+wait 500
+key alt-1
+key f3
+wait 700
+key shift-f3
+wait 700
+key f6
+key secondary-t
+wait 500
+key ctrl-tab
+key secondary-w
+wait 500
+key secondary-shift-t
+wait 500
+resize 480 360
+wait 500
+resize 1400 900
+wait 500
+appearance light
+wait 300
+appearance dark
+key f9
+wait 500
+key f9
+wait 500
+key f1
+wait 1000
+key escape
+wait 300
+key secondary-,
+wait 1000
+key escape
+wait 300
+
+# A folder that has to scroll, and one that nobody may read.
+type many
+wait 1500
+key enter
+wait 1000
+key end
+wait 300
+scroll 600 400 0 2000
+wait 300
+key backspace
+wait 1000
+type closed
+wait 1500
+key enter
+wait 1000
+key alt-left
+wait 1000
+key secondary-f
+wait 300
+type txt
+wait 500
+key escape
+wait 300
