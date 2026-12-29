@@ -12,6 +12,7 @@ use super::{Files, FilesEvent, Links, Place, player_tools, viewer_tools};
 use crate::aside::{Aside, AsideEvent};
 use crate::tab::{Surroundings, TabView, name_of};
 use crate::versions::Versioned;
+use crate::visiting::TitleChanged;
 use crate::{begun, menu, thumbnails};
 
 use super::tools::folder_tools;
@@ -127,6 +128,12 @@ impl Files {
             TabView::Changes { view, .. } => {
                 let view = view.clone();
                 cx.subscribe_in(&view, window, Self::on_changes_event)
+            }
+            TabView::Visit(view) => {
+                let view = view.clone();
+                cx.subscribe(&view, |files, _, TitleChanged, cx| {
+                    files.workspace.update(cx, |_, cx| cx.notify());
+                })
             }
             // Its buttons are commands, which the window hears.
             TabView::Start(_) => return,

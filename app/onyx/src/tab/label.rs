@@ -53,6 +53,17 @@ pub(super) fn of_talk(file: &AbsPath) -> TabLabel {
     }
 }
 
+/// The talk of somebody else. Closing it ends the visit without a question, since nothing is
+/// lost with that.
+pub(super) fn of_visit(title: SharedString) -> TabLabel {
+    TabLabel {
+        title,
+        icon: IconName::Presentation.into(),
+        folder: None,
+        state: TabState::Idle,
+    }
+}
+
 /// The name of a film or a song.
 pub(super) fn of_film(file: &AbsPath, is_song: bool, state: TabState) -> TabLabel {
     let icon = if is_song {

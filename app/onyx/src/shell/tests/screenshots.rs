@@ -33,6 +33,7 @@ mod transfers;
 #[cfg(target_os = "linux")]
 mod trash;
 mod versions;
+mod visits;
 
 const FILES: &[&str] = &[
     "Documents/",

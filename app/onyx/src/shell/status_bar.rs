@@ -15,16 +15,17 @@ use onyx_core::{Entry, Permissions};
 use onyx_editor_ui::StatusLine as TextLine;
 use onyx_geode_ui::TreeView;
 use onyx_git_ui::{Remote, Repositories, StatusLine as GitLine};
-use onyx_guests_ui::Sharing;
 use onyx_transfer_ui::TransferView;
 use onyx_ui::components::FittedRow;
 use onyx_ui::tokens::text;
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
 use onyx_workbench::PaneId;
 
+use self::together::{Side, Together};
 use crate::files::{Files, Place};
-use crate::sharing;
 use crate::tab::TabView;
+
+mod together;
 
 /// What matters most in a bar. The last ones are left out first.
 ///
@@ -133,8 +134,8 @@ pub(super) struct StatusBar {
     git: Entity<GitLine>,
     text: Entity<TextLine>,
     files: Option<Watched>,
-    /// While the speaker view is in front.
-    guests: Option<(Entity<Sharing>, Subscription)>,
+    /// While a talk is in front that others see as well.
+    talk: Option<Together>,
     _lines: [Subscription; 2],
 }
 
@@ -173,7 +174,7 @@ impl StatusBar {
             git,
             text,
             files: None,
-            guests: None,
+            talk: None,
         }
     }
 
@@ -187,12 +188,12 @@ impl StatusBar {
     ) {
         let tab = tab.read(cx);
         let (folder, editor) = (tab.folder(cx), tab.editor().cloned());
-        let guests = sharing::guests(cx).filter(|_| tab.is_presenting(cx));
+        let talk = Side::of(tab, cx);
         let source = tab.files().cloned().map(Source::Folder);
         let source = source.or(tree.map(Source::Tree));
         self.git.update(cx, |git, cx| git.go_to(folder, cx));
         self.text.update(cx, |text, cx| text.show(editor, cx));
-        self.follow_guests(guests, cx);
+        self.follow_talk(talk, cx);
         let known = self.files.as_ref().map(|files| files.source.id());
         if known != source.as_ref().map(Source::id) {
             self.files = source.map(|source| Watched {
@@ -204,17 +205,6 @@ impl StatusBar {
             });
             cx.notify();
         }
-    }
-
-    fn follow_guests(&mut self, guests: Option<Entity<Sharing>>, cx: &mut Context<Self>) {
-        if self.guests.as_ref().map(|(it, _)| it) == guests.as_ref() {
-            return;
-        }
-        self.guests = guests.map(|it| {
-            let changes = cx.observe(&it, |_, _, cx| cx.notify());
-            (it, changes)
-        });
-        cx.notify();
     }
 
     /// What is there or chosen, and who may do what with it.
@@ -268,12 +258,7 @@ impl Render for StatusBar {
                 .right(Rank::Endings as u8, text.endings)
                 .right(Rank::Saved as u8, text.saved);
         }
-        let guests = self.guests.as_ref();
-        if let Some(guests) = guests.and_then(|(it, _)| onyx_guests_ui::status_parts(it, cx)) {
-            row = row
-                .right(Rank::People as u8, guests.people)
-                .right(Rank::Here as u8, guests.connection);
-        }
+        let row = self.with_talk(row, cx);
         div()
             .id("status-bar")
             .role(Role::Group)

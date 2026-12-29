@@ -29,16 +29,16 @@ async fn a_command_gets_another_key_at_once(cx: &mut TestAppContext) {
     let tree = Tree::new(&["a = 1"]);
     let (window, shell) = listening(&tree, cx).await;
     // While it listens, the key does nothing else.
-    cx.simulate_keystrokes(window, "ctrl-alt-j");
-    assert!(shows(window, "Remove Ctrl+Alt+J", cx));
+    cx.simulate_keystrokes(window, "ctrl-alt-y");
+    assert!(shows(window, "Remove Ctrl+Alt+Y", cx));
     // The first one empties the search.
     cx.simulate_keystrokes(window, "escape escape");
     assert!(!dialog(&shell, cx));
-    cx.simulate_keystrokes(window, "ctrl-alt-j");
+    cx.simulate_keystrokes(window, "ctrl-alt-y");
     assert!(dialog(&shell, cx));
     // The usual one goes on, until the page is put back.
     click(window, "Reset page", cx);
-    cx.simulate_keystrokes(window, "escape ctrl-alt-j");
+    cx.simulate_keystrokes(window, "escape ctrl-alt-y");
     assert!(!dialog(&shell, cx));
     cx.simulate_keystrokes(window, main_key!(","));
     assert!(dialog(&shell, cx));

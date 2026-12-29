@@ -22,6 +22,7 @@ use onyx_transfer_ui::{
 use onyx_ui::{Logo, MenuCommands as _};
 
 use crate::memory::Memory;
+use crate::visiting::JoinPresentation;
 
 /// Fills the menu of one folder view. `memory` knows what is pinned.
 pub(crate) fn fill(
@@ -177,9 +178,8 @@ fn about_folder(menu: PopupMenu, pinned: bool) -> PopupMenu {
         .command("Paste as links", IconName::Link, PasteAsLinks)
         .command("Select everything", IconName::ListChecks, SelectAll)
         .separator();
-    with_terminal(with_geode(with_pin(menu, pinned))).command(
-        "Refresh",
-        IconName::RefreshCw,
-        Refresh,
-    )
+    let join = IconName::Presentation;
+    with_terminal(with_geode(with_pin(menu, pinned)))
+        .command("Join a presentation", join, JoinPresentation)
+        .command("Refresh", IconName::RefreshCw, Refresh)
 }

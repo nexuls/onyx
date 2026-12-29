@@ -9,6 +9,7 @@ use onyx_preview_ui::ViewerView;
 use onyx_terminal_ui::TerminalView;
 
 use super::TabView;
+use crate::visiting::VisitView;
 
 impl TabView {
     /// The files, if this shows any.
@@ -20,6 +21,7 @@ impl TabView {
             | Self::Player { .. }
             | Self::Terminal(_)
             | Self::Start(_)
+            | Self::Visit(_)
             | Self::Repository(_)
             | Self::History(_)
             | Self::Changes { .. } => None,
@@ -35,6 +37,7 @@ impl TabView {
             | Self::Player { .. }
             | Self::Terminal(_)
             | Self::Start(_)
+            | Self::Visit(_)
             | Self::Repository(_)
             | Self::History(_)
             | Self::Changes { .. } => None,
@@ -50,6 +53,7 @@ impl TabView {
             | Self::Player { .. }
             | Self::Terminal(_)
             | Self::Start(_)
+            | Self::Visit(_)
             | Self::Repository(_)
             | Self::History(_)
             | Self::Changes { .. } => None,
@@ -63,6 +67,23 @@ impl TabView {
             Self::Folder(_)
             | Self::File { .. }
             | Self::Viewer { .. }
+            | Self::Terminal(_)
+            | Self::Start(_)
+            | Self::Visit(_)
+            | Self::Repository(_)
+            | Self::History(_)
+            | Self::Changes { .. } => None,
+        }
+    }
+
+    /// The talk of somebody else, if this is one.
+    pub(crate) const fn visit(&self) -> Option<&Entity<VisitView>> {
+        match self {
+            Self::Visit(view) => Some(view),
+            Self::Folder(_)
+            | Self::File { .. }
+            | Self::Viewer { .. }
+            | Self::Player { .. }
             | Self::Terminal(_)
             | Self::Start(_)
             | Self::Repository(_)
@@ -81,6 +102,7 @@ impl TabView {
             | Self::Viewer { .. }
             | Self::Player { .. }
             | Self::Start(_)
+            | Self::Visit(_)
             | Self::Repository(_)
             | Self::History(_)
             | Self::Changes { .. } => None,

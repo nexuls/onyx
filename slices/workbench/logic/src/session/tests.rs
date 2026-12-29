@@ -47,6 +47,7 @@ fn describe(folders: &Workspace<TabContent>) -> Vec<(String, crate::Area)> {
                 TabContent::Played(path) => ("played:", path),
                 TabContent::Terminal(path) => ("terminal:", path),
                 TabContent::Start(path) => ("start:", path),
+                TabContent::Visit(path) => ("visit:", path),
                 TabContent::Repository(path) => ("repository:", path),
                 TabContent::Changes(path) => ("changes:", path),
                 TabContent::FileHistory(path) => ("file history:", path),
@@ -77,6 +78,35 @@ fn a_session_comes_back_as_it_was() {
         ..Session::default()
     };
     assert_eq!(Session::parse(&again.to_text()), (again, true));
+}
+
+/// What was in the tabs of the only pane, after the next start.
+fn after_a_start(tabs: impl IntoIterator<Item = TabContent>, current: usize) -> String {
+    let mut tabs = tabs.into_iter();
+    let mut open = Workspace::new(tabs.next().unwrap());
+    for tab in tabs {
+        open.focused_mut().tabs.open(tab);
+    }
+    open.focused_mut().tabs.select(current);
+    let session = Session {
+        tabs: Some(open),
+        ..Session::default()
+    };
+    let (read, understood) = Session::parse(&session.to_text());
+    assert!(understood);
+    describe(&read.tabs.unwrap()).remove(0).0
+}
+
+#[test]
+fn a_visit_is_over_by_the_next_start() {
+    let visit = || TabContent::Visit(path("x"));
+    let tabs = || [folder("a"), visit(), folder("b")];
+    assert_eq!(after_a_start(tabs(), 0), "*a b");
+    assert_eq!(after_a_start(tabs(), 1), "a *b");
+    assert_eq!(after_a_start(tabs(), 2), "a *b");
+    assert_eq!(after_a_start([folder("a"), visit()], 1), "*a");
+    // A pane cannot be empty.
+    assert_eq!(after_a_start([visit()], 0), "*x");
 }
 
 #[test]

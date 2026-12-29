@@ -26,6 +26,7 @@ use crate::files::Files;
 use crate::settings::{OpenSettings, Page, ShowShortcuts};
 use crate::tab::TabView;
 use crate::terminal::{OpenTerminal, Terminal};
+use crate::visiting::JoinPresentation;
 
 type Tabs = Workspace<Entity<TabView>>;
 
@@ -174,6 +175,9 @@ impl Shell {
             }))
             .on_action(cx.listener(|shell, _: &ShowHistory, window, cx| {
                 shell.show_history(window, cx);
+            }))
+            .on_action(cx.listener(|shell, _: &JoinPresentation, window, cx| {
+                shell.with_files(window, cx, Files::join_presentation);
             }))
             .on_action(cx.listener(|shell, _: &OpenTerminal, window, cx| {
                 shell.open_terminal(window, cx);

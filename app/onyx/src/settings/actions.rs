@@ -58,6 +58,7 @@ pub(super) fn all_shortcuts() -> Vec<ShortcutGroup> {
     groups.extend(onyx_trash_ui::shortcuts());
     groups.extend(onyx_apps_ui::shortcuts());
     groups.extend(onyx_properties_ui::shortcuts());
+    groups.push(crate::visiting::shortcuts());
     groups.push(crate::terminal::shortcuts());
     groups.push(crate::closing::shortcuts());
     groups.push(crate::trust::shortcuts());

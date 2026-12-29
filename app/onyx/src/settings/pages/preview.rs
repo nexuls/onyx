@@ -121,7 +121,10 @@ fn remote_control(view: &SettingsView, cx: &App) -> Section {
                 .words("share guests server address cloudflare link code"),
             guests
                 .switch("Connect directly to guests", at!(is_direct))
-                .about("Faster, but the guests you admit learn your IP address.")
+                .about(
+                    "Faster, but the guests you admit learn your IP address, and so does a \
+                     speaker whose presentation you join.",
+                )
                 .words("share guests peer privacy network"),
             guests
                 .switch("Guests see my notes", at!(shows_notes))

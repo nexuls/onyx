@@ -215,7 +215,8 @@ impl Files {
                     self.rescue(&reader, window, cx);
                 }
                 let content = view.read(cx).content(cx);
-                if !matches!(content, TabContent::Start(_)) {
+                // The one is nothing, and the other is over.
+                if !matches!(content, TabContent::Start(_) | TabContent::Visit(_)) {
                     self.closed.push(spot.position, (spot.pane, content));
                 }
             }

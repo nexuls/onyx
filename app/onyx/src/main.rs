@@ -26,6 +26,7 @@ mod thumbnails;
 mod trust;
 mod unlock;
 mod versions;
+mod visiting;
 
 use std::sync::Arc;
 

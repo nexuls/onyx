@@ -100,14 +100,10 @@ pub(crate) fn write(workspace: &Workspace<TabContent>) -> Value {
     let pane = |id| {
         // Every pane of the layout exists.
         let tabs = workspace.pane(id).map(|pane| &pane.tabs);
-        let contents: Vec<_> = tabs
-            .into_iter()
-            .flat_map(Tabs::iter)
-            .map(TabContent::to_json)
-            .collect();
+        let (contents, current) = tabs.map_or_default(lasting);
         json!({
             "tabs": contents,
-            "current": tabs.map(Tabs::position),
+            "current": current,
             "focused": id == focused,
         })
     };
@@ -121,6 +117,20 @@ pub(crate) fn write(workspace: &Workspace<TabContent>) -> Value {
                 "second": second,
             })
         })
+}
+
+/// What comes back of some tabs, and which of it is in front.
+fn lasting(tabs: &Tabs<TabContent>) -> (Vec<Value>, usize) {
+    let all: Vec<_> = tabs.iter().collect();
+    let last = |tabs: &[&TabContent]| tabs.iter().filter(|it| it.lasts()).count();
+    let count = last(&all);
+    if count == 0 {
+        // The folder that they were opened from. A pane cannot be empty.
+        return (all.iter().take(1).map(|it| it.to_json()).collect(), 0);
+    }
+    let current = last(&all[..tabs.position()]).min(count - 1);
+    let lasting = all.into_iter().filter(|it| it.lasts());
+    (lasting.map(TabContent::to_json).collect(), current)
 }
 
 const fn word(axis: Axis) -> &'static str {

@@ -22,6 +22,9 @@ pub enum TabContent {
     Terminal(AbsPath),
     /// What Geode shows of a folder before anything is open in it.
     Start(AbsPath),
+    /// The talk of somebody else, opened from a folder. It is over by the next start, so it
+    /// never comes back.
+    Visit(AbsPath),
     /// The changes and the history of the repository around a folder.
     Repository(AbsPath),
     /// What is not committed in the repository with this top folder.
@@ -67,6 +70,7 @@ impl TabContent {
             Self::Folder(path)
             | Self::Terminal(path)
             | Self::Start(path)
+            | Self::Visit(path)
             | Self::Repository(path)
             | Self::Changes(path)
             | Self::FolderHistory(path)
@@ -84,11 +88,16 @@ impl TabContent {
         }
     }
 
+    /// Whether the next start brings it back.
+    pub(crate) const fn lasts(&self) -> bool {
+        !matches!(self, Self::Visit(_))
+    }
+
     /// For the session file. A folder is only its path, as in the files from
-    /// before there was anything else.
+    /// before there was anything else. It also stands for what does not last.
     pub(crate) fn to_json(&self) -> Value {
         match self {
-            Self::Folder(path) => path_to_text(path).into(),
+            Self::Folder(path) | Self::Visit(path) => path_to_text(path).into(),
             Self::File(path) => json!({ FILE: path_to_text(path) }),
             Self::Viewed(path) => json!({ VIEWED: path_to_text(path) }),
             Self::Played(path) => json!({ PLAYED: path_to_text(path) }),

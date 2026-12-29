@@ -67,7 +67,8 @@ fn is_ready(shell: &Shell, cx: &App) -> bool {
         | TabView::Viewer { .. }
         | TabView::Player { .. }
         | TabView::Terminal(_)
-        | TabView::Start(_) => true,
+        | TabView::Start(_)
+        | TabView::Visit(_) => true,
     };
     shown && sidebar.is_none_or(|geode| geode.repository.read(cx).is_settled(cx))
 }

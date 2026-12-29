@@ -42,6 +42,7 @@ impl Shell {
                 TabContent::Folder(_)
                 | TabContent::Terminal(_)
                 | TabContent::Start(_)
+                | TabContent::Visit(_)
                 | TabContent::Repository(_)
                 | TabContent::Changes(_)
                 | TabContent::FileHistory(_)

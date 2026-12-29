@@ -30,6 +30,7 @@ use self::start::StartView;
 use crate::own_app::View;
 use crate::reader::open_text;
 use crate::thumbnails;
+use crate::visiting::VisitView;
 
 /// The view in one tab.
 pub(crate) enum TabView {
@@ -57,6 +58,8 @@ pub(crate) enum TabView {
     Terminal(Entity<TerminalView>),
     /// Nothing yet, in Geode.
     Start(Entity<StartView>),
+    /// The talk of somebody else.
+    Visit(Entity<VisitView>),
     /// The changes and the history of a repository.
     Repository(Entity<RepositoryPage>),
     /// The commits that changed a file or folder.
@@ -150,6 +153,10 @@ impl TabView {
                 let folder = folder.clone();
                 Self::Start(cx.new(|cx| StartView::new(folder, cx)))
             }
+            TabContent::Visit(folder) => {
+                let folder = folder.clone();
+                Self::Visit(cx.new(|cx| VisitView::new(folder, window, cx)))
+            }
             TabContent::Folder(folder) => {
                 let folder = folder.clone();
                 Self::Folder(cx.new(|cx| BrowseView::new(folder, home, settings, window, cx)))
@@ -190,6 +197,7 @@ impl TabView {
             Self::Folder(_)
             | Self::Terminal(_)
             | Self::Start(_)
+            | Self::Visit(_)
             | Self::Repository(_)
             | Self::History(_) => false,
         }
@@ -239,6 +247,7 @@ impl Focusable for TabView {
             Self::Player { view, .. } => view.focus_handle(cx),
             Self::Terminal(view) => view.focus_handle(cx),
             Self::Start(view) => view.focus_handle(cx),
+            Self::Visit(view) => view.focus_handle(cx),
             Self::Repository(view) => view.focus_handle(cx),
             Self::History(view) => view.focus_handle(cx),
             Self::Changes { view, .. } => view.focus_handle(cx),
@@ -255,6 +264,7 @@ impl Render for TabView {
             Self::Player { view, .. } => player(view, cx),
             Self::Terminal(view) => view.clone().into_any_element(),
             Self::Start(view) => view.clone().into_any_element(),
+            Self::Visit(view) => view.clone().into_any_element(),
             Self::Repository(view) => view.clone().into_any_element(),
             Self::History(view) => view.clone().into_any_element(),
             Self::Changes { view, .. } => view.clone().into_any_element(),

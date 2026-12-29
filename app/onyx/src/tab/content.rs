@@ -19,6 +19,7 @@ impl TabView {
             Self::Player { view, .. } => TabContent::Played(view.read(cx).path().clone()),
             Self::Terminal(view) => TabContent::Terminal(view.read(cx).folder().clone()),
             Self::Start(view) => TabContent::Start(view.read(cx).folder().clone()),
+            Self::Visit(view) => TabContent::Visit(view.read(cx).folder().clone()),
             Self::Repository(view) => TabContent::Repository(repository_of(view, cx).clone()),
             Self::History(view) => match view.read(cx).subject().clone() {
                 Subject::File(file) => TabContent::FileHistory(file),
@@ -74,6 +75,7 @@ impl TabView {
                 label::of_terminal(view.folder(), home, view.running())
             }
             Self::Start(_) => label::of_start(),
+            Self::Visit(view) => label::of_visit(view.read(cx).title()),
             Self::Repository(view) => label::of_repository(repository_of(view, cx)),
             Self::History(view) => label::of_history(view.read(cx).subject().path()),
             Self::Changes { view, kept } => {

@@ -40,7 +40,7 @@ impl Global for Now {}
 pub(crate) const MEETING_POINT: &str = env!("ONYX_MEETING_POINT");
 
 /// The same as an address. Tests never go there.
-fn usual_meeting_point() -> Option<Address> {
+pub(crate) fn usual_meeting_point() -> Option<Address> {
     if cfg!(test) {
         return None;
     }

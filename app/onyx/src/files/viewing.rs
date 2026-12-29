@@ -7,6 +7,7 @@ use onyx_core::AbsPath;
 use onyx_player_ui::{PlayerTool, PlayerView};
 use onyx_preview_ui::{TalkStep, ViewerEvent, ViewerTool, ViewerView};
 use onyx_properties_ui::ShowProperties;
+use onyx_workbench::TabContent;
 
 use super::{Files, FilesEvent};
 use crate::own_app::View;
@@ -51,6 +52,17 @@ impl Files {
                 });
             }
         });
+    }
+
+    /// Shows the tab for the talk of somebody else. There is one, which begins again when a
+    /// visit is over.
+    pub(crate) fn join_presentation(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let mut tabs = self.tabs(cx).into_iter();
+        if let Some(tab) = tabs.find(|tab| tab.read(cx).visit().is_some()) {
+            return self.show(&tab, window, cx);
+        }
+        let folder = self.folder(cx);
+        self.open_in_front(&TabContent::Visit(folder), window, cx);
     }
 
     /// Opens files in Onyx, because the user has picked it among the apps.
