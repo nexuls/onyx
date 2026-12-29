@@ -119,3 +119,4 @@ The other tasks are in the plan.
 
 - The slowest frames of `draw` are slower than on 2026-12-25: 3.5 to 3.9 ms instead of 1.6 ms for rows while scrolling slowly, and up to 9.7 ms for tiles with pictures. Usual frames are as fast as before. Seen in two runs on 2026-12-28, with the processor in `powersave`. Not looked into yet.
 - Notes of GitHub in Markdown, such as `> [!WARNING]`, are shown as a quote that begins with "[!WARNING]". Seen in our README on 2026-12-28.
+- macOS: 54 of 522 interface tests failed in the first run on GitHub, on 2026-12-29, in `onyx` and the interfaces of git, preview, terminal and transfer. Some press `ctrl` where macOS may expect `cmd`; the causes were not looked into yet. CI shows them and does not fail.

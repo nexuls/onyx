@@ -105,6 +105,7 @@ Things that surprised us and would cost time again. One short entry each: the fa
 - **A commit needs a name.** Tests of the app run without the settings of the user, so a repository that commits there needs `user.name` and `user.email` of its own.
 - **Cargo looks at the time of a file, not at its content.** Files put back with `tar` or `cp -p` keep their old time and are not built again: use `tar xm` or `touch` them.
 - **Without any screen, Onyx keeps running on Linux** and shows nothing. That it runs is no proof of a window; the driver is. (Seen 2026-12-29)
+- **Tests for one system break Clippy on the others.** An import or helper that only a `#[cfg(unix)]` test uses is unused on Windows, and `Repo::script`, `Tree::chmod` and `Tree::link` do not exist there. To find this on Linux, replace `cfg(unix)` by `cfg(any())` in a copy of the tests and run Clippy. (Seen 2026-12-29)
 - **zsh asks questions in a home without `.zshrc`,** so commands typed in a terminal are lost. Give a throwaway home an empty one. (Seen 2026-12-29)
 
 ## Speed
