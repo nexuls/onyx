@@ -16,7 +16,7 @@ use onyx_preview::{
 
 use self::hand::Hand;
 pub use self::now::{TalkNow, follow_talk, show_speaker_view, talk_now};
-pub use self::shared::{Stand, TalkHandle, TalkNews};
+pub use self::shared::{PanelPlace, Stand, TalkHandle, TalkNews};
 pub(crate) use self::talk_view::TalkView;
 use self::windows::{Part, close};
 

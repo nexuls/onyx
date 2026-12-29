@@ -12,6 +12,7 @@ use onyx_ui::{ActiveStrata as _, ToHsla as _};
 
 use super::arrangement::Arrangement;
 use super::grid_view::GridView;
+use super::shared::PanelPlace;
 use super::talk_view::TalkView;
 
 /// So much wider is the slide than what is beside it.
@@ -28,9 +29,7 @@ impl TalkView {
             return grid.read(cx).is_settled(cx);
         }
         let has_next = match Arrangement::of(self.room) {
-            Arrangement::Beside => true,
-            // The panel takes its place.
-            Arrangement::Below => self.talk.read(cx).shared.panel.is_none(),
+            Arrangement::Beside | Arrangement::Below => true,
             Arrangement::Slide | Arrangement::Bare => false,
         };
         let is_next_there = !has_next || self.next.read(cx).is_settled(cx);
@@ -50,9 +49,12 @@ impl TalkView {
             .text_color(cx.strata().palette().text.hsla())
             .child(Self::measure(cx))
             .child(self.header(cx));
-        let panel = self.panel(cx);
         let arrangement = Arrangement::of(self.room);
-        // With no room beside the slide it stands above, since somebody may be waiting.
+        // With no room beside the slide it stands above, but only if it matters now.
+        let place = self.talk.read(cx).shared.panel.as_ref().map(|it| it.1);
+        let panel = self
+            .panel(cx)
+            .filter(|_| place != Some(PanelPlace::AboveNotes));
         let above = matches!(arrangement, Arrangement::Slide | Arrangement::Bare) || grid.is_some();
         let view = view.children(panel.filter(|_| above).map(|panel| {
             let panel = panel.max_h(relative(0.5)).p(space::MEDIUM);
@@ -104,27 +106,26 @@ impl TalkView {
         match arrangement {
             Arrangement::Beside => {
                 // The next slide needs less room than what is to be read.
-                let notes = self.notes(cx);
-                let panel = self.panel(cx).map(|it| it.max_h(relative(0.6)));
-                let most = match (&notes, &panel) {
-                    (None, None) => 1.0,
-                    (Some(_), None) | (None, Some(_)) => 0.45,
-                    (Some(_), Some(_)) => 0.25,
+                let read = self.read(cx);
+                let place = self.talk.read(cx).shared.panel.as_ref().map(|it| it.1);
+                let most = match place {
+                    _ if read.is_none() => 1.0,
+                    Some(PanelPlace::InsteadOfNotes) => 0.25,
+                    Some(PanelPlace::AboveNotes | PanelPlace::Urgent) | None => 0.45,
                 };
                 let next = self.upcoming(cx).h(self.high(cx)).max_h(relative(most));
                 let beside = div().flex().flex_col().gap(space::MEDIUM);
                 all.child(share(slide, SLIDE)).child(share(
-                    beside.child(next).children(panel).children(notes),
+                    beside
+                        .child(next.flex_none())
+                        .children(read.map(gpui_kit::Styled::flex_1)),
                     1.0,
                 ))
             }
             Arrangement::Below => {
-                let notes = self
-                    .notes(cx)
-                    .map(|notes| share(div().flex().flex_col().child(notes), 1.0));
-                let panel = self.panel(cx).map(gpui_kit::Styled::size_full);
-                let next = share(panel.unwrap_or_else(|| self.upcoming(cx)), 1.0);
-                let below = div().flex().gap(space::MEDIUM).child(next).children(notes);
+                let read = self.read(cx).map(|read| share(read, 1.0));
+                let next = share(self.upcoming(cx), 1.0);
+                let below = div().flex().gap(space::MEDIUM).child(next).children(read);
                 all.flex_col()
                     .child(share(slide, 2.0))
                     .child(share(below, 1.0))
@@ -133,9 +134,30 @@ impl TalkView {
         }
     }
 
+    /// What is read beside the slides: the notes, what others have added, or both.
+    fn read(&self, cx: &Context<Self>) -> Option<Div> {
+        let place = self.talk.read(cx).shared.panel.as_ref().map(|it| it.1);
+        let (panel, notes) = match place {
+            None => (None, self.notes(cx)),
+            Some(PanelPlace::InsteadOfNotes) => {
+                (self.panel(cx).map(gpui_kit::Styled::flex_1), None)
+            }
+            Some(PanelPlace::AboveNotes | PanelPlace::Urgent) => {
+                // However many wait, a part of the notes stays.
+                let panel = self.panel(cx).map(|it| it.max_h(relative(0.75)));
+                (panel, self.notes(cx))
+            }
+        };
+        if panel.is_none() && notes.is_none() {
+            return None;
+        }
+        let read = div().min_h_0().flex().flex_col().gap(space::MEDIUM);
+        Some(read.children(panel).children(notes))
+    }
+
     /// What others have added. After a click there, the keys go to the talk again.
     fn panel(&self, cx: &Context<Self>) -> Option<Div> {
-        let panel = self.talk.read(cx).shared.panel.clone()?;
+        let (panel, _) = self.talk.read(cx).shared.panel.clone()?;
         let keys = cx.listener(|view, _: &MouseUpEvent, window, cx| view.take_keys(window, cx));
         let place = div().flex().flex_col().min_h_0().flex_shrink(1.0);
         Some(place.on_mouse_up(MouseButton::Left, keys).child(panel))

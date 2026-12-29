@@ -39,6 +39,8 @@ impl TalkView {
                 .line_height(relative(1.45))
                 .child(note)
         };
+        // Others name the notes themselves when they put something above them.
+        let is_named = talk.shared.panel.is_some();
         let title = div()
             .flex_none()
             .text_size(text::SMALL)
@@ -51,7 +53,7 @@ impl TalkView {
                 .flex()
                 .flex_col()
                 .gap(space::SMALL)
-                .child(title)
+                .children((!is_named).then_some(title))
                 .child(page),
         )
     }

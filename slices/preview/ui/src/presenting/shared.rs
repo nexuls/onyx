@@ -47,6 +47,17 @@ pub enum TalkNews {
     Deck,
 }
 
+/// Where the panel of others stands in the speaker view.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PanelPlace {
+    /// Above the notes. It is left out where there is no room for notes.
+    AboveNotes,
+    /// The same, but it is always shown, since somebody waits for an answer.
+    Urgent,
+    /// Instead of the notes, with all the room there is.
+    InsteadOfNotes,
+}
+
 impl EventEmitter<TalkNews> for Presentation {}
 
 /// What others have added to the speaker view, and what the audience has got to see.
@@ -55,7 +66,7 @@ pub(super) struct Shared {
     /// In the line above.
     pub(super) button: Option<AnyView>,
     /// Beside the slide.
-    pub(super) panel: Option<AnyView>,
+    pub(super) panel: Option<(AnyView, PanelPlace)>,
     /// `None` while something is on its way.
     seen: Option<Stand>,
     /// Does not wait for the window for ever.
@@ -161,7 +172,7 @@ impl TalkHandle {
     }
 
     /// Puts something beside the slide in the speaker view, or takes it away.
-    pub fn set_panel(&self, panel: Option<AnyView>, cx: &mut App) {
+    pub fn set_panel(&self, panel: Option<(AnyView, PanelPlace)>, cx: &mut App) {
         self.0.update(cx, |talk, cx| {
             talk.shared.panel = panel;
             cx.notify();
