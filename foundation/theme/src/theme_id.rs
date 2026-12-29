@@ -124,7 +124,12 @@ mod tests {
 
     #[test]
     fn ids_survive_a_round_trip() {
-        for text in ["gtk:adw-gtk3-dark", "kde:Breeze Dark", "qt:a:b"] {
+        let mut texts = vec!["gtk:adw-gtk3-dark", "kde:Breeze Dark"];
+        // Windows has no files with a colon in the name, so no theme can have one either.
+        if !cfg!(windows) {
+            texts.push("qt:a:b");
+        }
+        for text in texts {
             assert_eq!(text.parse::<ThemeId>().unwrap().to_string(), text);
         }
     }
