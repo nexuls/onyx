@@ -9,6 +9,7 @@ use std::fs;
 
 use onyx_core::AbsPath;
 
+use super::create::take_name;
 use super::{ChangeError, Stamp};
 
 /// Renames or moves, but only to a name that is free.
@@ -60,7 +61,7 @@ fn reserved(from: &AbsPath, to: &AbsPath) -> Result<(), ChangeError> {
             Err(_) => Ok(fs::rename(source, target)?),
         };
     }
-    fs::File::create_new(target)?;
+    take_name(to)?;
     let mine = Stamp::of(to)?;
     fs::rename(source, target).map_err(|error| {
         // Taken back only while nobody has written to it.

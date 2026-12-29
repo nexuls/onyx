@@ -26,8 +26,19 @@ pub fn create_folder(path: &AbsPath) -> Result<(), ChangeError> {
 ///
 /// Fails when the name is taken, or the system refuses.
 pub fn create_file(path: &AbsPath) -> Result<(), ChangeError> {
-    fs::File::create_new(path.as_path())?;
-    Ok(())
+    take_name(path)
+}
+
+/// Makes an empty file, which takes a name that is free.
+pub(super) fn take_name(path: &AbsPath) -> Result<(), ChangeError> {
+    match fs::File::create_new(path.as_path()).map_err(ChangeError::from) {
+        // Windows says this where a folder has the name. Nothing was made, so this look
+        // only finds the right words.
+        Err(ChangeError::Denied) if cfg!(windows) && path.as_path().symlink_metadata().is_ok() => {
+            Err(ChangeError::Exists)
+        }
+        result => result.map(drop),
+    }
 }
 
 #[cfg(test)]
