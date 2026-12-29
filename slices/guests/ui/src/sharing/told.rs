@@ -34,10 +34,11 @@ impl Sharing {
         self.act(cx, |host, now| host.time(passed, is_running, now));
     }
 
-    /// The settings have changed, and perhaps the name of the speaker with them.
-    pub(crate) fn renamed(&mut self, cx: &mut Context<Self>) {
-        let name = cx.settings::<Settings>().name.clone();
+    /// The settings have changed, and perhaps what guests know of them.
+    pub(crate) fn take_settings(&mut self, cx: &mut Context<Self>) {
+        let Settings { name, signals, .. } = cx.settings();
         self.act(cx, |host, now| host.set_name(name.into(), now));
+        self.act(cx, |host, now| host.set_signals(signals.into(), now));
     }
 
     /// All slides are made anew from here on, since the file has changed.

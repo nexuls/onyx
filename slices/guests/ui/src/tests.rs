@@ -11,19 +11,24 @@ use onyx_guests::talk::{Scene, View};
 use onyx_guests::{Drawn, Settings};
 use onyx_ui::ActiveSettings as _;
 
-use crate::testing::{Silence, ask, knock, lose, measure, meet, next, set_silent_meeting_point};
-use crate::{GuestsPanel, RemoteControl, Sharing, SharingEvent};
+use crate::testing::{
+    Silence, ask, knock, lose, measure, meet, next, set_silent_meeting_point, signal,
+};
+use crate::{GuestsPanel, RemoteControl, Sharing, SharingEvent, SignalBanner};
 
 /// The button above the panel, as in the speaker view.
 struct Stage {
     button: Entity<RemoteControl>,
     panel: Entity<GuestsPanel>,
+    banner: Entity<SignalBanner>,
 }
 
 impl Render for Stage {
     fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
         let all = div().size_full().flex().flex_col();
-        all.child(self.button.clone()).child(self.panel.clone())
+        all.child(self.button.clone())
+            .child(self.banner.clone())
+            .child(self.panel.clone())
     }
 }
 
@@ -53,6 +58,7 @@ fn open(cx: &mut TestAppContext) -> Look {
     let ours = sharing.clone();
     let window = cx.add_window(|_, cx| Stage {
         button: cx.new(|cx| RemoteControl::new(ours.clone(), cx)),
+        banner: cx.new(|cx| SignalBanner::of_talk(ours.clone(), cx)),
         panel: cx.new(|cx| GuestsPanel::new(ours, cx)),
     });
     let button = window.read_with(cx, |stage, _| stage.button.clone());
@@ -237,4 +243,18 @@ fn the_speaker_sees_how_good_the_connections_are(cx: &mut TestAppContext) {
     assert!(look.shows("Mira: not connected") && look.shows("2 guests"));
     look.click("Hide connections");
     assert!(!look.shows("Mira: not connected"));
+}
+
+/// It is gone again after a moment, also when nobody is left who has sent it.
+#[gpui_kit::test]
+fn the_speaker_sees_a_signal_for_a_moment(cx: &mut TestAppContext) {
+    let (mut look, _silence) = Look::shared(cx);
+    look.guest(|it, cx| knock(it, 1, "Mira", cx));
+    look.click("Admit Mira");
+    look.guest(|it, cx| signal(it, 1, "Question", cx));
+    assert!(look.shows("Mira: Question"));
+    look.guest(|it, cx| lose(it, 1, cx));
+    assert!(look.shows("Mira: Question"));
+    look.hand.executor().advance_clock(Duration::from_secs(8));
+    assert!(!look.shows("Mira: Question"));
 }

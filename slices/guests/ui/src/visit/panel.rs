@@ -12,6 +12,7 @@ use super::words::{deed, speaker};
 use crate::Front;
 use crate::card::{Card, cards};
 use crate::front::{front_tabs, holder_line};
+use crate::signals::signal_buttons;
 
 /// The two tabs of a guest. The notes themselves belong to the talk.
 pub struct VisitPanel {
@@ -132,6 +133,7 @@ impl Render for VisitPanel {
             Front::Notes => {
                 let is_ours = seat.has_control();
                 page.child(holder_line(held(state, you).into(), is_ours, cx))
+                    .children(signal_buttons(&self.visiting, cx))
             }
             Front::Guests => page.child(list(state, you, cx)).child(self.connection(cx)),
         };

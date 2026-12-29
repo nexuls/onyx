@@ -121,7 +121,7 @@ impl Sharing {
         let (wire, heard) = Wire::start(address, code.clone(), settings.direct())?;
         let now = cx.background_executor().now();
         let mut host = Host::new(self.view, settings.name.clone().into(), now);
-        // Nobody is there who could be told, so this gives no orders.
+        // Nobody is there who could be told, so all of this gives no orders.
         let (passed, is_running, then) = self.time;
         let since = if is_running {
             now.saturating_duration_since(then)
@@ -129,6 +129,7 @@ impl Sharing {
             Duration::ZERO
         };
         host.time(passed + since, is_running, now);
+        host.set_signals(settings.signals.clone().into(), now);
         if !self.is_seen {
             host.moving();
         }
@@ -142,10 +143,7 @@ impl Sharing {
         let ticking = cx.spawn(async move |this, cx| {
             loop {
                 cx.background_executor().timer(TICK).await;
-                let ticked = this.update(cx, |this: &mut Self, cx| {
-                    this.act(cx, Host::tick);
-                });
-                if ticked.is_err() {
+                if this.update(cx, Self::tick).is_err() {
                     return;
                 }
             }
@@ -203,6 +201,16 @@ impl Sharing {
             Heard::Direct(_) => {}
         }
         cx.notify();
+    }
+
+    fn tick(&mut self, cx: &mut Context<Self>) {
+        let sent = |it: &Self| it.host().map(|host| host.sent().len());
+        let before = sent(self);
+        self.act(cx, Host::tick);
+        // A signal is over also if no guest is left who could be told.
+        if sent(self) != before {
+            cx.notify();
+        }
     }
 
     /// Has the rules do something, and passes on what follows from it.

@@ -30,7 +30,7 @@ impl GuestsPanel {
             _changed: [
                 cx.observe(&sharing, |_, _, cx| cx.notify()),
                 follow_settings::<Settings, _>(cx, |panel, cx| {
-                    panel.sharing.update(cx, Sharing::renamed);
+                    panel.sharing.update(cx, Sharing::take_settings);
                     cx.notify();
                 }),
             ],

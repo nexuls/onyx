@@ -254,6 +254,12 @@ impl Visiting {
             .is_some_and(|(seat, is_in)| is_in && seat.has_control())
     }
 
+    /// Whether they can tell the speaker something now.
+    pub(crate) fn can_signal(&self, now: Instant) -> bool {
+        self.seat()
+            .is_some_and(|(seat, is_in)| is_in && !seat.rests(now))
+    }
+
     /// How long the talk goes on.
     #[must_use]
     pub fn time(&self, now: Instant) -> Option<Duration> {

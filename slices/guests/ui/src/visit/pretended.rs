@@ -4,10 +4,10 @@ use std::time::Duration;
 
 use gpui_kit::{App, Entity};
 use onyx_guests::talk::{
-    FromHost, GuestId, GuestName, Listed, Outcome, Pass, Presence, Scene, Shown, TalkState, Time,
-    View, Whole,
+    FromHost, GuestId, GuestName, Listed, Outcome, Pass, Presence, Scene, Sent, Shown, TalkState,
+    Time, View, Whole,
 };
-use onyx_guests::{Gone, Invitation, Loss, Quality, Told, Way};
+use onyx_guests::{Gone, Invitation, Loss, OwnSignals, Quality, Told, Way};
 
 use super::Visiting;
 
@@ -50,10 +50,33 @@ pub fn admit(visiting: &Entity<Visiting>, cx: &mut App) {
 /// # Panics
 ///
 /// If there is no such slide.
-pub fn show(
+pub fn show(visiting: &Entity<Visiting>, at: (u32, u32), has_control: bool, cx: &mut App) {
+    stand(visiting, at, has_control, Vec::new(), cx);
+}
+
+/// Somebody has pressed the button with this number, and everybody sees that now.
+///
+/// # Panics
+///
+/// If the talk stands nowhere yet, or there is no such button.
+pub fn signal(visiting: &Entity<Visiting>, who: &str, button: usize, cx: &mut App) {
+    let state = visiting.read(cx).state().expect("a talk").clone();
+    let mut sent = state.sent().to_vec();
+    sent.push(Sent {
+        who: GuestName::parse(who).expect("a name"),
+        signal: state.signals()[button].clone(),
+    });
+    let view = state.shown().view;
+    let has_control = state.control() == Some(YOU);
+    let at = (view.slide(), view.count());
+    stand(visiting, at, has_control, sent, cx);
+}
+
+fn stand(
     visiting: &Entity<Visiting>,
     (slide, count): (u32, u32),
     has_control: bool,
+    sent: Vec<Sent>,
     cx: &mut App,
 ) {
     let name = |name: &str| GuestName::parse(name).expect("a name");
@@ -82,7 +105,9 @@ pub fn show(
         has_control.then_some(YOU),
         None,
     );
-    say(visiting, FromHost::State(state.expect("a talk")), cx);
+    let state = state.expect("a talk");
+    let state = state.with_signals(OwnSignals::default().into(), sent);
+    say(visiting, FromHost::State(state), cx);
 }
 
 /// A slide has come, and what is known of it.

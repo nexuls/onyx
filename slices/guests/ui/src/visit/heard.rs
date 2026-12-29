@@ -3,8 +3,8 @@
 use std::time::Instant;
 
 use gpui_kit::Context;
-use onyx_guests::talk::{FromGuest, FromHost};
-use onyx_guests::{Gone, Guest, Stage, Told};
+use onyx_guests::talk::{FromGuest, FromHost, SignalWords};
+use onyx_guests::{Gone, Guest, Seat, Stage, Told};
 
 use super::{Described, End, Phase, VisitEvent, Visiting};
 
@@ -55,6 +55,19 @@ impl Visiting {
         if self.is_waiting_long(cx.background_executor().now()) {
             cx.notify();
         }
+    }
+
+    /// The guest tells something with one press.
+    pub(crate) fn signal(&mut self, words: SignalWords, cx: &mut Context<Self>) {
+        self.act(cx, |guest, now| guest.signal(words, now));
+        cx.notify();
+        // The buttons come back with time alone.
+        cx.spawn(async move |this, cx| {
+            cx.background_executor().timer(Seat::REST).await;
+            // Fails when the tab was closed meanwhile.
+            let _ = this.update(cx, |_, cx| cx.notify());
+        })
+        .detach();
     }
 
     /// Has the rules do something, and says what follows from it.

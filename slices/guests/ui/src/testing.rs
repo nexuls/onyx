@@ -4,7 +4,7 @@ use std::net::TcpListener;
 use std::time::Duration;
 
 use gpui_kit::{App, Entity};
-use onyx_guests::talk::{Act, Action, FromGuest, GuestName, VERSION};
+use onyx_guests::talk::{Act, Action, FromGuest, GuestName, SignalWords, VERSION};
 use onyx_guests::{Address, Heard, Line, Loss, Quality, Settings, Way};
 use onyx_ui::change_settings;
 
@@ -97,6 +97,17 @@ pub fn next(sharing: &Entity<Sharing>, line: u64, seen: u32, cx: &mut App) {
         action: Action::Next,
     };
     hear(sharing, Heard::Said(Line(line), FromGuest::Act(act)), cx);
+}
+
+/// A guest presses the button with these words.
+///
+/// # Panics
+///
+/// If no signal can say that.
+pub fn signal(sharing: &Entity<Sharing>, line: u64, words: &str, cx: &mut App) {
+    let words = SignalWords::parse(words).expect("short words");
+    let words = FromGuest::Signal { words };
+    hear(sharing, Heard::Said(Line(line), words), cx);
 }
 
 /// The speaker opens the panel, and shares the talk with that.
