@@ -7,6 +7,7 @@
 mod check;
 mod commits;
 mod hunt;
+mod release;
 mod rules;
 
 use anyhow::{Result, bail};
@@ -20,7 +21,10 @@ cargo xtask <command>
   test interface        the same for the crates with GPUI
   rules                 only the repository rules (a second or less)
   commits <range>       check commit messages, for example main..HEAD
-  hunt <program> <dir>  use the real app in every way, to find bugs";
+  hunt <program> <dir>  use the real app in every way, to find bugs
+  release prepare <patch|minor|major|1.2.3>
+                        raise the version and write the changelog
+  release notes <1.2.3> print what the changelog says about a version";
 
 fn main() -> Result<()> {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -29,6 +33,8 @@ fn main() -> Result<()> {
         ["check", "--fast"] => check::run(check::Scope::WithoutUi),
         ["test", "logic"] => check::test(check::Part::Logic),
         ["test", "interface"] => check::test(check::Part::Interface),
+        ["release", "prepare", step] => release::prepare(step),
+        ["release", "notes", version] => release::print_notes(version),
         ["rules"] => rules::run(&rules::Repo::load()?),
         ["hunt", ref rest @ ..] => hunt::run(rest),
         ["commits", range] => commits::run(range),

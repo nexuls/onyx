@@ -58,7 +58,8 @@ fn check(message: &str) -> Result<()> {
     )
 }
 
-fn git(args: &[&str]) -> Result<String> {
+/// Runs git and returns what it says.
+pub(crate) fn git(args: &[&str]) -> Result<String> {
     let output = Command::new("git")
         .args(args)
         .output()

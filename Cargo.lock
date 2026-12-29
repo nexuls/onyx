@@ -10960,6 +10960,7 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "cargo_metadata",
+ "jiff 1.1.1",
  "serde_json",
  "tempfile",
 ]
