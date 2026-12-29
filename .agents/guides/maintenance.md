@@ -54,6 +54,17 @@ Versions follow semantic versioning and stay at `0.x` until M10 is complete. One
 
 Settings, session and undo journal files carry a format version. A new release must read the previous format, and must never delete a file it cannot parse; keep it under another name and start fresh.
 
+### The Windows app, built on Linux
+
+Tried on 2026-12-29 with Rust 1.100.1 and GPUI 0.3.0. Nothing has to be installed; everything can be unpacked in a folder.
+
+1. `rustup target add x86_64-pc-windows-gnullvm`, and unpack [llvm-mingw](https://github.com/mstorsjo/llvm-mingw/releases) (the `ucrt` one) for the compiler and linker.
+2. Make the shaders of GPUI with `vkd3d-compiler`, since Microsoft's `fxc.exe` runs only on Windows. The eight names stand in `build.rs` of `gpui_renderer_d3d11`. For each, `vertex` with `vs` and `fragment` with `ps`: `vkd3d-compiler -x hlsl -b dxbc-tpf -p vs_4_1 -e quad_vertex -o quad_vs.cso shaders.hlsl`.
+3. Set `GPUI_SHADERS_DIR` to their folder, `CC_`, `CXX_` and `AR_x86_64_pc_windows_gnullvm` and `CARGO_TARGET_X86_64_PC_WINDOWS_GNULLVM_LINKER` to the tools of llvm-mingw, and the `RUSTFLAGS` of the target to `-C target-feature=+crt-static`.
+4. `cargo build --release -p onyx --target x86_64-pc-windows-gnullvm`
+
+Wine 11 loads the shaders, but its DirectWrite lacks what GPUI needs, so the app ends before its window opens. It has to be tried on a real Windows.
+
 ## Bugs
 
 | Level | Meaning | Response |
