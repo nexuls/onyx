@@ -204,6 +204,28 @@ impl Mark {
             },
         }
     }
+
+    /// How much there is to paint and to remember of it, in points of a line that a hand draws.
+    #[must_use]
+    pub fn weight(&self) -> usize {
+        // Even the smallest thing takes some room.
+        8 + match self {
+            Self::Stroke { points, .. } => weight(points),
+            Self::Shape { .. } => self.lines().iter().map(|line| weight(line)).sum(),
+            Self::Text { words, .. } => words.len(),
+        }
+    }
+}
+
+/// Long ways are more to paint, so a few points that are far apart weigh as much as many.
+#[expect(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    reason = "a length is not negative, and one that is too long is the most there is"
+)]
+fn weight(line: &[Spot]) -> usize {
+    let length: f32 = line.windows(2).map(|it| it[0].distance(it[1])).sum();
+    line.len() + (length / 8.0) as usize
 }
 
 /// The two short lines at the end of an arrow.

@@ -91,7 +91,7 @@ fn from_line(spot: Spot, Part(a, b): Part) -> f32 {
 
 #[cfg(test)]
 mod tests {
-    use super::super::Pen;
+    use super::super::{Ink, Pen};
     use super::*;
     use crate::Hue;
 
@@ -131,5 +131,17 @@ mod tests {
         let inside = at(45.0, 45.0);
         assert!(words.is_touched((inside, inside), 0.0));
         assert!(!words.is_touched((at(0.0, 0.0), at(100.0, 0.0)), 30.0));
+    }
+
+    /// What was drawn has a weight, so that somebody can be told that it is enough.
+    #[test]
+    fn everything_drawn_has_a_weight() {
+        let mut ink = Ink::default();
+        assert_eq!(ink.weight(), 0);
+        ink.add(0, line(&[at(0.0, 0.0); 100]));
+        ink.add(7, line(&[at(0.0, 0.0)]));
+        assert!(ink.weight() > 101);
+        ink.clear_all();
+        assert_eq!(ink.weight(), 0);
     }
 }

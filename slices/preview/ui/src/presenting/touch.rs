@@ -60,6 +60,12 @@ pub enum Touch {
 
 impl EventEmitter<Touch> for Presentation {}
 
+/// With so much on a slide, guests draw nothing more there. A hand needs minutes for it without
+/// a rest, but a program only seconds, and everybody has to paint it each time.
+const MOST_ON_SLIDE: usize = 25_000;
+/// The same for all slides, which everybody has to remember.
+const MOST_ON_ALL: usize = 150_000;
+
 /// Whose hand it is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Whose {
@@ -114,6 +120,26 @@ impl Presentation {
             x: spot.x.clamp(0.0, page.width),
             y: spot.y.clamp(0.0, page.height),
         };
+        if whose == Whose::Guest && self.is_full(slide) {
+            // What they have begun stays, and they can still take away.
+            match touch {
+                Touch::Press(Brush::Pen(..) | Brush::Shape(..), _) | Touch::Write { .. } => {
+                    return;
+                }
+                Touch::Pull(..) | Touch::Lift if !self.others.guest.is_busy() => return,
+                Touch::Pull(..) if self.others.guest.draft(slide).is_some() => {
+                    return self.rest_guest(cx);
+                }
+                Touch::Point(_)
+                | Touch::Press(Brush::Eraser, _)
+                | Touch::Pull(..)
+                | Touch::Lift
+                | Touch::Undo
+                | Touch::Redo
+                | Touch::Clear
+                | Touch::ClearAll => {}
+            }
+        }
         let hand = match whose {
             Whose::Speaker => &mut self.hand,
             Whose::Guest => &mut self.others.guest,
@@ -167,6 +193,11 @@ impl Presentation {
             Touch::ClearAll => self.ink.clear_all(),
         }
         Self::drew(cx);
+    }
+
+    fn is_full(&self, slide: usize) -> bool {
+        let draft = self.others.guest.draft(slide).map_or(0, Mark::weight);
+        draft + self.ink.weight_on(slide) > MOST_ON_SLIDE || self.ink.weight() > MOST_ON_ALL
     }
 
     /// The hand of the guest is gone, or the slide under it. What it has begun is finished.

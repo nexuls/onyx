@@ -90,6 +90,19 @@ impl Ink {
         }
     }
 
+    /// How much is drawn on all slides, see [`Mark::weight`].
+    #[must_use]
+    pub fn weight(&self) -> usize {
+        let marks = self.0.values().flat_map(|sheet| sheet.now.iter());
+        marks.map(|mark| mark.weight()).sum()
+    }
+
+    /// The same of one slide.
+    #[must_use]
+    pub fn weight_on(&self, slide: usize) -> usize {
+        self.on(slide).iter().map(|mark| mark.weight()).sum()
+    }
+
     /// Takes away what something round touches on its way from one place to another. Tells
     /// whether there was anything.
     pub fn erase(&mut self, slide: usize, way: (Spot, Spot), reach: f32) -> bool {

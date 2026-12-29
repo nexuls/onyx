@@ -125,3 +125,43 @@ async fn a_guest_writes_and_changes_words(cx: &mut TestAppContext) {
     hall.guest(&handle, [write("", Hue::Red, begin)]);
     assert!(hall.read(|talk| talk.ink.on(2).is_empty()));
 }
+
+/// A program can draw faster than any hand, and everybody would have to paint it.
+#[gpui_kit::test]
+async fn a_guest_who_never_stops_is_stopped(cx: &mut TestAppContext) {
+    let mut hall = Hall::begin(9, cx).await;
+    let (handle, _listener) = listen(&mut hall);
+    let mut places = (0_u16..700)
+        .cycle()
+        .map(|it| at(f32::from(it), f32::from(it % 400)));
+    let mut path = || Touch::Pull(places.by_ref().take(64).collect(), Form::Free);
+    let weight = |hall: &mut Hall| hall.read(|talk| talk.ink.weight());
+    for _ in 0..40 {
+        // In one go, since the tests paint after each.
+        hall.look.hand.update(|_, cx| {
+            handle.touch(Touch::Press(PEN, at(0.0, 0.0)), cx);
+            for _ in 0..30 {
+                handle.touch(path(), cx);
+            }
+            handle.touch(Touch::Lift, cx);
+        });
+    }
+    let full = weight(&mut hall);
+    assert!((25_000..30_000).contains(&full), "{full}");
+    // The longest way over all of it.
+    let begin = std::time::Instant::now();
+    let far = (0_u8..64).map(|it| at(700.0 * f32::from(it % 2), 6.0 * f32::from(it)));
+    hall.guest(
+        &handle,
+        [
+            Touch::Press(Brush::Eraser, at(0.0, 0.0)),
+            Touch::Pull(far.collect(), Form::Free),
+            Touch::Lift,
+        ],
+    );
+    let took = begin.elapsed();
+    assert!(weight(&mut hall) < full);
+    // Nobody has to wait for it, not even in a program that is not optimized.
+    assert!(took.as_millis() < 1000, "{took:?}");
+    hall.guest(&handle, [Touch::Press(PEN, at(0.0, 0.0)), Touch::Lift]);
+}
