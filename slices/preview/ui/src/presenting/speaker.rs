@@ -63,11 +63,22 @@ impl TalkView {
                 .border_color(cx.strata().palette().hairline.hsla())
         }));
         let body = match grid {
-            Some(grid) => div().size_full().child(grid),
+            Some(grid) => {
+                let grid = div().relative().size_full().child(grid);
+                grid.children(self.banner(cx))
+            }
             None if self.room == Size::default() => div(),
             None => self.slides_beside(cx),
         };
         view.child(div().flex_1().min_h_0().child(body))
+    }
+
+    /// What others have to say at once, over the slide or the grid. Clicks go through beside it.
+    fn banner(&self, cx: &Context<Self>) -> Option<Div> {
+        let banner = self.talk.read(cx).shared.banner.clone()?;
+        let place = div().absolute().top_0().left_0().right_0();
+        let place = place.flex().justify_center().p(space::MEDIUM);
+        Some(place.child(banner))
     }
 
     /// Remembers how much room the pane gives.
@@ -221,7 +232,14 @@ impl TalkView {
             .gap(space::SMALL)
             .children(told(show).map(|words| line(words, true, cx)))
             .children(state.map(|state| line(state, true, cx)))
-            .child(div().flex_1().min_h_0().child(self.current.clone()))
+            .child(
+                div()
+                    .relative()
+                    .flex_1()
+                    .min_h_0()
+                    .child(self.current.clone())
+                    .children(self.banner(cx)),
+            )
             .child(tools)
     }
 

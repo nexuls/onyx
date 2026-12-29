@@ -90,6 +90,8 @@ pub(super) struct Shared {
     pub(super) button: Option<AnyView>,
     /// Beside the slide.
     pub(super) panel: Option<(AnyView, PanelPlace)>,
+    /// Over the slide in the speaker view.
+    pub(super) banner: Option<AnyView>,
     /// `None` while something is on its way.
     seen: Option<Stand>,
     /// What it needs next. It does not wait for that for ever.
@@ -208,6 +210,15 @@ impl TalkHandle {
     pub fn set_panel(&self, panel: Option<(AnyView, PanelPlace)>, cx: &mut App) {
         self.0.update(cx, |talk, cx| {
             talk.shared.panel = panel;
+            cx.notify();
+        });
+    }
+
+    /// Puts something over the slide in the speaker view, which the audience never sees. It
+    /// may be empty most of the time.
+    pub fn set_banner(&self, banner: AnyView, cx: &mut App) {
+        self.0.update(cx, |talk, cx| {
+            talk.shared.banner = Some(banner);
             cx.notify();
         });
     }
