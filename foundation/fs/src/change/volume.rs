@@ -31,6 +31,7 @@ pub fn is_on_volume_of(item: &AbsPath, folder: &AbsPath) -> Result<bool, ChangeE
 /// Fails when one of the two cannot be looked at.
 #[cfg(not(unix))]
 pub fn is_on_volume_of(item: &AbsPath, folder: &AbsPath) -> Result<bool, ChangeError> {
+    fs::symlink_metadata(item.as_path())?;
     // The item may be a link, and only the way to it counts.
     let around = item.parent().unwrap_or_else(|| item.clone());
     let around = fs::canonicalize(around.as_path())?;
