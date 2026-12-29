@@ -10,7 +10,7 @@ The working queue, in order. Take from the top. Details are in the linked plan.
 - [x] 4. First domain types
 - [x] 5. Theme and gallery
 - [x] 6. App shell
-- [ ] 7. Continuous integration: paused by the user on 2026-12-25, to be taken up later. It runs only when started by hand, see `.github/workflows/ci.yml`. A run of an M1 commit passed on Linux and failed in three places, see [bugs](#bugs). Nothing newer has run to its end
+- [ ] 7. Continuous integration: taken up again on 2026-12-29. The workflows for checks, the bug hunt and releases are written and were tried as far as that is possible on one Linux computer. **Next step:** push them, and repair what fails on Windows and macOS. Every system has to be green, see [maintenance](../guides/maintenance.md#continuous-integration)
 
 ## Also: [M1 browse](../plans/m1-browse.md#still-open)
 
@@ -93,7 +93,7 @@ The other tasks are in the plan.
 
 - Whether the limits proposed for the new features are right: an editor without autocomplete, and FTP last. See the [roadmap](../plans/roadmap.md).
 
-- Whether a crate under MPL-2.0 is allowed. It matters again when CI is turned on, see [bugs](#bugs).
+- Whether `dwrote` under MPL-2.0 is allowed, see [bugs](#bugs). Until then the job "Licenses and sources" fails, and with it every release.
 
 ## To investigate
 
@@ -119,13 +119,7 @@ The other tasks are in the plan.
 - The test `every_area_is_named_for_screen_readers` fails in about one of a hundred runs while the computer is busy (seen 2026-12-26). It looks for the status before the folder was read, and should wait for it.
 - Onyx can crash in the NVIDIA driver while it closes, after everything was saved (seen once on 2026-12-28, with a film playing). A thread of GPUI, `WgpuAtlas::schedule_reclaim_poll_with`, lets the last hold on the graphics card go while the program already ends. To be reported to GPUI, or avoided by keeping the device until the end.
 
-- `zbus` has a known vulnerability, [RUSTSEC-2026-0724](https://rustsec.org/advisories/RUSTSEC-2026-0724): another program on the bus can cut Onyx off from it. `cargo update -p zbus@6.8.0` brings 6.9.0, which is fixed. Version 5.19.0 comes with GPUI (`accesskit_unix`) and has to be fixed there. Found by running `cargo deny` by hand on 2026-12-28, since `cargo xtask check` does not run it.
 - The slowest frames of `draw` are slower than on 2026-12-25: 3.5 to 3.9 ms instead of 1.6 ms for rows while scrolling slowly, and up to 9.7 ms for tiles with pictures. Usual frames are as fast as before. Seen in two runs on 2026-12-28, with the processor in `powersave`. Not looked into yet.
 - Notes of GitHub in Markdown, such as `> [!WARNING]`, are shown as a quote that begins with "[!WARNING]". Seen in our README on 2026-12-28.
-- `ci.yml` leaves out five crates of the interface by name on Windows and macOS. There are more now, which would be tested there.
 
-From CI on 2026-12-24, not looked into yet:
-
-- Windows: the test `ids_survive_a_round_trip` in `onyx-theme` fails with `ThemeIdError`.
-- macOS: the test `names_that_are_not_text_are_listed` in `onyx-fs` fails while it makes such a file. Probably its file system refuses the name, and the test should be for Linux only.
 - Licenses: `cargo deny` rejects `dwrote` 0.11.5 under MPL-2.0. It comes with GPUI and reads fonts on Windows, so it cannot be avoided there.

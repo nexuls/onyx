@@ -20,9 +20,12 @@ onyx/
 ├── foundation/          crates shared by slices
 ├── slices/              features, each with `logic/` and `ui/`
 ├── assets/brand/        logos and app icons, and the script that writes them
-├── packaging/linux/     desktop entry and installer
-├── xtask/               `cargo xtask`: checks and automation
-├── .github/workflows/   CI
+├── CHANGELOG.md         what changes for users; becomes the notes of a release
+├── packaging/           what goes into the packages of each system, and scripts that pack them
+├── xtask/               `cargo xtask`: checks, the bug hunt (`hunt/`), versions and notes (`release/`)
+├── .github/workflows/   `ci.yml`, `hunt.yml`, `release.yml`
+├── .github/actions/     what several jobs share
+├── .gitattributes       the same ends of lines everywhere
 ├── .githooks/           commit-msg: enforces the git rules
 ├── .claude/             settings.json: no automatic commit attribution
 ├── .screenshots/        pictures of the interface, not in git
