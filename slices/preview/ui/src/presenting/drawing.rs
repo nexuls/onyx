@@ -18,10 +18,13 @@ use onyx_preview::{Hue, LINE, Mark, Marks, Pen, Spot};
 #[derive(Clone, Default)]
 pub(super) struct Painted(Rc<RefCell<BTreeMap<usize, Lines>>>);
 
+type Paths = Vec<(Path, Hsla)>;
+
 struct Lines {
     marks: Marks,
     place: Bounds<Pixels>,
-    paths: Vec<(Path, Hsla)>,
+    /// Of each mark. Those that stay as they were are kept while a line beside them grows.
+    paths: Vec<(Arc<Mark>, Paths)>,
 }
 
 pub(super) fn color(hue: Hue) -> Hsla {
@@ -47,15 +50,23 @@ pub(super) fn drawing(marks: &Marks, slide: usize, painted: &Painted, scale: f32
             let mut kept = painted.0.borrow_mut();
             let fits = |it: &Lines| it.place == place && Arc::ptr_eq(&it.marks, &marks);
             if !kept.get(&slide).is_some_and(fits) {
-                let paths = marks.iter().flat_map(|it| paths(it, place.origin, scale));
+                let before = kept.remove(&slide).filter(|it| it.place == place);
+                let before = before.map_or_else(Vec::new, |it| it.paths);
+                let mut before = before.into_iter();
+                let paths = marks.iter().map(|mark| {
+                    let same = before.find(|(old, _)| Arc::ptr_eq(old, mark));
+                    let new = || (Arc::clone(mark), paths(mark, place.origin, scale));
+                    same.unwrap_or_else(new)
+                });
                 let lines = Lines {
                     paths: paths.collect(),
-                    marks,
+                    marks: Arc::clone(&marks),
                     place,
                 };
                 kept.insert(slide, lines);
             }
-            for (path, color) in kept.get(&slide).into_iter().flat_map(|it| &it.paths) {
+            let lines = kept.get(&slide).into_iter().flat_map(|it| &it.paths);
+            for (path, color) in lines.flat_map(|(_, paths)| paths) {
                 window.paint_path(path.clone(), *color);
             }
         },

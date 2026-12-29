@@ -25,6 +25,8 @@ pub struct GuestStand {
     pub is_running: bool,
     /// Whether the guest may go to another slide.
     pub has_control: bool,
+    /// Whether their hand is heard as well. One that is on an older Onyx is not.
+    pub may_draw: bool,
 }
 
 /// The view of a guest. It lasts as long as this is kept.
@@ -113,6 +115,7 @@ const fn seat(now: GuestStand) -> Seat {
     Seat {
         stand: now.stand,
         has_control: now.has_control,
+        may_draw: now.may_draw,
     }
 }
 

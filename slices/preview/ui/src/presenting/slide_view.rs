@@ -184,37 +184,36 @@ impl SlideView {
         cx: &Context<Self>,
     ) -> Vec<AnyElement> {
         let talk = self.talk.read(cx);
-        let hand = &talk.hand;
+        let (hand, others) = (&talk.hand, &talk.others);
         let height = sheet.size.height;
         let mut above = Vec::new();
-        above.extend(hand.draft(self.shown).map(|mark| draft(mark, scale)));
+        let drafts = [hand, &others.guest].into_iter();
+        let drafts = drafts.filter_map(|it| it.draft(self.shown));
+        above.extend(drafts.map(|mark| draft(mark, scale)));
         above.extend(self.field(scale, window, cx));
         if !hand.tool.draws() {
             above.extend(self.links(self.shown, scale));
         }
-        match (hand.tool, hand.at) {
-            (Tool::Laser, Some(at)) => {
-                let left = hand.trail.left(cx.background_executor().now());
-                if !left.is_empty() {
-                    window.request_animation_frame();
-                    above.push(tail(left, scale, height).into_any_element());
-                }
-                above.push(dot(at, scale, height).into_any_element());
+        for (name, laser, at) in talk.lasers(self.shown) {
+            let left = laser.trail.left(cx.background_executor().now());
+            if !left.is_empty() {
+                window.request_animation_frame();
+                above.push(tail(left, scale, height).into_any_element());
             }
-            (Tool::Eraser, Some(at)) => {
-                let reach = px(talk.reach(self.shown) * scale);
-                let ring = div()
-                    .absolute()
-                    .left(px(at.x * scale) - reach)
-                    .top(px(at.y * scale) - reach)
-                    .size(reach * 2.0)
-                    .rounded_full()
-                    .border_2()
-                    .border_color(gpui_kit::black().opacity(0.7))
-                    .bg(white().opacity(0.6));
-                above.push(ring.into_any_element());
-            }
-            _ => {}
+            above.push(dot(name, at, scale, height).into_any_element());
+        }
+        if let (Tool::Eraser, Some(at)) = (hand.tool, hand.at) {
+            let reach = px(talk.reach(self.shown) * scale);
+            let ring = div()
+                .absolute()
+                .left(px(at.x * scale) - reach)
+                .top(px(at.y * scale) - reach)
+                .size(reach * 2.0)
+                .rounded_full()
+                .border_2()
+                .border_color(gpui_kit::black().opacity(0.7))
+                .bg(white().opacity(0.6));
+            above.push(ring.into_any_element());
         }
         above
     }

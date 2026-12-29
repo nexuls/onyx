@@ -13,17 +13,21 @@ use onyx_preview::{
     Awake, Deck, Desk, Ink, Leaving, Move, Scene, Show, Stopwatch, TalkCommand, Tool, keep_awake,
 };
 
+pub use self::drawn::Lasers;
 pub use self::guest_talk::{GuestStand, GuestTalk};
 use self::hand::Hand;
 pub use self::now::{TalkNow, follow_talk, show_speaker_view, talk_now};
 use self::role::{Role, Stage};
 pub use self::shared::{PanelPlace, Stand, TalkHandle, TalkNews};
 pub(crate) use self::talk_view::TalkView;
+use self::touch::Others;
+pub use self::touch::{Brush, Touch};
 use self::windows::{Part, close};
 
 mod arrangement;
 pub(crate) mod commands;
 mod drawing;
+mod drawn;
 mod floating;
 mod grid_view;
 mod guest_talk;
@@ -49,6 +53,8 @@ mod tests;
 mod thumb;
 mod title;
 mod toolbox;
+mod tools;
+mod touch;
 mod windows;
 mod writing;
 
@@ -59,6 +65,7 @@ pub(crate) struct Presentation {
     show: Show,
     watch: Stopwatch,
     hand: Hand,
+    others: Others,
     desk: Desk,
     ink: Ink,
     /// How many slides of the grid are beside each other.
@@ -134,7 +141,8 @@ impl Presentation {
             deck,
             watch,
             hand: Hand::default(),
-            desk: hand::last_desk(cx),
+            others: Others::default(),
+            desk: tools::last_desk(cx),
             ink,
             columns: 1,
             asked_in: Part::default(),
@@ -157,6 +165,7 @@ impl Presentation {
 
     /// The file has changed. The talk goes on with the new state.
     pub(crate) fn renew(&mut self, deck: Deck, cx: &mut Context<Self>) {
+        self.rest_guest(cx);
         self.show.resize(deck.pages().len());
         self.deck = deck;
         self.leave_sight(cx);
@@ -202,6 +211,7 @@ impl Presentation {
         if before.slide != now.slide {
             // The dot comes back when the pointer moves, and does not mark what nobody meant.
             self.hold(self.hand.tool, cx);
+            self.rest_guest(cx);
             self.tell(cx);
         }
         if before != now {
@@ -213,14 +223,13 @@ impl Presentation {
     /// Takes away what is in front of the slide. With nothing left, it ends the talk, but not
     /// from the tab: there Escape is pressed for many reasons.
     fn leave(&mut self, part: Part, cx: &mut Context<Self>) {
-        if self.role.is_guest() {
-            return self.wish(cx, |show| {
-                show.leave();
-            });
-        }
         if self.show.scene() == Scene::Slide && self.hand.tool != Tool::Pointer {
             // The first press only puts the tool away.
             self.hold(Tool::Pointer, cx);
+        } else if self.role.is_guest() {
+            return self.wish(cx, |show| {
+                show.leave();
+            });
         } else if self.show.leave() == Leaving::Ends && part == Part::Audience {
             self.end(cx);
         }

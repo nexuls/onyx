@@ -9,6 +9,8 @@ use onyx_preview::{Received, Shade, Sharpness};
 use super::received::{NOTE, picture, received};
 use super::*;
 
+mod drawing;
+
 /// Nothing but the view, as in a tab.
 struct Tab(GuestTalk);
 
@@ -32,6 +34,7 @@ const fn at(slide: usize, has_control: bool) -> GuestStand {
         passed: Duration::from_secs(751),
         is_running: true,
         has_control,
+        may_draw: has_control,
     }
 }
 
@@ -127,7 +130,10 @@ fn a_wish_changes_nothing_until_the_speaker_says_so(cx: &mut TestAppContext) {
     assert!(seat.shows("4 / 9"));
     seat.keys("w 9 enter");
     assert_eq!(seat.wishes(), [(3, Some(Shade::White)), (8, None)]);
-    // Drawing is not for guests yet.
+    // An older Onyx on the other side would not draw for them.
+    let mut old = at(3, true);
+    old.may_draw = false;
+    seat.follow(old);
     seat.keys("d");
     assert!(!seat.shows("Undo"));
 

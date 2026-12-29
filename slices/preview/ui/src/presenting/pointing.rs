@@ -65,12 +65,15 @@ impl SlideView {
         let Some(spot) = self.spot(event.position) else {
             return;
         };
+        if self.shown != self.talk.read(cx).slide() {
+            // The next one is on its way, and nobody means this one any more.
+            return;
+        }
         if tool == Tool::Text {
             self.write(spot, window, cx);
         } else {
             window.focus(&self.focus, cx);
-            let slide = self.shown;
-            self.talk.update(cx, |talk, cx| talk.press(slide, spot, cx));
+            self.talk.update(cx, |talk, cx| talk.press(spot, cx));
         }
     }
 
@@ -89,7 +92,7 @@ impl SlideView {
         } else {
             Form::Free
         };
-        let tool = self.talk.update(cx, |talk, cx| {
+        let is_replaced = self.talk.update(cx, |talk, cx| {
             talk.point(spot, cx);
             if event.pressed_button.is_none() && talk.hand.is_busy() {
                 // It was let go where nobody here could see it.
@@ -98,9 +101,14 @@ impl SlideView {
             if let (true, Some(spot)) = (talk.hand.is_busy(), spot) {
                 talk.pull(spot, form, cx);
             }
-            talk.hand.tool
+            // The dot of a guest comes late, and the hand needs something to follow.
+            match talk.hand.tool {
+                Tool::Laser => !talk.role.is_guest(),
+                Tool::Eraser => true,
+                Tool::Pointer | Tool::Pen | Tool::Text | Tool::Shape => false,
+            }
         });
-        if spot.is_some() && matches!(tool, Tool::Laser | Tool::Eraser) {
+        if spot.is_some() && is_replaced {
             hide_pointer(window, cx);
         }
     }

@@ -29,7 +29,7 @@ pub(super) enum Needs {
 
 /// A talk that goes on, or has ended meanwhile.
 #[derive(Clone)]
-pub struct TalkHandle(Entity<Presentation>);
+pub struct TalkHandle(pub(super) Entity<Presentation>);
 
 /// A slide, or an empty screen in front of it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -66,6 +66,9 @@ pub enum TalkNews {
     },
     /// The time was stopped, set back, or goes on.
     Time,
+    /// What is drawn on the slides is something else, or a laser has moved. This is said very
+    /// often. See [`TalkHandle::drawn`].
+    Drawn,
     /// The file has changed. All slides may look different.
     Deck,
 }

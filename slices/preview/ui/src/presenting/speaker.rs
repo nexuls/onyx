@@ -212,7 +212,7 @@ impl TalkView {
             .child(self.steps(cx));
         let tools = if arrangement == Arrangement::Bare {
             tools.child(row)
-        } else if role.is_guest() {
+        } else if !role.may_draw() {
             let views = role.may_choose().then(|| self.views(cx));
             let line = views.is_some().then(|| Self::line(cx));
             tools.child(row.children(line).children(views))

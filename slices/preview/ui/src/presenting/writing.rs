@@ -9,17 +9,19 @@ use gpui_kit::{
     AnyElement, App, Context, Entity, Focusable as _, SharedString, Subscription, Window, div, px,
     relative,
 };
-use onyx_preview::{Hue, LINE, Mark, Marks, Spot};
+use onyx_preview::{Hue, LINE, Mark, Marks, Spot, Width};
 
 use super::commands::StopWriting;
 use super::drawing::color;
 use super::slide_view::SlideView;
+use super::touch::Touch;
 
 pub(super) struct Writing {
     slide: usize,
     at: Spot,
     hue: Hue,
     height: f32,
+    width: Width,
     /// The words that are changed. Without them these are new.
     old: Option<Arc<Mark>>,
     input: Entity<InputState>,
@@ -40,6 +42,7 @@ impl SlideView {
         };
         let talk = self.talk.read(cx);
         let old = talk.ink.words_at(slide, spot);
+        let width = talk.desk.width;
         let (at, words, hue, height) = match old.as_deref() {
             Some(Mark::Text {
                 at,
@@ -49,7 +52,7 @@ impl SlideView {
                 ..
             }) => (*at, words.clone(), *hue, *height),
             Some(Mark::Stroke { .. } | Mark::Shape { .. }) | None => {
-                let height = talk.desk.width.letters(page);
+                let height = width.letters(page);
                 let at = Spot {
                     x: spot.x,
                     // The hand points at the middle of the line.
@@ -72,6 +75,7 @@ impl SlideView {
             at,
             hue,
             height,
+            width,
             old,
             input,
             _events: events,
@@ -89,17 +93,18 @@ impl SlideView {
             return;
         };
         let words = writing.input.read(cx).value();
-        let mark = Mark::Text {
+        let words = words.trim_end();
+        let touch = Touch::Write {
             at: writing.at,
-            length: length(&words, writing.height, window, cx),
-            words: words.trim_end().to_owned(),
+            length: length(&words.to_owned().into(), writing.height, window, cx),
+            words: words.to_owned(),
             hue: writing.hue,
-            height: writing.height,
+            width: writing.width,
+            instead: writing.old.as_ref().map(|_| writing.at),
         };
-        self.talk.update(cx, |talk, _| match &writing.old {
-            Some(old) => talk.ink.replace(writing.slide, old, mark),
-            None => talk.ink.add(writing.slide, mark),
-        });
+        let slide = writing.slide;
+        self.talk
+            .update(cx, |talk, cx| talk.touch_on(slide, touch, cx));
         self.tell(cx);
     }
 

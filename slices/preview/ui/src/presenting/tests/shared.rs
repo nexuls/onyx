@@ -8,6 +8,8 @@ use onyx_preview::Shade;
 
 use super::*;
 
+mod drawing;
+
 struct Listener {
     news: Rc<RefCell<Vec<TalkNews>>>,
     _both: (Entity<()>, Subscription),
@@ -34,7 +36,14 @@ fn seen(slide: usize, empty: Option<Shade>) -> TalkNews {
 }
 
 impl Listener {
-    /// Everything until the audience sees something.
+    /// What was told of slides. That the lasers are gone with a slide is told as well.
+    fn steps(&self) -> Vec<TalkNews> {
+        let mut news = self.news.take();
+        news.retain(|it| *it != TalkNews::Drawn);
+        news
+    }
+
+    /// Every step until the audience sees something.
     #[track_caller]
     fn until_seen(&self, hall: &Hall) -> Vec<TalkNews> {
         for _ in 0..1000 {
@@ -48,7 +57,7 @@ impl Listener {
                 .update(gpui_kit::Window::simulate_next_frame);
             let is_seen = |it: &TalkNews| matches!(it, TalkNews::Seen { .. });
             if self.news.borrow().iter().any(is_seen) {
-                return self.news.take();
+                return self.steps();
             }
             std::thread::sleep(Duration::from_millis(2));
         }
@@ -71,11 +80,8 @@ async fn others_hear_of_a_slide_when_the_audience_sees_it(cx: &mut TestAppContex
     };
 
     go(&mut hall, 7, None);
-    assert_eq!(listener.news.borrow().as_slice(), [TalkNews::Leaves]);
-    assert_eq!(
-        listener.until_seen(&hall),
-        [TalkNews::Leaves, seen(7, None)]
-    );
+    assert_eq!(listener.steps(), [TalkNews::Leaves]);
+    assert_eq!(listener.until_seen(&hall), [seen(7, None)]);
     assert_eq!(hall.slide(), 7);
 
     // An empty screen in front of another slide is one step, and that slide is never told.
@@ -124,9 +130,9 @@ async fn nobody_waits_for_a_window_that_is_out_of_sight(cx: &mut TestAppContext)
     let black = Some(Shade::Black);
     go(2, black);
     pass(90);
-    assert_eq!(listener.news.take(), [TalkNews::Leaves]);
+    assert_eq!(listener.steps(), [TalkNews::Leaves]);
     pass(20);
-    assert_eq!(listener.news.take(), [seen(2, black)]);
+    assert_eq!(listener.steps(), [seen(2, black)]);
 
     // A picture has to be made first, and nobody waits longer than for that.
     go(7, None);

@@ -52,12 +52,13 @@ fn side(height: Pixels) -> Pixels {
     (height * SIDE).max(px(6.0))
 }
 
-pub(super) fn dot(at: Spot, scale: f32, height: Pixels) -> impl IntoElement {
+/// Named after whose it is.
+pub(super) fn dot(name: &'static str, at: Spot, scale: f32, height: Pixels) -> impl IntoElement {
     let side = side(height);
     div()
-        .id("laser")
+        .id(name)
         .role(Role::Image)
-        .aria_label("Laser")
+        .aria_label(name)
         .test_support()
         .absolute()
         .left(px(at.x * scale) - side / 2.0)

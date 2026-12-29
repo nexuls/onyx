@@ -154,14 +154,16 @@ impl TalkView {
         let talk = self.talk.read(cx);
         let slide = talk.slide();
         let has_marks = !talk.ink.on(slide).is_empty();
+        // Only the speaker's computer knows the steps.
+        let is_guest = talk.role.is_guest();
         group()
             .child(
                 self.button(IconName::Undo2, "Undo", &UndoDrawing)
-                    .available(talk.ink.has_before(slide)),
+                    .available(is_guest || talk.ink.has_before(slide)),
             )
             .child(
                 self.button(IconName::Redo2, "Redo", &RedoDrawing)
-                    .available(talk.ink.has_after(slide)),
+                    .available(is_guest || talk.ink.has_after(slide)),
             )
             .child(self.clear("Clear slide", &ClearSlide).available(has_marks))
             .child(

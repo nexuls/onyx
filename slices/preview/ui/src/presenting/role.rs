@@ -7,6 +7,7 @@ use gpui_kit::{AnyWindowHandle, Context, DisplayId, EventEmitter, SharedString, 
 use onyx_preview::{Deck, Scene, Show, TalkCommand};
 
 use super::Presentation;
+use super::hand::Hand;
 use super::shared::Stand;
 
 pub(super) enum Role {
@@ -33,6 +34,8 @@ pub(super) struct Seat {
     pub(super) stand: Stand,
     /// Without control, a guest only watches.
     pub(super) has_control: bool,
+    /// Whether the speaker's computer would draw for them.
+    pub(super) may_draw: bool,
 }
 
 /// A guest with control would like everybody to see this.
@@ -50,6 +53,14 @@ impl Role {
         match self {
             Self::Speaker(_) => true,
             Self::Guest(seat) => seat.has_control,
+        }
+    }
+
+    /// Whether whoever looks at this may do something on the slide.
+    pub(super) const fn may_draw(&self) -> bool {
+        match self {
+            Self::Speaker(_) => true,
+            Self::Guest(seat) => seat.has_control && seat.may_draw,
         }
     }
 
@@ -107,6 +118,7 @@ impl Presentation {
     /// The speaker's computer says where the talk stands.
     pub(super) fn follow(&mut self, seat: Seat, cx: &mut Context<Self>) {
         let is_searching = matches!(self.show.scene(), Scene::Grid { .. });
+        let slide = self.slide();
         if seat.has_control && is_searching {
             // They go on looking for a slide, whatever happens meanwhile.
             self.show.slip(seat.stand.slide);
@@ -114,6 +126,11 @@ impl Presentation {
             self.show = shows(seat.stand, self.show.count());
         }
         self.role = Role::Guest(seat);
+        if !self.role.may_draw() {
+            self.hand = Hand::default();
+        } else if self.slide() != slide {
+            self.hand = Hand::with(self.hand.tool);
+        }
         cx.notify();
     }
 }
