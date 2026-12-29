@@ -17,10 +17,10 @@ use onyx_ui::{ActiveSettings as _, follow_settings};
 
 use self::drawing::Drawing;
 use self::order::nearest;
-use crate::talk_ink::told_touch;
 
 mod drawing;
 mod order;
+mod strain;
 
 /// The presentation that goes on, with its guests.
 pub(crate) struct SharedTalk {
@@ -201,7 +201,7 @@ impl SharedTalk {
                 self.give_slides(cx);
                 self.tell_all_drawings(cx);
             }
-            SharingEvent::Touched(touch) => self.talk.touch(told_touch(touch), cx),
+            SharingEvent::Touched(touch) => self.touch(touch, cx),
             SharingEvent::Rested => self.talk.rest(cx),
             SharingEvent::Ended => self.pictures = Task::ready(()),
             SharingEvent::Wanted(view) => {

@@ -2,13 +2,15 @@
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use gpui_kit::{Context, Task};
+use onyx_guests::talk::Touch;
 use onyx_preview::Marks;
 
+use super::strain::Strain;
 use super::{SharedTalk, whole};
-use crate::talk_ink::{sent_lasers, sent_mark};
+use crate::talk_ink::{sent_lasers, sent_mark, told_touch};
 
 /// Guests are told that often at most. It is longer than a frame, so that the audience has got
 /// to see it first.
@@ -20,9 +22,22 @@ pub(super) struct Drawing {
     told: BTreeMap<usize, Marks>,
     /// Tells it again in a moment.
     soon: Option<Task<()>>,
+    /// Of the hand of a guest.
+    strain: Strain,
 }
 
 impl SharedTalk {
+    /// The hand of a guest does something, unless it has kept us busy for too long.
+    pub(super) fn touch(&mut self, touch: &Touch, cx: &mut Context<Self>) {
+        let began = Instant::now();
+        // The end always counts, or a line would go on and a laser stay.
+        let is_end = matches!(touch, Touch::Lift | Touch::Point(None));
+        if self.drawing.strain.has_time(began) || is_end {
+            self.talk.touch(told_touch(touch), cx);
+            self.drawing.strain.add(began.elapsed());
+        }
+    }
+
     /// The talk is shared from now on, perhaps with drawings from before.
     pub(super) fn tell_all_drawings(&mut self, cx: &mut Context<Self>) {
         self.drawing = Drawing::default();
