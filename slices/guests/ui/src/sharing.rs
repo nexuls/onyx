@@ -26,7 +26,7 @@ pub struct Sharing {
     trouble: Option<Trouble>,
     /// Where to meet if the user has chosen no other place.
     usual: Option<Address>,
-    /// Whether the panel is wanted.
+    /// Whether the speaker looks at the guests, and not at the notes.
     is_open: bool,
 }
 
@@ -129,7 +129,7 @@ impl Sharing {
         let link = address.link(&code);
         let (wire, heard) = Wire::start(address, code.clone(), settings.direct())?;
         let now = cx.background_executor().now();
-        let mut host = Host::new(self.view, now);
+        let mut host = Host::new(self.view, settings.name.clone().into(), now);
         // Nobody is there who could be told, so this gives no orders.
         let (passed, is_running, then) = self.time;
         let since = if is_running {
@@ -251,13 +251,7 @@ impl Sharing {
 
     // What there is to see
 
-    /// Whether the panel is wanted, by the speaker or by somebody at the door.
-    #[must_use]
-    pub fn wants_panel(&self) -> bool {
-        self.is_open || self.host().is_some_and(has_knock)
-    }
-
-    /// Whether the speaker has opened it.
+    /// Whether the speaker looks at the guests.
     pub(crate) const fn is_open(&self) -> bool {
         self.is_open
     }
@@ -278,11 +272,6 @@ impl Sharing {
         let shared = self.shared.as_ref()?;
         Some((&shared.code, &shared.link, shared.picture.as_ref()))
     }
-}
-
-/// Whether anybody waits at the door.
-pub(crate) fn has_knock(host: &Host) -> bool {
-    host.people().iter().any(|it| !it.is_in())
 }
 
 /// Passes on what is to be said, and gives what is to be shown.

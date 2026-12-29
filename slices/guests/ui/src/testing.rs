@@ -77,6 +77,15 @@ pub fn open_panel(sharing: &Entity<Sharing>, cx: &mut App) {
     });
 }
 
+/// The speaker goes from the guests to the notes.
+pub fn turn_to_notes(sharing: &Entity<Sharing>, cx: &mut App) {
+    sharing.update(cx, |it, cx| {
+        if it.is_open() {
+            it.toggle_panel(cx);
+        }
+    });
+}
+
 /// The speaker lets a guest in, and gives them control if they are the one.
 pub fn admit(sharing: &Entity<Sharing>, name: &str, has_control: bool, cx: &mut App) {
     sharing.update(cx, |it, cx| {

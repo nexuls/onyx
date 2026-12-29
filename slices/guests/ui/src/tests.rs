@@ -129,6 +129,10 @@ fn the_speaker_lets_in_and_hands_control_on(cx: &mut TestAppContext) {
     look.click("Give control to Mira");
     assert!(look.shows("Mira: Has control"));
     look.click("Take control back from Mira");
+    assert!(look.shows("Mira: Watching") && look.shows("Host (you): Has control"));
+    look.click("Give control to Mira");
+    look.click("Take control back");
+    assert!(look.shows("Host (you): Has control"));
     look.click("Remove Mira");
     assert!(look.shows("No guests yet"));
 }
@@ -154,12 +158,18 @@ fn whoever_knocks_is_seen_with_the_panel_closed(cx: &mut TestAppContext) {
     let (mut look, _silence) = Look::shared(cx);
     look.click("No guests yet");
     assert!(!look.shows("The link as a QR code"));
-    assert!(!look.sharing.read_with(&look.hand, |it, _| it.wants_panel()));
+    assert!(look.shows("You have control"));
     look.guest(|it, cx| knock(it, 1, "Mira", cx));
-    assert!(look.sharing.read_with(&look.hand, |it, _| it.wants_panel()));
+    assert!(look.sharing.read_with(&look.hand, |it, _| it.has_knock()));
     assert!(look.shows("Mira wants to join") && !look.shows("The link as a QR code"));
 
     look.click("Admit Mira");
+    look.guest(|it, cx| ask(it, 1, cx));
+    assert!(look.shows("You have control. Mira asks for it."));
+    look.click("Guests");
+    look.click("Give control to Mira");
+    look.click("Notes");
+    assert!(look.shows("Mira has control") && !look.shows("Mira: Has control"));
     look.click("1 guest");
     look.click("Show the code");
     look.click("Guests see my notes");
@@ -175,4 +185,20 @@ fn whoever_knocks_is_seen_with_the_panel_closed(cx: &mut TestAppContext) {
     look.click("Stop remote control");
     assert_eq!(look.events.take(), [SharingEvent::Ended]);
     assert!(look.shows("Remote control") && !look.shows("Guests see my notes"));
+}
+
+#[gpui_kit::test]
+fn the_speaker_chooses_a_name(cx: &mut TestAppContext) {
+    let (mut look, _silence) = Look::shared(cx);
+    // Nothing is kept with Escape, and an empty field stands for the usual name.
+    for (typed, keys, name) in [
+        ("Rao", "enter", "Rao"),
+        ("x", "escape", "Rao"),
+        ("", "backspace enter", "Host"),
+    ] {
+        look.click("Change your name");
+        look.hand.simulate_input(typed);
+        look.hand.simulate_keystrokes(keys);
+        assert!(look.shows(&format!("{name} (you): Has control")), "{typed}");
+    }
 }

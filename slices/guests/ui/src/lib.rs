@@ -6,8 +6,10 @@
 //! has the code, whoever waits at the door, and who has control.
 
 mod code;
+mod front;
 mod knocks;
 mod list;
+mod naming;
 mod panel;
 mod remote_control;
 mod sharing;
@@ -16,6 +18,7 @@ pub mod testing;
 #[cfg(test)]
 mod tests;
 
+pub use front::Front;
 pub use panel::GuestsPanel;
 pub use remote_control::RemoteControl;
 pub use sharing::{Meeting, Sharing, SharingEvent};

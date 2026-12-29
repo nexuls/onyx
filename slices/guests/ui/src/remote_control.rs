@@ -8,7 +8,6 @@ use gpui_kit::{Context, Entity, SharedString, Subscription, Window};
 use onyx_ui::components::{Room, word_button};
 
 use crate::Sharing;
-use crate::sharing::has_knock;
 
 /// The button above the speaker view.
 pub struct RemoteControl {
@@ -44,7 +43,7 @@ impl Render for RemoteControl {
                 (words.into(), "Guests and remote control")
             }
         };
-        let knocks = sharing.host().is_some_and(has_knock);
+        let knocks = sharing.has_knock();
         let ours = self.sharing.clone();
         let button = word_button("remote-control", words, Room::Bar)
             .icon(IconName::Users)

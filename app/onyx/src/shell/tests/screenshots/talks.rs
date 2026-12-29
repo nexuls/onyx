@@ -1,6 +1,8 @@
 //! Pictures of the speaker view, in wide panes and in small ones.
 
-use onyx_guests_ui::testing::{admit, ask, knock, meet, open_panel, set_silent_meeting_point};
+use onyx_guests_ui::testing::{
+    admit, ask, knock, meet, open_panel, set_silent_meeting_point, turn_to_notes,
+};
 use onyx_preview::testing::{FakeOffice, pdf, read_here, set_office, slides};
 
 use super::*;
@@ -115,6 +117,12 @@ fn share_with_guests(cx: &mut App) {
     knock(&sharing, 4, "Tomoko", cx);
 }
 
+/// The same, seen from the notes.
+fn share_and_read(cx: &mut App) {
+    share_with_guests(cx);
+    turn_to_notes(&crate::sharing::guests(cx).unwrap(), cx);
+}
+
 fn share_nowhere(cx: &mut App) {
     let sharing = crate::sharing::guests(cx).unwrap();
     open_panel(&sharing, cx);
@@ -135,6 +143,7 @@ fn save_screenshots_of_a_shared_talk() {
         "right",
         share_with_guests,
     );
+    save_talk_after("guests-notes", large, dark, odp, "right", share_and_read);
     save_talk_after("guests-nowhere", large, light, odp, "", share_nowhere);
 }
 
@@ -150,6 +159,14 @@ fn save_screenshots_of_a_small_shared_talk() {
         odp,
         "",
         share_with_guests,
+    );
+    save_talk_after(
+        "guests-narrow-notes",
+        (760.0, 800.0),
+        dark,
+        odp,
+        "",
+        share_and_read,
     );
     save_talk_after(
         "guests-low",

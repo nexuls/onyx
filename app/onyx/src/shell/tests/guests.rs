@@ -39,6 +39,23 @@ async fn a_guest_with_control_changes_the_slide_for_the_audience(cx: &mut TestAp
     assert!(cx.update(|cx| crate::sharing::guests(cx)).is_none());
 }
 
+/// Letters and digits are commands of the talk, except in the field.
+#[gpui_kit::test]
+async fn a_name_is_typed_without_touching_the_talk(cx: &mut TestAppContext) {
+    let tree = Tree::new(&[]);
+    let _silence = cx.update(set_silent_meeting_point);
+    let (window, _shell) = begin(&tree, cx).await;
+    click(window, "Remote control", cx);
+    click(window, "Change your name", cx);
+    cx.simulate_input(window, "nb 7");
+    press(window, "enter", cx);
+    wait_for_label(window, "nb 7 (you): Has control", cx);
+    wait_for_label(window, "Presenting 1 / 9", cx);
+    // The keys belong to the talk again.
+    press(window, "right", cx);
+    wait_for_label(window, "Presenting 2 / 9", cx);
+}
+
 #[gpui_kit::test]
 async fn nothing_is_shared_by_itself(cx: &mut TestAppContext) {
     let tree = Tree::new(&[]);

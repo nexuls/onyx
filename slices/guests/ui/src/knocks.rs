@@ -45,6 +45,7 @@ impl GuestsPanel {
             .gap(space::SMALL)
             .rounded(radius::CONTROL)
             .bg(palette.selection.hsla())
+            .text_sm()
             .child(div().flex_1().min_w_0().child(words))
             .child(admit)
             .child(refuse)

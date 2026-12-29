@@ -22,7 +22,7 @@ impl GuestsPanel {
         let sharing = self.sharing.read(cx);
         let (code, link, picture) = sharing.invitation()?;
         let host = sharing.host()?;
-        let has_guests = host.people().iter().any(onyx_guests::Person::is_in);
+        let has_guests = self.has_guests(cx);
         let shows = self.shows_code.unwrap_or(!has_guests);
         let all = div().flex().flex_col().gap(space::SMALL);
         if !shows {

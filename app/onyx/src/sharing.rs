@@ -9,9 +9,9 @@ use std::collections::BTreeSet;
 use gpui_kit::{AnyView, App, AppContext as _, Context, Entity, Global, Subscription, Task};
 use onyx_guests::talk::{Detail, Note, Scene, View};
 use onyx_guests::{Address, Drawn, Settings};
-use onyx_guests_ui::{GuestsPanel, RemoteControl, Sharing, SharingEvent};
+use onyx_guests_ui::{Front, GuestsPanel, RemoteControl, Sharing, SharingEvent};
 use onyx_preview::Shade;
-use onyx_preview_ui::{Stand, TalkHandle, TalkNews};
+use onyx_preview_ui::{PanelPlace, Stand, TalkHandle, TalkNews};
 use onyx_ui::{ActiveSettings as _, follow_settings};
 
 /// The presentation that goes on, with its guests.
@@ -127,10 +127,15 @@ impl SharedTalk {
         }
     }
 
-    /// The panel stands beside the slide while it is wanted.
+    /// The tabs of the panel stand above the notes, or its list instead of them.
     fn arrange(&self, cx: &mut Context<Self>) {
-        let panel = self.sharing.read(cx).wants_panel();
-        let panel = panel.then(|| AnyView::from(self.panel.clone()));
+        let sharing = self.sharing.read(cx);
+        let place = sharing.front().map(|front| match front {
+            Front::Guests => PanelPlace::InsteadOfNotes,
+            Front::Notes if sharing.has_knock() => PanelPlace::Urgent,
+            Front::Notes => PanelPlace::AboveNotes,
+        });
+        let panel = place.map(|place| (AnyView::from(self.panel.clone()), place));
         self.talk.set_panel(panel, cx);
     }
 

@@ -3,8 +3,9 @@
 use std::time::Duration;
 
 use gpui_kit::Context;
-use onyx_guests::Drawn;
 use onyx_guests::talk::{Detail, Note, Scene, View};
+use onyx_guests::{Drawn, Settings};
+use onyx_ui::ActiveSettings as _;
 
 use super::Sharing;
 
@@ -31,6 +32,12 @@ impl Sharing {
     pub fn time(&mut self, passed: Duration, is_running: bool, cx: &mut Context<Self>) {
         self.time = (passed, is_running, cx.background_executor().now());
         self.act(cx, |host, now| host.time(passed, is_running, now));
+    }
+
+    /// The settings have changed, and perhaps the name of the speaker with them.
+    pub(crate) fn renamed(&mut self, cx: &mut Context<Self>) {
+        let name = cx.settings::<Settings>().name.clone();
+        self.act(cx, |host, now| host.set_name(name.into(), now));
     }
 
     /// All slides are made anew from here on, since the file has changed.
