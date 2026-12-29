@@ -9,6 +9,11 @@ use onyx_testkit::Tree;
 use super::*;
 
 struct Desk {
+    /// Holds the folder until the end of the test.
+    #[cfg_attr(
+        not(target_os = "linux"),
+        expect(dead_code, reason = "only a test for Linux reads it")
+    )]
     tree: Tree,
     window: AnyWindowHandle,
     view: Entity<TerminalView>,

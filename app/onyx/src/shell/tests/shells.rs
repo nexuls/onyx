@@ -1,6 +1,6 @@
 //! Tests of terminals in tabs, with a real shell.
 
-use super::transfers::{press, press_button};
+use super::transfers::press;
 use super::*;
 
 /// Draws, since a shell starts with the first frame, and waits for the titles.
@@ -57,7 +57,7 @@ async fn a_shell_starts_where_the_user_is_and_ends_when_told(cx: &mut TestAppCon
     })
     .unwrap();
     // Enter loses nothing.
-    press_button(window, cx);
+    super::transfers::press_button(window, cx);
     wait_for_tabs(window, &shell, &[&name, "sleep"], cx);
     press(window, "ctrl-c", cx);
     wait_for_tabs(window, &shell, &[&name, &name], cx);

@@ -4,6 +4,7 @@ use std::time::{Duration, Instant};
 
 use gpui_kit::test::TestQueryExt as _;
 use gpui_kit::{AnyWindowHandle, Modifiers, TestAppContext, VisualTestContext, WindowOptions};
+#[cfg(unix)]
 use onyx_core::{PermissionBit, Permissions, Right, Who};
 use onyx_properties::NoApps;
 use onyx_testkit::Tree;
@@ -102,6 +103,7 @@ impl Open {
     }
 
     /// The change that was asked for, if there was one.
+    #[cfg(unix)]
     fn wanted(&self) -> Option<AccessEdit> {
         match self.events.try_recv().ok()? {
             PropertiesEvent::AccessWanted { edit, .. } => Some(edit),
@@ -110,6 +112,7 @@ impl Open {
     }
 }
 
+#[cfg(unix)]
 const OTHERS_READ: PermissionBit = PermissionBit::Allow(Who::Others, Right::Read);
 
 #[gpui_kit::test]

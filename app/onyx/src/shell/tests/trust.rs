@@ -7,6 +7,7 @@ use super::git::{click, wait_for_label};
 use super::transfers::{press, press_button};
 use super::*;
 
+#[cfg(unix)]
 #[gpui_kit::test]
 async fn a_hook_runs_only_after_a_clear_yes(cx: &mut TestAppContext) {
     let repo = Repo::new();

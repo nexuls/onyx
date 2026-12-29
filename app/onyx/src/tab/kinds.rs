@@ -5,7 +5,7 @@ use onyx_browse_ui::BrowseView;
 use onyx_editor_ui::EditorView;
 use onyx_player_ui::PlayerView;
 use onyx_preview_ui::ViewerView;
-#[cfg(test)]
+#[cfg(all(test, unix))]
 use onyx_terminal_ui::TerminalView;
 
 use super::TabView;
@@ -93,7 +93,7 @@ impl TabView {
     }
 
     /// The terminal, if this is one.
-    #[cfg(test)]
+    #[cfg(all(test, unix))]
     pub(crate) const fn shell(&self) -> Option<&Entity<TerminalView>> {
         match self {
             Self::Terminal(view) => Some(view),
