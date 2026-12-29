@@ -1,7 +1,9 @@
 //! [`Peer`]: a direct connection to one guest, with WebRTC.
 //!
-//! It has two channels. What is said has one of its own, so that no picture holds it up. The
-//! guest opens both and makes the offer, since they are the one who knows when they are in.
+//! It has two channels. What is said has one of its own, so that no picture holds it up. A
+//! third one is only for measuring: what gets lost there is not sent again. An older page does
+//! not have it. The guest opens them and makes the offer, since they are the one who knows when
+//! they are in.
 
 use std::collections::VecDeque;
 use std::time::{Duration, Instant};
@@ -19,6 +21,7 @@ mod tests;
 
 const WORDS: &str = "words";
 const PICTURES: &str = "pictures";
+const PULSE: &str = "pulse";
 /// More is not taken by the library. Without this it would be 128 KB, too few for a line that
 /// is fast and long.
 const BUFFER: usize = 2 * 1024 * 1024;
@@ -35,6 +38,7 @@ pub(super) struct Peer {
     events: Vec<Event>,
     words: Channel,
     pictures: Channel,
+    pulse: Channel,
     /// It is given up if it is not open by then.
     until: Instant,
 }
@@ -70,6 +74,7 @@ impl Peer {
                     events: Vec::new(),
                     words: Channel::default(),
                     pictures: Channel::default(),
+                    pulse: Channel::default(),
                     until: now + PATIENCE,
                 };
                 Some((peer, answer.to_sdp_string()))
@@ -98,16 +103,21 @@ impl Peer {
         self.words.waiting.is_empty() && waits.unwrap_or(0) == 0
     }
 
-    pub(super) fn send(&mut self, frame: &Frame<'_>) {
+    /// Gives how many bytes that are.
+    pub(super) fn send(&mut self, frame: &Frame<'_>) -> usize {
         let channel = match frame {
             Frame::Piece(_) => &mut self.pictures,
+            Frame::Ping(_) | Frame::Pong(_) if self.pulse.id.is_some() => &mut self.pulse,
             Frame::Words(_)
             | Frame::Signal(_)
             | Frame::Ping(_)
             | Frame::Pong(_)
             | Frame::Got(_) => &mut self.words,
         };
-        channel.waiting.push_back(frame.write());
+        let data = frame.write();
+        let bytes = data.len();
+        channel.waiting.push_back(data);
+        bytes
     }
 
     /// Takes a packet, if it is for this connection.
@@ -184,7 +194,7 @@ impl Peer {
     /// Gives to the library what it takes. Whether it has taken anything.
     fn hand_over(&mut self) -> bool {
         let mut has_any = false;
-        for channel in [&mut self.words, &mut self.pictures] {
+        for channel in [&mut self.pulse, &mut self.words, &mut self.pictures] {
             let Some(mut open) = channel.id.and_then(|id| self.rtc.channel(id)) else {
                 continue;
             };
@@ -208,6 +218,7 @@ impl Peer {
         match event {
             Event::ChannelOpen(id, name) if name == WORDS => self.words.id = Some(id),
             Event::ChannelOpen(id, name) if name == PICTURES => self.pictures.id = Some(id),
+            Event::ChannelOpen(id, name) if name == PULSE => self.pulse.id = Some(id),
             Event::ChannelData(it) if it.data.len() <= LONGEST_FRAME => said.push(it.data),
             Event::ChannelData(_)
             | Event::ChannelClose(_)

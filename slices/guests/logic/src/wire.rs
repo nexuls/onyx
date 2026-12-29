@@ -15,6 +15,7 @@ use std::thread;
 use mio::{Poll, Token, Waker};
 use onyx_talk::{Code, Detail, FromGuest, FromHost, Note};
 
+use crate::quality::Quality;
 use crate::room::Line;
 
 use self::serve::Serve;
@@ -26,8 +27,10 @@ mod allowance;
 mod connection;
 mod dial;
 mod direct;
+mod ended;
 mod meeting;
 mod pictures;
+mod pulse;
 mod serve;
 mod stun;
 #[cfg(test)]
@@ -63,6 +66,8 @@ pub enum Heard {
     Lost(Line),
     /// This guest is connected directly now.
     Direct(Line),
+    /// So good is the connection to this guest, every few seconds.
+    Measured(Line, Quality),
 }
 
 /// Why the meeting point cannot be used.

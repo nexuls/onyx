@@ -6,6 +6,7 @@
 //! has the code, whoever waits at the door, and who has control.
 
 mod code;
+mod connections;
 mod front;
 mod knocks;
 mod list;
@@ -18,6 +19,7 @@ pub mod testing;
 #[cfg(test)]
 mod tests;
 
+pub use connections::{StatusParts, status_parts};
 pub use front::Front;
 pub use panel::GuestsPanel;
 pub use remote_control::RemoteControl;

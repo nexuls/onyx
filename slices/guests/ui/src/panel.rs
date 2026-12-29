@@ -131,10 +131,13 @@ impl Render for GuestsPanel {
             Front::Guests if !is_shared => page.children(self.state(cx)),
             Front::Guests => {
                 let (list, invitation) = (self.list(cx), self.invitation(cx));
+                let connections = self.connections(cx);
                 // What is needed next comes first: how to get guests, and then the guests.
                 let page = page.children(self.state(cx));
                 let page = if self.has_guests(cx) {
-                    page.children(list).children(invitation)
+                    page.children(list)
+                        .children(connections)
+                        .children(invitation)
                 } else {
                     page.children(invitation).children(list)
                 };

@@ -11,13 +11,16 @@ use onyx_talk::{Frame, FromGuest, FromHost};
 
 use super::allowance::Allowance;
 use super::direct::{Peer, Post};
+use super::ended::Ended;
 use super::meeting::Meeting;
 use super::pictures::{Next, Pictures, Progress};
+use super::pulse::Pulse;
 use super::udp::{Packet, Udp};
 use super::window::Window;
+use crate::quality::Quality;
 use crate::secret::{Greeting, Opener, Sealer, Side};
 
-/// A guest who says nothing for that long is asked whether they are still there. The page
+/// Whoever waits at the door is asked after that whether they are still there. The page
 /// asks as well, but browsers let a page sleep when nobody looks at it.
 const ASK: Duration = Duration::from_secs(5);
 /// They are gone if they say nothing for that long.
@@ -34,23 +37,6 @@ pub(super) struct Around<'a> {
     pub(super) now: Instant,
 }
 
-/// This guest is gone, or has to go.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum Ended {
-    /// The speaker has sent them away.
-    Closed,
-    /// They have left the meeting point, and have no direct connection.
-    Left,
-    /// Nothing was heard for too long.
-    Silent,
-    /// The direct connection has broken.
-    Broken,
-    /// What they send is not from our page, or was changed on the way.
-    Nonsense,
-    /// They say more than a person can.
-    TooMuch,
-}
-
 pub(super) struct Connection {
     /// Their number at the meeting point, while they are connected to it.
     guest: Option<u32>,
@@ -62,6 +48,9 @@ pub(super) struct Connection {
     allowance: Allowance,
     window: Window,
     progress: Progress,
+    pulse: Pulse,
+    /// There is something new to tell about the connection.
+    is_measured: bool,
     heard: Instant,
     asked: Instant,
     /// They are to go by then.
@@ -78,6 +67,8 @@ impl Connection {
             allowance: Allowance::new(now),
             window: Window::new(),
             progress: Progress::default(),
+            pulse: Pulse::new(now),
+            is_measured: false,
             heard: now,
             asked: now,
             closes: None,
@@ -127,6 +118,7 @@ impl Connection {
     fn hear(&mut self, data: &[u8], around: &mut Around<'_>) -> Result<Option<FromGuest>, Ended> {
         let now = around.now;
         self.heard = now;
+        self.pulse.got(data.len());
         let frame = Frame::read(data).ok_or(Ended::Nonsense)?;
         let cost = match frame {
             Frame::Words(_) => 10,
@@ -140,16 +132,18 @@ impl Connection {
         }
         match frame {
             Frame::Words(text) => {
-                let words = FromGuest::read(text);
-                return words.map(Some).map_err(|error| {
+                let words = FromGuest::read(text).map_err(|error| {
                     log::info!("a guest is not understood: {error}");
                     Ended::Nonsense
-                });
+                })?;
+                self.pulse.heard(&words, now);
+                return Ok(Some(words));
             }
             Frame::Piece(_) => return Err(Ended::Nonsense),
             Frame::Signal(offer) => self.connect(offer, around),
             Frame::Ping(number) => self.send(&Frame::Pong(number), around.meeting),
-            Frame::Pong(_) | Frame::Got(_) => {}
+            Frame::Pong(number) => self.is_measured |= self.pulse.answered(number, now),
+            Frame::Got(_) => {}
         }
         Ok(None)
     }
@@ -166,16 +160,22 @@ impl Connection {
         }
     }
 
-    pub(super) fn tell(&mut self, words: &FromHost, meeting: &mut Meeting) {
-        self.is_in |= matches!(words, FromHost::Welcome { .. });
+    pub(super) fn tell(&mut self, words: &FromHost, meeting: &mut Meeting, now: Instant) {
+        if matches!(words, FromHost::Welcome { .. }) && !self.is_in {
+            self.is_in = true;
+            self.pulse.begin(now);
+        }
+        self.pulse.tells(words, now);
         self.send(&Frame::Words(&words.write()), meeting);
     }
 
     fn send(&mut self, frame: &Frame<'_>, meeting: &mut Meeting) {
         if let Some(peer) = self.peer.as_mut().filter(|it| it.is_open()) {
-            peer.send(frame);
+            self.pulse.sent(peer.send(frame));
         } else if let (Some(guest), Some((sealer, _))) = (self.guest, &mut self.seal) {
-            meeting.send(guest, &sealer.seal(&frame.write()));
+            let data = frame.write();
+            self.pulse.sent(data.len());
+            meeting.send(guest, &sealer.seal(&data));
         }
     }
 
@@ -208,13 +208,15 @@ impl Connection {
             if now.saturating_duration_since(self.heard) > SILENCE {
                 return Err(Ended::Silent);
             }
-            if now.saturating_duration_since(self.heard.max(self.asked)) >= ASK {
-                self.asked = now;
-                self.send(&Frame::Ping(0), around.meeting);
-            }
+            self.ask(around);
             self.send_pictures(around);
         }
-        let mut next = self.closes.unwrap_or(self.heard.max(self.asked) + ASK);
+        let ask = if self.is_in {
+            self.pulse.due()
+        } else {
+            self.heard.max(self.asked) + ASK
+        };
+        let mut next = self.closes.unwrap_or(ask);
         let (Some(peer), Some(udp)) = (&mut self.peer, around.udp) else {
             return Ok(next);
         };
@@ -230,6 +232,9 @@ impl Connection {
                 Ok(next)
             };
         }
+        if !was_open && peer.is_open() {
+            self.pulse.go_direct(now);
+        }
         if !said.is_empty() || was_open != peer.is_open() {
             // There may be room for more pictures, or another way for them.
             next = now;
@@ -238,6 +243,26 @@ impl Connection {
             heard.extend(self.hear(&data, around)?);
         }
         Ok(next)
+    }
+
+    /// Asks whether they are there. If they are in, this measures the connection as well.
+    fn ask(&mut self, around: &mut Around<'_>) {
+        let now = around.now;
+        if !self.is_in {
+            if now.saturating_duration_since(self.heard.max(self.asked)) >= ASK {
+                self.asked = now;
+                self.send(&Frame::Ping(0), around.meeting);
+            }
+        } else if let Some(number) = self.pulse.ask(now) {
+            self.is_measured |= self.pulse.is_missing();
+            self.send(&Frame::Ping(number), around.meeting);
+        }
+    }
+
+    /// How good the connection is, if that was measured since the last time.
+    pub(super) fn measured(&mut self, now: Instant) -> Option<Quality> {
+        let is_new = std::mem::take(&mut self.is_measured);
+        is_new.then(|| self.pulse.quality(now)).flatten()
     }
 
     fn send_pictures(&mut self, around: &mut Around<'_>) {

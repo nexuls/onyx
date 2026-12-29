@@ -6392,6 +6392,7 @@ version = "0.1.0"
 dependencies = [
  "gpui-kit",
  "log",
+ "onyx-core",
  "onyx-guests",
  "onyx-ui",
 ]

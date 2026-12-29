@@ -206,6 +206,39 @@ fn a_guest_gets_slides_once_they_are_in() {
     assert_eq!(call.read(), (0, Vec::new()));
 }
 
+/// Whoever is in is asked without waiting for silence, and a slow answer shows.
+#[test]
+fn a_slow_guest_is_measured() {
+    let stage = stage();
+    let mut call = stage.accept();
+    let mut guest = call.greet(&stage.keys);
+    call.say(&mut guest, &Frame::Words(&join().write()));
+    let Heard::Said(line, _) = stage.next() else {
+        panic!("they asked to join");
+    };
+    let welcome = FromHost::Welcome {
+        you: onyx_talk::GuestId(1),
+        pass: new_pass(),
+        acts: 0,
+    };
+    stage.wire.tell(line, welcome);
+    let slow = Duration::from_millis(200);
+    loop {
+        let data = call.hear(&mut guest);
+        if let Some(Frame::Ping(number)) = Frame::read(&data) {
+            std::thread::sleep(slow);
+            call.say(&mut guest, &Frame::Pong(number));
+            break;
+        }
+    }
+    let Heard::Measured(of, quality) = stage.next() else {
+        panic!("the answer tells how slow it was");
+    };
+    assert_eq!((of, quality.way), (line, crate::Way::Meeting));
+    assert!(quality.latency >= slow && quality.latency < slow * 5);
+    assert_eq!(quality.loss, None, "nothing is lost there");
+}
+
 #[test]
 fn whoever_talks_nonsense_is_sent_away() {
     let stage = stage();

@@ -1,15 +1,21 @@
 //! [`Sharing`]: one talk that can be shared.
 
+mod measured;
+mod meeting;
 mod told;
 
+use std::collections::BTreeMap;
 use std::time::{Duration, Instant};
 
 use gpui_kit::{AppContext as _, Context, EventEmitter, Task};
 use onyx_guests::talk::{Code, GuestId, View};
 use onyx_guests::{
-    Address, Door, Heard, Host, NotMet, Order, QrCode, Settings, Wire, new_code, new_pass,
+    Address, Door, Heard, Host, Line, Order, QrCode, Quality, Settings, Wire, new_code, new_pass,
 };
 use onyx_ui::ActiveSettings as _;
+
+pub use self::meeting::Meeting;
+pub(crate) use self::meeting::Trouble;
 
 /// How often the rules look at the clock.
 const TICK: Duration = Duration::from_secs(1);
@@ -28,6 +34,8 @@ pub struct Sharing {
     usual: Option<Address>,
     /// Whether the speaker looks at the guests, and not at the notes.
     is_open: bool,
+    /// Whether they look at all numbers of the connections there.
+    shows_connections: bool,
 }
 
 struct Shared {
@@ -37,28 +45,10 @@ struct Shared {
     link: String,
     picture: Option<QrCode>,
     meeting: Meeting,
+    /// Of those who are connected.
+    measured: BTreeMap<Line, Quality>,
     _heard: Task<()>,
     _tick: Task<()>,
-}
-
-/// Whether guests can come.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Meeting {
-    /// The meeting point is being called.
-    Calling,
-    /// They can.
-    Open,
-    /// Not now. It is tried again. Those who are connected directly stay.
-    Away(NotMet),
-}
-
-/// Why nothing can be shared.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Trouble {
-    /// There is no address in the settings.
-    NoMeetingPoint,
-    /// The system gives us no thread or no sockets.
-    NoNetwork,
 }
 
 /// What has to be done outside.
@@ -92,6 +82,7 @@ impl Sharing {
             trouble: None,
             usual,
             is_open: false,
+            shows_connections: false,
         }
     }
 
@@ -166,6 +157,7 @@ impl Sharing {
             code,
             link,
             meeting: Meeting::Calling,
+            measured: BTreeMap::new(),
             _heard: listening,
             _tick: ticking,
         })
@@ -201,7 +193,13 @@ impl Sharing {
             Heard::Met => shared.meeting = Meeting::Open,
             Heard::Away(why) => shared.meeting = Meeting::Away(why),
             Heard::Said(line, words) => self.act(cx, |host, now| host.hear(line, words, now)),
-            Heard::Lost(line) => self.act(cx, |host, now| host.lost(line, now)),
+            Heard::Lost(line) => {
+                shared.measured.remove(&line);
+                self.act(cx, |host, now| host.lost(line, now));
+            }
+            Heard::Measured(line, quality) => {
+                shared.measured.insert(line, quality);
+            }
             Heard::Direct(_) => {}
         }
         cx.notify();

@@ -17,6 +17,7 @@ test-support = []
 [dependencies]
 gpui-kit.workspace = true
 log.workspace = true
+onyx-core.workspace = true
 onyx-guests.workspace = true
 onyx-ui.workspace = true
 

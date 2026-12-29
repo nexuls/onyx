@@ -1,10 +1,11 @@
 //! Guests who are only pretended, for tests and pictures. Nothing leaves this computer.
 
 use std::net::TcpListener;
+use std::time::Duration;
 
 use gpui_kit::{App, Entity};
 use onyx_guests::talk::{Act, Action, FromGuest, GuestName, VERSION};
-use onyx_guests::{Address, Heard, Line, Settings};
+use onyx_guests::{Address, Heard, Line, Loss, Quality, Settings, Way};
 use onyx_ui::change_settings;
 
 use crate::Sharing;
@@ -47,6 +48,33 @@ pub fn knock(sharing: &Entity<Sharing>, line: u64, name: &str, cx: &mut App) {
         name,
     };
     hear(sharing, Heard::Said(Line(line), words), cx);
+}
+
+/// The direct connection to a guest was measured, with so many milliseconds there and back.
+pub fn measure(sharing: &Entity<Sharing>, line: u64, latency: u64, cx: &mut App) {
+    let quality = Quality {
+        way: Way::Direct,
+        latency: Duration::from_millis(latency),
+        jitter: Duration::from_millis(latency / 12),
+        loss: Some(Loss {
+            lost: u32::from(latency > 100),
+            of: 30,
+        }),
+        delay: Some(Duration::from_millis(latency + 26)),
+        to_guest: 1_240_000,
+        from_guest: 320,
+    };
+    hear(sharing, Heard::Measured(Line(line), quality), cx);
+}
+
+/// The connection to a guest is gone.
+pub fn lose(sharing: &Entity<Sharing>, line: u64, cx: &mut App) {
+    hear(sharing, Heard::Lost(Line(line)), cx);
+}
+
+/// The speaker clicks on the connection in the status bar.
+pub fn show_connections(sharing: &Entity<Sharing>, cx: &mut App) {
+    sharing.update(cx, Sharing::toggle_connections);
 }
 
 /// A guest would like to have control.

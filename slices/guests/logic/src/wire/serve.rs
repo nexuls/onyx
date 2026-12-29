@@ -8,7 +8,8 @@ use std::time::{Duration, Instant};
 use mio::{Events, Poll, Waker};
 use onyx_talk::{Code, FromGuest};
 
-use super::connection::{Around, Connection, Ended};
+use super::connection::{Around, Connection};
+use super::ended::Ended;
 use super::meeting::{Meeting, Post};
 use super::pictures::Pictures;
 use super::udp::Udp;
@@ -95,7 +96,7 @@ impl Serve {
             match tasks.try_recv() {
                 Ok(Task::Tell(line, words)) => {
                     if let Some((_, guest)) = self.guests.iter_mut().find(|it| it.0 == line) {
-                        guest.tell(&words, &mut self.meeting);
+                        guest.tell(&words, &mut self.meeting, now);
                     }
                 }
                 Ok(Task::Close(line)) => {
@@ -160,6 +161,9 @@ impl Serve {
             }
             if !was_direct && guest.is_direct() {
                 self.say(Heard::Direct(*line));
+            }
+            if let Some(quality) = guest.measured(now) {
+                self.say(Heard::Measured(*line, quality));
             }
             match fate {
                 Ok(at) => next = next.min(at),

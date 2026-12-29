@@ -9,6 +9,7 @@ use onyx_ui::components::{PageTab, PageTabs};
 use onyx_ui::tokens::{radius, space};
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
 
+use crate::connections::{capital, held};
 use crate::{GuestsPanel, Sharing};
 
 /// Which of the two the speaker looks at.
@@ -63,14 +64,7 @@ impl GuestsPanel {
     pub(crate) fn holder(&self, cx: &Context<Self>) -> Option<impl IntoElement + use<>> {
         let host = self.sharing.read(cx).host()?;
         let palette = cx.strata().palette();
-        let holder = host
-            .people()
-            .iter()
-            .find(|it| Some(it.id()) == host.control());
-        let held = holder.map_or_else(
-            || "You have control".to_owned(),
-            |guest| format!("{} has control", guest.name()),
-        );
+        let held = capital(&held(host));
         let asking: Vec<_> = host.people().iter().filter(|it| Person::asks(it)).collect();
         let words = match asking.as_slice() {
             [] => held,
@@ -78,7 +72,7 @@ impl GuestsPanel {
             many => format!("{held}. {} guests ask for it.", many.len()),
         };
         let words = SharedString::from(words);
-        let (border, back) = if holder.is_none() {
+        let (border, back) = if host.control().is_none() {
             (palette.accent, palette.selection)
         } else {
             (palette.hairline, palette.raised)

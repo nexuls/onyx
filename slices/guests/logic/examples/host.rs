@@ -62,7 +62,9 @@ fn main() -> Result<(), Box<dyn Error>> {
                 println!("{line:?} is lost");
                 host.lost(line, now)
             }
-            Event::Heard(other @ (Heard::Met | Heard::Away(_) | Heard::Direct(_))) => {
+            Event::Heard(
+                other @ (Heard::Met | Heard::Away(_) | Heard::Direct(_) | Heard::Measured(..)),
+            ) => {
                 println!("{other:?}");
                 Vec::new()
             }

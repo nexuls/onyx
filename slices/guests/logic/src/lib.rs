@@ -21,6 +21,7 @@ mod host_name;
 #[cfg(test)]
 mod network;
 mod qr;
+mod quality;
 mod room;
 mod secret;
 mod settings;
@@ -33,6 +34,7 @@ pub use host_name::HostName;
 /// What both sides speak.
 pub use onyx_talk as talk;
 pub use qr::QrCode;
+pub use quality::{Grade, Loss, Quality, Way};
 pub use room::{Door, Line};
 pub use secret::{new_code, new_pass};
 pub use settings::Settings;

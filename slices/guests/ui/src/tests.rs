@@ -11,7 +11,7 @@ use onyx_guests::talk::{Scene, View};
 use onyx_guests::{Drawn, Settings};
 use onyx_ui::ActiveSettings as _;
 
-use crate::testing::{Silence, ask, knock, meet, next, set_silent_meeting_point};
+use crate::testing::{Silence, ask, knock, lose, measure, meet, next, set_silent_meeting_point};
 use crate::{GuestsPanel, RemoteControl, Sharing, SharingEvent};
 
 /// The button above the panel, as in the speaker view.
@@ -30,6 +30,7 @@ impl Render for Stage {
 struct Look {
     hand: VisualTestContext,
     sharing: Entity<Sharing>,
+    button: Entity<RemoteControl>,
     events: Rc<RefCell<Vec<SharingEvent>>>,
 }
 
@@ -54,8 +55,10 @@ fn open(cx: &mut TestAppContext) -> Look {
         button: cx.new(|cx| RemoteControl::new(ours.clone(), cx)),
         panel: cx.new(|cx| GuestsPanel::new(ours, cx)),
     });
+    let button = window.read_with(cx, |stage, _| stage.button.clone());
     let hand = VisualTestContext::from_window(window.into(), cx);
     Look {
+        button: button.unwrap(),
         hand,
         sharing,
         events,
@@ -87,6 +90,13 @@ impl Look {
         let place = (self.hand).update(|window, _| window.find_by_label(label).bounds().center());
         self.hand.simulate_click(place, Modifiers::default());
         self.hand.run_until_parked();
+    }
+
+    /// As without a status bar.
+    fn with_sign(&mut self) {
+        let button = self.button.clone();
+        let sign = |cx: &mut gpui_kit::App| button.update(cx, |it, cx| it.set_sign(true, cx));
+        self.hand.update(|_, cx| sign(cx));
     }
 
     fn guest(&mut self, act: impl FnOnce(&Entity<Sharing>, &mut gpui_kit::App)) {
@@ -201,4 +211,30 @@ fn the_speaker_chooses_a_name(cx: &mut TestAppContext) {
         look.hand.simulate_keystrokes(keys);
         assert!(look.shows(&format!("{name} (you): Has control")), "{typed}");
     }
+}
+
+#[gpui_kit::test]
+fn the_speaker_sees_how_good_the_connections_are(cx: &mut TestAppContext) {
+    let (mut look, _silence) = Look::shared(cx);
+    assert!(!look.shows("Show connections"), "there are none");
+    for (line, name) in (1..).zip(["Mira", "Jonas"]) {
+        look.guest(|it, cx| knock(it, line, name, cx));
+        look.click(&format!("Admit {name}"));
+    }
+    look.click("Show connections");
+    assert!(look.shows("Mira: measuring the connection"));
+    look.guest(|it, cx| measure(it, 1, 42, cx));
+    look.guest(|it, cx| measure(it, 2, 640, cx));
+    assert!(look.shows("Mira: good connection, direct"));
+    assert!(look.shows("Jonas: poor connection, direct"));
+
+    // The button tells of the worst one, and then of the one with control.
+    look.with_sign();
+    assert!(look.shows("2 guests, poor connection"));
+    look.click("Give control to Mira");
+    assert!(look.shows("2 guests, good connection"));
+    look.guest(|it, cx| lose(it, 1, cx));
+    assert!(look.shows("Mira: not connected") && look.shows("2 guests"));
+    look.click("Hide connections");
+    assert!(!look.shows("Mira: not connected"));
 }
