@@ -56,6 +56,7 @@ mod transfers;
 #[cfg(target_os = "linux")]
 mod trash;
 mod trust;
+mod updates;
 mod versions;
 mod visits;
 
@@ -114,6 +115,7 @@ fn shell_with(
         terminal: Arc::new(terminal::pretend),
         shell: Program::Other("/bin/sh".into(), vec!["-i".into()]),
         apps: Arc::new(apps::Pretended),
+        updates: updates::nothing_new(cx),
     };
     Shell::new(models, tabs, None, window, cx)
 }

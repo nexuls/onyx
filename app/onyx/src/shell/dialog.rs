@@ -126,6 +126,7 @@ impl Shell {
                 memory: self.memory.clone(),
                 apps: self.apps.clone(),
                 repositories: self.repositories.clone(),
+                updates: self.updates.model.clone(),
             };
             SettingsView::new(page, owners, window, cx)
         });

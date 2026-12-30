@@ -13,6 +13,7 @@ use gpui_kit::{
 use onyx_appearance_ui::AppearanceModel;
 use onyx_git_ui::Repositories;
 use onyx_ui::ShortcutGroup;
+use onyx_updates_ui::UpdateModel;
 
 use crate::files::Files;
 use crate::memory::Memory;
@@ -55,6 +56,7 @@ pub(crate) struct Owners {
     pub(crate) memory: Entity<Memory>,
     pub(crate) apps: OwnApp,
     pub(crate) repositories: Entity<Repositories>,
+    pub(crate) updates: Entity<UpdateModel>,
 }
 
 /// What came of something that took a moment.
@@ -71,6 +73,7 @@ pub(crate) struct SettingsView {
     memory: Entity<Memory>,
     apps: OwnApp,
     repositories: Entity<Repositories>,
+    updates: Entity<UpdateModel>,
     /// The page the user chose. While they search, another may be on screen; see
     /// [`Self::page`].
     chosen: Page,
@@ -86,7 +89,7 @@ pub(crate) struct SettingsView {
     waiting: Task<()>,
     focus: FocusHandle,
     navigation: FocusHandle,
-    _subscriptions: [Subscription; 5],
+    _subscriptions: [Subscription; 6],
 }
 
 impl EventEmitter<SettingsEvent> for SettingsView {}
@@ -104,6 +107,7 @@ impl SettingsView {
             memory,
             apps,
             repositories,
+            updates,
         } = owners;
         // Themes may have been installed since the last time.
         appearance.update(cx, AppearanceModel::list);
@@ -127,6 +131,7 @@ impl SettingsView {
                 cx.observe(&files, |_, _, cx| cx.notify()),
                 cx.observe(&memory, |_, _, cx| cx.notify()),
                 cx.observe(&repositories, |_, _, cx| cx.notify()),
+                cx.observe(&updates, |_, _, cx| cx.notify()),
             ],
             this: cx.weak_entity(),
             inputs: Inputs::new(&appearance, window, cx),
@@ -136,6 +141,7 @@ impl SettingsView {
             memory,
             apps,
             repositories,
+            updates,
             chosen: page,
             search,
             shortcuts: actions::all_shortcuts(),

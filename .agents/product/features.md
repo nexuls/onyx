@@ -254,6 +254,7 @@ Planned in [M12](../plans/m12-shared-pdf.md), after M11. The first two are usefu
 | APP-18 | List of all keyboard shortcuts, read from the keys in use | M1 | done |
 | APP-19 | A line at the bottom of the sidebar: jobs, what plays, free space, light and dark, shortcuts | M9 | done |
 | APP-20 | Themes with a light and a dark side, an accent colour, and fonts of the user's choice | M9 | done |
+| APP-21 | Update from inside the app, also to test versions | M10 | in progress |
 
 ## Ideas, not scheduled
 

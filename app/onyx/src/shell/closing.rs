@@ -7,9 +7,12 @@ use onyx_transfer_ui::TransferModel;
 
 use onyx_core::AbsPath;
 use onyx_git::Action;
+use onyx_updates::Restart;
+use onyx_updates_ui::UpdateModel;
 
 use super::Shell;
 use super::dialog::Content;
+use super::updates::AfterEnd;
 use crate::closing::{ClosingAnswer, ClosingView, Occasion};
 use crate::files::losses;
 use crate::tab::TabView;
@@ -21,6 +24,10 @@ pub(super) enum Leaving {
     /// One folder in Geode.
     Geode(AbsPath),
     Window,
+    /// The window closes as soon as a new version of Onyx is in place.
+    Update,
+    /// It closes now, and Onyx starts again.
+    Restart(Restart),
     /// Nothing closes, but git changes files in this folder.
     Files(AbsPath, Action),
 }
@@ -65,7 +72,11 @@ impl Shell {
             return false;
         }
         let occasion = match leaving {
-            Leaving::Tab(_) | Leaving::Geode(_) | Leaving::Window => Occasion::Closing,
+            Leaving::Tab(_)
+            | Leaving::Geode(_)
+            | Leaving::Window
+            | Leaving::Update
+            | Leaving::Restart(_) => Occasion::Closing,
             Leaving::Files(..) => Occasion::Rewriting,
         };
         let view = cx.new(|cx| ClosingView::new(losses, occasion, cx));
@@ -87,7 +98,7 @@ impl Shell {
         self.keep_text_of_card(window, cx);
         let below = match leaving {
             Leaving::Tab(_) => return,
-            Leaving::Geode(_) | Leaving::Window => None,
+            Leaving::Geode(_) | Leaving::Window | Leaving::Update | Leaving::Restart(_) => None,
             Leaving::Files(root, _) => Some(root),
         };
         for files in self.all_files() {
@@ -106,7 +117,7 @@ impl Shell {
                 let files = self.files_of(folder);
                 files.map_or_else(Vec::new, |files| files.read(cx).tabs(cx))
             }
-            Leaving::Window => self.all_tabs(cx).collect(),
+            Leaving::Window | Leaving::Update | Leaving::Restart(_) => self.all_tabs(cx).collect(),
             Leaving::Files(root, _) => {
                 let edited = |tab: &Entity<TabView>| {
                     let editor = tab.read(cx).editor();
@@ -131,6 +142,11 @@ impl Shell {
             }
             Leaving::Geode(folder) => self.drop_geode(folder, window, cx),
             Leaving::Window => window.remove_window(),
+            Leaving::Update => self.updates.model.update(cx, UpdateModel::install),
+            Leaving::Restart(restart) => {
+                cx.set_global(AfterEnd(restart.clone()));
+                window.remove_window();
+            }
             Leaving::Files(root, action) => self.repositories.update(cx, |all, cx| {
                 all.change_files(root, action.clone(), cx);
             }),

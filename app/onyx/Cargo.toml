@@ -52,6 +52,8 @@ onyx-transfer-ui.workspace = true
 onyx-trash.workspace = true
 onyx-trash-ui.workspace = true
 onyx-ui.workspace = true
+onyx-updates.workspace = true
+onyx-updates-ui.workspace = true
 onyx-workbench.workspace = true
 onyx-workbench-ui.workspace = true
 
@@ -62,3 +64,4 @@ onyx-testkit.workspace = true
 onyx-player = { workspace = true, features = ["test-support"] }
 onyx-preview = { workspace = true, features = ["test-support"] }
 onyx-ui = { workspace = true, features = ["test-support"] }
+onyx-updates = { workspace = true, features = ["test-support"] }

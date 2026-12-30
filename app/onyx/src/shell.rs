@@ -17,6 +17,7 @@ use onyx_places_ui::PlacesView;
 use onyx_terminal::Program;
 use onyx_transfer_ui::{Settled, TransferModel, TransferView};
 use onyx_trash::Source;
+use onyx_updates_ui::UpdateModel;
 use onyx_workbench::{Sidebar, TabContent, Workspace};
 
 use self::dialog::Dialog;
@@ -26,6 +27,7 @@ use self::passage::Passage;
 use self::small::Small;
 use self::stage::Stage;
 use self::status_bar::Bars;
+use self::updates::Updates;
 use crate::files::{Files, Place, Supplies};
 use crate::memory::Memory;
 use crate::own_app::OwnApp;
@@ -59,6 +61,9 @@ mod status_bar;
 mod switcher;
 mod transfers;
 mod tree;
+mod updates;
+
+pub(crate) use self::updates::after_end;
 
 /// What the slices keep in memory, made before the window.
 pub(crate) struct Models {
@@ -73,6 +78,7 @@ pub(crate) struct Models {
     pub(crate) shell: Program,
     pub(crate) apps: Arc<dyn AppService>,
     pub(crate) repositories: Entity<Repositories>,
+    pub(crate) updates: Entity<UpdateModel>,
 }
 
 /// The root view of a window.
@@ -114,6 +120,7 @@ pub(crate) struct Shell {
     stage: Option<Stage>,
     /// A film that goes on in a corner.
     small: Small,
+    updates: Updates,
     /// Where the settings were left.
     settings_page: Page,
     #[allow(dead_code, reason = "kept because dropping them ends them")]
@@ -140,13 +147,10 @@ impl Shell {
             shell: program,
             apps,
             repositories,
+            updates,
         } = models;
         let apps = OwnApp::new(apps, memory.read(cx).apps().clone());
         let questions = cx.new(|cx| TransferView::new(transfers.clone(), window, cx));
-        // Whatever had the keys before the question may be gone.
-        let settled = cx.subscribe_in(&questions, window, |shell, _, _: &Settled, window, cx| {
-            shell.focus_top(window, cx);
-        });
         Self::ask_before_closing(window, cx);
         let chrome = chrome::chrome(&cx.weak_entity(), Place::Explorer);
         let files = cx.new(|cx| {
@@ -181,7 +185,10 @@ impl Shell {
             _subscriptions: [
                 place_events,
                 focus_lost,
-                settled,
+                // Whatever had the keys before the question may be gone.
+                cx.subscribe_in(&questions, window, |shell, _, _: &Settled, window, cx| {
+                    shell.focus_top(window, cx);
+                }),
                 cx.observe_window_bounds(window, |shell, window, cx| {
                     if !shell.note_full_screen(window, cx) {
                         let size = start::size_of(window);
@@ -228,6 +235,7 @@ impl Shell {
             dialog: None,
             stage: None,
             small: Small::default(),
+            updates: Updates::new(updates, window, cx),
             settings_page: Page::default(),
         };
         shell.go_on(window, cx);

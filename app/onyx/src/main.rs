@@ -29,6 +29,7 @@ mod terminal;
 mod thumbnails;
 mod trust;
 mod unlock;
+mod updates;
 mod versions;
 mod visiting;
 
@@ -112,10 +113,11 @@ fn main() {
                     cx.on_app_quit(move |cx| {
                         // Nobody would hear of it any more.
                         let seen = SeenFilms::now(cx);
-                        remembered.update(cx, |memory, cx| {
+                        let written = remembered.update(cx, |memory, cx| {
                             memory.remember_films(seen, cx);
                             memory.write_now(cx)
-                        })
+                        });
+                        updates::start_after(written, cx)
                     })
                     .detach();
                     open_window(appearance, memory, tabs, cx)
@@ -192,6 +194,7 @@ fn open_window(
             terminal: Arc::new(onyx_platform::open_terminal),
             shell: Program::UsersShell,
             apps: onyx_apps::service(),
+            updates: updates::model(cx),
         };
         cx.new(|cx| Shell::new(models, &tabs, home, window, cx))
     })

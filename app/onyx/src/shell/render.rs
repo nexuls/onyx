@@ -53,6 +53,7 @@ impl Render for Shell {
                     .child(content),
             )
             .children(self.small(shown, window, cx))
+            .child(self.updates.card.clone())
             .children(self.dialog(window, cx))
             .children(self.stage())
             .child(self.questions.clone())

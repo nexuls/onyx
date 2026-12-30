@@ -1,13 +1,16 @@
 //! The start, new tabs, and how dates and sizes are written.
 
-use gpui_kit::App;
+use gpui_kit::prelude::*;
+use gpui_kit::{App, div};
 use onyx_core::{Clock, DateStyle, Units};
 use onyx_settings::{General, NewTab, Start};
+use onyx_updates_ui::UpdateModel;
 
 use super::Section;
 use crate::settings::SettingsView;
-use crate::settings::asking::folder;
+use crate::settings::asking::{button, folder};
 use crate::settings::choices::{Choices, Shared, at};
+use crate::settings::setting::Setting;
 
 pub(super) fn sections(view: &SettingsView, cx: &App) -> Vec<Section> {
     let all = Choices::<General, _>::of(Shared, cx);
@@ -66,5 +69,33 @@ pub(super) fn sections(view: &SettingsView, cx: &App) -> Vec<Section> {
                     .words("units bytes kib mib"),
             ],
         ),
+        updates(view, cx),
     ]
+}
+
+/// The first line says how it stands, with the same next step as on the card.
+fn updates(view: &SettingsView, cx: &App) -> Section {
+    let model = view.updates.read(cx);
+    let (next, updates) = (model.next(), view.updates.clone());
+    let mut state = Setting::new(model.title(), move || {
+        div().children(next.map(|words| {
+            button(words, move |_, cx| {
+                updates.update(cx, UpdateModel::go_on);
+            })
+        }))
+    })
+    .words("updates update upgrade new version check install about onyx");
+    if let Some(about) = model.about() {
+        state = state.about(about);
+    }
+    let all = Choices::<onyx_updates::Settings, _>::of(Shared, cx);
+    let looks = all
+        .switch("Look for updates", at!(looks))
+        .about("After the start and once a day, at GitHub. Nothing is installed without you.")
+        .words("automatic new version check");
+    let tests = all
+        .switch("Also offer test versions", at!(tests))
+        .about("They come earlier and have had fewer checks.")
+        .words("updates beta preview unstable");
+    Section::new("Updates", vec![state, looks, tests])
 }

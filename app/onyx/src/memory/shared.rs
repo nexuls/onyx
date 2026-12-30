@@ -30,7 +30,7 @@ pub(crate) struct Kind {
     pub(crate) reset: fn(&mut App),
 }
 
-pub(crate) const KINDS: [Kind; 11] = [
+pub(crate) const KINDS: [Kind; 12] = [
     kind::<General>(),
     kind::<KeyChoices>(),
     kind::<onyx_browse::Habits>(),
@@ -42,6 +42,7 @@ pub(crate) const KINDS: [Kind; 11] = [
     kind::<onyx_player::Habits>(),
     kind::<onyx_git::Looks>(),
     kind::<onyx_transfer::Settings>(),
+    kind::<onyx_updates::Settings>(),
 ];
 
 /// Reads all of them. Blocks.
