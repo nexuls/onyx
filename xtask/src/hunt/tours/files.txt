@@ -1,4 +1,4 @@
-# Files are made, renamed, copied, thrown away and brought back.
+# Files are made, renamed, copied and brought back.
 wait 1000
 
 # A new folder and a new file, with their names typed.
@@ -50,12 +50,3 @@ exists table.csv
 wait 500
 key backspace
 wait 1000
-
-# Into the trash and back.
-type table
-wait 1500
-key @trash
-gone table.csv
-wait 500
-key secondary-z
-exists table.csv

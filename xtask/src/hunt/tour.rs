@@ -14,12 +14,17 @@ use super::app::{App, Lost};
 use super::findings::Finding;
 use super::home::Home;
 
-const TOURS: [(&str, &str); 4] = [
+const TOURS: [(&str, &str); 5] = [
     ("tour-files", include_str!("tours/files.txt")),
+    (TRASH_TOUR, include_str!("tours/trash.txt")),
     ("tour-previews", include_str!("tours/previews.txt")),
     ("tour-window", include_str!("tours/window.txt")),
     ("tour-tools", include_str!("tours/tools.txt")),
 ];
+
+/// Nothing comes back from the trash of the other systems, since it cannot be read there.
+const TRASH_TOUR: &str = "tour-trash";
+const TRASH_CAN_BE_READ: bool = cfg!(target_os = "linux");
 
 /// Files change in other threads, and a computer for tests can be slow.
 const PATIENCE: Duration = Duration::from_secs(10);
@@ -46,6 +51,7 @@ enum Step {
 pub(super) fn all() -> Result<Vec<Tour>> {
     TOURS
         .into_iter()
+        .filter(|(name, _)| TRASH_CAN_BE_READ || *name != TRASH_TOUR)
         .map(|(name, text)| {
             let steps: Vec<_> = text.lines().filter_map(parse).collect();
             ensure!(!steps.is_empty(), "{name} has no steps");
@@ -120,6 +126,7 @@ mod tests {
 
     #[test]
     fn every_tour_can_be_read() {
-        assert_eq!(all().unwrap().len(), TOURS.len());
+        let left_out = usize::from(!TRASH_CAN_BE_READ);
+        assert_eq!(all().unwrap().len(), TOURS.len() - left_out);
     }
 }
