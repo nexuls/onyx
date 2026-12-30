@@ -14,6 +14,7 @@ mod app;
 mod findings;
 mod home;
 mod monkey;
+mod mouse;
 mod random;
 mod tour;
 
@@ -90,6 +91,13 @@ pub(crate) fn run(args: &[&str]) -> Result<()> {
         println!("tour: {}", tour.name);
         round(&program, tour.name, &mut findings, |app, home| {
             tour.walk(app, home)
+        })?;
+    }
+
+    if mouse::IS_NEEDED && is_wanted(mouse::NAME) {
+        println!("tour: {}", mouse::NAME);
+        round(&program, mouse::NAME, &mut findings, |app, _| {
+            mouse::walk(app)
         })?;
     }
 

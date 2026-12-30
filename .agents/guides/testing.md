@@ -64,6 +64,7 @@ Threads, git and helpers take longer on a busy computer, so a test can pass here
 `cargo xtask hunt` starts the real app again and again, each time in a home folder of its own with files that are hard to handle, and reports every crash, panic and freeze.
 
 - **Tours** do what users do, and look at the disk afterwards. They are text files in `xtask/src/hunt/tours/`, with one command of the driver in a line. Add one when a feature is worth it.
+- **The mouse,** on Windows only (`mouse.rs`): the buttons and tabs at the top of the window, with the real mouse. Clicks of the driver do not go through the system, so it cannot see that Windows keeps them for itself.
 - **Random use** presses keys, clicks, drags and types without a plan. The same seed does the same, as far as the timing allows.
 
 It presses *any* key, so it can delete files and run commands. On GitHub that is harmless: Actions, Bug hunt, Run workflow. The report is on the page of the run, and what led to a finding is among its artifacts. Locally it refuses to start without `ONYX_HUNT_MAY_HARM=yes`. Set that only where nothing can be reached, as here with `bwrap`:

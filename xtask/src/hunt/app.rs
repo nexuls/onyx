@@ -87,6 +87,11 @@ impl App {
         })
     }
 
+    /// Its process.
+    pub(super) fn id(&self) -> u32 {
+        self.child.id()
+    }
+
     /// Gives one command and waits for its answer.
     pub(super) fn ask(&mut self, command: &str) -> Result<Value, Lost> {
         self.commands.push(command.to_owned());
