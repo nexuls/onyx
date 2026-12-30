@@ -2,7 +2,8 @@
 //!
 //! Whoever changes a file has to know that nobody else did meanwhile. Times
 //! alone cannot say that: they change when a file is only touched, and two
-//! writes may fall into one tick of the clock. So the content counts as well.
+//! writes may fall into one tick of the clock, which takes two seconds on FAT. So only the
+//! content counts.
 
 use std::fs::{self, File, OpenOptions};
 use std::hash::{DefaultHasher, Hash as _, Hasher as _};
@@ -83,22 +84,19 @@ impl Seen {
         Self { stamp, hash }
     }
 
-    /// Whether the file still has this content. Blocks, and reads the file if
-    /// anything about it is new.
+    /// Whether the file still has this content. Blocks, and reads the file unless
+    /// its size tells enough.
     ///
     /// # Errors
     ///
     /// Fails when it cannot be read, for example because it is gone.
     pub fn is_current(&self, path: &AbsPath) -> Result<bool, ChangeError> {
         let real = real_path(path)?;
-        let stamp = Stamp::new(&real, &fs::metadata(&real)?);
-        if stamp.is_unchanged(&self.stamp) {
-            return Ok(true);
-        }
-        if stamp.size() != self.stamp.size() {
+        let size = fs::metadata(&real)?.len();
+        if size != self.stamp.size() {
             return Ok(false);
         }
-        match read_file(path, stamp.size()) {
+        match read_file(path, size) {
             Ok(now) => Ok(now.seen.hash == self.hash),
             // It grew since the look above.
             Err(ReadFileError::TooLarge) => Ok(false),

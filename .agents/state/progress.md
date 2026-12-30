@@ -8,6 +8,11 @@ Newest entry first. Each entry says what changed, how it was checked, and what w
 
 ## Log
 
+### 2026-12-30: A change that saving could overwrite
+
+- **Fixed:** saving a text overwrote what another program had written, if that had the same length and the same time as what Onyx had read. The clock of files is coarse, so two quick writes can look like one. Now the content is always compared, also of the old file after both were exchanged. Found by a test on Windows that failed by chance, and shown on Linux with a time set by hand.
+- **Left open:** moving a file to another drive, see [upcoming](upcoming.md#bugs).
+
 ### 2026-12-30: Tests under load
 
 - **CI failed on Linux once more,** in another test that depends on time. So every suite was run again and again with five to eight at once. With that one, ten such tests came up, in `onyx`, git, preview and terminal. All are repaired, see [testing](../guides/testing.md#tests-that-fail-now-and-then).

@@ -51,7 +51,7 @@ When the user chooses "replace", the old item goes to the trash first and the ne
 
 `rewrite` in `onyx-fs` is the only way in which a file of the user gets new content.
 
-- It needs a `Seen`, which only reading the file gives. If the content on the disk is another one now, nothing is written and the user decides.
+- It needs a `Seen`, which only reading the file gives. If the content on the disk is another one now, nothing is written and the user decides. The content itself is compared: two writes within one tick of the clock leave the same time, and a tick takes up to 16 ms on Windows and 2 s on FAT.
 - The new content is complete and synced under a hidden name before the old file is touched.
 - On Linux both files are then exchanged in one step. If the old one changed in the last moment, they are exchanged back.
 - Where an exchange would lose something, the content is written into the file: with several hard links, with another owner, in a folder that cannot be changed, and on Windows and macOS because of access rules and tags. If that stops half way, the hidden file stays and the message names it.

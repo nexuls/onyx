@@ -115,6 +115,8 @@ The other tasks are in the plan.
 
 ## Bugs
 
+- Moving a file to another drive deletes the original if its size and time are as they were while it was copied. A write of the same length within one tick of the clock (2 s on FAT) would be lost. Saving had the same gap until 2026-12-30. Comparing contents would mean reading large files twice, so perhaps only those that were changed a moment ago.
+
 - Onyx can crash in the NVIDIA driver while it closes, after everything was saved (seen once on 2026-12-28, with a film playing). A thread of GPUI, `WgpuAtlas::schedule_reclaim_poll_with`, lets the last hold on the graphics card go while the program already ends. To be reported to GPUI, or avoided by keeping the device until the end.
 
 - The slowest frames of `draw` are slower than on 2026-12-25: 3.5 to 3.9 ms instead of 1.6 ms for rows while scrolling slowly, and up to 9.7 ms for tiles with pictures. Usual frames are as fast as before. Seen in two runs on 2026-12-28, with the processor in `powersave`. Not looked into yet.

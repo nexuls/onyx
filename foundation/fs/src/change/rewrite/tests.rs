@@ -63,6 +63,26 @@ fn the_change_of_somebody_else_stays() {
     assert_count(&tree, 1);
 }
 
+/// Two writes can fall into one tick of the clock, which is long on Windows and takes two
+/// seconds on a USB stick. Then neither the time nor the size tells of the second one.
+#[test]
+fn a_change_within_one_tick_of_the_clock_stays() {
+    let tree = Tree::new(&["a = 1"]);
+    let before = seen(&tree, "a");
+    let time = fs::metadata(tree.at("a")).unwrap().modified().unwrap();
+    tree.write("a", "2");
+    let file = OpenOptions::new().write(true).open(tree.at("a")).unwrap();
+    file.set_modified(time).unwrap();
+    drop(file);
+    let result = save(&tree, "a", &before, "mine");
+    assert!(matches!(
+        result,
+        Err(RewriteError::Untouched(ChangeError::Changed))
+    ));
+    assert_eq!(text(&tree, "a"), "2");
+    assert_count(&tree, 1);
+}
+
 #[test]
 fn a_new_file_never_replaces_one() {
     let tree = Tree::new(&["a = 1", "folder/"]);

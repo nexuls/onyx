@@ -59,7 +59,7 @@ pub fn rewrite(path: &AbsPath, seen: &Seen, content: &[u8]) -> Result<Seen, Rewr
     }
     let (new, beside) = hidden_copy(&real, content)?;
     let left = if beside {
-        exchange(&real, &old, new)?
+        exchange(&real, &old, new, seen)?
     } else {
         Some(new)
     };
@@ -116,6 +116,7 @@ fn exchange(
     real: &Path,
     old: &File,
     new: NamedTempFile,
+    content: &Seen,
 ) -> Result<Option<NamedTempFile>, RewriteError> {
     use std::os::unix::fs::MetadataExt as _;
 
@@ -136,7 +137,9 @@ fn exchange(
     // From here on the hidden name holds the old file. It is only deleted when
     // that is certainly the one we wanted to replace.
     let taken = std::fs::symlink_metadata(&hidden);
-    if !taken.is_ok_and(|taken| Stamp::new(real, &taken).is_unchanged(&before)) {
+    let is_same = taken.is_ok_and(|taken| Stamp::new(real, &taken).is_unchanged(&before))
+        && AbsPath::parse(&hidden).is_ok_and(|it| content.is_current(&it).unwrap_or(false));
+    if !is_same {
         // Somebody wrote to it, or put another one there, after we looked.
         return Err(match swap() {
             Ok(()) => ChangeError::Changed.into(),
@@ -158,7 +161,12 @@ fn exchange(
 /// tags of macOS and the access rules of Windows.
 #[cfg(not(target_os = "linux"))]
 #[allow(clippy::unnecessary_wraps, reason = "the same on every system")]
-fn exchange(_: &Path, _: &File, new: NamedTempFile) -> Result<Option<NamedTempFile>, RewriteError> {
+fn exchange(
+    _: &Path,
+    _: &File,
+    new: NamedTempFile,
+    _: &Seen,
+) -> Result<Option<NamedTempFile>, RewriteError> {
     Ok(Some(new))
 }
 

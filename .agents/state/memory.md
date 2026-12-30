@@ -107,6 +107,7 @@ Things that surprised us and would cost time again. One short entry each: the fa
 - **Without any screen, Onyx keeps running on Linux** and shows nothing. That it runs is no proof of a window; the driver is. (Seen 2026-12-29)
 - **Tests for one system break Clippy on the others.** An import or helper that only a `#[cfg(unix)]` test uses is unused on Windows, and `Repo::script`, `Tree::chmod` and `Tree::link` do not exist there. To find this on Linux, replace `cfg(unix)` by `cfg(any())` in a copy of the tests and run Clippy. (Seen 2026-12-29)
 - **Windows says "access denied" where others say more:** when a folder has the name of a new file, when a file that somebody has open is replaced, and when a folder is renamed while something in it is watched. Its trash and that of macOS cannot be read, so undo cannot bring anything back from there. (Seen 2026-12-29)
+- **The time of a file does not tell that it is unchanged:** two writes within one tick (about 16 ms on Windows, 2 s on FAT) share it. Where a mistake loses data, compare the content (found 2026-12-30 in `Seen::is_current`).
 - **zsh asks questions in a home without `.zshrc`,** so commands typed in a terminal are lost. Give a throwaway home an empty one. (Seen 2026-12-29)
 
 ## Speed
