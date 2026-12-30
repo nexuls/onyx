@@ -15,7 +15,7 @@ Read this before touching any code that creates, changes, moves or removes files
 
 ## Primitives
 
-All destructive work goes through these `onyx-fs` functions. Slices do not call `std::fs` write functions; clippy's `disallowed-methods` enforces that.
+All destructive work goes through these `onyx-fs` functions. Slices do not call `std::fs` write functions; clippy's `disallowed-methods` enforces that. Onyx itself is replaced only by `own_program.rs`: the new program is written beside the old one, then renamed over it, so there is always a whole one.
 
 | Primitive | Linux | macOS | Windows |
 | --- | --- | --- | --- |
