@@ -18,6 +18,7 @@ mod error;
 mod feed;
 mod git;
 mod history;
+mod insight;
 mod known;
 mod look;
 mod looks;
@@ -57,6 +58,10 @@ pub use git::Git;
 pub use history::{
     BLOCK, Block, Commit, Committer, Details, GraphLine, GraphRow, History, HistoryOf, Hue, Owner,
     Part, Passing, Reference, Search,
+};
+pub use insight::{
+    Bucket, Contribution, Day, Gathered, Gathering, Hotspot, Insight, Kind, Language, Lines,
+    Person, Report, Scope, Spoken, Timeline, Totals, Worked,
 };
 pub use known::{Draft, Known};
 pub use look::{FindGit, Look};

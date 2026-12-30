@@ -4,13 +4,15 @@
 //! command. Each one names what it wants in full, because the settings of the
 //! repository can change what git does by default, up to starting programs.
 
-use std::ffi::{OsStr, OsString};
+use std::ffi::OsString;
 
 use crate::os_bytes::os_string;
 use crate::{BranchName, CommitId, HistoryOf};
 
 mod files;
+mod history;
 mod merging;
+mod numbers;
 
 pub use files::Files;
 pub use merging::Merging;
@@ -80,6 +82,14 @@ pub enum Read {
     /// parents, other than in the history of a folder or file. In that of a file its name
     /// follows, after a line break and ended by NUL.
     History(HistoryOf),
+    /// How many commits led to this one, with itself.
+    CommitCount(CommitId),
+    /// All commits that led to this one, with the lines that came and went in each file. For
+    /// [`Insight`](crate::Insight), which knows the format.
+    Numbers(CommitId),
+    /// How many lines each file has in a commit: the number, a zero and the path, between
+    /// tabs, each ended by NUL. There is a `-` for files that are no text.
+    LineCounts(CommitId),
     /// What a commit changed, compared with its first parent.
     Commit(CommitId),
     /// A commit itself: the fields of [`History`](Self::History), then who committed it with
@@ -139,6 +149,15 @@ const BRANCHES: &str = "--format=%(refname)%00%(symref)%00%(objectname)%00%(crea
      %(upstream)%00%(HEAD)%00%(worktreepath)%00";
 /// Everything that commits are found by.
 const NAMED: [&str; 4] = ["--branches", "--remotes", "--tags", "--"];
+const MESSAGE: [&str; 7] = [
+    "log",
+    "--no-show-signature",
+    "--no-patch",
+    "--no-color",
+    "--encoding=UTF-8",
+    "--format=%B",
+    "--max-count=1",
+];
 const STASH: &str = "--format=%H%x00%P%x00%ct%x00%gs";
 const COMMIT: &str = "--format=%H%x00%P%x00%an%x00%ae%x00%at%x00%s%x00%D";
 const COMMIT_WITH_MESSAGE: &str =
@@ -176,7 +195,7 @@ impl Read {
                 "refs/remotes/",
                 "refs/tags/",
             ],
-            Self::OnlyIn(branch) => return only_in(branch),
+            Self::OnlyIn(branch) => return history::only_in(branch),
             Self::Adrift => [&LOG[..], &[COMMIT, "HEAD", "--not"], &NAMED].concat(),
             Self::PushTarget(branch) => {
                 // Not a name of git, if it is no text on Windows. Then nothing is found.
@@ -201,17 +220,7 @@ impl Read {
                 id.as_str(),
                 "refs/remotes/",
             ],
-            Self::Message(id) => vec![
-                "log",
-                "--no-show-signature",
-                "--no-patch",
-                "--no-color",
-                "--encoding=UTF-8",
-                "--format=%B",
-                "--max-count=1",
-                id.as_str(),
-                "--",
-            ],
+            Self::Message(id) => [&MESSAGE[..], &[id.as_str(), "--"]].concat(),
             Self::NewFiles => vec!["ls-files", "-z", "--others", "--exclude-standard"],
             Self::Files(files) => files.arguments(),
             // It would run the hook for changes of the index.
@@ -231,7 +240,12 @@ impl Read {
             }
             Self::Unstaged => [&["diff"], &DIFF[..]].concat(),
             Self::Staged => [&["diff", "--cached"], &DIFF[..]].concat(),
-            Self::History(of) => return history(of).into_iter().map(Into::into).collect(),
+            Self::History(of) => {
+                return history::arguments(of).into_iter().map(Into::into).collect();
+            }
+            Self::CommitCount(id) => vec!["rev-list", "--count", id.as_str(), "--"],
+            Self::Numbers(id) => numbers::of_commits(id),
+            Self::LineCounts(id) => numbers::of_files(id),
             Self::Commit(id) => {
                 // Merges could be shown by merging again, with programs of the
                 // repository.
@@ -250,49 +264,4 @@ impl Read {
         };
         words.into_iter().map(OsString::from).collect()
     }
-}
-
-/// Without the branch itself, which would otherwise count as another one.
-fn only_in(branch: &BranchName) -> Vec<OsString> {
-    let name = os_string(branch.as_bytes()).unwrap_or_else(|| "?".into());
-    let with = |before: &str| {
-        let mut word = OsString::from(before);
-        word.push(&name);
-        word
-    };
-    let mut words: Vec<_> = LOG.iter().map(OsString::from).collect();
-    words.extend([COMMIT.into(), with("refs/heads/"), "--not".into()]);
-    words.extend(["HEAD".into(), with("--exclude=")]);
-    words.extend(NAMED.iter().map(OsString::from));
-    words
-}
-
-fn history(of: &HistoryOf) -> Vec<&OsStr> {
-    // Not all references: stashes and notes are commits too, but no history.
-    let (which, path): (&[&str], _) = match of {
-        HistoryOf::AllBranches => (&["--topo-order", "--branches", "--remotes", "--tags"], None),
-        HistoryOf::CurrentBranch => (&["--topo-order"], None),
-        // The user can have following as a default, which works for files only.
-        HistoryOf::Folder(path) => (&["--no-follow"], Some(path)),
-        // With the name that the file had in each commit. Merges have no list of files, and
-        // could otherwise be made again to get one, with programs of the repository.
-        HistoryOf::File(path) => (
-            &["--follow", "--name-only", "--diff-merges=off"],
-            Some(path),
-        ),
-    };
-    let names_only = matches!(of, HistoryOf::File(_));
-    let log = LOG.into_iter();
-    let log: Vec<_> = log
-        .filter(|word| !(names_only && *word == "--no-patch"))
-        .collect();
-    let words = [
-        &log[..],
-        &[COMMIT, "--decorate=full"],
-        which,
-        &["HEAD", "--"],
-    ]
-    .concat();
-    let path = path.map(|path| path.as_path().as_os_str());
-    words.into_iter().map(OsStr::new).chain(path).collect()
 }
