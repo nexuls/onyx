@@ -58,16 +58,16 @@ async fn commits_are_sent_and_fetched(cx: &mut TestAppContext) {
     shown.wait_for("Push", cx);
     shown.repo.commit("Second");
     shown.wait_for("0 files changed, 1 to push", cx);
-    shown.click("Push", 1, cx);
+    shown.click_for_server("Push", cx);
     shown.wait_for("0 files changed", cx);
 
     let other = Repo::new();
     other.git(&["pull", "--quiet", place, "main"]);
     other.commit("Third");
     other.git(&["push", "--quiet", place, "main"]);
-    shown.click("Fetch", 1, cx);
+    shown.click_for_server("Fetch", cx);
     shown.wait_for("0 files changed, 1 to pull", cx);
-    shown.click("Pull", 1, cx);
+    shown.click_for_server("Pull", cx);
     shown.wait_for("0 files changed", cx);
     let count = shown.repo.git(&["rev-list", "--count", "HEAD"]);
     assert_eq!(count, b"3\n");

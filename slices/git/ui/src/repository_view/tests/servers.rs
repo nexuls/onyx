@@ -19,7 +19,7 @@ async fn commits_go_to_the_server_and_come_from_there(cx: &mut TestAppContext) {
         let count = shown.repo.git(&["rev-list", "--count", place]);
         String::from_utf8(count).unwrap().trim().to_owned()
     };
-    shown.click("Push", 1, cx);
+    shown.click_for_server("Push", cx);
     shown.wait("the second commit there", cx, |_, _| {
         count("origin/main") == "2"
     });
@@ -32,7 +32,7 @@ async fn commits_go_to_the_server_and_come_from_there(cx: &mut TestAppContext) {
     let view = shown.view.clone();
     view.update(cx, |view, cx| view.show(Part::History, cx));
     shown.wait_for("Fetch", cx);
-    shown.click("Fetch", 1, cx);
+    shown.click_for_server("Fetch", cx);
     let behind = |cx: &App| {
         let Whereabouts::In(model) = view.read(cx).model.read(cx).whereabouts() else {
             return 0;
@@ -42,6 +42,6 @@ async fn commits_go_to_the_server_and_come_from_there(cx: &mut TestAppContext) {
         distance.map_or(0, |distance| distance.behind)
     };
     shown.wait("a commit to pull", cx, |_, cx| behind(cx) == 1);
-    shown.click("Pull", 1, cx);
+    shown.click_for_server("Pull", cx);
     shown.wait("the third commit here", cx, |_, _| count("main") == "3");
 }

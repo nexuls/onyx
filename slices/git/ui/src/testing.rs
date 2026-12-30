@@ -128,6 +128,16 @@ impl<V: Render> Shown<V> {
         mouse.run_until_parked();
     }
 
+    /// Clicks on a button for the server. What git did last can be seen a moment before its
+    /// program has ended, and until then one button stops it and the others do nothing.
+    #[track_caller]
+    pub(crate) fn click_for_server(&self, label: &str, cx: &mut TestAppContext) {
+        self.wait("the end of the work before", cx, |window, _| {
+            window.try_find_by_label("Stop").is_none()
+        });
+        self.click(label, 1, cx);
+    }
+
     pub(crate) fn press(&self, keys: &str, cx: &mut TestAppContext) {
         cx.simulate_keystrokes(self.window, keys);
         self.draw(cx);
