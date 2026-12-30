@@ -64,10 +64,13 @@ impl Installed {
 
 #[cfg(test)]
 mod tests {
+    #[cfg(target_os = "linux")]
     use onyx_testkit::Tree;
 
     use super::*;
 
+    // There are none elsewhere, and Windows writes a path that was looked up in another way.
+    #[cfg(target_os = "linux")]
     #[test]
     fn only_our_own_image_counts() {
         let tree = Tree::new(&[
