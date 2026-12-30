@@ -18,6 +18,20 @@ fn guests(cx: &mut TestAppContext) -> Entity<Sharing> {
     cx.update(|cx| crate::sharing::guests(cx)).unwrap()
 }
 
+/// Guests change nothing before the audience sees the slide. No window is drawn by itself
+/// here, so that takes until the talk no longer waits for one. When that begins depends on
+/// the picture of the slide.
+#[track_caller]
+fn wait_until_seen(cx: &mut TestAppContext) {
+    let start = Instant::now();
+    while !cx.update(|cx| crate::sharing::is_seen(cx)) {
+        assert!(start.elapsed() < Duration::from_secs(20), "never seen");
+        cx.executor().advance_clock(Duration::from_millis(50));
+        cx.run_until_parked();
+        std::thread::sleep(Duration::from_millis(2));
+    }
+}
+
 #[gpui_kit::test]
 async fn a_guest_with_control_changes_the_slide_for_the_audience(cx: &mut TestAppContext) {
     let tree = Tree::new(&[]);
@@ -25,8 +39,7 @@ async fn a_guest_with_control_changes_the_slide_for_the_audience(cx: &mut TestAp
     let (window, _shell) = begin(&tree, cx).await;
     click(window, "Remote control", cx);
     wait_for_label(window, "The link as a QR code", cx);
-    // No window is drawn by itself here, so the talk waits until it counts as seen.
-    cx.executor().advance_clock(Duration::from_secs(3));
+    wait_until_seen(cx);
     let sharing = guests(cx);
     cx.update(|cx| knock(&sharing, 1, "Mira", cx));
     click(window, "Admit Mira", cx);
@@ -52,8 +65,7 @@ async fn what_a_guest_draws_is_seen_by_the_audience(cx: &mut TestAppContext) {
     let sharing = guests(cx);
     cx.update(|cx| knock(&sharing, 1, "Mira", cx));
     click(window, "Admit Mira", cx);
-    // No window is drawn by itself here, so the talk waits until it counts as seen.
-    cx.executor().advance_clock(Duration::from_secs(3));
+    wait_until_seen(cx);
     let write = Touch::Write {
         at: Place(2000, 2000),
         words: Written::parse("Look here"),

@@ -41,7 +41,8 @@ pub(super) fn wait_for_label(window: AnyWindowHandle, label: &str, cx: &mut Test
     wait_until(label, cx, |cx| {
         let found = cx.update_window(window, |_, window, cx| {
             window.draw(cx).clear(cx);
-            window.try_find_by_label(label).is_some()
+            // Two parts of a page can say the same.
+            !window.find_all_by_label(label).is_empty()
         });
         found.unwrap()
     });

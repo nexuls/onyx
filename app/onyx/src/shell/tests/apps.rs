@@ -63,10 +63,18 @@ pub(super) fn are_listed(shell: &Shell, cx: &App) -> bool {
 
 #[track_caller]
 fn wait_for_apps(shell: &Entity<Shell>, cx: &mut TestAppContext) {
+    wait("the apps", cx, |cx| {
+        cx.update(|cx| are_listed(shell.read(cx), cx))
+    });
+}
+
+/// Apps are found and started elsewhere, which takes a moment.
+#[track_caller]
+fn wait(what: &str, cx: &mut TestAppContext, done: impl Fn(&mut TestAppContext) -> bool) {
     let start = Instant::now();
-    while !cx.update(|cx| are_listed(shell.read(cx), cx)) {
+    while !done(cx) {
         cx.run_until_parked();
-        assert!(start.elapsed() < Duration::from_secs(10), "no apps");
+        assert!(start.elapsed() < Duration::from_secs(10), "never: {what}");
         std::thread::sleep(Duration::from_millis(2));
     }
 }
@@ -84,22 +92,23 @@ async fn files_open_with_the_chosen_app(cx: &mut TestAppContext) {
     wait_for_apps(&shell, cx);
     // Onyx itself is on top, and then the usual app of the system.
     press(window, "down down enter", cx);
-    cx.run_until_parked();
-    assert!(tree.at("Notes 2").exists());
+    wait("the app", cx, |_| tree.at("Notes 2").exists());
     // The files have the keys again.
     assert!(cx.update(|cx| shell.read(cx).content().is_none()));
     wait_for_status(&shell, "2 items selected, 2 bytes", cx);
 
-    press(window, "home shift-enter", cx);
+    // The last one, since the folder that was just made may be on top by now.
+    press(window, "end shift-enter", cx);
     wait_for_apps(&shell, cx);
     press(window, "down down down enter", cx);
-    cx.run_until_parked();
-    cx.update_window(window, |_, window, cx| {
-        window.draw(cx).clear(cx);
-        let title = "Writer could not be opened";
-        assert!(window.try_find_by_label(title).is_some());
-    })
-    .unwrap();
+    let title = "Writer could not be opened";
+    wait(title, cx, |cx| {
+        cx.update_window(window, |_, window, cx| {
+            window.draw(cx).clear(cx);
+            window.try_find_by_label(title).is_some()
+        })
+        .unwrap()
+    });
 }
 
 #[gpui_kit::test]

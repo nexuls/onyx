@@ -91,6 +91,12 @@ pub(crate) fn guests(cx: &App) -> Option<Entity<Sharing>> {
     }
 }
 
+/// Whether the audience sees the slide that is on.
+#[cfg(test)]
+pub(crate) fn is_seen(cx: &App) -> bool {
+    matches!(cx.try_global(), Some(Now::Presenting(it)) if it.read(cx).talk.is_seen(cx))
+}
+
 /// Ends the sharing of the presentation, if there is one, and gives what tells the guests.
 fn finish(cx: &mut App) -> Option<Task<()>> {
     if !cx.has_global::<Now>() {

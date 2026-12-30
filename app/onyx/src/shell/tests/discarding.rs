@@ -48,12 +48,35 @@ fn wait_for_files(repo: &Repo, wanted: &str, cx: &mut TestAppContext) {
     }
 }
 
+/// Waits until all three files are back, for Onyx as well: the job has ended, and its list
+/// moves no more. Until then a click can miss, or choose something that is about to go.
+#[track_caller]
+fn wait_for_list(
+    window: AnyWindowHandle,
+    shell: &Entity<Shell>,
+    has_staged: bool,
+    cx: &mut TestAppContext,
+) {
+    wait_until("list with all files", cx, |cx| {
+        let is_busy = shell.read(cx).transfers.read(cx).is_busy();
+        let shown = cx.update_window(window, |_, window, cx| {
+            window.draw(cx).clear(cx);
+            let has = |label| window.try_find_by_label(label).is_some();
+            has("x, changed")
+                && has("in/gone, deleted")
+                && has("new, not under version control")
+                && has("Take all back") == has_staged
+        });
+        !is_busy && shown.unwrap()
+    });
+}
+
 #[gpui_kit::test]
 async fn changes_go_to_the_trash_and_come_back(cx: &mut TestAppContext) {
     let repo = repo();
-    let (window, _shell) = open(repo.path(), cx).await;
+    let (window, shell) = open(repo.path(), cx).await;
     press(window, main_key!("alt-g"), cx);
-    wait_for_label(window, "x, changed", cx);
+    wait_for_list(window, &shell, true, cx);
     click(window, "Discard all changes", cx);
     // What is staged stays, and is what the file has now.
     wait_for_files(&repo, "M  x\n", cx);
@@ -68,6 +91,7 @@ async fn changes_go_to_the_trash_and_come_back(cx: &mut TestAppContext) {
     assert_eq!(read(&repo, "new").unwrap(), "one\n");
 
     // The same with keys, for one file.
+    wait_for_list(window, &shell, true, cx);
     click(window, "new, not under version control", cx);
     press(window, "delete", cx);
     wait_for_files(&repo, "MM x\n D in/gone\n", cx);
@@ -78,14 +102,7 @@ async fn changes_go_to_the_trash_and_come_back(cx: &mut TestAppContext) {
     // Also if no file is left in the list.
     repo.git(&["reset", "--quiet"]);
     wait_for_files(&repo, " M x\n D in/gone\n?? new\n", cx);
-    // Nothing is staged any more, so the list moves up, and a click could miss it.
-    wait_until("list without staged files", cx, |cx| {
-        let staged = cx.update_window(window, |_, window, cx| {
-            window.draw(cx).clear(cx);
-            window.try_find_by_label("Take all back").is_some()
-        });
-        !staged.unwrap()
-    });
+    wait_for_list(window, &shell, false, cx);
     click(window, "new, not under version control", cx);
     click(window, "Discard all changes", cx);
     wait_for_files(&repo, "", cx);

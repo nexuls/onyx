@@ -48,14 +48,19 @@ impl Tree {
     }
 
     /// Everything inside, sorted, as `a/b = content`, `folder/` or `link -> to`.
+    /// What goes away in the meantime may be missing, since tests look while Onyx works.
     #[must_use]
     pub fn list(&self) -> Vec<String> {
         fn walk(folder: &std::path::Path, before: &str, found: &mut Vec<String>) {
-            for entry in fs::read_dir(folder).expect("a folder").flatten() {
+            for entry in fs::read_dir(folder).into_iter().flatten().flatten() {
                 let name = format!("{before}{}", entry.file_name().to_string_lossy());
-                let kind = entry.file_type().expect("a type");
+                let Ok(kind) = entry.file_type() else {
+                    continue;
+                };
                 if kind.is_symlink() {
-                    let to = fs::read_link(entry.path()).expect("a link");
+                    let Ok(to) = fs::read_link(entry.path()) else {
+                        continue;
+                    };
                     found.push(format!("{name} -> {}", to.display()));
                 } else if kind.is_dir() {
                     found.push(format!("{name}/"));

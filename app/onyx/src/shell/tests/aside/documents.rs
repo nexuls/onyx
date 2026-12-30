@@ -3,6 +3,7 @@
 use onyx_preview::testing::{FakeOffice, pdf, read_here, set_office, slides};
 
 use super::*;
+use crate::shell::dialog::Content;
 
 fn tree() -> Tree {
     read_here();
@@ -40,6 +41,16 @@ async fn a_document_opens_on_the_card_and_in_a_tab(cx: &mut TestAppContext) {
     look.keys("end space");
     look.wait_until_shows("Quick preview");
     look.wait_until_shows("Page 1");
+    // The page beside the files has that name as well.
+    let start = Instant::now();
+    while !look.cx.update(|cx| match look.shell.read(cx).content() {
+        Some(Content::QuickPreview(_, reader)) => reader.read(cx).is_settled(cx),
+        _ => false,
+    }) {
+        assert!(start.elapsed() < Duration::from_secs(10), "no card");
+        std::thread::sleep(Duration::from_millis(2));
+        look.pass(10);
+    }
     // Without a click, the keys of the card reach the document.
     look.keys("ctrl-f 0");
     assert!(look.shows("Find in the document"));
