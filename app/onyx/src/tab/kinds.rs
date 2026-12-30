@@ -23,6 +23,7 @@ impl TabView {
             | Self::Start(_)
             | Self::Visit(_)
             | Self::Repository(_)
+            | Self::Insight(_)
             | Self::History(_)
             | Self::Changes { .. } => None,
         }
@@ -39,6 +40,7 @@ impl TabView {
             | Self::Start(_)
             | Self::Visit(_)
             | Self::Repository(_)
+            | Self::Insight(_)
             | Self::History(_)
             | Self::Changes { .. } => None,
         }
@@ -55,6 +57,7 @@ impl TabView {
             | Self::Start(_)
             | Self::Visit(_)
             | Self::Repository(_)
+            | Self::Insight(_)
             | Self::History(_)
             | Self::Changes { .. } => None,
         }
@@ -71,6 +74,7 @@ impl TabView {
             | Self::Start(_)
             | Self::Visit(_)
             | Self::Repository(_)
+            | Self::Insight(_)
             | Self::History(_)
             | Self::Changes { .. } => None,
         }
@@ -87,6 +91,7 @@ impl TabView {
             | Self::Terminal(_)
             | Self::Start(_)
             | Self::Repository(_)
+            | Self::Insight(_)
             | Self::History(_)
             | Self::Changes { .. } => None,
         }
@@ -104,6 +109,7 @@ impl TabView {
             | Self::Start(_)
             | Self::Visit(_)
             | Self::Repository(_)
+            | Self::Insight(_)
             | Self::History(_)
             | Self::Changes { .. } => None,
         }

@@ -3,7 +3,7 @@
 use gpui_kit::{App, Entity};
 use onyx_core::AbsPath;
 use onyx_git::DiffOf;
-use onyx_git_ui::{RepositoryPage, Subject};
+use onyx_git_ui::{InsightPage, RepositoryPage, Subject};
 use onyx_workbench::TabContent;
 use onyx_workbench_ui::{TabLabel, TabState};
 
@@ -21,6 +21,7 @@ impl TabView {
             Self::Start(view) => TabContent::Start(view.read(cx).folder().clone()),
             Self::Visit(view) => TabContent::Visit(view.read(cx).folder().clone()),
             Self::Repository(view) => TabContent::Repository(repository_of(view, cx).clone()),
+            Self::Insight(view) => TabContent::Insight(insight_of(view, cx).clone()),
             Self::History(view) => match view.read(cx).subject().clone() {
                 Subject::File(file) => TabContent::FileHistory(file),
                 Subject::Folder(folder) => TabContent::FolderHistory(folder),
@@ -77,6 +78,7 @@ impl TabView {
             Self::Start(_) => label::of_start(),
             Self::Visit(view) => label::of_visit(view.read(cx).title()),
             Self::Repository(view) => label::of_repository(repository_of(view, cx)),
+            Self::Insight(view) => label::of_insight(insight_of(view, cx)),
             Self::History(view) => label::of_history(view.read(cx).subject().path()),
             Self::Changes { view, kept } => {
                 let view = view.read(cx);
@@ -99,4 +101,10 @@ const fn passing(kept: bool) -> TabState {
 fn repository_of<'a>(view: &Entity<RepositoryPage>, cx: &'a App) -> &'a AbsPath {
     let view = view.read(cx);
     view.root(cx).unwrap_or_else(|| view.folder(cx))
+}
+
+/// The same for an insight.
+fn insight_of<'a>(view: &Entity<InsightPage>, cx: &'a App) -> &'a AbsPath {
+    let view = view.read(cx);
+    view.root(cx).unwrap_or_else(|| view.folder())
 }

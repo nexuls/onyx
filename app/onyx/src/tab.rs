@@ -11,7 +11,9 @@ use onyx_browse_ui::BrowseView;
 use onyx_core::AbsPath;
 use onyx_editor_ui::EditorView;
 use onyx_git::{CommitId, DiffOf, RepoPath};
-use onyx_git_ui::{ChangesView, Layout, PathHistory, Repositories, RepositoryPage, Subject};
+use onyx_git_ui::{
+    ChangesView, InsightPage, Layout, PathHistory, Repositories, RepositoryPage, Subject,
+};
 use onyx_player_ui::{PlayerView, Start};
 use onyx_preview_ui::ViewerView;
 use onyx_terminal::Program;
@@ -62,6 +64,8 @@ pub(crate) enum TabView {
     Visit(Entity<VisitView>),
     /// The changes and the history of a repository.
     Repository(Entity<RepositoryPage>),
+    /// Who wrote a repository, in what and when.
+    Insight(Entity<InsightPage>),
     /// The commits that changed a file or folder.
     History(Entity<PathHistory>),
     /// A commit, or what is not committed.
@@ -135,6 +139,10 @@ impl TabView {
                 }
             },
             TabContent::Repository(folder) => page(folder, window, cx),
+            TabContent::Insight(folder) => {
+                let (folder, all) = (folder.clone(), repositories.clone());
+                Self::Insight(cx.new(|cx| InsightPage::new(folder, all, window, cx)))
+            }
             TabContent::File(file) => {
                 let file = file.clone();
                 Self::File {
@@ -199,6 +207,7 @@ impl TabView {
             | Self::Start(_)
             | Self::Visit(_)
             | Self::Repository(_)
+            | Self::Insight(_)
             | Self::History(_) => false,
         }
     }
@@ -249,6 +258,7 @@ impl Focusable for TabView {
             Self::Start(view) => view.focus_handle(cx),
             Self::Visit(view) => view.focus_handle(cx),
             Self::Repository(view) => view.focus_handle(cx),
+            Self::Insight(view) => view.focus_handle(cx),
             Self::History(view) => view.focus_handle(cx),
             Self::Changes { view, .. } => view.focus_handle(cx),
         }
@@ -266,6 +276,7 @@ impl Render for TabView {
             Self::Start(view) => view.clone().into_any_element(),
             Self::Visit(view) => view.clone().into_any_element(),
             Self::Repository(view) => view.clone().into_any_element(),
+            Self::Insight(view) => view.clone().into_any_element(),
             Self::History(view) => view.clone().into_any_element(),
             Self::Changes { view, .. } => view.clone().into_any_element(),
         }

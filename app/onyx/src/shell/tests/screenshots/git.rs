@@ -61,6 +61,7 @@ fn is_ready(shell: &Shell, cx: &App) -> bool {
     let shown = match tab {
         TabView::Repository(view) => view.read(cx).is_settled(cx),
         TabView::Changes { view, .. } => view.read(cx).is_settled(cx),
+        TabView::Insight(view) => view.read(cx).is_settled(cx),
         TabView::History(view) => view.read(cx).is_settled(cx),
         TabView::Folder(_)
         | TabView::File { .. }

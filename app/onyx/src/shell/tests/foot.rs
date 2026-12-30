@@ -11,7 +11,7 @@ use super::transfers::press;
 use super::*;
 
 /// Whether something with this name is in the line.
-fn has(window: AnyWindowHandle, label: &str, cx: &mut TestAppContext) -> bool {
+pub(super) fn has(window: AnyWindowHandle, label: &str, cx: &mut TestAppContext) -> bool {
     cx.run_until_parked();
     cx.update_window(window, |_, window, cx| {
         window.draw(cx).clear(cx);

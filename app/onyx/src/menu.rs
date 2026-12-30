@@ -11,7 +11,7 @@ use onyx_apps_ui::OpenWith;
 use onyx_browse_ui::{BrowseView, Open, OpenInNewTab, QuickPreview, Refresh, Rename, SelectAll};
 use onyx_editor_ui::EditText;
 use onyx_geode_ui::{OpenInGeode, OpenLine, RenameLine, TreeView};
-use onyx_git_ui::{OpenRepository, ShowHistory};
+use onyx_git_ui::{OpenInsight, OpenRepository, ShowHistory};
 use onyx_places_ui::TogglePin;
 use onyx_properties_ui::ShowProperties;
 use onyx_terminal_ui::OpenShell;
@@ -125,9 +125,11 @@ fn with_history(menu: PopupMenu) -> PopupMenu {
     menu.command("Show history", IconName::RotateCcwClock, ShowHistory)
 }
 
-/// About the whole repository, whatever is chosen, so it is the last one.
+/// About the whole repository, whatever is chosen, so they are the last ones.
 fn with_git(menu: PopupMenu) -> PopupMenu {
+    let insight = IconName::ChartNoAxesCombined;
     menu.command("Open Git view", IconName::GitBranch, OpenRepository)
+        .command("Git insight", insight, OpenInsight)
 }
 
 /// Always the last one, as everywhere.

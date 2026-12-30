@@ -2,11 +2,11 @@
 //!
 //! Each of them has at most one tab. Opening it again shows that one.
 
-use gpui_kit::{App, Context, Entity, Window};
+use gpui_kit::{App, AppContext as _, Context, Entity, Window};
 use onyx_core::AbsPath;
 use onyx_git_ui::{
-    ChangesEvent, ChangesView, Choice, Layout, PathHistory, RepositoryEvent, RepositoryPage,
-    Subject,
+    ChangesEvent, ChangesView, Choice, InsightEvent, InsightPage, Layout, PathHistory,
+    RepositoryEvent, RepositoryPage, Subject,
 };
 use onyx_workbench::TabContent;
 
@@ -30,6 +30,44 @@ impl Files {
         // Without one, the tab says that there is none.
         let folder = root.unwrap_or_else(|| self.folder(cx));
         self.show_only_once(&TabContent::Repository(folder), window, cx);
+    }
+
+    /// Shows who wrote the repository around a folder, in what and when.
+    pub(crate) fn open_insight(
+        &mut self,
+        folder: &AbsPath,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let links = self.links.get(&self.current(cx).entity_id());
+        let versions = links.and_then(|links| links.versions.as_ref());
+        let root = versions.and_then(|versions| versions.root(cx));
+        if let Some(root) = root.filter(|_| self.folder(cx) == *folder) {
+            self.show_insight(root, window, cx);
+            return;
+        }
+        // The folder can lie deep in the repository, or have one of its own. Only its top
+        // folder says whether there is a tab already.
+        let folder = folder.clone();
+        let look = cx.background_spawn(async move { top_folder(folder) });
+        cx.spawn_in(window, async move |files, cx| {
+            let folder = look.await;
+            // Fails only while the window closes.
+            let _ = files.update_in(cx, |files, window, cx| {
+                files.show_insight(folder, window, cx);
+            });
+        })
+        .detach();
+    }
+
+    /// The same for the top folder of a repository.
+    pub(crate) fn show_insight(
+        &mut self,
+        root: AbsPath,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.show_only_once(&TabContent::Insight(root), window, cx);
     }
 
     /// Shows the commits that changed a file or folder.
@@ -64,6 +102,7 @@ impl Files {
             | TabView::Start(_)
             | TabView::Visit(_)
             | TabView::Repository(_)
+            | TabView::Insight(_)
             | TabView::History(_)
             | TabView::Changes { .. } => None,
         }
@@ -180,6 +219,16 @@ impl Files {
         }
     }
 
+    pub(super) fn on_insight_event(
+        &mut self,
+        _: &Entity<InsightPage>,
+        InsightEvent::HistoryWanted(file): &InsightEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.open_history(Subject::File(file.clone()), window, cx);
+    }
+
     pub(super) fn on_file_wanted<V>(
         &mut self,
         _: &Entity<V>,
@@ -208,10 +257,25 @@ impl Files {
     }
 }
 
+/// The nearest folder with a repository, or else the folder itself. Its tab says then that
+/// there is none. Blocks.
+fn top_folder(folder: AbsPath) -> AbsPath {
+    let around = std::iter::successors(Some(folder.clone()), AbsPath::parent);
+    let mut around = around.filter(|folder| {
+        let data = folder.as_path().join(".git");
+        data.symlink_metadata().is_ok()
+    });
+    around.next().unwrap_or(folder)
+}
+
 /// Looks for a repository that was made or changed unnoticed.
 pub(super) fn look_again(tab: &Entity<TabView>, cx: &mut App) {
     match tab.read(cx) {
         TabView::Repository(view) => {
+            let view = view.clone();
+            view.update(cx, |view, cx| view.look_again(cx));
+        }
+        TabView::Insight(view) => {
             let view = view.clone();
             view.update(cx, |view, cx| view.look_again(cx));
         }

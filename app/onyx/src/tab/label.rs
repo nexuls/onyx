@@ -116,6 +116,14 @@ pub(super) fn of_repository(folder: &AbsPath) -> TabLabel {
     }
 }
 
+/// The folder, with the sign for numbers about it.
+pub(super) fn of_insight(folder: &AbsPath) -> TabLabel {
+    TabLabel {
+        icon: IconName::ChartNoAxesCombined.into(),
+        ..of_repository(folder)
+    }
+}
+
 /// The file or folder, with the sign for what was before.
 pub(super) fn of_history(path: &AbsPath) -> TabLabel {
     TabLabel {

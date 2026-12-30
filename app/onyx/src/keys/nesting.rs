@@ -20,6 +20,7 @@ const PATHS: &[&[&str]] = &[
     &["GitRepository", "GitHistory", "GitDiff"],
     &["GitRepository", "GitBranches"],
     &["GitRepository", "GitStashes"],
+    &["GitInsight", "GitPeople"],
     &["Viewer", "Document"],
     &["Viewer", "Cells"],
     &["Viewer", "Prose"],

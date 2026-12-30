@@ -257,7 +257,7 @@ async fn the_git_view_opens_from_the_path_and_from_the_menu(cx: &mut TestAppCont
     press(window, "ctrl-tab", cx);
     assert_eq!(tabs(&shell, cx).1, 0);
 
-    // In the menu it is the last one, below a line.
+    // In the menu it is below a line, above "Git insight".
     let mut mouse = VisualTestContext::from_window(window, cx);
     let row = mouse.update(|window, _| window.find_by_label("x").bounds().center());
     mouse.simulate_mouse_down(row, MouseButton::Right, Modifiers::default());

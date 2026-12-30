@@ -35,6 +35,7 @@ mod geodes;
 mod git;
 mod guests;
 mod history;
+mod insight;
 mod passage;
 mod pins;
 #[cfg(unix)]

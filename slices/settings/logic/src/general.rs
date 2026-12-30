@@ -85,6 +85,8 @@ onyx_fs::stored! {
         foot_activity: bool = true, "sidebar activity";
         /// Whether it tells there how much room is left.
         foot_space: bool = true, "sidebar free space";
+        /// Whether the insight of a repository can be opened there.
+        foot_insight: bool = true, "sidebar insight";
         /// Whether light and dark can be switched there.
         foot_brightness: bool = true, "sidebar brightness";
         /// Whether the list of shortcuts can be opened there.

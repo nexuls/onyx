@@ -9,6 +9,7 @@ use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, App, Context, Entity, FocusHandle, Focusable as _, StyleRefinement, Window, div,
 };
+use onyx_core::AbsPath;
 use onyx_geode_ui::TreeView;
 use onyx_git_ui::{Choice, Part, RepositoryEvent, RepositoryView};
 use onyx_ui::tokens::space;
@@ -78,6 +79,23 @@ impl Shell {
         } else {
             self.with_files(window, cx, Files::open_repository);
         }
+    }
+
+    /// Shows who wrote the repository, in a tab also in Geode.
+    pub(super) fn open_insight(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let folder = self.folder_in_question(window, cx);
+        self.open_insight_of(&folder, window, cx);
+    }
+
+    pub(super) fn open_insight_of(
+        &mut self,
+        folder: &AbsPath,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.with_files(window, cx, |files, window, cx| {
+            files.open_insight(folder, window, cx);
+        });
     }
 
     pub(super) fn on_repository_event(

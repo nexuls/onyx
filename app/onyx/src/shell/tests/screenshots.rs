@@ -22,6 +22,7 @@ mod editing;
 mod foot;
 mod geode;
 mod git;
+mod insight;
 #[cfg(unix)]
 mod properties;
 mod quick;

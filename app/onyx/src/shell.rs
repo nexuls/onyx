@@ -170,7 +170,6 @@ impl Shell {
         let focus_lost = cx.on_focus_lost(window, |shell, window, cx| {
             shell.focus_top(window, cx);
         });
-        let sidebar = memory.read(cx).sidebar();
         let bars = Bars::new(repositories.clone(), questions.clone(), cx);
         let sources = Sources {
             appearance: appearance.clone(),
@@ -178,6 +177,7 @@ impl Shell {
             transfers: transfers.clone(),
             questions: questions.clone(),
             bell: bars.bell.clone(),
+            repositories: repositories.clone(),
         };
         let mut shell = Self {
             foot: Foot::below(cx.weak_entity(), sources, cx),
@@ -229,8 +229,8 @@ impl Shell {
             home,
             questions,
             appearance,
-            sidebar_shown: if sidebar.is_open() { 1.0 } else { 0.0 },
-            sidebar,
+            sidebar_shown: f32::from(memory.read(cx).sidebar().is_open()),
+            sidebar: memory.read(cx).sidebar(),
             memory,
             dialog: None,
             stage: None,

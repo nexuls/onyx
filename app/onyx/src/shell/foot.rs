@@ -10,6 +10,7 @@ use gpui_kit::prelude::*;
 use gpui_kit::{App, Context, Entity, SharedString, Subscription, WeakEntity, Window, div, px};
 use onyx_appearance_ui::AppearanceModel;
 use onyx_core::AbsPath;
+use onyx_git_ui::{FolderModel, OpenInsight, Repositories};
 use onyx_places_ui::PlacesView;
 use onyx_player_ui::PlayerView;
 use onyx_settings::General;
@@ -31,6 +32,7 @@ pub(super) struct Sources {
     pub(super) transfers: Entity<TransferModel>,
     pub(super) questions: Entity<TransferView>,
     pub(super) bell: Entity<Bell>,
+    pub(super) repositories: Entity<Repositories>,
 }
 
 pub(super) struct Foot {
@@ -38,6 +40,9 @@ pub(super) struct Foot {
     sources: Sources,
     /// The one on screen, whose drive counts.
     folder: Option<AbsPath>,
+    /// The repository around it.
+    repository: Option<Entity<FolderModel>>,
+    has_repository: bool,
     activity: Option<Activity>,
     film: Option<Playing>,
     _changes: [Subscription; 5],
@@ -95,6 +100,8 @@ impl Foot {
             shell,
             sources,
             folder: None,
+            repository: None,
+            has_repository: false,
             activity: None,
             film: None,
             _changes: changes,
@@ -105,10 +112,26 @@ impl Foot {
 
     /// Another folder is on screen.
     pub(super) fn set_folder(&mut self, folder: AbsPath, cx: &mut Context<Self>) {
-        if self.folder.as_ref() != Some(&folder) {
-            self.folder = Some(folder);
-            cx.notify();
+        if self.folder.as_ref() == Some(&folder) {
+            return;
         }
+        if let Some(repository) = &self.repository {
+            repository.update(cx, |model, cx| model.go_to(folder.clone(), cx));
+        } else {
+            let all = self.sources.repositories.clone();
+            let repository = cx.new(|cx| FolderModel::new(folder.clone(), all, cx));
+            // It tells of each change in the repository, which is nothing here.
+            cx.observe(&repository, |foot, repository, cx| {
+                let is_there = repository.read(cx).root(cx).is_some();
+                if std::mem::replace(&mut foot.has_repository, is_there) != is_there {
+                    cx.notify();
+                }
+            })
+            .detach();
+            self.repository = Some(repository);
+        }
+        self.folder = Some(folder);
+        cx.notify();
     }
 
     /// Another player may be the one that plays.
@@ -154,6 +177,22 @@ impl Foot {
             }))
     }
 
+    /// Who wrote what is on screen, and when.
+    fn insight_button(cx: &Context<Self>) -> impl IntoElement + use<> {
+        icon_button("foot-insight", IconName::ChartNoAxesCombined, Room::Bar)
+            .accessibility_label("Git insight")
+            .tooltip(with_key("Git insight", &OpenInsight, cx))
+            .on_click(cx.listener(|foot, _, window, cx| {
+                let Some(folder) = foot.folder.clone() else {
+                    return;
+                };
+                // Fails only while the window closes.
+                let _ = foot.shell.update(cx, |shell, cx| {
+                    shell.open_insight_of(&folder, window, cx);
+                });
+            }))
+    }
+
     fn keys_button(cx: &Context<Self>) -> impl IntoElement + use<> {
         icon_button("foot-keys", IconName::Keyboard, Room::Bar)
             .accessibility_label("Show keyboard shortcuts")
@@ -196,6 +235,9 @@ impl Render for Foot {
                     .children(middle),
             )
             .children(bell)
+            .children(
+                (general.foot_insight && self.has_repository).then(|| Self::insight_button(cx)),
+            )
             .children((general.foot_brightness).then(|| self.brightness_button(cx)))
             .children((general.foot_keys).then(|| Self::keys_button(cx)))
     }

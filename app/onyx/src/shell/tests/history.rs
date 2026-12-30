@@ -18,7 +18,7 @@ fn repo() -> Repo {
     repo
 }
 
-fn right_click(window: AnyWindowHandle, label: &str, cx: &mut TestAppContext) {
+pub(super) fn right_click(window: AnyWindowHandle, label: &str, cx: &mut TestAppContext) {
     wait_for_label(window, label, cx);
     let mut mouse = VisualTestContext::from_window(window, cx);
     let place = mouse.update(|window, _| window.find_by_label(label).bounds().center());
@@ -27,9 +27,9 @@ fn right_click(window: AnyWindowHandle, label: &str, cx: &mut TestAppContext) {
     mouse.run_until_parked();
 }
 
-/// Chooses the third command from below.
+/// Chooses the fourth command from below.
 fn choose_history(window: AnyWindowHandle, cx: &mut TestAppContext) {
-    press(window, "up up up enter", cx);
+    press(window, "up up up up enter", cx);
 }
 
 /// What the current tab shows, once it was read.
