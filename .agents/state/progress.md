@@ -8,10 +8,17 @@ Newest entry first. Each entry says what changed, how it was checked, and what w
 
 ## Log
 
+### 2026-12-30: A change that moving could delete
+
+- **Fixed:** moving a file to another drive deleted the original although another program had written to it after the copy, if that had the same length and the same time. A file that was younger than ten seconds when its copy began is now compared with the copy before it goes, and stays if they differ. Older files are not read twice, because any later write gives them another time.
+- **`Original`** in `onyx-fs` is the only way to remove what was moved. A finished copy gives it only if the source may go. Comparing can be paused and cancelled.
+- **Checked:** `cargo xtask check`, a test with the time set by hand that fails without the comparison, moves between two real volumes in the tests, and Clippy for Windows on `onyx-fs`.
+- **Not checked:** real FAT drives and network drives.
+
 ### 2026-12-30: A change that saving could overwrite
 
 - **Fixed:** saving a text overwrote what another program had written, if that had the same length and the same time as what Onyx had read. The clock of files is coarse, so two quick writes can look like one. Now the content is always compared, also of the old file after both were exchanged. Found by a test on Windows that failed by chance, and shown on Linux with a time set by hand.
-- **Left open:** moving a file to another drive, see [upcoming](upcoming.md#bugs).
+- **Left open:** moving a file to another drive, fixed in the entry above.
 
 ### 2026-12-30: Tests under load
 

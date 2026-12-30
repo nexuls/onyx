@@ -7,10 +7,11 @@
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, Read as _, Write as _};
 use std::ops::ControlFlow;
+use std::time::SystemTime;
 
 use onyx_core::AbsPath;
 
-use super::{ChangeError, Stamp, attributes, rename};
+use super::{ChangeError, Original, Stamp, attributes, rename};
 
 /// How much is copied between two looks at whether to go on.
 const CHUNK: usize = 4 << 20;
@@ -27,8 +28,8 @@ pub enum Copying {
 /// A finished copy.
 #[derive(Clone, Debug)]
 pub struct Copied {
-    /// What the source was while it was read.
-    pub source: Stamp,
+    /// The source, if the copy is good enough to remove it.
+    pub original: Option<Original>,
     /// The copy.
     pub target: Stamp,
     /// Whether the volume could keep times, permissions and tags.
@@ -52,6 +53,7 @@ pub fn copy_file(
     if !fs::symlink_metadata(from.as_path())?.is_file() {
         return Err(ChangeError::Special);
     }
+    let began = SystemTime::now();
     let mut source = open(from)?;
     let seen = source.metadata()?;
     if !seen.is_file() {
@@ -85,8 +87,10 @@ pub fn copy_file(
     // It has its name, so there is nothing to clean up. Fails only on Windows,
     // over a mark that hides the file.
     let _ = part.keep();
+    let original = (copying == Copying::ToRemove)
+        .then(|| Original::file(from, Stamp::new(from.as_path(), &seen), to, began));
     Ok(Copied {
-        source: Stamp::new(from.as_path(), &seen),
+        original,
         target: Stamp::of(to)?,
         kept_all,
     })

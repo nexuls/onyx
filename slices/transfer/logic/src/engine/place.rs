@@ -147,7 +147,7 @@ impl Engine<'_> {
             if self.report.journal.0.len() > line {
                 self.report.journal.0.remove(line);
             }
-            if self.remove_carried() {
+            if self.remove_carried()? {
                 self.report.journal.moved(from, to);
             }
         }

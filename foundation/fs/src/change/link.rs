@@ -6,7 +6,7 @@ use std::path::Path;
 
 use onyx_core::AbsPath;
 
-use super::{ChangeError, Copied, Stamp};
+use super::{ChangeError, Copied, Original, Stamp};
 
 /// Makes a link that leads to `target`, under a name that must be free.
 ///
@@ -30,7 +30,7 @@ pub fn copy_link(from: &AbsPath, to: &AbsPath) -> Result<Copied, ChangeError> {
     let is_folder = || fs::metadata(from.as_path()).is_ok_and(|target| target.is_dir());
     link(&leads_to, to, is_folder)?;
     Ok(Copied {
-        source,
+        original: Some(Original::link(from, source, leads_to)),
         target: Stamp::of(to)?,
         kept_all: true,
     })

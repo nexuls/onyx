@@ -13,7 +13,7 @@ use std::ops::ControlFlow;
 
 use onyx_core::{AbsPath, NonEmpty};
 
-use super::{ChangeError, Stamp};
+use super::ChangeError;
 
 #[cfg(windows)]
 mod held;
@@ -67,19 +67,6 @@ use tree::delete_item;
 
 #[cfg(windows)]
 use held::delete_item;
-
-/// Removes a file or link that was copied to another volume, but only if it is
-/// still the one that was copied.
-///
-/// # Errors
-///
-/// Fails when it has changed, or the system refuses.
-pub fn remove_moved_file(path: &AbsPath, copied: &Stamp) -> Result<(), ChangeError> {
-    if !Stamp::of(path)?.is_unchanged(copied) || copied.is_folder() {
-        return Err(ChangeError::Changed);
-    }
-    Ok(fs::remove_file(path.as_path())?)
-}
 
 /// Removes a folder that is empty, as after everything in it was moved.
 ///

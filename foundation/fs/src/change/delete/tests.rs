@@ -78,15 +78,11 @@ fn it_can_be_stopped() {
 }
 
 #[test]
-fn a_moved_file_goes_only_if_it_did_not_change() {
-    let tree = Tree::new(&["a = 1", "folder/x"]);
-    let file = path(&tree, "a");
-    let stamp = Stamp::of(&file).unwrap();
-    tree.write("a", "new text");
-    let result = remove_moved_file(&file, &stamp);
-    assert!(matches!(result, Err(ChangeError::Changed)));
-    remove_moved_file(&file, &Stamp::of(&file).unwrap()).unwrap();
-    assert!(!tree.at("a").exists());
+fn only_an_empty_folder_is_removed_as_one() {
+    let tree = Tree::new(&["folder/x"]);
     let full = remove_empty_folder(&path(&tree, "folder"));
     assert!(matches!(full, Err(ChangeError::Exists)));
+    tree.remove("folder/x");
+    remove_empty_folder(&path(&tree, "folder")).unwrap();
+    assert!(!tree.at("folder").exists());
 }

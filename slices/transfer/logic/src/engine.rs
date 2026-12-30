@@ -7,7 +7,7 @@ use std::ops::ControlFlow;
 use std::time::{Duration, Instant};
 
 use onyx_core::{AbsPath, EntryKind, EntryName};
-use onyx_fs::{ChangeError, Stamp, Trash, read_folder};
+use onyx_fs::{ChangeError, Original, Trash, read_folder};
 use onyx_jobs::{Job, Worker};
 
 use crate::conflict::Policy;
@@ -43,6 +43,12 @@ struct Cancelled;
 
 type Step<T = ()> = Result<T, Cancelled>;
 
+/// What has arrived on another volume.
+enum Carried {
+    Item(Original),
+    Folder(AbsPath),
+}
+
 struct Engine<'a> {
     worker: &'a Worker<Progress, Conflict, Answer, Report>,
     trash: Trash,
@@ -52,7 +58,7 @@ struct Engine<'a> {
     told: Option<Instant>,
     /// What was copied to another volume and will be removed here, folders after
     /// their content.
-    carried: Vec<(AbsPath, Stamp)>,
+    carried: Vec<Carried>,
 }
 
 impl<'a> Engine<'a> {

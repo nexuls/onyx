@@ -8,7 +8,7 @@ Read this before touching any code that creates, changes, moves or removes files
 2. **Delete means trash.** Permanent deletion is a separate command that needs `ConfirmedDelete`, or `ConfirmedErase` for what is in the trash. Putting something back never replaces what has its name now. If a volume has no trash, ask; do not fall back to permanent deletion.
 3. **No half-written files under the final name.** Write to a temporary sibling, then rename into place.
 4. **Let the OS decide, not a prior check.** Use exclusive operations. "Check that it is absent, then write" is a race.
-5. **A move across volumes is copy, verify, then remove the source,** file by file. A file is removed only after its copy is complete and only if it did not change meanwhile. Whatever fails stays at its source.
+5. **A move across volumes is copy, verify, then remove the source,** file by file. A file is removed only after its copy is complete and only if it did not change meanwhile. Size and time show a change, except for two writes in one tick of the clock, so a file that was younger than ten seconds when its copy began is compared with the copy before it goes. Whatever fails stays at its source.
 6. **Never follow symlinks when deleting or changing permissions recursively.** Remove the link, not its target.
 7. **Cancel is safe at any point.** Remove the temporary file in progress, keep completed files, and report both.
 8. **Nothing is hidden.** Skipped or failed items appear in the job summary by name.

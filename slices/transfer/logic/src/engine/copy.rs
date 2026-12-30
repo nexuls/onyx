@@ -6,25 +6,34 @@ use onyx_core::{AbsPath, EntryKind};
 use onyx_fs::{ChangeError, Copying, Stamp, copy_file, copy_link, read_folder};
 
 use super::place::{Placed, Trip, Way};
-use super::{Cancelled, Engine, Step, kind_of};
+use super::{Cancelled, Carried, Engine, Step, kind_of};
 use crate::Reason;
 
 impl Engine<'_> {
     /// Removes the sources of finished copies. Returns whether all are gone.
-    pub(super) fn remove_carried(&mut self) -> bool {
+    pub(super) fn remove_carried(&mut self) -> Step<bool> {
         let mut all = true;
-        for (path, stamp) in std::mem::take(&mut self.carried) {
-            let removed = if stamp.is_folder() {
-                onyx_fs::remove_empty_folder(&path)
-            } else {
-                onyx_fs::remove_moved_file(&path, &stamp)
+        for carried in std::mem::take(&mut self.carried) {
+            let (path, removed) = match carried {
+                Carried::Folder(path) => {
+                    let removed = onyx_fs::remove_empty_folder(&path);
+                    (path, removed)
+                }
+                Carried::Item(original) => {
+                    let path = original.path().clone();
+                    (path, original.remove(&mut || self.worker.go_on()))
+                }
             };
-            if let Err(error) = removed {
-                self.report.problem(&path, error);
-                all = false;
+            match removed {
+                Ok(()) => {}
+                Err(ChangeError::Stopped) => return Err(Cancelled),
+                Err(error) => {
+                    self.report.problem(&path, error);
+                    all = false;
+                }
             }
         }
-        all
+        Ok(all)
     }
 
     pub(super) fn copy_one(
@@ -58,7 +67,7 @@ impl Engine<'_> {
             self.report.journal.created(to);
         }
         if trip.way == Way::Carry {
-            self.carried.push((from.clone(), copied.source));
+            self.carried.extend(copied.original.map(Carried::Item));
         }
         self.progress(from, |progress| progress.done.items += 1);
         Ok(Ok(()))
@@ -70,14 +79,11 @@ impl Engine<'_> {
         to: &AbsPath,
         trip: Trip,
     ) -> Step<Result<(), ChangeError>> {
-        let created = Stamp::of(from).and_then(|stamp| {
-            onyx_fs::create_folder(to)?;
-            Ok(stamp)
-        });
-        let stamp = match created {
-            Ok(stamp) => stamp,
-            Err(error) => return Ok(Err(error)),
-        };
+        // Looked at first, so that nothing is made for a folder that is gone.
+        let created = Stamp::of(from).and_then(|_| onyx_fs::create_folder(to));
+        if let Err(error) = created {
+            return Ok(Err(error));
+        }
         if trip.recorded {
             self.report.journal.created(to);
         }
@@ -90,7 +96,7 @@ impl Engine<'_> {
         self.report.plainer += u64::from(!onyx_fs::finish_folder(from, to));
         if trip.way == Way::Carry {
             // After its content, so that it is empty when its turn comes.
-            self.carried.push((from.clone(), stamp));
+            self.carried.push(Carried::Folder(from.clone()));
         }
         self.progress(from, |progress| progress.done.items += 1);
         Ok(Ok(()))
