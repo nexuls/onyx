@@ -210,6 +210,7 @@ Things that surprised us and would cost time again. One short entry each: the fa
 - **An AppImage passes its variables on** (`APPDIR`, `APPIMAGE`, `ARGV0`, `OWD`). A program started from one believes it is the same image, so take them away, and check that our own program lies within `APPDIR`. (Seen 2026-12-30)
 - **Menus of text fields are those of the system on Windows** (`TrackPopupMenuEx` in GPUI Kit). While one is open, tasks of the main thread wait, also the driver. (Read, 2026-12-30)
 - **Names that begin with a dot are not hidden on Windows,** so a test that puts one into the open folder has another first file there. (Seen 2026-12-30)
+- **GPUI waits only 200 ms for `on_app_quit`,** then the process ends, whatever is still going on. What must be done has to block there, as `updates::end_after` does. (Seen 2026-12-30: the first update on Windows never started its installer)
 - **A test that plays a server needs `set_nodelay`,** or each answer waits 40 ms. (Seen 2026-12-29)
 
 ## User preferences

@@ -8,6 +8,13 @@ Newest entry first. Each entry says what changed, how it was checked, and what w
 
 ## Log
 
+### 2026-12-30: The first update on Windows did not come back
+
+- **Versions 0.1.0 and 0.1.1-test.1 are released.** The user updated from one to the other: on Linux it worked, on Windows Onyx ended and nothing followed.
+- **Cause, very likely:** GPUI gives the last tasks 200 ms. Writing about 20 files and starting an installer that is first checked for viruses takes longer. Shown on Linux with slow writing: the new version never started.
+- **Fixed:** the end waits until everything is written, up to 10 s, and starts the installer before the process goes (`end_after`). Open tabs could have been lost for the same reason at every end.
+- **Not checked yet:** on Windows. Copies of 0.1.0 and 0.1.1-test.1 still have the fault, so there the next version has to be installed by hand.
+
 ### 2026-12-30: What the bug hunt on Windows found
 
 - **The top of the window works** with the real mouse: "New tab", dragging, minimise, maximise. The next step, closing, failed because of the hunt: it had moved the window so far to the right that the button left the small screen.

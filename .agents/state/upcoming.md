@@ -23,7 +23,8 @@ Every feature is built. What is left is looking at it:
 Built, [0025](../decisions/0025-updates.md), and tried on Linux with a server on this computer.
 
 - [x] 1. The user made the key with `packaging/make-key.sh`, and `key.der` is committed
-- [ ] 2. The first release, then a test version, and the update from one to the other on Windows and Linux
+- [x] 2. The first release, then a test version, and the update from one to the other on Linux
+- [ ] 3. The same on Windows. Onyx did not come back there, see [progress](progress.md). Install the next version by hand, then update from that to another one
 
 ## Also: [M2 transfer](../plans/m2-transfer.md#still-open)
 
