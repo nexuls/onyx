@@ -1,6 +1,7 @@
 //! Starts other programs and lets go of them.
 
 use std::io;
+use std::path::Path;
 use std::process::{Child, Command};
 
 /// Starts a program that lives on by itself, also after Onyx has ended.
@@ -9,6 +10,21 @@ pub(crate) fn launch(mut command: Command) -> io::Result<()> {
     let program = command.get_program().to_string_lossy().into_owned();
     forget(command.spawn()?, program);
     Ok(())
+}
+
+/// Starts a program after which Onyx ends: its own next version, or the installer of that.
+///
+/// # Errors
+///
+/// Returns the error of the operating system.
+pub fn start_program(program: &Path, arguments: &[&str]) -> io::Result<()> {
+    let mut command = Command::new(program);
+    command.args(arguments);
+    // They are about the AppImage that runs now, and would be wrong for the next one.
+    for name in ["APPDIR", "APPIMAGE", "ARGV0", "OWD"] {
+        command.env_remove(name);
+    }
+    launch(command)
 }
 
 /// Waits for the end elsewhere. On Unix a program that nobody waits for would
