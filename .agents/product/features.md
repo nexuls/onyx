@@ -110,6 +110,7 @@ Milestones are described in the [roadmap](../plans/roadmap.md).
 | PRV-13 | Open supported files in a tab, with everything their viewer can do. Onyx is the default app for them, changed per type in "Open with" or the properties | M7 | building |
 | PRV-14 | Present PDFs and slides: full screen, laser, black screen, grid, drawing on slides, speaker view (see TLK-01). PDFs, slides and other documents | M7 | done |
 | PRV-15 | Slides (pptx, ppt, odp) with their notes, through LibreOffice | M7 | done |
+| PRV-16 | APKs, AppImages and Windows programs show their own icon | M8 | planned |
 
 ## Guests in a talk (`guests`)
 
@@ -221,7 +222,7 @@ Planned in [M12](../plans/m12-shared-pdf.md), after M11. The first two are usefu
 | ARC-02 | Create zip, tar.zst, tar.gz and 7z | M8 | planned |
 | ARC-03 | Browse inside an archive like a folder | M8 | planned |
 | ARC-04 | Password-protected zip and 7z | M8 | planned |
-| ARC-05 | Extract RAR, if licensing allows | later | later |
+| ARC-05 | Extract RAR | M8 | planned |
 
 ## Search (`search`)
 

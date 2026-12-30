@@ -94,6 +94,21 @@ The user put it before M5. Everything is built. What is left is trying it with r
 
 The other tasks are in the plan.
 
+## Next as well: [M8 archives](../plans/m8-archives.md)
+
+Planned, and tried with prototypes. **Next step:** the streaming answer of `confined`.
+
+- [x] 1. Prototypes: a helper with a pipe is fast enough, [0027](../decisions/0027-archives.md)
+- [ ] 2. Reading
+- [ ] 3. A safe way in
+- [ ] 4. Extracting
+- [ ] 5. Passwords for reading
+- [ ] 6. Compressing
+- [ ] 7. Looking inside
+- [ ] 8. Icons of apps: APK, AppImage, EXE
+- [ ] 9. RAR
+- [ ] 10. Together
+
 ## Waiting for the user
 
 - [Guests in a talk](../plans/m11-guests.md): deploy the page with the cards, the numbers of the connection, the signals and the drawings (`web/meeting/README.md`). The user has tried the one before on `onyx.nexul.in`. Still to try: [task 4](../plans/m11-guests.md#4-guests-in-the-browser) with a phone on mobile data, in the network of a college or company, and in Safari.

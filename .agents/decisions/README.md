@@ -32,6 +32,7 @@ Do not rewrite an accepted decision. Write a new one, and mark the old one `Supe
 | [0024](0024-linux-and-windows.md) | Linux and Windows, without macOS | Accepted | user; that its code stays: agent |
 | [0025](0025-updates.md) | Updates from inside the app, signed, with a test channel | Accepted | Asking twice and the test channel: user; how: agent |
 | [0026](0026-profiles.md) | Pictures of authors from the site of the repository | Accepted | Pictures everywhere: user; how, and on at first: agent |
+| [0027](0027-archives.md) | A locked helper unpacks archives, and the app writes the files | Accepted | A tab of its own, and RAR: user; how: agent |
 
 "Agent" marks a default the user has not reviewed in detail. Raise it again if it causes friction.
 

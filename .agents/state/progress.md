@@ -8,6 +8,14 @@ Newest entry first. Each entry says what changed, how it was checked, and what w
 
 ## Log
 
+### 2026-12-30: Archives are planned
+
+- **[M8](../plans/m8-archives.md) has a plan.** A locked helper unpacks into a pipe, the app checks names and writes, and `transfer` gives the final names, so questions and undo are the usual ones.
+- **Looked up:** versions, licenses and security reports of the libraries. Most reports are about their own functions for extracting, which Onyx will not call.
+- **Decided by the user:** a tab of its own, RAR for reading, and Enter looks inside. New wish: APKs, AppImages and the like show their own icon (PRV-16).
+- **Tried with prototypes, which are deleted:** unpacking through a helper and a pipe is as fast as without, [0027](../decisions/0027-archives.md). The icon of an AppImage was read, and that of an APK found with `aapt2`.
+- **Not checked yet:** the prototype had no lock and no checks of names. Nothing ran on Windows, no RAR was read, and no icon of an EXE. Nothing of the app is built.
+
 ### 2026-12-30: Git insight, and pictures of authors
 
 - **Git insight** (GIT-15) is a tab about a repository: overview, contributors, languages and activity, for all time or the last year, 90 or 30 days. The menu of files and folders, `Ctrl+Alt+I`, and a button at the foot of the sidebar lead there, in Onyx and in Geode. It only reads. The CLI `git-stats` of the user was the inspiration.

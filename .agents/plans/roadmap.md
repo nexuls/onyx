@@ -13,7 +13,7 @@ Milestones are ordered so the app is usable as early as possible and data safety
 | M6 Properties | Permissions, details and volume control | [plan](m6-properties.md) |
 | M5 Remote | Browse and copy over SFTP, S3 and FTP | below |
 | M7 Preview | See any common file without opening it, present slides, and play films | [plan](m7-preview.md), [player](m7-player.md) |
-| M8 Archives | Create, extract and browse archives | below |
+| M8 Archives | Create, extract and browse archives | [plan](m8-archives.md) |
 | M9 Find and customise | Search, palette, settings | below |
 | M10 Release | Windows parity, packages, translations | below |
 | M11 Guests in a talk | The speaker view in a tab, controlled from elsewhere by Onyx or a browser | [plan](m11-guests.md) |
@@ -87,9 +87,9 @@ The user put this milestone before M5 on 2026-12-26. The numbers stay as they ar
 
 **Exit:** extract and create zip and tar.zst archives.
 
-- Extraction must refuse entries that escape the target (`../`, absolute paths, links pointing outside), and must limit expansion to stop archive bombs.
-- Extract to a temporary folder, then move into place through `transfer`'s safe primitives.
-- The preview of an archive lists what is in it (PRV-10).
+Steps, limits and questions are in the [plan](m8-archives.md).
+
+**Main risk:** an archive that writes outside of its folder.
 
 ## M9: Find and customise
 
