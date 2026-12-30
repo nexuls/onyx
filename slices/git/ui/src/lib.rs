@@ -11,6 +11,7 @@ mod actions;
 mod beside;
 mod branches_view;
 mod changes_view;
+mod chart;
 mod choice;
 mod choice_row;
 mod commit_box;
@@ -20,6 +21,7 @@ mod file_list;
 mod folder;
 mod ground;
 mod history_view;
+mod insight_page;
 mod letter;
 mod numbers;
 mod origin;
@@ -36,8 +38,8 @@ mod testing;
 mod words;
 
 pub use actions::{
-    FILES as FILES_KEYS, OpenRepository, REPOSITORY as REPOSITORY_KEYS, ShowHistory, init,
-    shortcuts,
+    FILES as FILES_KEYS, OpenInsight, OpenRepository, REPOSITORY as REPOSITORY_KEYS, ShowHistory,
+    init, shortcuts,
 };
 pub use changes_view::{ChangesEvent, ChangesView, Layout};
 pub use choice::Choice;
@@ -46,6 +48,7 @@ pub use faces::{ReadPicture, show_faces};
 pub use folder::FolderModel;
 pub use ground::Ground;
 pub use history_view::{HistoryEvent, HistoryView};
+pub use insight_page::{InsightEvent, InsightPage, InsightPart};
 pub use path_history::{PathHistory, Subject};
 pub use repositories::{Next, Question, Repositories, RepositoriesEvent, Restorer, Wanted};
 pub use repository_page::RepositoryPage;

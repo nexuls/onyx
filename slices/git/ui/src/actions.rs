@@ -17,6 +17,10 @@ pub const REPOSITORY: &str = "GitRepository";
 pub(crate) const BRANCHES: &str = "GitBranches";
 /// Set on what was put aside, with its field.
 pub(crate) const STASHES: &str = "GitStashes";
+/// Set on the insight of a repository.
+pub(crate) const INSIGHT: &str = "GitInsight";
+/// Set on its list of people.
+pub(crate) const PEOPLE: &str = "GitPeople";
 /// Set on a diff.
 pub(crate) const DIFF: &str = "GitDiff";
 /// Set on its commits, but not on the search.
@@ -27,6 +31,8 @@ actions!(
     [
         /// Shows the changes and the history of the repository around here.
         OpenRepository,
+        /// Shows who wrote the repository around here, in what and when.
+        OpenInsight,
         /// Shows the commits that changed what is chosen.
         ShowHistory,
         PreviousCommit,
@@ -94,6 +100,7 @@ pub fn init(cx: &mut App) {
     cx.bind_keys([
         KeyBinding::new(main_key!("alt-g"), OpenRepository, None),
         KeyBinding::new(main_key!("shift-h"), ShowHistory, None),
+        KeyBinding::new(main_key!("alt-i"), OpenInsight, None),
     ]);
     let commits = Some(COMMITS);
     // The field would take this one for itself.
@@ -163,6 +170,7 @@ pub fn init(cx: &mut App) {
         KeyBinding::new("space", StageEntry, files),
         KeyBinding::new(discard, DiscardEntry, files),
     ]);
+    bind_insight(cx);
     let repository = Some(REPOSITORY);
     cx.bind_keys([
         KeyBinding::new(main_key!("alt-b"), ShowBranches, repository),
@@ -193,6 +201,17 @@ pub fn init(cx: &mut App) {
     ]);
 }
 
+fn bind_insight(cx: &mut App) {
+    let people = Some(PEOPLE);
+    cx.bind_keys([
+        KeyBinding::new("up", PreviousEntry, people),
+        KeyBinding::new("down", NextEntry, people),
+        KeyBinding::new("home", FirstEntry, people),
+        KeyBinding::new("end", LastEntry, people),
+        KeyBinding::new("f5", ReadAgain, Some(INSIGHT)),
+    ]);
+}
+
 /// The commands of this slice, in words.
 #[must_use]
 pub fn shortcuts() -> Vec<ShortcutGroup> {
@@ -201,10 +220,12 @@ pub fn shortcuts() -> Vec<ShortcutGroup> {
             title: "Git",
             shortcuts: vec![
                 Shortcut::new("Show the changes and the history", OpenRepository),
+                Shortcut::new("Show who wrote it, in what and when", OpenInsight),
                 Shortcut::new("Show the history of the chosen file or folder", ShowHistory),
                 Shortcut::new("Read everything again", ReadAgain),
-                Shortcut::new("Previous or next changed file", PreviousEntry).and(NextEntry),
-                Shortcut::new("First or last changed file", FirstEntry).and(LastEntry),
+                Shortcut::new("Previous or next changed file or person", PreviousEntry)
+                    .and(NextEntry),
+                Shortcut::new("First or last changed file or person", FirstEntry).and(LastEntry),
                 Shortcut::new("Show what changed in the file", OpenEntry),
                 Shortcut::new("Stage the file, or take it back", StageEntry),
                 Shortcut::new("Discard the changes of the file", DiscardEntry),

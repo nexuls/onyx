@@ -16,7 +16,7 @@ use std::time::Duration;
 use gpui_kit::prelude::*;
 use gpui_kit::{App, Global, ImageSource, Pixels, RenderImage, SharedString, Task, div, img};
 use onyx_core::AbsPath;
-use onyx_git::{About, Account, CommitId, Looks, Profiles, Repository, Told, Who};
+use onyx_git::{About, Account, CommitId, Looks, Profile, Profiles, Repository, Told, Who};
 use onyx_ui::{ActiveSettings as _, ActiveStrata as _, ToHsla as _};
 
 /// Makes a picture out of a file that nobody trusts. `None` if it is none.
@@ -48,6 +48,7 @@ struct People {
 /// Somebody who has a profile.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Known {
+    pub(crate) account: Option<Account>,
     pub(crate) picture: Option<Arc<RenderImage>>,
 }
 
@@ -86,6 +87,19 @@ pub(crate) fn known(repository: &Repository, who: Somebody<'_>, cx: &App) -> Opt
         email,
         commit: who.commit.cloned(),
     });
+    None
+}
+
+/// What somebody tells about themselves, once that was read.
+pub(crate) fn about(repository: &Repository, account: &Account, cx: &App) -> Option<About> {
+    let store = &cx.try_global::<Faces>()?.0;
+    let mut open = store.open.borrow_mut();
+    let people = people(store, &mut open, repository, cx);
+    if let Some(about) = people.about.get(account) {
+        return about.clone();
+    }
+    people.about.insert(account.clone(), None);
+    people.profiles.ask_about(account.clone());
     None
 }
 
@@ -142,7 +156,7 @@ impl People {
     fn take(&mut self, told: Told, picture: Option<Arc<RenderImage>>) {
         match told {
             Told::Profile(email, profile) => {
-                let known = profile.map(|_| Known { picture });
+                let known = profile.map(|Profile { account, .. }| Known { account, picture });
                 self.known.insert(email, known);
             }
             Told::About(account, about) => {

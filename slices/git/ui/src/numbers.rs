@@ -1,9 +1,11 @@
 //! How many files and lines a change is about, with the colours of what was added and
 //! removed.
 
+use std::ops::Range;
+
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::prelude::*;
-use gpui_kit::{App, Role, div};
+use gpui_kit::{App, HighlightStyle, Hsla, Role, SharedString, StyledText, div};
 use onyx_git::{Changed, Counts, Extent};
 use onyx_ui::tokens::Color;
 use onyx_ui::tokens::{Edited, space};
@@ -77,5 +79,59 @@ impl Numbers {
             .child(files)
             .children(number(self.lines.added, "+", Edited::Added))
             .children(number(self.lines.removed, "−", Edited::Removed))
+    }
+}
+
+/// The colour of what was added or removed, where it can be read on `ground`.
+pub(crate) fn edited_on(ground: Color, edited: Edited, cx: &App) -> Hsla {
+    let palette = cx.strata().palette();
+    palette.readable_on(palette.edited(edited), ground).hsla()
+}
+
+/// A line of words in which counts such as `+120 −8` have their colours.
+pub(crate) fn colored(words: SharedString, ground: Color, cx: &App) -> StyledText {
+    let colors = counts(&words).into_iter().map(|(range, edited)| {
+        let color = Some(edited_on(ground, edited, cx));
+        let style = HighlightStyle {
+            color,
+            ..HighlightStyle::default()
+        };
+        (range, style)
+    });
+    let colors: Vec<_> = colors.collect();
+    StyledText::new(words).with_highlights(colors)
+}
+
+/// Where the counts are. Nothing added or removed is nothing to point at.
+fn counts(words: &str) -> Vec<(Range<usize>, Edited)> {
+    let mut start = 0;
+    let mut found = Vec::new();
+    for word in words.split(' ') {
+        let count = word.trim_end_matches(',');
+        let signed = [('+', Edited::Added), ('−', Edited::Removed)];
+        for (sign, edited) in signed {
+            let number = count.strip_prefix(sign);
+            if number.is_some_and(|number| number.starts_with(|first| matches!(first, '1'..='9'))) {
+                found.push((start..start + count.len(), edited));
+            }
+        }
+        start += word.len() + 1;
+    }
+    found
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn counts_are_found_between_words() {
+        let words = "7 commits, +1,234 −56, 3 Jan";
+        let found = counts(words).into_iter();
+        let found: Vec<_> = found
+            .map(|(range, edited)| (&words[range], edited))
+            .collect();
+        assert_eq!(found, [("+1,234", Edited::Added), ("−56", Edited::Removed)]);
+        assert_eq!(counts("+0 −0, a − b + c"), []);
     }
 }
