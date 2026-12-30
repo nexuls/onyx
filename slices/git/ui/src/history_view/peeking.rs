@@ -4,8 +4,8 @@
 
 use std::time::Duration;
 
-use gpui_kit::{Context, Pixels, SharedString, Task, Window};
-use onyx_git::{Commit, CommitId, Summarizing, WebPage};
+use gpui_kit::{Context, Pixels, Task, Window};
+use onyx_git::{Commit, CommitId, Repository, Summarizing, WebPage};
 
 use super::card::{BESIDE, WIDTH};
 use super::flight::Flight;
@@ -40,8 +40,7 @@ pub(super) struct Peeking {
 /// Everything in a card.
 pub(super) struct Card {
     pub(super) commit: Commit,
-    /// The address of the author, once it is read.
-    pub(super) email: Option<SharedString>,
+    pub(super) repository: Repository,
     /// What follows the subject.
     pub(super) message: Option<Message>,
     pub(super) numbers: Option<Numbers>,
@@ -113,9 +112,7 @@ impl HistoryView {
                 summary.map(|summary| {
                     let body = &summary.details.body;
                     let message = (!body.is_empty()).then(|| Message::new(body));
-                    let email = summary.details.commit.email;
-                    let email = (!email.is_empty()).then(|| SharedString::from(email));
-                    (email, message, Numbers::of(&summary.changed), summary.page)
+                    (message, Numbers::of(&summary.changed), summary.page)
                 })
             });
             // Fails when nobody waits any more.
@@ -128,12 +125,11 @@ impl HistoryView {
             // Fails when the view is gone.
             let _ = view.update(cx, |view, cx| {
                 match answer {
-                    Ok(Ok(Some((email, message, numbers, page)))) => {
+                    Ok(Ok(Some((message, numbers, page)))) => {
                         // It may be shown already, while another one is on its way.
                         let peeking = &mut view.peeking;
                         let mut cards = peeking.coming.iter_mut().chain(&mut peeking.shown);
                         if let Some(card) = cards.find(|card| card.commit.id == read) {
-                            card.email = email;
                             card.message = message;
                             card.numbers = numbers;
                             card.page = page;
@@ -152,7 +148,7 @@ impl HistoryView {
         });
         self.peeking.coming = Some(Card {
             commit,
-            email: None,
+            repository: repository.clone(),
             message: None,
             numbers: None,
             page: None,

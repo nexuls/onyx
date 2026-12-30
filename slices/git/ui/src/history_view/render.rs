@@ -1,6 +1,7 @@
 //! Puts the search, the commits and a line about them together.
 
 use std::ops::Range;
+use std::sync::Arc;
 
 use gpui_kit::assets::IconName;
 use gpui_kit::base::TestSupportExt as _;
@@ -9,7 +10,8 @@ use gpui_kit::component::scroll::ScrollableElement as _;
 use gpui_kit::component::{Icon, Sizable as _};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, Axis, ClickEvent, Context, Role, SharedString, Window, div, px, uniform_list,
+    AnyElement, App, Axis, ClickEvent, Context, RenderImage, Role, SharedString, Window, div, px,
+    uniform_list,
 };
 use jiff::ZonedDateTime;
 use onyx_git::HistoryOf;
@@ -23,6 +25,7 @@ use crate::actions::{
     COMMITS, FirstCommit, HISTORY, LastCommit, LeaveSearch, NextCommit, OpenCommit, PageDown,
     PageUp, PreviousCommit, SearchCommits,
 };
+use crate::faces::{Somebody, known};
 use crate::{Choice, Ground};
 
 impl Render for HistoryView {
@@ -167,7 +170,8 @@ impl HistoryView {
             let rows = self.commits.rows(range).into_iter();
             let rows = rows.map(|(position, commit, graph)| {
                 let date = date_in_words(commit.time, &now).into();
-                (position, commit, Row::new(commit, date, graph))
+                let row = Row::new(commit, date, graph);
+                (position, commit, row.with_picture(self.picture(commit, cx)))
             });
             return rows
                 .map(|(position, commit, row)| self.draw_row(position, commit, row, focused, cx))
@@ -179,9 +183,22 @@ impl HistoryView {
         rows.map(|(position, commit)| {
             let date = date_in_words(commit.time, &now).into();
             let row = Row::new(commit, date, None);
+            let row = row.with_picture(self.picture(commit, cx));
             self.draw_row(position, commit, row, focused, cx)
         })
         .collect()
+    }
+
+    /// Of the author. Not in the sidebar, where a commit has one narrow line.
+    fn picture(&self, commit: &onyx_git::Commit, cx: &App) -> Option<Arc<RenderImage>> {
+        let (repository, _) = self.about.as_ref()?;
+        let who = Somebody {
+            name: &commit.author,
+            email: &commit.email,
+            commit: Some(&commit.id),
+        };
+        let is_wide = self.ground == Ground::Sheet;
+        is_wide.then(|| known(repository, who, cx))??.picture
     }
 
     fn draw_row(

@@ -5,7 +5,7 @@
 
 use std::rc::Rc;
 
-use gpui_kit::{App, AppContext as _, Entity, Global};
+use gpui_kit::{App, AppContext as _, Entity, Global, Task};
 use onyx_browse_ui::{PictureFound, PictureWanted, Pictures};
 use onyx_editor::PictureSource;
 use onyx_preview::{Origin, Reach, Side};
@@ -62,6 +62,18 @@ pub(crate) fn for_texts(cx: &App) -> Option<onyx_editor_ui::Pictures> {
         };
         model.update(cx, |model, cx| model.read_from(origin, cx))
     }))
+}
+
+/// Lets the authors of commits have their pictures. These come from the web, so the same
+/// program makes them as for files that nobody trusts.
+pub(crate) fn show_faces(cx: &mut App) {
+    let read: onyx_git_ui::ReadPicture = Rc::new(|bytes, cx| match model(cx) {
+        Some(model) => model.update(cx, |model, cx| {
+            model.read_from(Origin::Bytes(bytes.to_vec()), cx)
+        }),
+        None => Task::ready(None),
+    });
+    onyx_git_ui::show_faces(onyx_platform::cache_folder(), read, cx);
 }
 
 /// Shows pictures of other files from now on.

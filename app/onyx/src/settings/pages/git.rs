@@ -34,6 +34,17 @@ pub(super) fn sections(view: &SettingsView, cx: &App) -> Vec<Section> {
             ],
         ),
         Section::new(
+            "People",
+            vec![
+                all.switch("Show pictures of authors", at!(profiles))
+                    .about(
+                        "Asks GitHub or GitLab, if the repository comes from there. They get \
+                         the addresses that are written in its commits.",
+                    )
+                    .words("profile avatar insight internet privacy contributors"),
+            ],
+        ),
+        Section::new(
             "Changes",
             vec![
                 all.one_of("Old and new lines", columns, at!(columns))

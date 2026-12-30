@@ -17,6 +17,7 @@ use onyx_ui::{
 };
 
 use super::{ChangesView, Layout};
+use crate::faces::{Somebody, face};
 use crate::numbers::Numbers;
 
 impl ChangesView {
@@ -43,10 +44,7 @@ impl ChangesView {
             .min_w_0()
             .font_weight(FontWeight::MEDIUM)
             .child(title);
-        let facts = self
-            .details
-            .as_ref()
-            .map(|details| Self::facts(details, cx));
+        let facts = self.details.as_ref().map(|details| self.facts(details, cx));
         let body = self
             .details
             .as_ref()
@@ -110,23 +108,24 @@ impl ChangesView {
         })
     }
 
-    /// Who made a commit, when, and its number.
-    fn facts(details: &Details, cx: &Context<Self>) -> [AnyElement; 3] {
+    /// Who made a commit, when, who committed it if that was somebody else, and its number.
+    fn facts(&self, details: &Details, cx: &Context<Self>) -> Vec<AnyElement> {
         let commit = &details.commit;
-        let author = SharedString::from(commit.author.clone());
-        let words = match &*commit.email {
-            "" => author.clone(),
-            email => format!("{author} <{email}>").into(),
+        let author = Somebody {
+            name: &commit.author,
+            email: &commit.email,
+            commit: Some(&commit.id),
         };
-        let author = div()
-            .id("author")
-            .role(Role::Label)
-            .aria_label(words.clone())
-            .test_support()
-            .tooltip(move |window, cx| {
-                gpui_kit::component::tooltip::Tooltip::new(words.clone()).build(window, cx)
-            })
-            .child(author);
+        let author = self.somebody("author", "", author, cx);
+        let committer = details.committer.as_ref().map(|committer| {
+            let who = Somebody {
+                name: &committer.name,
+                email: &committer.email,
+                // They are not its author, by whom the site finds people.
+                commit: None,
+            };
+            self.somebody("committer", "Committed by ", who, cx)
+        });
         let date = div().child(date_in_words(commit.time, &ZonedDateTime::now()));
         let whole = commit.id.as_str().to_owned();
         let id = div()
@@ -147,11 +146,41 @@ impl ChangesView {
                 cx.write_to_clipboard(ClipboardItem::new_string(whole.clone()));
             })
             .child(commit.id.short().to_owned());
-        [
-            author.into_any_element(),
-            date.into_any_element(),
-            id.into_any_element(),
-        ]
+        let mut facts = vec![author, date.into_any_element()];
+        facts.extend(committer);
+        facts.push(id.into_any_element());
+        facts
+    }
+
+    /// Somebody with their picture. The address comes below the pointer.
+    fn somebody(
+        &self,
+        id: &'static str,
+        before: &'static str,
+        who: Somebody<'_>,
+        cx: &Context<Self>,
+    ) -> AnyElement {
+        let source = self.source.as_ref();
+        let repository = source.map(|source| source.model.read(cx).repository());
+        let words = match who.email {
+            "" => format!("{before}{}", who.name),
+            email => format!("{before}{} <{email}>", who.name),
+        };
+        let words = SharedString::from(words);
+        div()
+            .id(id)
+            .role(Role::Label)
+            .aria_label(words.clone())
+            .test_support()
+            .flex()
+            .items_center()
+            .gap(px(6.0))
+            .tooltip(move |window, cx| {
+                gpui_kit::component::tooltip::Tooltip::new(words.clone()).build(window, cx)
+            })
+            .child(face(repository, who, px(18.0), cx))
+            .child(format!("{before}{}", who.name))
+            .into_any_element()
     }
 
     /// How many files and lines have changed. Nothing until that is known.

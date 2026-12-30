@@ -15,6 +15,7 @@ mod choice;
 mod choice_row;
 mod commit_box;
 mod diff_view;
+mod faces;
 mod file_list;
 mod folder;
 mod ground;
@@ -41,6 +42,7 @@ pub use actions::{
 pub use changes_view::{ChangesEvent, ChangesView, Layout};
 pub use choice::Choice;
 pub use diff_view::{Arrangement, DiffEvent, DiffView};
+pub use faces::{ReadPicture, show_faces};
 pub use folder::FolderModel;
 pub use ground::Ground;
 pub use history_view::{HistoryEvent, HistoryView};

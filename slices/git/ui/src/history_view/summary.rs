@@ -18,6 +18,7 @@ use onyx_ui::{ActiveStrata as _, ToHsla as _, moment_in_full, time_ago};
 use super::badges::look;
 use super::message::Message;
 use super::peeking::Card;
+use crate::faces::{Somebody, face};
 
 /// A longer message scrolls.
 const LONGEST_MESSAGE: Pixels = px(220.0);
@@ -59,19 +60,12 @@ fn author(card: &Card, cx: &App) -> impl IntoElement + use<> {
     let commit = &card.commit;
     let palette = cx.strata().palette();
     let (accent, muted) = (palette.accent.hsla(), palette.muted.hsla());
-    let initial = commit.author.chars().next();
-    let initial = initial.map(|letter| letter.to_uppercase().to_string());
-    // A picture would have to be asked for on the internet.
-    let picture = div()
-        .flex_none()
-        .size(px(18.0))
-        .flex()
-        .items_center()
-        .justify_center()
-        .rounded_full()
-        .bg(palette.selection.hsla())
-        .text_size(px(10.0))
-        .children(initial);
+    let who = Somebody {
+        name: &commit.author,
+        email: &commit.email,
+        commit: Some(&commit.id),
+    };
+    let picture = face(Some(&card.repository), who, px(18.0), cx);
     let now = ZonedDateTime::now();
     let (ago, moment) = (
         time_ago(commit.time, &now),
@@ -87,7 +81,8 @@ fn author(card: &Card, cx: &App) -> impl IntoElement + use<> {
     let name = SharedString::from(commit.author.clone());
     let name = div().flex_none().max_w_full().truncate().child(name);
     // A long address is cut off before the name is.
-    let email = card.email.clone().map(|email| {
+    let email = SharedString::from(commit.email.clone());
+    let email = (!email.is_empty()).then(|| {
         let email = div().min_w_0().truncate().child(email);
         email.text_color(muted)
     });

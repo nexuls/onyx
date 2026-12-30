@@ -9,16 +9,17 @@ use std::sync::Arc;
 use gpui_kit::component::ActiveTheme as _;
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    App, Bounds, Pixels, Point, ShapedLine, SharedString, TextAlign, TruncateFrom, Window, canvas,
-    point, px,
+    App, Bounds, Corners, Hsla, Pixels, Point, RenderImage, ShapedLine, SharedString, TextAlign,
+    TruncateFrom, Window, canvas, fill, point, px, size,
 };
 use onyx_git::{Commit, GraphRow, Reference};
 use onyx_ui::tokens::{Palette, space, text};
-use onyx_ui::{ActiveStrata as _, ToHsla as _, figures, fitted_line};
+use onyx_ui::{ActiveStrata as _, ToHsla as _, figures, fitted_line, shaped_line};
 
 use super::badges::Badges;
 use super::graph::{self, Dot, Graph};
 use crate::Ground;
+use crate::faces::initial;
 
 /// A column is shown in lists that are at least this wide, and has this width.
 struct Column {
@@ -34,6 +35,8 @@ const AUTHOR: Column = Column {
     from: px(640.0),
     width: px(132.0),
 };
+/// The picture of the author, in lists that have a second line for them.
+const FACE: Pixels = px(14.0);
 const ID: Column = Column {
     from: px(800.0),
     width: px(64.0),
@@ -51,6 +54,14 @@ pub(super) struct Row {
     references: Vec<Reference>,
     graph: Option<GraphRow>,
     dot: Dot,
+    picture: Option<Arc<RenderImage>>,
+}
+
+/// The author, drawn in a circle.
+enum Face {
+    Picture(Arc<RenderImage>),
+    /// The first letter, with where it stands in the circle.
+    Letter(Box<ShapedLine>),
 }
 
 struct Placed {
@@ -60,6 +71,7 @@ struct Placed {
     /// Each with its upper left corner.
     lines: Vec<(Point<Pixels>, ShapedLine)>,
     line_height: Pixels,
+    face: Option<(Bounds<Pixels>, Face)>,
     /// How many columns of the graph there is room for.
     most: usize,
 }
@@ -84,7 +96,14 @@ impl Row {
             references: commit.references.clone(),
             graph,
             dot,
+            picture: None,
         }
+    }
+
+    /// With a picture of the author, if there is one by now.
+    pub(super) fn with_picture(mut self, picture: Option<Arc<RenderImage>>) -> Self {
+        self.picture = picture;
+        self
     }
 
     /// Fills the row.
@@ -132,7 +151,18 @@ impl Row {
         style.font_features = figures();
         let mut code = style.clone();
         code.font_family = cx.theme().mono_font_family.clone();
+        let mut face = None;
         if ground == Ground::Sheet {
+            let at = point(start, middle + (line_height - FACE) / 2.0);
+            let picture = self.picture.map(Face::Picture);
+            let picture = picture.unwrap_or_else(|| {
+                let mut style = style.clone();
+                style.font_size = px(9.0).into();
+                style.color = palette.text.hsla();
+                Face::Letter(shaped_line(initial(&self.author), &style, window).into())
+            });
+            face = Some((Bounds::new(at, size(FACE, FACE)), picture));
+            let start = start + FACE + px(6.0);
             style.font_size = text::SMALL.into();
             let words = format!("{} • {}", self.author, self.date).into();
             let line = fitted_line(words, end - start, TruncateFrom::End, &style, window, cx);
@@ -173,6 +203,7 @@ impl Row {
             badges: (badges_start, badges),
             lines,
             line_height,
+            face,
             most,
         }
     }
@@ -182,11 +213,35 @@ impl Placed {
     fn paint(self, window: &mut Window, cx: &mut App) {
         let (start, badges) = self.badges;
         badges.paint(start, window, cx);
+        if let Some((bounds, face)) = self.face {
+            face.paint(bounds, self.palette.selection.hsla(), window, cx);
+        }
         for (origin, line) in self.lines {
             let painted = line.paint(origin, self.line_height, TextAlign::Left, None, window, cx);
             if let Err(error) = painted {
                 log::debug!("could not draw a text: {error:#}");
             }
+        }
+    }
+}
+
+impl Face {
+    fn paint(self, bounds: Bounds<Pixels>, ground: Hsla, window: &mut Window, cx: &mut App) {
+        let round = bounds.size.width / 2.0;
+        let painted = match self {
+            Self::Picture(picture) => {
+                window.paint_image(bounds, bounds, Corners::all(round), picture, 0, false)
+            }
+            Self::Letter(letter) => {
+                window.paint_quad(fill(bounds, ground).corner_radii(round));
+                let start = bounds.left() + (bounds.size.width - letter.width()) / 2.0;
+                let at = point(start, bounds.top());
+                let height = bounds.size.height;
+                letter.paint(at, height, TextAlign::Left, None, window, cx)
+            }
+        };
+        if let Err(error) = painted {
+            log::debug!("could not draw the author of a commit: {error:#}");
         }
     }
 }

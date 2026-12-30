@@ -163,6 +163,7 @@ fn open_window(
     gpui_kit::open_window(options, cx, move |window, cx| {
         appearance.update(cx, |model, cx| model.follow(window, cx));
         thumbnails::init(cx);
+        thumbnails::show_faces(cx);
         follow_films(&memory, cx);
         let home = onyx_platform::home_folder();
         let places = cx.new(|cx| {
