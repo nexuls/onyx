@@ -14,14 +14,21 @@ use onyx_core::AbsPath;
 
 /// A temporary folder with files in it.
 #[derive(Debug)]
-pub struct Tree(tempfile::TempDir);
+pub struct Tree {
+    /// As others name it: git and the system answer with the real path, while the folder for
+    /// temporary files may be given through a link, or on Windows in its short form.
+    path: PathBuf,
+    /// Removes it at the end.
+    #[allow(dead_code, reason = "kept until the end of the test")]
+    folder: tempfile::TempDir,
+}
 
 impl Tree {
     /// Creates a tree from one line per entry: `docs/` is a folder, `a.txt` an
     /// empty file, `a.txt = hello` a file with content.
     #[must_use]
     pub fn new(lines: &[&str]) -> Self {
-        let tree = Self(tempfile::tempdir().expect("a temporary folder"));
+        let tree = Self::of(tempfile::tempdir().expect("a temporary folder"));
         for line in lines {
             if let Some(folder) = line.strip_suffix('/') {
                 fs::create_dir_all(tree.at(folder)).expect("a new folder");
@@ -33,11 +40,20 @@ impl Tree {
         tree
     }
 
+    fn of(folder: tempfile::TempDir) -> Self {
+        let real = folder.path().canonicalize();
+        let real = real.expect("the folder was just made");
+        // Windows puts this before real paths, but people and programs do not.
+        let plain = real.to_str().and_then(|real| real.strip_prefix(r"\\?\"));
+        let path = plain.map_or_else(|| real.clone(), PathBuf::from);
+        Self { path, folder }
+    }
+
     /// An empty folder on another volume than the others, where the system has
     /// one that everybody may use.
     #[must_use]
     pub fn on_another_volume() -> Option<Self> {
-        let other = Self(tempfile::tempdir_in("/dev/shm").ok()?);
+        let other = Self::of(tempfile::tempdir_in("/dev/shm").ok()?);
         let usual = Self::new(&["file"]);
         // Linking works only within a volume.
         let linked = fs::hard_link(usual.at("file"), other.at("link"));
@@ -72,7 +88,7 @@ impl Tree {
             }
         }
         let mut found = Vec::new();
-        walk(self.0.path(), "", &mut found);
+        walk(&self.path, "", &mut found);
         found.sort();
         found
     }
@@ -80,13 +96,13 @@ impl Tree {
     /// The folder itself.
     #[must_use]
     pub fn path(&self) -> AbsPath {
-        AbsPath::parse(self.0.path()).expect("temporary folders are absolute")
+        AbsPath::parse(&self.path).expect("temporary folders are absolute")
     }
 
     /// The path of something inside, which need not exist.
     #[must_use]
     pub fn at(&self, name: &str) -> PathBuf {
-        self.0.path().join(name)
+        self.path.join(name)
     }
 
     /// Creates or replaces a file, and the folders it needs.
