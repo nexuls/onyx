@@ -3,7 +3,7 @@
 
 use onyx_testkit::Repo;
 
-use super::git::{click, wait_for_label, wait_until};
+use super::git::{click, wait_for_label};
 use super::transfers::{press, press_button};
 use super::*;
 
@@ -48,7 +48,7 @@ async fn a_hook_runs_only_after_a_clear_yes(cx: &mut TestAppContext) {
     assert!(repo.at(".git/ran").exists());
     // It does not ask again after the next start, and has forgotten the message, which
     // happens a moment after the commit can be seen.
-    wait_until("end of the message", cx, |cx| {
+    super::git::wait_until("end of the message", cx, |cx| {
         let known = shell.read(cx).memory.read(cx).repositories();
         known.message(&root).is_empty()
     });
