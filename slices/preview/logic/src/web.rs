@@ -27,7 +27,7 @@ pub(crate) fn fetch(address: &str, given_up: impl Fn() -> bool) -> io::Result<Fi
 fn fetch_with(mut curl: Command, address: &str, given_up: impl Fn() -> bool) -> io::Result<File> {
     let mut file = tempfile::tempfile()?;
     let most = MOST.to_string();
-    let child = curl
+    let child = onyx_platform::without_console(&mut curl)
         // Has to be the first: the settings of the user may do anything.
         .arg("--disable")
         .args(["--silent", "--fail", "--globoff", "--location"])

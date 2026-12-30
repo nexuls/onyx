@@ -12,6 +12,7 @@ use std::process::{Child, ChildStdout, Command, Stdio};
 use std::time::{Duration, Instant};
 
 use crate::lock_in::{SEEN, can_lock_in, in_path, world};
+use crate::without_console;
 
 /// How the opened file is named in the arguments, after `-i`.
 pub const FILM: &str = "fd:";
@@ -143,20 +144,7 @@ fn locked_in(program: &Path) -> Command {
 
 fn quiet(command: &mut Command) -> &mut Command {
     command.stderr(Stdio::null());
-    apart(command)
-}
-
-/// Windows would open a console for each.
-#[cfg(windows)]
-fn apart(command: &mut Command) -> &mut Command {
-    use std::os::windows::process::CommandExt as _;
-    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-    command.creation_flags(CREATE_NO_WINDOW)
-}
-
-#[cfg(not(windows))]
-const fn apart(command: &mut Command) -> &mut Command {
-    command
+    without_console(command)
 }
 
 #[cfg(test)]

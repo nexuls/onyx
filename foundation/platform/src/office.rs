@@ -192,6 +192,7 @@ fn end_all(child: &Child) {
 fn end_all(child: &Child) {
     let mut end = Command::new("taskkill");
     end.args(["/T", "/F", "/PID", &child.id().to_string()]);
+    crate::without_console(&mut end);
     let _ = end.stdout(Stdio::null()).stderr(Stdio::null()).status();
 }
 

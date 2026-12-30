@@ -9,6 +9,7 @@ pub mod apps;
 pub mod awake;
 pub mod clipboard;
 pub mod confined;
+mod console;
 pub mod drives;
 pub mod ffmpeg;
 #[cfg(all(unix, not(target_os = "macos")))]
@@ -24,6 +25,7 @@ pub mod themes;
 mod user_folders;
 pub mod volumes;
 
+pub use console::without_console;
 pub use folders::{cache_folder, home_folder, settings_folder, thumbnail_folder, trash_folder};
 pub use notify::{CAN_NOTIFY, NotifyError, notify};
 pub use terminal::{TerminalError, open_terminal, open_terminal_with};
