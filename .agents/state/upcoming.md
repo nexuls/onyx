@@ -18,9 +18,12 @@ Every feature is built. What is left is looking at it:
 
 - [ ] 1. Frames on a real screen while scrolling and dragging, in a release build
 
-## Later, as the user wishes
+## Now as well: updates from inside the app
 
-- [ ] Updates from inside the app, with the files of the releases. Read [what an updater can rely on](../guides/maintenance.md#what-an-updater-can-rely-on) first; a signature is missing
+Built, [0025](../decisions/0025-updates.md), and tried on Linux with a server on this computer.
+
+- [ ] 1. The user makes the key with `packaging/make-key.sh`, and `key.der` is committed. Before the first release
+- [ ] 2. The first release, then a test version, and the update from one to the other on Windows and Linux
 
 ## Also: [M2 transfer](../plans/m2-transfer.md#still-open)
 
@@ -119,6 +122,5 @@ The other tasks are in the plan.
 
 - The slowest frames of `draw` are slower than on 2026-12-25: 3.5 to 3.9 ms instead of 1.6 ms for rows while scrolling slowly, and up to 9.7 ms for tiles with pictures. Usual frames are as fast as before. Seen in two runs on 2026-12-28, with the processor in `powersave`. Not looked into yet.
 - Notes of GitHub in Markdown, such as `> [!WARNING]`, are shown as a quote that begins with "[!WARNING]". Seen in our README on 2026-12-28.
-- Windows: the bug hunt of 2026-12-30 found Onyx frozen twice (seeds 52711059603 and 52711059614). Its artifacts were lost, because random keys had moved the folder of the runner. The log now has the last commands.
+- Windows: the bug hunt called Onyx frozen three times on 2026-12-30 (seeds 52711059603, 52711059614 and 52711059637), each after a right click. Probably no fault: a menu of the system over a text holds the main thread until it is closed. The hunt closes such menus now and says so. **Next step:** run it again with seed 52711059603, and see whether they are gone.
 - Unsaved text may not be asked about before git changes files, if its file was opened through another path than the one git names: a link, or a short name on Windows. The editor still does not write over the new file.
-- Tests of the interface may still fail on Windows without failing the checks (`--excuse-interface`). The known causes were removed on 2026-12-30. Take the option away once a run has none.

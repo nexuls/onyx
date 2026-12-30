@@ -104,5 +104,5 @@ The user put this milestone before M5 on 2026-12-26. The numbers stay as they ar
 
 - Windows: Recycle Bin, ACL view, long paths.
 - Packages: the AppImage and the Windows installer exist. Left: AUR, `.deb`, `.rpm`. Decide on Flatpak after testing its limits.
-- Updates from inside the app, with the files of the [releases](../guides/maintenance.md#what-an-updater-can-rely-on), as the user wishes. Sign the releases first.
+- Updates from inside the app: built on 2026-12-30, [0025](../decisions/0025-updates.md).
 - Accessibility review with a real screen reader on each platform.

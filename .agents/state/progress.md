@@ -8,6 +8,22 @@ Newest entry first. Each entry says what changed, how it was checked, and what w
 
 ## Log
 
+### 2026-12-30: What the bug hunt on Windows found
+
+- **The top of the window works** with the real mouse: "New tab", dragging, minimise, maximise. The next step, closing, failed because of the hunt: it had moved the window so far to the right that the button left the small screen.
+- **Three freezes,** each after a right click, are probably menus of the system that wait for a choice. The hunt closes them now.
+- **The results were lost again,** since random keys had moved the programs of the runner. They are protected now.
+- **Not checked yet:** all three changes, since they only do something on Windows.
+
+### 2026-12-30: Updates from inside the app
+
+- **New slice `updates`,** [0025](../decisions/0025-updates.md). Onyx tells about a new version, downloads it after "Install", asks again, saves everything, replaces itself and starts again. Settings, General, "Updates" can switch it off, or ask for test versions.
+- **Releases are signed,** and there are test releases, which are quicker. The installer can start Onyx when it is done.
+- **Built-in addresses are in one file,** `foundation/core/src/links.rs`. `app/onyx/.env` and `build.rs` are gone.
+- **Tests of the interface count on Windows,** since the run of CI for `4c75847` had none that failed.
+- **Checked:** `cargo xtask check`, Clippy for Windows, a whole update of an AppImage in Xvfb from a server on this computer, wrong and missing keys, pictures of the card and the settings.
+- **Not checked yet:** anything of it on Windows, the new parts of the installer, and the workflow for releases. The key does not exist yet, so Onyx only links to the page of a new version.
+
 ### 2026-12-30: The top of the window on Windows
 
 - **Fixed:** minimise, maximise, close and "New tab" did not work with the mouse on Windows. The title bar of the Kit told Windows that everything in it was a title. The tabs, the switch to Geode and the sidebar button worked all the same (said by the user), because they stop the press before Windows moves the window. `WindowBar` says so only for its empty parts (`grip`). The bar above slides had the same fault.
@@ -47,7 +63,7 @@ Newest entry first. Each entry says what changed, how it was checked, and what w
 ### 2026-12-30: Linux and Windows only, with an AppImage and an installer
 
 - **macOS is dropped**, as the user wished, from CI, the bug hunt and releases. Its code stays, unchecked, see [0024](../decisions/0024-linux-and-windows.md). In its last run, 54 of 522 interface tests failed there, and moving to the trash waited two minutes for Finder.
-- **New files of a release:** an AppImage for both kinds of Linux, and an installer for Windows that needs no administrator and can run silently. Their names are [fixed](../guides/maintenance.md#what-an-updater-can-rely-on), since the user plans updates from inside the app.
+- **New files of a release:** an AppImage for both kinds of Linux, and an installer for Windows that needs no administrator and can run silently. Their names are [fixed](../guides/maintenance.md#what-an-updater-relies-on), since the user plans updates from inside the app.
 - **Windows:** the last failing test of the logic expected a hidden file by its name.
 - **Checked:** `cargo xtask check`, the archive installed in an empty folder and the AppImage started in a virtual screen, and two tours of the bug hunt through the AppImage.
 - **Not checked:** the Windows installer and its trial, the packages for ARM, and the AppImage on another distribution. The first dry run of a release shows the first two.

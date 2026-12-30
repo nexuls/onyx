@@ -65,12 +65,22 @@ Versions follow semantic versioning and stay at `0.x` until M10 is complete. One
 
 1. Write what users should know under "Unreleased" in [CHANGELOG.md](../../CHANGELOG.md). New features, fixes and speed are added from the commits since the last release, so their subjects are read by users.
 2. Run the ignored tests by hand, see [testing](testing.md), and a bug hunt.
-3. On GitHub: Actions, Release, Run workflow, on `main`. Choose which part of the version to raise, or write the version. For the first time, try it with "dry run".
+3. On GitHub: Actions, Release, Run workflow, on `main`, with the kind "release". Choose which part of the version to raise, or write the version. For the first time, try it with "dry run".
 4. Download the packages and open each of them once on a real computer.
 
 [release.yml](../../.github/workflows/release.yml) runs all checks, raises the version, builds the packages for each system, installs them and starts them once. Only then it pushes the commit with the new version together with the tag `vX.Y.Z`, and publishes the release with notes and checksums. If anything fails before, nothing was changed. If `main` moved on in the meantime, start it again.
 
-The first half can be tried locally: `cargo xtask release prepare minor` only changes files.
+### Test versions
+
+To try something in the installed app, choose the kind "test". It makes `X.Y.Z-test.N` from `main`, without the checks and without ARM, and pushes only a tag. Copies with "Also offer test versions" in Settings, General, find it at their next look, or at once with "Check for updates" there. It is a pre-release on GitHub, so nobody else gets it.
+
+### The key for updates
+
+Releases are signed, [0025](../decisions/0025-updates.md). `packaging/make-key.sh` makes the key, once and for ever: the private half goes to `~/onyx-update-key.pem` and to the secret `UPDATE_KEY` on GitHub, the public half into `slices/updates/logic/key.der`, which is committed. Without a key, a release stops at its first step, and Onyx only links to the page of a new version. **Keep the private half in a second place, never in the repository.** Copies that are installed trust only this one.
+
+### In general
+
+The first half of a release can be tried locally: `cargo xtask release prepare minor` only changes files.
 
 Settings, session and undo journal files carry a format version. A new release must read the previous format, and must never delete a file it cannot parse; keep it under another name and start fresh.
 
@@ -80,18 +90,20 @@ Settings, session and undo journal files carry a format version. A new release m
 | `onyx-X.Y.Z-linux-x86_64.tar.gz`, `-aarch64.tar.gz` | `packaging/linux/package.sh` |
 | `onyx-X.Y.Z-windows-x86_64-setup.exe` | `packaging/windows/onyx.iss`, through `package.sh` |
 | `onyx-X.Y.Z-windows-x86_64.zip` | `packaging/windows/package.sh` |
-| `SHA256SUMS` | the workflow |
+| `SHA256SUMS`, `SHA256SUMS.sig` | `packaging/sign.sh` |
 
 `try.sh` beside them installs and starts what was made. Run only one `xvfb-run` at a time: started together, they can share one screen, and the first to end closes it for all.
 
-### What an updater can rely on
+### What an updater relies on
 
-The user plans updates from inside the app. Copies that are installed will look for these, so do not change them:
+Copies that are installed look for these, so do not change them:
 
-- **The names** in the table above, and the tag `vX.Y.Z`. The newest version and its files are at `https://api.github.com/repos/nexuls/onyx/releases/latest`.
-- **Windows:** the installer runs silently with `/VERYSILENT`, closes Onyx, and replaces it in the same folder without an administrator. Its `AppId` must never change.
+- **The names** in the table above, and the tags `vX.Y.Z` and `vX.Y.Z-test.N`. Onyx reads `https://api.github.com/repos/nexuls/onyx/releases`. The addresses are in `foundation/core/src/links.rs`.
+- **Windows:** the installer runs silently with `/VERYSILENT`, closes Onyx, and replaces it in the same folder without an administrator. `/STARTONYX=yes` starts Onyx afterwards. Its `AppId` must never change.
 - **AppImage:** while it runs, `$APPIMAGE` is the path of the file to replace.
-- **Still missing:** a signature. The checksums lie beside the files, so whoever takes over a release can change both. An updater has to check a signature with a key that is built into Onyx.
+- **The signature:** `SHA256SUMS.sig` holds the 64 bytes of an Ed25519 signature of `SHA256SUMS`.
+
+To try an update without a release, start a debug build with `ONYX_UPDATES_FROM=http://127.0.0.1:8765` and `ONYX_UPDATES_KEY=<public key, DER>`. The server needs `releases.json`, as GitHub answers it, and `download/vX.Y.Z/` with the package and what `sign.sh` made. `APPDIR` with the folder of the program and `APPIMAGE` with some file make it believe that it is an AppImage. That file is replaced.
 
 ### The Windows app, built on Linux
 

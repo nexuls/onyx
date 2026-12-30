@@ -207,6 +207,8 @@ Things that surprised us and would cost time again. One short entry each: the fa
 - **Frames in `Xvfb` are slow even with a graphics card,** about 50 ms for each window, since the kernel copies them back. Look at user and system time of the main thread in `/proc` before looking for a fault in our code. (Seen 2026-12-29)
 
 - **Painting a line costs by its length,** not only by its points: GPUI cuts paths into tiles. Weigh drawings with `Mark::weight`. (Seen 2026-12-29)
+- **An AppImage passes its variables on** (`APPDIR`, `APPIMAGE`, `ARGV0`, `OWD`). A program started from one believes it is the same image, so take them away, and check that our own program lies within `APPDIR`. (Seen 2026-12-30)
+- **Menus of text fields are those of the system on Windows** (`TrackPopupMenuEx` in GPUI Kit). While one is open, tasks of the main thread wait, also the driver. (Read, 2026-12-30)
 - **A test that plays a server needs `set_nodelay`,** or each answer waits 40 ms. (Seen 2026-12-29)
 
 ## User preferences
