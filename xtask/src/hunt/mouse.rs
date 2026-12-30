@@ -61,11 +61,12 @@ pub(super) fn walk(app: &mut App) -> Result<(), Trouble> {
     app.ask("key escape")?;
     click(app, "id:open-sidebar", "normal")?;
 
-    // Between the last tab and the buttons there is nothing but the bar.
+    // Between the last tab and the buttons there is nothing but the bar. To the left, or
+    // the buttons leave a small screen, and the mouse stops at its edge on another one.
     let (plus, minimise) = (place(app, NEW_TAB)?, place(app, "label:Minimise")?);
     let empty = (i64::midpoint(plus.0, minimise.0), plus.1);
     let first = use_mouse(app, empty, None)?;
-    let moved = use_mouse(app, empty, Some((empty.0 + 60, empty.1 + 40)))?;
+    let moved = use_mouse(app, empty, Some((empty.0 - 60, empty.1 + 40)))?;
     if moved.corner == first.corner {
         return Err(wrong("the bar does not move the window"));
     }
