@@ -125,7 +125,7 @@ Only the host can end the talk, admit, remove, hand over control, change the tim
 - **WebRTC,** because browsers have it and it goes straight from one computer to the other. The host talks to each guest, and guests never to each other.
 - **The meeting point** is a Cloudflare Worker with a Durable Object for each talk, on the free plan. It passes messages on and cannot read them. A Redis would need such a function in front of it anyway, since its password would be public in our source.
 - **No TURN server.** Where a direct way is impossible, often on mobile and company networks, the Worker passes on the talk as well. Commands and slides are small enough for that.
-- **One address is a setting:** the Worker serves the page as well. `https://onyx.nexul.in` is built in, from `app/onyx/.env`.
+- **One address is a setting:** the Worker serves the page as well. `https://onyx.nexul.in` is built in, from `foundation/core/src/links.rs`.
 
 ### Free, and its limits
 

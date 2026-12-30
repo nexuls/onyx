@@ -2,7 +2,7 @@
   "name": "onyx-talk",
   "main": "worker.js",
   // Cloudflare makes the DNS record and the certificate. The app has the same address in
-  // app/onyx/.env. Whoever runs their own takes this line out, and gets one at workers.dev.
+  // foundation/core/src/links.rs. Whoever runs their own takes this line out, and gets one at workers.dev.
   "routes": [{ "pattern": "onyx.nexul.in", "custom_domain": true }],
   // Only one address, so that nobody shares a link to another one.
   "workers_dev": false,

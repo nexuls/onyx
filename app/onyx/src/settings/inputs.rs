@@ -13,6 +13,7 @@ use gpui_kit::{App, Context, Entity, IntoElement, Subscription, Window, div, px}
 use onyx_appearance::Settings as Looks;
 use onyx_appearance_ui::AppearanceModel;
 use onyx_core::CommandLine;
+use onyx_core::links::MEETING_POINT;
 use onyx_guests::{Address, HostName, Settings as Guests};
 use onyx_player::Habits;
 use onyx_terminal::Settings as Shells;
@@ -21,7 +22,6 @@ use onyx_ui::follow_settings_in;
 
 use super::choices::{Shared, Source};
 use super::{SettingsView, signals};
-use crate::sharing::MEETING_POINT;
 
 type Sync = Rc<dyn Fn(&mut Window, &mut App)>;
 

@@ -9,14 +9,13 @@ use std::time::{Duration, Instant};
 
 use mio::net::UdpSocket;
 use mio::{Interest, Registry, Token, Waker};
+use onyx_core::links::DIRECT_WAY;
 use str0m::Candidate;
 use str0m::net::Transmit;
 
 use super::stun::{self, Question};
 use crate::secret::random;
 
-/// Public servers that tell our address. Two, in case one does not answer.
-const SERVERS: [&str; 2] = ["stun.cloudflare.com:3478", "stun.l.google.com:19302"];
 /// The way through a router is forgotten after half a minute without packets.
 const AGAIN: Duration = Duration::from_secs(20);
 /// Nobody waits longer until a server has told our address.
@@ -69,7 +68,7 @@ impl Udp {
         thread::Builder::new()
             .name("guests-names".to_owned())
             .spawn(move || {
-                let servers = SERVERS.iter().filter_map(|it| it.to_socket_addrs().ok());
+                let servers = DIRECT_WAY.iter().filter_map(|it| it.to_socket_addrs().ok());
                 if tell.send(servers.flatten().collect()).is_ok() {
                     // Without it, they are only asked a little later.
                     let _ = waker.wake();

@@ -2,7 +2,7 @@
 
 Host and guests of a talk find each other here, and guests get the page from it. It runs on the free plan of Cloudflare. It passes messages on and cannot read them. Why it is built so: [0022](../../.agents/decisions/0022-webrtc-for-guests.md) and [0023](../../.agents/decisions/0023-encryption-of-a-browser.md).
 
-The usual one is at <https://onyx.nexul.in>, and Onyx knows it from [`app/onyx/.env`](../../app/onyx/.env).
+The usual one is at <https://onyx.nexul.in>, and Onyx knows it from [`links.rs`](../../foundation/core/src/links.rs).
 
 ## Deploy it
 

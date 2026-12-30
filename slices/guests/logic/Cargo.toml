@@ -15,6 +15,7 @@ async-channel.workspace = true
 aws-lc-rs.workspace = true
 log.workspace = true
 mio.workspace = true
+onyx-core.workspace = true
 onyx-fs.workspace = true
 onyx-talk.workspace = true
 qrcode.workspace = true

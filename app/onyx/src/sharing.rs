@@ -7,6 +7,7 @@
 use std::collections::BTreeSet;
 
 use gpui_kit::{AnyView, App, AppContext as _, Context, Entity, Global, Subscription, Task};
+use onyx_core::links::MEETING_POINT;
 use onyx_guests::talk::{Detail, Note, Scene, View};
 use onyx_guests::{Address, Drawn, Settings};
 use onyx_guests_ui::{Front, GuestsPanel, RemoteControl, Sharing, SharingEvent, SignalBanner};
@@ -45,10 +46,7 @@ enum Now {
 
 impl Global for Now {}
 
-/// Where guests are met if the user has chosen no other place, from `.env`.
-pub(crate) const MEETING_POINT: &str = env!("ONYX_MEETING_POINT");
-
-/// The same as an address. Tests never go there.
+/// Where guests are met if the user has chosen no other place. Tests never go there.
 pub(crate) fn usual_meeting_point() -> Option<Address> {
     if cfg!(test) {
         return None;

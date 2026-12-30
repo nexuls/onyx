@@ -6374,6 +6374,7 @@ dependencies = [
  "env_logger",
  "log",
  "mio",
+ "onyx-core",
  "onyx-fs",
  "onyx-talk",
  "proptest",

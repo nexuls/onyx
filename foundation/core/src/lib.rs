@@ -16,6 +16,7 @@ mod drive;
 mod entry;
 mod entry_name;
 mod file_types;
+pub mod links;
 mod marks;
 mod name_key;
 mod new_name;

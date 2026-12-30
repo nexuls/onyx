@@ -13,7 +13,7 @@ A [guest](../plans/m11-guests.md) uses a browser or Onyx, and both have to speak
 - **The code becomes keys** with PBKDF2-SHA256, 600,000 rounds, and HKDF: the name of the room, and a key for the door.
 - **Each connection has keys of its own:** ECDH on P-256 when it begins, mixed with the key of the door, then AES-256-GCM with one key for each direction and counted nonces.
 - **The same encryption is used on the direct way,** inside that of WebRTC. The address of the direct way is agreed on through the encrypted line, so the meeting point cannot put itself in between.
-- **`https://onyx.nexul.in` is built in,** as the user wished (2026-12-29). It comes from `app/onyx/.env` when Onyx is built. A setting names another one, since anybody can run their own for free.
+- **`https://onyx.nexul.in` is built in,** as the user wished (2026-12-29). It stands in `foundation/core/src/links.rs`. A setting names another one, since anybody can run their own for free.
 
 ## Consequences
 
