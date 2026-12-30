@@ -1,10 +1,12 @@
 ; The installer for Windows, made with Inno Setup 6 by package.sh:
 ;
-;   ISCC /DVersion=1.2.3 /DProgram=C:\path\onyx.exe packaging\windows\onyx.iss
+;   ISCC /DVersion=1.2.3 /DNumber=1.2.3.0 /DProgram=C:\path\onyx.exe packaging\windows\onyx.iss
+;
+; Windows takes only numbers for the version of a file, so `Number` is that of a test too.
 ;
 ; It installs for one user and asks for no administrator, so that Onyx can later update
-; itself: it runs the next installer with /VERYSILENT, which closes Onyx, replaces it in
-; the same folder and keeps the choices made here.
+; itself: it runs the next installer with /VERYSILENT /STARTONYX=yes, which closes Onyx,
+; replaces it in the same folder, keeps the choices made here, and starts it again.
 
 [Setup]
 ; Windows finds the installed Onyx by this. It must never change.
@@ -15,7 +17,7 @@ AppVerName=Onyx {#Version}
 AppPublisher=Onyx
 AppPublisherURL=https://github.com/nexuls/onyx
 AppSupportURL=https://github.com/nexuls/onyx/issues
-VersionInfoVersion={#Version}
+VersionInfoVersion={#Number}
 PrivilegesRequired=lowest
 DefaultDirName={autopf}\Onyx
 DisableProgramGroupPage=yes
@@ -47,3 +49,11 @@ Name: "{autodesktop}\Onyx"; Filename: "{app}\onyx.exe"; IconFilename: "{app}\ony
 
 [Run]
 Filename: "{app}\onyx.exe"; Description: "{cm:LaunchProgram,Onyx}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\onyx.exe"; Flags: nowait skipifnotsilent; Check: IsUpdate
+
+[Code]
+// Whoever installs without a window, such as an administrator, does not want it to start.
+function IsUpdate: Boolean;
+begin
+  Result := ExpandConstant('{param:STARTONYX|no}') = 'yes';
+end;
