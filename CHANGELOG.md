@@ -6,6 +6,8 @@ A release adds the new features and fixes from the commits by itself, see
 
 ## Unreleased
 
+## 0.1.0 (2026-12-30)
+
 The first release. Onyx is early: keep backups, and read the
 [limitations](https://github.com/nexuls/onyx/blob/main/docs/guide/16-limitations.md).
 
