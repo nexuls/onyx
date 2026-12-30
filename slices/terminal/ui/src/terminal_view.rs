@@ -77,14 +77,19 @@ enum State {
     Ended,
 }
 
+/// What has happened since the shell was looked at last.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Since {
+    Nothing,
+    Something,
+    /// Nothing, and the next look is only to be sure. It gives way to a sooner one.
+    ToBeSure,
+}
+
 /// Whether the system is being asked what the shell does.
 enum Looking {
     No,
-    /// `again` if something happened since.
-    Yes {
-        again: bool,
-        _task: Task<()>,
-    },
+    Yes { since: Since, _task: Task<()> },
 }
 
 impl EventEmitter<TerminalEvent> for TerminalView {}

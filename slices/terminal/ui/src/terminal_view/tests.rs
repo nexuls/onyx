@@ -150,3 +150,21 @@ async fn what_the_shell_does_is_known(cx: &mut TestAppContext) {
     cx.simulate_keystrokes(desk.window, "ctrl-c");
     desk.wait("the prompt", cx, |view| view.running().is_none());
 }
+
+/// A busy computer or a slow shell starts it after the look at the last sign of life.
+#[cfg(target_os = "linux")]
+#[gpui_kit::test]
+async fn a_command_that_begins_late_and_says_nothing_is_noticed(cx: &mut TestAppContext) {
+    // The monitor mode gives each command a group, as in a shell for people. Nothing that
+    // is typed is shown, so there is no sign that the command begins.
+    let script = "set -m; stty -echo; echo ready; read a; sleep 30; exit";
+    let desk = Desk::new(&["-c", script], cx).await;
+    desk.wait_for_line(0, "ready", cx);
+    for _ in 0..5 {
+        cx.executor().advance_clock(Duration::from_millis(100));
+        cx.run_until_parked();
+    }
+    cx.update(|cx| assert_eq!(desk.view.read(cx).running(), None));
+    cx.simulate_keystrokes(desk.window, "enter");
+    desk.wait("sleep", cx, |view| view.running() == Some("sleep"));
+}
