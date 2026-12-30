@@ -143,6 +143,8 @@ async fn a_text_survives_a_new_name_and_the_way_back(cx: &mut TestAppContext) {
     assert!(!files.at("a.txt").exists());
 }
 
+// Its trash would be the real one of whoever runs it.
+#[cfg(target_os = "linux")]
 #[gpui_kit::test]
 async fn new_files_are_named_in_the_tree(cx: &mut TestAppContext) {
     let files = Tree::new(&["docs/"]);

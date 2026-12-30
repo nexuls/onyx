@@ -1,10 +1,11 @@
 //! Tests of changing files with keys and the mouse, through the whole window.
 
-use gpui_kit::{Modifiers, MouseButton, VisualTestContext};
-
 use gpui_kit::{InputEvent as _, KeyUpEvent, Keystroke};
 
 use super::*;
+
+#[cfg(target_os = "linux")]
+mod trash;
 
 /// The files without the trash, which lies among them in these tests.
 fn list(tree: &Tree) -> Vec<String> {
@@ -144,52 +145,4 @@ async fn a_new_folder_gets_its_name_at_once(cx: &mut TestAppContext) {
     assert!(!cx.update(|cx| shell.read(cx).questions.read(cx).asks()));
     press(window, "enter", cx);
     wait_for_files(&tree, &["a = 1", "docs/"], cx);
-}
-
-#[gpui_kit::test]
-async fn deleting_moves_to_the_trash_and_deleting_for_good_asks(cx: &mut TestAppContext) {
-    let tree = Tree::new(&["a = 1", "b = 2"]);
-    let (window, shell) = open(tree.path(), cx).await;
-    wait_for_status(&shell, "2 items", cx);
-    let (trash, delete) = if cfg!(target_os = "macos") {
-        ("cmd-backspace", "cmd-alt-backspace")
-    } else {
-        ("delete", "shift-delete")
-    };
-    press(window, "down", cx);
-    press(window, trash, cx);
-    wait_for_files(&tree, &["b = 2"], cx);
-    assert!(tree.at(".trash/files/a").exists());
-
-    wait_for_status(&shell, "1 item, 1 hidden", cx);
-    press(window, "down", cx);
-    press(window, delete, cx);
-    assert!(cx.update(|cx| shell.read(cx).questions.read(cx).asks()));
-    // Commands for what lies below have to wait.
-    press(window, main_key!("t"), cx);
-    assert_eq!(tabs(&shell, cx).0.len(), 1);
-    press(window, "escape", cx);
-    assert!(!cx.update(|cx| shell.read(cx).questions.read(cx).asks()));
-    assert_eq!(list(&tree), ["b = 2"]);
-    // The keys are back in the list.
-    press(window, main_key!("d"), cx);
-    wait_for_files(&tree, &["b (2) = 2", "b = 2"], cx);
-}
-
-#[gpui_kit::test]
-async fn the_menu_acts_on_the_file_below_the_pointer(cx: &mut TestAppContext) {
-    let tree = Tree::new(&["a = 1", "b = 2"]);
-    let (window, shell) = open(tree.path(), cx).await;
-    wait_for_status(&shell, "2 items", cx);
-    let mut screen = VisualTestContext::from_window(window, cx);
-    let place = |label: &str, screen: &mut VisualTestContext| {
-        screen.update(|window, _| window.find_by_label(label).bounds().center())
-    };
-    let row = place("b", &mut screen);
-    screen.simulate_mouse_down(row, MouseButton::Right, Modifiers::default());
-    screen.simulate_mouse_up(row, MouseButton::Right, Modifiers::default());
-    screen.run_until_parked();
-    let item = place("Move to the trash", &mut screen);
-    screen.simulate_click(item, Modifiers::default());
-    wait_for_files(&tree, &["a = 1"], cx);
 }
