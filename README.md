@@ -22,7 +22,7 @@
 - **Look before you open:** pictures, PDFs, Markdown, code, tables, Word and Writer texts, films and music.
 - **Give talks:** present PDFs and slides, with a laser, drawing and a speaker view.
 - **Give them together:** guests join with a link in any browser, or a code in Onyx. They follow the slides, and the one you give control changes them and draws. No account needed.
-- **Use git:** changed files marked in folders, history with a graph, staging down to single lines, branches, stash, push and pull.
+- **Use git:** changed files marked in folders, history with a graph, insight into who did what, staging down to single lines, branches, stash, push and pull.
 - **Work in place:** a text editor and terminals in tabs, and *Geode*, which turns a folder into a workspace.
 - **Fit in:** your GTK, KDE or Qt colours and icons, or one of the built-in themes.
 

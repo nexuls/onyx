@@ -20,7 +20,7 @@
 | **Editor** | wrapping, line numbers, indentation, saving by itself, Markdown |
 | **Terminal** | which shell, whether a tab or your terminal app opens "here", which app that is, history, cursor, copying |
 | **Player** | volume, speed, what happens at the end, subtitles, the small player |
-| **Git** | marks in folders, asking servers for news, how changes are shown, repositories you allowed |
+| **Git** | marks in folders, asking servers for news, pictures of authors, how changes are shown, repositories you allowed |
 | **Keyboard shortcuts** | every key, and how to change it |
 | **Advanced** | export, import, resetting everything, the log |
 

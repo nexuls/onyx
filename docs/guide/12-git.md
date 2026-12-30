@@ -39,6 +39,19 @@ The lines show how branches split and met. Choose a commit to see what it change
 
 For **the history of one file or folder**, choose "Show history" in its menu, or press `Ctrl+Shift+H`.
 
+## Git insight
+
+Who works on this, on what, and when? Choose **Git insight** in the menu of a file or folder, press the button with the chart at the bottom of the sidebar, or press `Ctrl+Alt+I`. It opens in a tab.
+
+- **Overview:** the numbers, commits over time, who made most of them, and the languages.
+- **Contributors:** choose somebody to see when they worked, on which files and in which languages.
+- **Languages:** lines and files of each, and who changed them.
+- **Activity:** a calendar, the hours of the week, lines added and removed, and the files that change most often. Click a file for its history.
+
+At the top you choose the time. Insight only reads: it changes nothing in the repository.
+
+**Pictures of authors** come from GitHub or GitLab if the repository is there. See [privacy](15-safety-and-privacy.md#privacy).
+
 ## Branches, and putting changes aside
 
 - `Ctrl+Alt+B` lists branches. Type to search, or to name a new one.

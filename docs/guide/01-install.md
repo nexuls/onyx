@@ -31,7 +31,7 @@ Some features use a program you may already have. Without it, only that feature 
 | `ffmpeg` and `ffprobe` | Films and music |
 | LibreOffice | Slides, office documents as pages, `.doc` and `.rtf` |
 | `bwrap` (bubblewrap) | Locks `ffmpeg` and LibreOffice in. **Recommended**, see [safety](15-safety-and-privacy.md#files-from-strangers) |
-| `curl` | Updates, and pictures from the web in Markdown, only after you press a button |
+| `curl` | Updates, pictures of git authors, and pictures from the web in Markdown (these only after you press a button) |
 | UDisks2 | Mounting, unlocking and ejecting drives |
 
 ## Build and run

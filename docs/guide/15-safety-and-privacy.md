@@ -30,6 +30,7 @@ Macros in office documents never run.
 
 - **No account, no telemetry.**
 - **Updates:** Onyx asks GitHub for new versions after the start and once a day. GitHub sees your IP address, as with any page you open there, and nothing about your files. You can switch it off in [Settings](13-settings.md), General. An update is installed only with your yes, and only if it carries our signature.
+- **Pictures of authors:** if a repository is on github.com or gitlab.com, Onyx asks that site who its authors are when it shows them. The site gets the addresses that are written in the commits, and sees your IP address. GitLab may send Onyx on to Gravatar for the picture. No login of yours is used. You can switch it off in [Settings](13-settings.md), Git, "Show pictures of authors".
 - Otherwise Onyx goes to the network only when you use git with a server, press **Load images** in a Markdown page, press **Remote control** in a talk, or join the talk of somebody else. Two [settings](13-settings.md), both off at first, let it do so by itself: asking git servers for news, and always loading such pictures.
 - Passwords are not stored.
 - **Remote control:** slides and notes are encrypted between you and each guest. The meeting point cannot read them, but sees IP addresses and when a talk goes on. Guests that you admit learn your IP address, unless you switch off **Connect directly to guests**. The same holds the other way round when you are the guest, and pictures that a speaker sends you are opened by a helper without rights, as those on your disk are. To find a direct way, Onyx and the browser ask a public server of Cloudflare or Google which address they have.
@@ -40,8 +41,9 @@ Macros in office documents never run.
 | --- | --- |
 | Settings, open tabs, where you stopped in films | `~/.config/onyx` |
 | Pages of documents converted by LibreOffice, up to 30 days | `~/.cache/onyx/documents` |
+| Pictures of authors, asked for again after a week | `~/.cache/onyx/profiles` |
 | Small pictures, shared with other apps | `~/.cache/thumbnails` |
 
-**These can still show a file that you deleted.** To remove the traces, delete the two cache folders. They are made again when needed.
+**These can still show a file that you deleted.** To remove the traces, delete the cache folders. They are made again when needed.
 
 The full technical account, with every known gap, is in [security](../project/03-security.md).

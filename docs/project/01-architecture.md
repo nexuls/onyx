@@ -59,7 +59,7 @@ flowchart LR
   App -- a copy --> L[LibreOffice in bwrap]
   L -- PDF --> Helper
   App -- arguments, never a shell --> Git[git]
-  App -- after a click --> Curl[curl]
+  App -- addresses --> Curl[curl]
   Curl -- picture --> Helper
   App -- slides and notes, encrypted --> Guests[Guests of a talk]
 ```

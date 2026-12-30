@@ -62,6 +62,7 @@ This is [tested against a hostile repository](04-testing.md#the-hostile-reposito
 ## Privacy
 
 - **No telemetry, no account.** Only [guests of a talk](#guests-of-a-talk) use a network library of ours.
+- **Pictures of authors:** only github.com and gitlab.com (with Gravatar) are asked, through `curl` without any login, and only the helper process opens the pictures. The sites hear the addresses in the commits, see [0026](../../.agents/decisions/0026-profiles.md).
 - **Updates:** Onyx asks GitHub for its releases 10 seconds after the start and once a day, through `curl` with `https` only. This can be switched off. A package is used only if its checksum is in a list signed with our key (Ed25519), whose public half is built in. Whoever has the private half, or takes over our repository and its secrets, can give you a wrong one.
 - **Otherwise the network is used in three cases:** a talk with guests, after "Remote control" was pressed, git, when you fetch, pull or push, and pictures from the web in Markdown after you press "Load images" for that file. Two settings, both off at first, do this without asking each time: fetching every few minutes, only for open repositories, and always loading pictures.
 - **Passwords are not stored.** The passphrase of a drive goes to UDisks2. For git, your own login helpers are used.

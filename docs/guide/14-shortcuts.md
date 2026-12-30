@@ -56,6 +56,7 @@ The ones worth learning. `F1` in the app shows them all, and there you can [chan
 | Key | Does |
 | --- | --- |
 | `Ctrl+Alt+G` | changes and history |
+| `Ctrl+Alt+I` | Git insight |
 | `Ctrl+Shift+H` | history of a file |
 | `Ctrl+Alt+B`, `Ctrl+Alt+S` | branches, changes put aside |
 | `S`, `U` | in a diff: stage, take back |
