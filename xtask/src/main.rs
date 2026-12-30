@@ -9,6 +9,7 @@ mod commits;
 mod hunt;
 mod release;
 mod rules;
+mod testing;
 
 use anyhow::{Result, bail};
 
@@ -17,8 +18,9 @@ cargo xtask <command>
 
   check                 run everything CI runs
   check --fast          the same, without the crates that need GPUI
-  test logic            all tests of the crates without GPUI, also after one fails
-  test interface        the same for the crates with GPUI
+  test                  all tests, also after one fails
+  test --excuse-interface
+                        the same, but crates with GPUI may fail
   rules                 only the repository rules (a second or less)
   commits <range>       check commit messages, for example main..HEAD
   hunt <program> <dir>  use the real app in every way, to find bugs
@@ -31,8 +33,8 @@ fn main() -> Result<()> {
     match args.iter().map(String::as_str).collect::<Vec<_>>()[..] {
         ["check"] => check::run(check::Scope::Everything),
         ["check", "--fast"] => check::run(check::Scope::WithoutUi),
-        ["test", "logic"] => check::test(check::Part::Logic),
-        ["test", "interface"] => check::test(check::Part::Interface),
+        ["test"] => testing::run(testing::Interface::Counts),
+        ["test", "--excuse-interface"] => testing::run(testing::Interface::Excused),
         ["release", "prepare", step] => release::prepare(step),
         ["release", "notes", version] => release::print_notes(version),
         ["rules"] => rules::run(&rules::Repo::load()?),

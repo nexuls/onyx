@@ -19,32 +19,6 @@ pub(crate) enum Scope {
     WithoutUi,
 }
 
-/// Which crates to test.
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Part {
-    /// Those without GPUI.
-    Logic,
-    /// Those with GPUI.
-    Interface,
-}
-
-/// Runs the tests of one part to the end, so that one run tells of every failure.
-///
-/// CI needs the parts on Windows and macOS, where not all of the interface works yet.
-pub(crate) fn test(part: Part) -> Result<()> {
-    let ui = Repo::load()?.packages_using_gpui();
-    let mut packages = Vec::new();
-    if part == Part::Logic {
-        packages.push("--workspace".to_owned());
-    }
-    let flag = match part {
-        Part::Logic => "--exclude",
-        Part::Interface => "--package",
-    };
-    packages.extend(ui.into_iter().flat_map(|name| [flag.to_owned(), name]));
-    cargo("tests", &["test", "--no-fail-fast"], &packages)
-}
-
 /// Runs every check, stopping at the first that fails.
 pub(crate) fn run(scope: Scope) -> Result<()> {
     let repo = Repo::load()?;

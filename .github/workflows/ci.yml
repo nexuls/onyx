@@ -62,32 +62,33 @@ jobs:
         with:
           command: check advisories
 
+  # Side by side, because each builds the dependencies in its own way. One after another
+  # took almost an hour on Windows.
   build:
-    name: Build and test (${{ matrix.system }})
+    name: ${{ matrix.part }} (${{ matrix.system }})
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { system: Linux, os: ubuntu-latest }
-          - { system: Windows, os: windows-latest }
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 90
+        system: [Linux, Windows]
+        part: [Clippy, Build, Tests]
+    runs-on: ${{ matrix.system == 'Linux' && 'ubuntu-latest' || 'windows-latest' }}
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
-      # A run takes long, so each step goes on after a failure and tells of all there are.
-      - run: cargo clippy --locked --workspace --all-targets --keep-going -- -D warnings
-      - run: cargo build --locked -p onyx
-        if: ${{ !cancelled() }}
-      - name: Test everything
-        if: runner.os == 'Linux' && !cancelled()
-        run: cargo test --locked --workspace --no-fail-fast
-      - name: Test without the interface
-        if: runner.os != 'Linux' && !cancelled()
-        run: cargo xtask test logic
-      # Not all of the interface works there until M10. The failures are shown, and this
-      # line goes once there are none.
-      - name: Test the interface
-        if: runner.os != 'Linux' && !cancelled()
-        continue-on-error: true
-        run: cargo xtask test interface
+        with:
+          cache: ${{ matrix.part }}
+      - if: matrix.part == 'Clippy'
+        run: cargo clippy --locked --workspace --all-targets --keep-going -- -D warnings
+      # Nobody runs this one, so it needs no optimisation. A release starts its own.
+      - if: matrix.part == 'Build'
+        run: >
+          cargo build --locked -p onyx
+          --config profile.dev.opt-level=0
+          --config "profile.dev.package.'*'.opt-level=0"
+      - if: matrix.part == 'Tests' && matrix.system == 'Linux'
+        run: cargo xtask test
+      # Not all of the interface works there until M10. The failures are shown, and the
+      # option goes once there are none.
+      - if: matrix.part == 'Tests' && matrix.system == 'Windows'
+        run: cargo xtask test --excuse-interface

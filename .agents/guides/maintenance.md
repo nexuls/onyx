@@ -47,11 +47,13 @@ A milestone closes when its exit criteria are met, not when its task list is emp
 | --- | --- | --- |
 | Format, repo rules, commit messages, licenses and sources | ✓ | |
 | Known vulnerabilities | shown only | |
-| Clippy, build the app | ✓ | ✓ |
-| Tests without UI, `cargo xtask test logic` | ✓ | ✓ |
-| UI tests, `cargo xtask test interface` | ✓ | shown only until M10 |
+| Clippy | ✓ | ✓ |
+| Build the app, without optimisation | ✓ | ✓ |
+| All tests, `cargo xtask test` | ✓ | ✓, those of crates with GPUI shown only until M10 |
 
-"Shown only" means that a failure is in the log and does not fail the run. Look at it now and then, and take `continue-on-error` away once nothing fails.
+"Shown only" means that a failure is in the log and does not fail the run. Look at it now and then. Once nothing fails on Windows, take `--excuse-interface` away.
+
+Clippy, the build and the tests run side by side, each with a cache of its own. Keep all tests in one call of cargo: every other choice of crates asks for other features, and most dependencies are built again. A cache is saved only after a job that passed, and used until `Cargo.lock` changes. So the first run after that is slow, above all on Windows.
 
 [hunt.yml](../../.github/workflows/hunt.yml) looks for crashes in the running app. It is started by hand, see [testing](testing.md#bug-hunt).
 

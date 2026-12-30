@@ -2,6 +2,11 @@
 name: Set up
 description: Installs Rust, the libraries of Linux, and what was built before
 
+inputs:
+  cache:
+    description: Names what is built, if several jobs with the same name build different things
+    default: ""
+
 runs:
   using: composite
   steps:
@@ -16,3 +21,5 @@ runs:
         libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libxcb1-dev
         libfontconfig-dev libvulkan-dev libasound2-dev
     - uses: Swatinem/rust-cache@v2
+      with:
+        key: ${{ inputs.cache }}
