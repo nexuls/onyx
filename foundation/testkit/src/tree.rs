@@ -119,6 +119,16 @@ impl Tree {
         fs::write(path, content).expect("a new file");
     }
 
+    /// Hides something whose name begins with a dot. Only Windows needs more than the name.
+    pub fn hide(&self, name: &str) {
+        assert!(name.starts_with('.'), "hidden by its name elsewhere");
+        if cfg!(windows) {
+            let mut command = std::process::Command::new("attrib");
+            let hidden = command.arg("+h").arg(self.at(name)).status();
+            assert!(hidden.is_ok_and(|status| status.success()), "a hidden file");
+        }
+    }
+
     /// Renames something.
     pub fn rename(&self, from: &str, to: &str) {
         fs::rename(self.at(from), self.at(to)).expect("a renamed entry");

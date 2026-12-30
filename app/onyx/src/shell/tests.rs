@@ -228,6 +228,7 @@ async fn keys_go_to_the_files_when_what_had_them_is_gone(cx: &mut TestAppContext
 #[gpui_kit::test]
 async fn new_tabs_look_like_the_current_one_and_so_does_the_next_start(cx: &mut TestAppContext) {
     let tree = Tree::new(&["a = 1", ".b = 1"]);
+    tree.hide(".b");
     let (window, shell) = open(tree.path(), cx).await;
     wait_for_status(&shell, "1 item, 1 hidden", cx);
     let settings = |cx: &mut TestAppContext| {

@@ -216,6 +216,7 @@ async fn clicks_choose_like_in_other_file_managers(cx: &mut TestAppContext) {
 #[gpui_kit::test]
 async fn typing_finds_and_the_filter_narrows(cx: &mut TestAppContext) {
     let tree = Tree::new(&["apple = 1", "banana = 1", "blue = 1", ".hidden = 1"]);
+    tree.hide(".hidden");
     let mut screen = Screen::open(tree.path(), cx).await;
     screen.wait_for_names(&["apple", "banana", "blue"]);
     screen.cx.simulate_input(screen.window, "bl");
