@@ -3,7 +3,7 @@
 use onyx_jobs::Control;
 
 use crate::os_bytes::os_string;
-use crate::{CommitId, GitError, Read, Repository};
+use crate::{CommitId, GitError, Project, Read, Repository, Site};
 
 /// The page of a commit on a site that is known here.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -12,26 +12,6 @@ pub struct WebPage {
     pub site: Site,
     /// The address, which never has a name or password in it.
     pub address: String,
-}
-
-/// Sites whose addresses are known.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Site {
-    /// github.com
-    GitHub,
-    /// gitlab.com
-    GitLab,
-}
-
-impl Site {
-    /// How it calls itself.
-    #[must_use]
-    pub const fn name(self) -> &'static str {
-        match self {
-            Self::GitHub => "GitHub",
-            Self::GitLab => "GitLab",
-        }
-    }
 }
 
 impl Repository {
@@ -62,34 +42,17 @@ impl Repository {
     }
 }
 
-/// Understands `https://github.com/a/b.git`, `ssh://git@github.com/a/b` and
-/// `git@github.com:a/b.git`.
 fn page(address: &str, id: &CommitId) -> Option<WebPage> {
-    let (host, path) = match address.split_once("://") {
-        Some(("https" | "http" | "ssh" | "git", rest)) => rest.split_once('/')?,
-        Some(_) => return None,
-        None => address.split_once(':')?,
+    let project = Project::parse(address)?;
+    let between = match project.site {
+        Site::GitHub => "commit",
+        Site::GitLab => "-/commit",
     };
-    // What stands before it can be a password.
-    let host = host.rsplit_once('@').map_or(host, |(_, host)| host);
-    let host = host.split_once(':').map_or(host, |(host, _)| host);
-    let (site, between) = match host.to_ascii_lowercase().as_str() {
-        "github.com" => (Site::GitHub, "commit"),
-        "gitlab.com" => (Site::GitLab, "-/commit"),
-        _ => return None,
-    };
-    let path = path.trim_matches('/');
-    let path = path.strip_suffix(".git").unwrap_or(path);
-    let is_plain = |part: &str| {
-        let is_plain = |c: char| c.is_ascii_alphanumeric() || "-_.".contains(c);
-        !part.is_empty() && part != "." && part != ".." && part.chars().all(is_plain)
-    };
-    if !path.contains('/') || !path.split('/').all(is_plain) {
-        return None;
-    }
-    let host = host.to_ascii_lowercase();
-    let address = format!("https://{host}/{path}/{between}/{}", id.as_str());
-    Some(WebPage { site, address })
+    let address = format!("{}/{between}/{}", project.address(), id.as_str());
+    Some(WebPage {
+        site: project.site,
+        address,
+    })
 }
 
 #[cfg(test)]
