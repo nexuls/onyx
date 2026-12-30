@@ -76,6 +76,15 @@ impl Hall {
             .update(|window, _| !window.find_all_by_label(label).is_empty())
     }
 
+    /// Whether the picture of the slide that is on is there. Its name is there before.
+    fn is_drawn(&self) -> bool {
+        self.hand(Part::Audience).update(|window, cx| {
+            let root = window.root::<gpui_kit::base::Root>().flatten().unwrap();
+            let view = root.read(cx).view().clone().downcast::<TalkView>().unwrap();
+            view.read(cx).current.read(cx).result(cx).is_some()
+        })
+    }
+
     /// Until the slide that is on is drawn.
     fn wait(&mut self) {
         for _ in 0..2000 {
@@ -86,6 +95,7 @@ impl Hall {
             self.look.hand.run_until_parked();
             if self.read(|talk| talk.slides().is_some())
                 && self.labels(Part::Audience, &format!("Slide {}", self.slide() + 1))
+                && self.is_drawn()
             {
                 return;
             }

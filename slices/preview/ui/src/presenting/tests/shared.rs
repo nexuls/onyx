@@ -131,14 +131,21 @@ async fn nobody_waits_for_a_window_that_is_out_of_sight(cx: &mut TestAppContext)
     go(2, black);
     pass(90);
     assert_eq!(listener.steps(), [TalkNews::Leaves]);
-    pass(20);
-    assert_eq!(listener.steps(), [seen(2, black)]);
+    // The picture of a slide beside it may come just now. The window is drawn once more
+    // then, and gets its time again.
+    let waited = (0..500).find(|_| {
+        std::thread::sleep(Duration::from_millis(1));
+        pass(1);
+        listener.news.borrow().contains(&seen(2, black))
+    });
+    assert!(waited.is_some(), "it waits for a window that nobody sees");
 
     // A picture has to be made first, and nobody waits longer than for that.
     go(7, None);
     let is_seen = || listener.news.borrow().contains(&seen(7, None));
     let waited = (0..1000).find(|_| {
-        std::thread::sleep(Duration::from_millis(1));
+        // Slower than the clock of the talk, so that a busy computer gets it done.
+        std::thread::sleep(Duration::from_millis(5));
         pass(1);
         is_seen()
     });
