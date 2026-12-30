@@ -99,7 +99,7 @@ mod tests {
     fn answer(count: usize) -> Vec<u8> {
         let commit = |number: usize| {
             format!(
-                "{number:040x}\0{:040x}\0Ada\x007\0Subject {number}\0\0",
+                "{number:040x}\0{:040x}\0Ada\0a@b\x007\0Subject {number}\0\0",
                 number + 1
             )
         };
@@ -151,7 +151,7 @@ mod tests {
             .push(&answer[..answer.len() - 1], |_| panic!("too early"))
             .unwrap();
         assert!(records.finish(|_| {}).is_err());
-        let broken = b"not an id\0\0\x00\0\0\0";
+        let broken = b"not an id\0\0\0\0\x007\0\0\0";
         assert!(Records::default().push(broken, |_| {}).is_err());
     }
 }

@@ -75,15 +75,15 @@ pub enum Read {
     Merged(Merging),
     /// The path of every file in a commit, each ended by NUL.
     FilesIn(CommitId),
-    /// Commits, the newest first: id, parents, author, time in seconds, subject and
-    /// the names that point at it, each ended by NUL. No commit comes after its
+    /// Commits, the newest first: id, parents, author, their address, time in seconds, subject
+    /// and the names that point at it, each ended by NUL. No commit comes after its
     /// parents, other than in the history of a folder or file. In that of a file its name
     /// follows, after a line break and ended by NUL.
     History(HistoryOf),
     /// What a commit changed, compared with its first parent.
     Commit(CommitId),
-    /// A commit itself: the fields of [`History`](Self::History), then the address of
-    /// the author and the rest of the message. Nothing if there is no such commit.
+    /// A commit itself: the fields of [`History`](Self::History), then who committed it with
+    /// their address, and the rest of the message. Nothing if there is no such commit.
     Details(CommitId),
 }
 
@@ -140,8 +140,9 @@ const BRANCHES: &str = "--format=%(refname)%00%(symref)%00%(objectname)%00%(crea
 /// Everything that commits are found by.
 const NAMED: [&str; 4] = ["--branches", "--remotes", "--tags", "--"];
 const STASH: &str = "--format=%H%x00%P%x00%ct%x00%gs";
-const COMMIT: &str = "--format=%H%x00%P%x00%an%x00%at%x00%s%x00%D";
-const COMMIT_WITH_MESSAGE: &str = "--format=%H%x00%P%x00%an%x00%at%x00%s%x00%D%x00%ae%x00%b";
+const COMMIT: &str = "--format=%H%x00%P%x00%an%x00%ae%x00%at%x00%s%x00%D";
+const COMMIT_WITH_MESSAGE: &str =
+    "--format=%H%x00%P%x00%an%x00%ae%x00%at%x00%s%x00%D%x00%cn%x00%ce%x00%b";
 
 impl Read {
     pub(crate) fn arguments(&self) -> Vec<OsString> {

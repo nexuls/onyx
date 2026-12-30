@@ -62,6 +62,7 @@ mod tests {
             id: id(b'1'),
             parents: vec![id(b'2'), id(b'3')],
             author: "Ada".into(),
+            email: "ada@example.invalid".into(),
             time: SystemTime::UNIX_EPOCH,
             subject: "Join both".into(),
             references: vec![

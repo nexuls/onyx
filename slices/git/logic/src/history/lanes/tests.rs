@@ -17,6 +17,7 @@ fn commit(number: usize, parents: &[usize]) -> Commit {
         id: id(number),
         parents: parents.iter().map(|parent| id(*parent)).collect(),
         author: "Ada".into(),
+        email: "ada@example.invalid".into(),
         time: SystemTime::UNIX_EPOCH,
         subject: "Subject".into(),
         references: Vec::new(),

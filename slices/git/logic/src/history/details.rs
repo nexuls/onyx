@@ -16,10 +16,19 @@ const MOST_LINES: usize = 1_000;
 pub struct Details {
     /// What a list shows of it.
     pub commit: Commit,
-    /// The address of the author, for people. Often empty or made up.
-    pub email: Arc<str>,
+    /// Who put it into the repository, if that was not the author.
+    pub committer: Option<Committer>,
     /// The message after its first paragraph, for people.
     pub body: Arc<str>,
+}
+
+/// Who put a commit into the repository, for people.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Committer {
+    /// Their name.
+    pub name: Arc<str>,
+    /// Their address. Often empty or made up.
+    pub email: Arc<str>,
 }
 
 impl Repository {
@@ -46,10 +55,16 @@ impl Details {
         for field in &mut commit {
             *field = next()?;
         }
-        let (email, body) = (next()?, next()?);
+        let committer = Committer {
+            name: shown(next()?, LineEnds::Alike).into(),
+            email: shown(next()?, LineEnds::Alike).into(),
+        };
+        let body = next()?;
+        let commit = Commit::parse(commit).ok_or(GitError::Misunderstood)?;
+        let is_other = committer.name != commit.author || committer.email != commit.email;
         Ok(Some(Self {
-            commit: Commit::parse(commit).ok_or(GitError::Misunderstood)?,
-            email: shown(email, LineEnds::Alike).into(),
+            committer: is_other.then_some(committer),
+            commit,
             body: text(body).into(),
         }))
     }
@@ -87,7 +102,7 @@ mod tests {
         assert_eq!(&*second.commit.subject, "Second");
         assert_eq!(&*second.body, "Why it was done.\n\n    code\nThe end.");
         assert_eq!(second.commit.parents, [id("HEAD~1")]);
-        assert!(second.email.contains('@'), "{}", second.email);
+        assert!(second.commit.email.contains('@'), "{}", second.commit.email);
         assert_eq!(&*details(id("HEAD~1")).unwrap().body, "");
 
         let gone = CommitId::parse([b'1'; 40]).unwrap();

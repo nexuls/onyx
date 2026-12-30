@@ -15,6 +15,8 @@ pub struct Commit {
     pub parents: Vec<CommitId>,
     /// Who wrote it, for people.
     pub author: Arc<str>,
+    /// The address of the author, for people. Often empty or made up.
+    pub email: Arc<str>,
     /// When it was written.
     pub time: SystemTime,
     /// The first paragraph of its message, for people.
@@ -42,12 +44,12 @@ pub enum Reference {
 }
 
 /// So many fields git writes for a commit.
-pub(super) const FIELDS: usize = 6;
+pub(super) const FIELDS: usize = 7;
 
 impl Commit {
-    /// Reads the fields: id, parents, author, time, subject and names.
+    /// Reads the fields: id, parents, author, address, time, subject and names.
     pub(super) fn parse(fields: [&[u8]; FIELDS]) -> Option<Self> {
-        let [id, parents, author, time, subject, names] = fields;
+        let [id, parents, author, email, time, subject, names] = fields;
         let ids = parents.split(|byte| *byte == b' ');
         let ids = ids.filter(|id| !id.is_empty());
         Some(Self {
@@ -56,6 +58,7 @@ impl Commit {
                 .map(|id| CommitId::parse(id).ok())
                 .collect::<Option<_>>()?,
             author: shown(author, LineEnds::Alike).into(),
+            email: shown(email, LineEnds::Alike).into(),
             time: parse_time(time)?,
             subject: shown(subject, LineEnds::Alike).into(),
             references: references(names),

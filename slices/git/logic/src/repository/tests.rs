@@ -162,8 +162,9 @@ fn every_question_is_answered() {
     let history = read(&repo, &Read::History(HistoryOf::AllBranches));
     let fields: Vec<_> = history.split('\0').collect();
     assert_eq!(fields[0], id.as_str());
-    assert_eq!(fields[2..5], ["Ada", "1767323045", "Second"]);
-    assert_eq!(fields[5], "HEAD -> refs/heads/main");
+    let wanted = ["Ada", "ada@example.invalid", "1767323045", "Second"];
+    assert_eq!(fields[2..6], wanted);
+    assert_eq!(fields[6], "HEAD -> refs/heads/main");
 }
 
 #[test]

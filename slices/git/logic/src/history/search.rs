@@ -50,6 +50,7 @@ mod tests {
             id: CommitId::parse("ab12".repeat(10)).unwrap(),
             parents: Vec::new(),
             author: "Ada Lovelace".into(),
+            email: "ada@example.invalid".into(),
             time: SystemTime::UNIX_EPOCH,
             subject: "Fix the Größe of tabs".into(),
             references: vec![Reference::Tag(BranchName::parse("v1.2").unwrap())],

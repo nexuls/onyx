@@ -114,7 +114,7 @@ impl ChangesView {
     fn facts(details: &Details, cx: &Context<Self>) -> [AnyElement; 3] {
         let commit = &details.commit;
         let author = SharedString::from(commit.author.clone());
-        let words = match &*details.email {
+        let words = match &*commit.email {
             "" => author.clone(),
             email => format!("{author} <{email}>").into(),
         };

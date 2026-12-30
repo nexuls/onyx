@@ -23,7 +23,7 @@ mod stranded;
 
 pub(crate) use commit::parse_time;
 pub use commit::{Commit, Reference};
-pub use details::Details;
+pub use details::{Committer, Details};
 pub use hue::{Hue, Owner};
 use lanes::Lanes;
 pub use lanes::{GraphRow, Line as GraphLine, Passing};

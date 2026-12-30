@@ -113,7 +113,7 @@ impl HistoryView {
                 summary.map(|summary| {
                     let body = &summary.details.body;
                     let message = (!body.is_empty()).then(|| Message::new(body));
-                    let email = summary.details.email;
+                    let email = summary.details.commit.email;
                     let email = (!email.is_empty()).then(|| SharedString::from(email));
                     (email, message, Numbers::of(&summary.changed), summary.page)
                 })
