@@ -117,7 +117,8 @@ fn main() {
                             memory.remember_films(seen, cx);
                             memory.write_now(cx)
                         });
-                        updates::start_after(written, cx)
+                        updates::end_after(written, cx);
+                        Task::ready(())
                     })
                     .detach();
                     open_window(appearance, memory, tabs, cx)
