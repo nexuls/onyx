@@ -61,6 +61,13 @@ async fn files_travel_between_folders(cx: &mut TestAppContext) {
 
     press(window, main_key!("z"), cx);
     wait_for_files(&tree, &["a.txt = 1", "b.txt = 2", "docs/"], cx);
+    // It can be done again once the job has ended, a moment after the files are back.
+    let start = Instant::now();
+    while cx.update(|cx| shell.read(cx).transfers.read(cx).is_busy()) {
+        cx.run_until_parked();
+        assert!(start.elapsed() < Duration::from_secs(10), "still busy");
+        std::thread::sleep(Duration::from_millis(2));
+    }
     press(window, main_key!("shift-z"), cx);
     wait_for_files(&tree, &["docs/", "docs/a.txt = 1", "docs/b.txt = 2"], cx);
 }

@@ -174,8 +174,9 @@ fn tabs(shell: &Entity<Shell>, cx: &mut TestAppContext) -> (Vec<SharedString>, u
 #[gpui_kit::test]
 async fn every_area_is_named_for_screen_readers(cx: &mut TestAppContext) {
     let tree = Tree::new(&["a = 1"]);
-    let (window, _) = open(tree.path(), cx).await;
-    cx.run_until_parked();
+    let (window, shell) = open(tree.path(), cx).await;
+    // The status is there once the folder was read.
+    wait_for_status(&shell, "1 item", cx);
     cx.update_window(window, |_, window, _| {
         for label in ["Sidebar", "Files", "Status"] {
             assert!(window.try_find_by_label(label).is_some(), "{label}");
