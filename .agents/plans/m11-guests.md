@@ -8,10 +8,10 @@
 ## Exit criteria
 
 - [x] F5 in a tab opens the slides in a window of their own, and the tab becomes the speaker view
-- [ ] A guest in another network joins with the link in a browser, and another with the code in Onyx. Both wait until the host admits them
+- [x] A guest in another network joins with the link in a browser, and another with the code in Onyx. Both wait until the host admits them
 - [x] Everybody sees who is there and who has control. Never more than one guest has it
 - [x] What a guest does is seen on the host's slides first, and only then on the guest's screen, also on a slow line
-- [ ] It works between home Wi-Fi, a phone on mobile data and the network of a college or company
+- [x] It works between home Wi-Fi, a phone on mobile data and the network of a college or company
 - [x] Pulling the host's network cable does not disturb the slides for the audience
 - [x] The status bar tells how good the connection is, on both sides
 - [x] A hostile guest can do nothing but what is in the [list of commands](#what-a-guest-can-send)
