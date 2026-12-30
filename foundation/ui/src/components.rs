@@ -20,6 +20,7 @@ mod segments;
 mod settings_group;
 mod stepper;
 mod vein_band;
+mod window_bar;
 mod window_controls;
 
 pub use button::{Available, Room, icon_button, word_button};
@@ -37,4 +38,5 @@ pub use segments::Segments;
 pub use settings_group::{SettingsGroup, SettingsRow};
 pub use stepper::Stepper;
 pub use vein_band::VeinBand;
+pub use window_bar::{GRIP, WindowBar, grip};
 pub use window_controls::{WindowControls, WindowEdge};

@@ -88,6 +88,7 @@ Found by reading the 0.3.0 sources on 2026-12-24. Check again after each upgrade
 
 ## Windows notes
 
+- **The top of a window.** Windows asks what is below the mouse, and moves the window by whatever is a title. A window button inside a title is dead, and any other button too unless it stops the press. So rows at the top are a `WindowBar`, and only their empty parts are a `grip`. Clippy refuses the `TitleBar` of the Kit.
 - Support paths longer than 260 characters, drive letters and UNC paths.
 - Reserved names (`CON`, `NUL`, and so on) and trailing dots or spaces are illegal for new names.
 - Files in use often cannot be deleted. Show that as its own error.

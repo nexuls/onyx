@@ -17,4 +17,6 @@ disallowed-methods = [
     { path = "std::fs::set_permissions", reason = "use onyx-fs" },
     { path = "std::fs::write", reason = "use onyx-fs: std truncates the target" },
     { path = "std::fs::File::create", reason = "use onyx-fs: std truncates the target" },
+    # On Windows it takes the clicks of buttons in it, see window_bar.rs in onyx-ui.
+    { path = "gpui_component::title_bar::TitleBar::new", reason = "use onyx_ui::components::WindowBar" },
 ]

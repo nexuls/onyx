@@ -2,15 +2,14 @@
 //! and below them the line of [`super::foot`].
 
 use gpui_kit::base::TestSupportExt as _;
-use gpui_kit::component::TitleBar;
 use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, Axis, ClickEvent, Context, DragMoveEvent, IntoElement, MouseButton, Pixels, Render,
-    Role, StyleRefinement, Window, div, px, transparent_black,
+    Role, StyleRefinement, Window, div, px,
 };
 use onyx_ui::Logo;
-use onyx_ui::components::{ResizeHandle, WindowEdge};
-use onyx_ui::tokens::{bar, space};
+use onyx_ui::components::{ResizeHandle, WindowBar, WindowEdge, grip};
+use onyx_ui::tokens::space;
 use onyx_workbench::Sidebar;
 
 use super::chrome::{TRAFFIC_LIGHTS, window_controls};
@@ -84,33 +83,25 @@ impl Shell {
             Logo::Onyx => "Onyx",
             Logo::Geode => "Geode",
         };
-        let name = div()
+        let name = grip()
             .flex_1()
             .min_w_0()
+            .h_full()
+            .flex()
+            .items_center()
             .opacity(self.arrived())
             .children(has_room.then_some(title));
         // A press here must not move the window.
         let button = || div().on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation());
         let shell = cx.weak_entity();
-        TitleBar::new()
-            .window_controls(false)
-            .h(bar::HEADER)
+        WindowBar::new()
             // With the gap below, in line with the icons of the places.
             .pl(space::SMALL + TRAFFIC_LIGHTS)
-            .border_b_0()
-            .bg(transparent_black())
-            .child(
-                div()
-                    .flex_1()
-                    .min_w_0()
-                    .flex()
-                    .items_center()
-                    .gap(space::SMALL)
-                    .child(window_controls(WindowEdge::Left, &shell))
-                    .child(button().child(switch(current, &shell, window, cx)))
-                    .child(name)
-                    .child(button().child(sidebar_button(true, &shell, cx))),
-            )
+            .gap(space::SMALL)
+            .child(window_controls(WindowEdge::Left, &shell))
+            .child(button().child(switch(current, &shell, window, cx)))
+            .child(name)
+            .child(button().child(sidebar_button(true, &shell, cx)))
     }
 
     /// The gap beside the sidebar. It can be dragged, also to pull a closed

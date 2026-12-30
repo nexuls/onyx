@@ -10,7 +10,7 @@ use gpui_kit::prelude::*;
 use gpui_kit::{
     AnyElement, Axis, Bounds, Context, Entity, EntityId, Pixels, Role, ScrollEvent, Window, div, px,
 };
-use onyx_ui::components::{Room, icon_button};
+use onyx_ui::components::{Room, grip, icon_button};
 use onyx_ui::tokens::motion;
 use onyx_ui::{ActiveStrata as _, ToHsla as _, edge_fade};
 use onyx_workbench::{Landing, PaneId, Spot};
@@ -249,6 +249,15 @@ impl<V: Content> WorkspaceView<V> {
                     .children(
                         beyond.map(|beyond| edge_fade(Axis::Horizontal, base, move |_| beyond)),
                     ),
+            )
+            // What is left after the button moves the window.
+            .child(
+                grip()
+                    .absolute()
+                    .left(plus + PLUS)
+                    .right_0()
+                    .top_0()
+                    .h_full(),
             )
             .child(
                 div()

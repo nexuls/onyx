@@ -3,11 +3,10 @@
 
 use std::time::Duration;
 
-use gpui_kit::component::TitleBar;
 use gpui_kit::prelude::*;
-use gpui_kit::{Context, MouseButton, Window, div};
-use onyx_ui::components::{WindowControls, WindowEdge};
-use onyx_ui::tokens::{bar, space};
+use gpui_kit::{Context, Window, div};
+use onyx_ui::components::{WindowBar, WindowControls, WindowEdge, grip};
+use onyx_ui::tokens::space;
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
 
 use super::talk_view::TalkView;
@@ -30,33 +29,24 @@ impl TalkView {
             return None;
         }
         let palette = cx.strata().palette();
-        let name = div()
+        let name = grip()
             .flex_1()
             .min_w_0()
-            .truncate()
+            .h_full()
+            .flex()
+            .items_center()
             .text_color(palette.muted.hsla())
-            .child(self.talk.read(cx).name.clone());
-        let controls = div()
-            .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-            .pr(space::TIGHT)
-            .child(WindowControls::new(WindowEdge::Right));
+            .child(div().truncate().child(self.talk.read(cx).name.clone()));
         Some(
-            TitleBar::new()
-                .window_controls(false)
-                .h(bar::HEADER)
+            WindowBar::new()
+                .px(space::TIGHT)
+                .gap(space::SMALL)
+                .border_b_1()
                 .border_color(palette.hairline.hsla())
                 .bg(palette.base.hsla())
-                .child(
-                    div()
-                        .flex_1()
-                        .min_w_0()
-                        .flex()
-                        .items_center()
-                        .gap(space::SMALL)
-                        .child(WindowControls::new(WindowEdge::Left))
-                        .child(name)
-                        .child(controls),
-                ),
+                .child(WindowControls::new(WindowEdge::Left))
+                .child(name)
+                .child(WindowControls::new(WindowEdge::Right)),
         )
     }
 }

@@ -1,9 +1,9 @@
 //! One pane as a card: a header with tabs, the view below it, and a line about it.
 
 use gpui_kit::base::TestSupportExt as _;
-use gpui_kit::component::TitleBar;
 use gpui_kit::prelude::*;
-use gpui_kit::{Context, Role, Window, canvas, div, px, transparent_black};
+use gpui_kit::{Context, Role, Window, canvas, div, px};
+use onyx_ui::components::WindowBar;
 use onyx_ui::tokens::{bar, motion, radius, space};
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
 use onyx_workbench::{Area, Placement};
@@ -126,23 +126,10 @@ impl<V: Content> WorkspaceView<V> {
                     .bg(palette.hairline.hsla()),
             )
             .child(
-                TitleBar::new()
-                    .window_controls(false)
-                    .h(bar::HEADER)
-                    .pl(px(0.0))
-                    .border_b_0()
-                    .bg(transparent_black())
-                    .child(
-                        div()
-                            .flex_1()
-                            .min_w_0()
-                            .h_full()
-                            .flex()
-                            .items_center()
-                            .children(leading)
-                            .child(strip.flex_1().min_w_0().h_full())
-                            .children(trailing),
-                    ),
+                WindowBar::new()
+                    .children(leading)
+                    .child(strip.flex_1().min_w_0().h_full())
+                    .children(trailing),
             )
     }
 
