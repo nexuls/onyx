@@ -49,9 +49,9 @@ A milestone closes when its exit criteria are met, not when its task list is emp
 | Known vulnerabilities | shown only | |
 | Clippy | ✓ | ✓ |
 | Build the app, without optimisation | ✓ | ✓ |
-| All tests, `cargo xtask test` | ✓ | ✓, those of crates with GPUI shown only until M10 |
+| All tests, `cargo xtask test` | ✓ | ✓ |
 
-"Shown only" means that a failure is in the log and does not fail the run. Look at it now and then. Once nothing fails on Windows, take `--excuse-interface` away.
+"Shown only" means that a failure is in the log and does not fail the run. Look at it now and then.
 
 Clippy, the build and the tests run side by side, each with a cache of its own. Keep all tests in one call of cargo: every other choice of crates asks for other features, and most dependencies are built again. A cache is saved only after a job that passed, and used until `Cargo.lock` changes. So the first run after that is slow, above all on Windows.
 

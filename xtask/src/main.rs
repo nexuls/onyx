@@ -19,8 +19,6 @@ cargo xtask <command>
   check                 run everything CI runs
   check --fast          the same, without the crates that need GPUI
   test                  all tests, also after one fails
-  test --excuse-interface
-                        the same, but crates with GPUI may fail
   rules                 only the repository rules (a second or less)
   commits <range>       check commit messages, for example main..HEAD
   hunt <program> <dir>  use the real app in every way, to find bugs
@@ -35,8 +33,7 @@ fn main() -> Result<()> {
     match args.iter().map(String::as_str).collect::<Vec<_>>()[..] {
         ["check"] => check::run(check::Scope::Everything),
         ["check", "--fast"] => check::run(check::Scope::WithoutUi),
-        ["test"] => testing::run(testing::Interface::Counts),
-        ["test", "--excuse-interface"] => testing::run(testing::Interface::Excused),
+        ["test"] => testing::run(),
         ["release", "prepare", step] => release::prepare(step),
         ["release", "test"] => release::prepare_test(),
         ["release", "test-notes"] => release::print_test_notes(),

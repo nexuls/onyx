@@ -86,9 +86,5 @@ jobs:
           cargo build --locked -p onyx
           --config profile.dev.opt-level=0
           --config "profile.dev.package.'*'.opt-level=0"
-      - if: matrix.part == 'Tests' && matrix.system == 'Linux'
+      - if: matrix.part == 'Tests'
         run: cargo xtask test
-      # Not all of the interface works there until M10. The failures are shown, and the
-      # option goes once there are none.
-      - if: matrix.part == 'Tests' && matrix.system == 'Windows'
-        run: cargo xtask test --excuse-interface
