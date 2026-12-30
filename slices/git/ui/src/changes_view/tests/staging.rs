@@ -107,6 +107,13 @@ async fn files_without_lines_go_as_a_whole(cx: &mut TestAppContext) {
     shown.click("Stage a", 1, cx);
     wait_for_index(&shown, "\0", cx);
     shown.wait_for("Take a back", cx);
+    // The diff can be read before the status, which tells what can be taken back.
+    let path = RepoPath::parse("a").unwrap();
+    shown.wait("the new status", cx, |_, cx| {
+        let source = view.read(cx).source.as_ref();
+        let state = source.and_then(|source| source.model.read(cx).state());
+        state.is_some_and(|state| state.status.unstaging(Some(&path)).is_some())
+    });
     shown.press("u", cx);
     shown.wait_for("Stage a", cx);
 }
