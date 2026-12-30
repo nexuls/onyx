@@ -20,6 +20,7 @@ A slice is one user-facing capability with everything it needs: types, rules, si
 | `properties` | What is known about files, an edit of their permissions until it is applied, checksums | M6 |
 | `preview` | Sidebar with the preview, quick preview, viewers, thumbnails, presenting | M7 |
 | `guests` | Guests of a talk: who is in, who has control, what that allows, the network to them | M11 |
+| `updates` | New versions of Onyx: look, download, check the signature, replace | M10 |
 | `player` | Films and music: stream, clock, controls, subtitles | M7 |
 | `archive` | Create, extract and browse archives | M8 |
 | `search` | Recursive name and content search | M9 |

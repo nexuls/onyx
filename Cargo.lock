@@ -6692,6 +6692,35 @@ dependencies = [
 ]
 
 [[package]]
+name = "onyx-updates"
+version = "0.1.0"
+dependencies = [
+ "aws-lc-rs",
+ "log",
+ "onyx-core",
+ "onyx-fs",
+ "onyx-platform",
+ "onyx-testkit",
+ "serde_json",
+ "sha2",
+ "tempfile",
+ "thiserror 2.0.24",
+]
+
+[[package]]
+name = "onyx-updates-ui"
+version = "0.1.0"
+dependencies = [
+ "async-channel",
+ "gpui-kit",
+ "log",
+ "onyx-core",
+ "onyx-testkit",
+ "onyx-ui",
+ "onyx-updates",
+]
+
+[[package]]
 name = "onyx-workbench"
 version = "0.1.0"
 dependencies = [

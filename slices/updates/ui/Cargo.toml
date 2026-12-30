@@ -1,0 +1,24 @@
+[package]
+name = "onyx-updates-ui"
+description = "Tells about new versions of Onyx and asks before installing them"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+async-channel.workspace = true
+gpui-kit.workspace = true
+log.workspace = true
+onyx-ui.workspace = true
+onyx-updates.workspace = true
+
+[dev-dependencies]
+gpui-kit = { workspace = true, features = ["test-support"] }
+onyx-core.workspace = true
+onyx-testkit.workspace = true
+onyx-updates = { workspace = true, features = ["test-support"] }

@@ -57,6 +57,7 @@ What is planned here for macOS falls away with [0024](../decisions/0024-linux-an
 | Thumbnails | `~/.cache/thumbnails`, shared with all programs; nothing is kept about drives that can go or are encrypted | in memory only | in memory only |
 | Keeping the screen on | `org.freedesktop.ScreenSaver`, or the portal | planned for M10 | planned for M10 |
 | Media controls | MPRIS over D-Bus | planned for M10: `MPNowPlayingInfoCenter` | planned for M10: `SystemMediaTransportControls` |
+| Updates, [0025](../decisions/0025-updates.md) | an AppImage replaces its own file; other copies get a link | a link | the installer runs silently; other copies get a link |
 | Permissions | mode bits, owner, group | mode bits, owner, group | attributes, ACLs |
 
 ## Known limits of GPUI

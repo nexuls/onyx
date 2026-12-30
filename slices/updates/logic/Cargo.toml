@@ -1,0 +1,29 @@
+[package]
+name = "onyx-updates"
+description = "Finds, checks and installs new versions of Onyx"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+# A release on this computer, for the tests of other crates.
+test-support = []
+
+[dependencies]
+aws-lc-rs.workspace = true
+log.workspace = true
+onyx-core.workspace = true
+onyx-fs.workspace = true
+onyx-platform.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+tempfile.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+onyx-testkit.workspace = true
