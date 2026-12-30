@@ -9,6 +9,11 @@ name: Release
 on:
   workflow_dispatch:
     inputs:
+      kind:
+        description: A test is only for copies that ask for tests. It is quicker, and main stays as it is
+        type: choice
+        options: [release, test]
+        default: release
       bump:
         description: Which part of the version to raise
         type: choice
@@ -35,6 +40,7 @@ env:
 jobs:
   checks:
     name: Checks
+    if: inputs.kind == 'release'
     uses: ./.github/workflows/ci.yml
 
   prepare:
@@ -53,14 +59,26 @@ jobs:
           fetch-depth: 0 # the notes need the commits since the last tag
       - run: rustup show active-toolchain || rustup toolchain install
       - uses: Swatinem/rust-cache@v2
+      # Better now than after an hour of building.
+      - name: Can we sign?
+        if: ${{ !inputs.dry_run }}
+        run: packaging/sign.sh check
+        env:
+          UPDATE_KEY: ${{ secrets.UPDATE_KEY }}
       - name: Raise the version
         id: version
         env:
+          KIND: ${{ inputs.kind }}
           STEP: ${{ inputs.version || inputs.bump }}
         run: |
-          version=$(cargo xtask release prepare "$STEP")
+          if [ "$KIND" = test ]; then
+            version=$(cargo xtask release test)
+            cargo xtask release test-notes >notes.md
+          else
+            version=$(cargo xtask release prepare "$STEP")
+            cargo xtask release notes "$version" >notes.md
+          fi
           echo "version=$version" >>"$GITHUB_OUTPUT"
-          cargo xtask release notes "$version" >notes.md
           sed "s/@VERSION@/$version/g" packaging/downloads.md >>notes.md
           cat notes.md >>"$GITHUB_STEP_SUMMARY"
       - name: Commit
@@ -82,17 +100,13 @@ jobs:
             notes.md
 
   package:
-    name: Package (${{ matrix.name }})
+    name: Package (${{ matrix.os }})
     needs: prepare
     strategy:
       fail-fast: false
       matrix:
-        include:
-          # Not the newest Linux: a program needs the glibc it was built with, or a
-          # newer one.
-          - { name: Linux x86_64, os: ubuntu-24.04 }
-          - { name: Linux ARM, os: ubuntu-24.04-arm }
-          - { name: Windows, os: windows-latest }
+        # Not the newest Linux: a program needs the glibc it was built with, or a newer one.
+        os: ${{ fromJSON(inputs.kind == 'test' && '["ubuntu-24.04", "windows-latest"]' || '["ubuntu-24.04", "ubuntu-24.04-arm", "windows-latest"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 120
     defaults:
@@ -150,12 +164,16 @@ jobs:
   publish:
     name: Publish
     needs: [checks, prepare, package]
-    if: ${{ !inputs.dry_run }}
+    # A test has no checks, and a job that was skipped would skip this one too.
+    if: >-
+      ${{ !cancelled() && !inputs.dry_run && needs.package.result == 'success' &&
+      needs.checks.result == (inputs.kind == 'test' && 'skipped' || 'success') }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
     env:
       GH_TOKEN: ${{ github.token }}
+      KIND: ${{ inputs.kind }}
       VERSION: ${{ needs.prepare.outputs.version }}
     steps:
       - uses: actions/checkout@v7
@@ -167,8 +185,10 @@ jobs:
           pattern: package-*
           path: dist
           merge-multiple: true
-      - name: Checksums
-        run: cd dist && sha256sum -- * | tee SHA256SUMS
+      - name: Checksums and signature
+        run: packaging/sign.sh dist
+        env:
+          UPDATE_KEY: ${{ secrets.UPDATE_KEY }}
       - name: Push the commit and its tag
         run: |
           # There already if only the next step failed, and this job was started again.
@@ -177,9 +197,17 @@ jobs:
           fi
           git fetch release.bundle HEAD
           git tag "v$VERSION" FETCH_HEAD
+          if [ "$KIND" = test ]; then
+            git push origin "refs/tags/v$VERSION"
+            exit
+          fi
           # Both or none. It fails if main has moved on; then start the release again.
           git push --atomic origin "v$VERSION^{commit}:refs/heads/main" "refs/tags/v$VERSION"
       - name: Publish the release
         run: |
+          options=()
+          if [ "$KIND" = test ]; then
+            options=(--prerelease)
+          fi
           gh release create "v$VERSION" --verify-tag --title "Onyx $VERSION" \
-            --notes-file notes.md dist/*
+            --notes-file notes.md "${options[@]}" dist/*

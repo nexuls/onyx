@@ -26,7 +26,9 @@ cargo xtask <command>
   hunt <program> <dir>  use the real app in every way, to find bugs
   release prepare <patch|minor|major|1.2.3>
                         raise the version and write the changelog
-  release notes <1.2.3> print what the changelog says about a version";
+  release notes <1.2.3> print what the changelog says about a version
+  release test          give the workspace the number of the next test
+  release test-notes    print what changed since the last release";
 
 fn main() -> Result<()> {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -36,6 +38,8 @@ fn main() -> Result<()> {
         ["test"] => testing::run(testing::Interface::Counts),
         ["test", "--excuse-interface"] => testing::run(testing::Interface::Excused),
         ["release", "prepare", step] => release::prepare(step),
+        ["release", "test"] => release::prepare_test(),
+        ["release", "test-notes"] => release::print_test_notes(),
         ["release", "notes", version] => release::print_notes(version),
         ["rules"] => rules::run(&rules::Repo::load()?),
         ["hunt", ref rest @ ..] => hunt::run(rest),

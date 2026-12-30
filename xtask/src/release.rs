@@ -25,28 +25,50 @@ pub(crate) fn prepare(step: &str) -> Result<()> {
     let taken = git(&["tag", "--list", &format!("v{new}")])?;
     ensure!(taken.is_empty(), "version {new} was released already");
 
-    let subjects = match last_tag()? {
-        Some(tag) => Some(git(&[
-            "log",
-            "--no-merges",
-            "--format=%s",
-            &format!("{tag}..HEAD"),
-        ])?),
-        None => None,
-    };
     let date = jiff::ZonedDateTime::now().date().to_string();
-    let changes = notes::changes(subjects.as_deref());
+    let changes = notes::changes(subjects()?.as_deref());
     let changelog = notes::release(&read("CHANGELOG.md")?, new, &date, &changes)?;
 
     write("CHANGELOG.md", &changelog)?;
-    write("Cargo.toml", &version::set(&manifest, new)?)?;
+    set_version(&manifest, &new.to_string())?;
+    println!("{new}");
+    Ok(())
+}
+
+fn set_version(manifest: &str, version: &str) -> Result<()> {
+    write("Cargo.toml", &version::set(manifest, version)?)?;
     // Only our own crates change in the lock file.
     let status = Command::new(env!("CARGO"))
         .args(["update", "--workspace", "--quiet"])
         .current_dir(root())
         .status()?;
     ensure!(status.success(), "Cargo.lock could not be updated");
-    println!("{new}");
+    Ok(())
+}
+
+/// Those of the commits since the last release, or `None` before the first.
+fn subjects() -> Result<Option<String>> {
+    last_tag()?
+        .map(|tag| git(&["log", "--no-merges", "--format=%s", &format!("{tag}..HEAD")]))
+        .transpose()
+}
+
+/// Gives the workspace the number of the next test, and prints it. Nothing of it is ever
+/// committed to `main`, so the changelog stays as it is.
+pub(crate) fn prepare_test() -> Result<()> {
+    let manifest = read("Cargo.toml")?;
+    let tags = git(&["tag", "--list", "v*"])?;
+    let tags: Vec<_> = tags.lines().collect();
+    let test = version::of_workspace(&manifest)?.next_test(&tags);
+    set_version(&manifest, &test)?;
+    println!("{test}");
+    Ok(())
+}
+
+/// Prints what changed since the last release, for whoever tests the next one.
+pub(crate) fn print_test_notes() -> Result<()> {
+    println!("**A version for testing.** It had fewer checks than a release.\n");
+    println!("{}", notes::changes(subjects()?.as_deref()));
     Ok(())
 }
 

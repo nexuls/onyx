@@ -25,6 +25,26 @@ impl Version {
             }
         })
     }
+
+    /// The next try of the version after this one, such as `1.2.4-test.2`. As long as this
+    /// one was not released, it is about itself. `tags` are all there are.
+    ///
+    /// Whoever tests gets the release afterwards, whatever number that has: each one that
+    /// can follow is newer.
+    pub(super) fn next_test(self, tags: &[&str]) -> String {
+        let Self(major, minor, patch) = self;
+        let meant = if tags.contains(&format!("v{self}").as_str()) {
+            Self(major, minor, patch + 1)
+        } else {
+            self
+        };
+        let before = format!("v{meant}-test.");
+        let numbers = tags.iter().filter_map(|tag| tag.strip_prefix(&before));
+        let last = numbers
+            .filter_map(|number| number.parse::<u32>().ok())
+            .max();
+        format!("{meant}-test.{}", last.unwrap_or(0) + 1)
+    }
 }
 
 impl fmt::Display for Version {
@@ -68,7 +88,7 @@ pub(super) fn of_workspace(manifest: &str) -> Result<Version> {
         .parse()
 }
 
-pub(super) fn set(manifest: &str, version: Version) -> Result<String> {
+pub(super) fn set(manifest: &str, version: &str) -> Result<String> {
     let line = line(manifest)?;
     Ok(manifest.replacen(line, &format!("version = \"{version}\""), 1))
 }
@@ -89,6 +109,15 @@ mod tests {
     }
 
     #[test]
+    fn tests_are_counted_for_the_version_that_comes_next() {
+        let next = |tags: &[&str]| Version(1, 2, 3).next_test(tags);
+        assert_eq!(next(&[]), "1.2.3-test.1");
+        assert_eq!(next(&["v1.2.3-test.9", "v1.2.3-test.10"]), "1.2.3-test.11");
+        assert_eq!(next(&["v1.2.3-test.9", "v1.2.3"]), "1.2.4-test.1");
+        assert_eq!(next(&["v1.2.3", "v1.2.4-test.1"]), "1.2.4-test.2");
+    }
+
+    #[test]
     fn versions_never_go_back_and_have_one_spelling() {
         for step in [
             "1.2.2", "0.9.9", "", "1.3", "01.3.0", "v2.0.0", "1.3.0-rc", "+2.0.0",
@@ -101,7 +130,7 @@ mod tests {
     fn only_the_version_of_the_workspace_changes() {
         let text = "[a]\nversion = \"9.9.9\"\n[workspace.package]\nversion = \"0.1.0\"\nb = { version = \"0.1.0\" }\n";
         assert_eq!(of_workspace(text).unwrap(), Version(0, 1, 0));
-        let changed = set(text, Version(0, 2, 0)).unwrap();
+        let changed = set(text, "0.2.0").unwrap();
         assert_eq!(
             changed,
             text.replace("\nversion = \"0.1.0\"", "\nversion = \"0.2.0\"")
