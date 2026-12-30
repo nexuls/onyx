@@ -22,7 +22,7 @@ Every feature is built. What is left is looking at it:
 
 Built, [0025](../decisions/0025-updates.md), and tried on Linux with a server on this computer.
 
-- [ ] 1. The user makes the key with `packaging/make-key.sh`, and `key.der` is committed. Before the first release
+- [x] 1. The user made the key with `packaging/make-key.sh`, and `key.der` is committed
 - [ ] 2. The first release, then a test version, and the update from one to the other on Windows and Linux
 
 ## Also: [M2 transfer](../plans/m2-transfer.md#still-open)

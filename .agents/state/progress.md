@@ -22,7 +22,7 @@ Newest entry first. Each entry says what changed, how it was checked, and what w
 - **Built-in addresses are in one file,** `foundation/core/src/links.rs`. `app/onyx/.env` and `build.rs` are gone.
 - **Tests of the interface count on Windows,** since the run of CI for `4c75847` had none that failed.
 - **Checked:** `cargo xtask check`, Clippy for Windows, a whole update of an AppImage in Xvfb from a server on this computer, wrong and missing keys, pictures of the card and the settings.
-- **Not checked yet:** anything of it on Windows, the new parts of the installer, and the workflow for releases. The key does not exist yet, so Onyx only links to the page of a new version.
+- **Not checked yet:** anything of it on Windows, the new parts of the installer, and the workflow for releases. The key was made by the user and `key.der` is committed.
 
 ### 2026-12-30: The top of the window on Windows
 
