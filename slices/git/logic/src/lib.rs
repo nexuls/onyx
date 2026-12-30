@@ -24,6 +24,7 @@ mod look;
 mod looks;
 mod os_bytes;
 mod process;
+mod profiles;
 mod programs;
 mod project;
 mod read;
@@ -66,6 +67,7 @@ pub use insight::{
 pub use known::{Draft, Known};
 pub use look::{FindGit, Look};
 pub use looks::{Fetching, Looks};
+pub use profiles::{About, Account, Profile, Profiles, Told, Who};
 pub use programs::Programs;
 pub use project::{Project, Site};
 pub use read::{Files, Merging, Read};

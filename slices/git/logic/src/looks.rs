@@ -62,6 +62,8 @@ onyx_fs::stored! {
         wraps: bool = false, "wrap";
         /// How often servers are asked for news by themselves.
         fetching: Fetching = Fetching::Never, "fetch";
+        /// Whether the site of a repository is asked for the pictures of its people.
+        profiles: bool = true, "profiles";
     }
 }
 
