@@ -11,5 +11,6 @@ The first release. Onyx is early: keep backups, and read the
 
 - Linux is where Onyx is developed and used.
 - Windows is there to try. Much is missing or faulty.
+- Onyx tells you about new versions, and installs them when you say yes. This can be switched off.
 
 What Onyx can do is in [the guide](https://github.com/nexuls/onyx/blob/main/docs/guide/README.md).

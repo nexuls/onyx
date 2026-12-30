@@ -61,8 +61,9 @@ This is [tested against a hostile repository](04-testing.md#the-hostile-reposito
 
 ## Privacy
 
-- **No telemetry, no update check, no account.** Only [guests of a talk](#guests-of-a-talk) use a network library of ours.
-- **The network is used in three cases:** a talk with guests, after "Remote control" was pressed, git, when you fetch, pull or push, and pictures from the web in Markdown after you press "Load images" for that file. Two settings, both off at first, do this without asking each time: fetching every few minutes, only for open repositories, and always loading pictures.
+- **No telemetry, no account.** Only [guests of a talk](#guests-of-a-talk) use a network library of ours.
+- **Updates:** Onyx asks GitHub for its releases 10 seconds after the start and once a day, through `curl` with `https` only. This can be switched off. A package is used only if its checksum is in a list signed with our key (Ed25519), whose public half is built in. Whoever has the private half, or takes over our repository and its secrets, can give you a wrong one.
+- **Otherwise the network is used in three cases:** a talk with guests, after "Remote control" was pressed, git, when you fetch, pull or push, and pictures from the web in Markdown after you press "Load images" for that file. Two settings, both off at first, do this without asking each time: fetching every few minutes, only for open repositories, and always loading pictures.
 - **Passwords are not stored.** The passphrase of a drive goes to UDisks2. For git, your own login helpers are used.
 - **What stays on your disk:** thumbnails in `~/.cache/thumbnails`, and converted documents in `~/.cache/onyx/documents`, for up to 30 days and 512 MB. **They stay there after you delete the original.** Drives that can be unplugged or are encrypted leave no thumbnails.
 

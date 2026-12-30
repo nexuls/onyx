@@ -1,8 +1,14 @@
 # Install
 
-Onyx has no packages yet. You build it from source, on Linux.
+The [releases](https://github.com/nexuls/onyx/releases) have files to download, as soon as there is a first one. Until then, or if you like, build it yourself.
 
-## What you need
+| System | File | Updates itself |
+| --- | --- | --- |
+| Linux | `.AppImage`. Make it executable, then open it | after asking you |
+| Windows, only to try | `-setup.exe` | after asking you |
+| Both | `.tar.gz` or `.zip`, to unpack where you like | no, it tells you |
+
+## What you need to build it, on Linux
 
 | | Needed for |
 | --- | --- |
@@ -25,7 +31,7 @@ Some features use a program you may already have. Without it, only that feature 
 | `ffmpeg` and `ffprobe` | Films and music |
 | LibreOffice | Slides, office documents as pages, `.doc` and `.rtf` |
 | `bwrap` (bubblewrap) | Locks `ffmpeg` and LibreOffice in. **Recommended**, see [safety](15-safety-and-privacy.md#files-from-strangers) |
-| `curl` | Pictures from the web in Markdown, only after you press a button |
+| `curl` | Updates, and pictures from the web in Markdown, only after you press a button |
 | UDisks2 | Mounting, unlocking and ejecting drives |
 
 ## Build and run
@@ -47,7 +53,14 @@ A release build took 8.5 minutes from nothing on an 8-thread laptop, with 6 jobs
 
 ## Update and remove
 
-To update, run `git pull` in the folder `onyx`, then `packaging/linux/install.sh` again. Onyx does not look for updates by itself.
+Onyx looks for a new version after the start and once a day, and tells you in the lower left corner.
+
+1. **Install** downloads it while you go on working.
+2. When it is ready, Onyx asks again. **Install and restart** closes Onyx and opens the new version. Unsaved texts are asked about first, and programs in terminals end.
+
+You can switch this off, look at once, or ask for test versions in [Settings](13-settings.md), General, Updates.
+
+If you built Onyx yourself, run `git pull` in the folder `onyx`, then `packaging/linux/install.sh` again.
 
 [How to remove it](17-help.md#questions) is in the help.
 

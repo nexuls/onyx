@@ -9,7 +9,7 @@
 
 | Page | What is there |
 | --- | --- |
-| **General** | what opens at the start and in a new tab; how dates, times and sizes are written |
+| **General** | what opens at the start and in a new tab; how dates, times and sizes are written; [updates](01-install.md#update-and-remove) |
 | **Appearance** | light or dark, themes, accent colour, fonts and their sizes, height of rows, animations |
 | **Icons** | those of Onyx, of your desktop, or any installed icon pack |
 | **Sidebar and layout** | which places and drives are listed, status bars, what stands at the bottom of the sidebar |
