@@ -130,7 +130,7 @@ From the [project log](../../.agents/state/progress.md), not repeated for this p
 
 ## Tests that fail now and then
 
-None are known. Four were repaired on 2026-12-30. Each did the next step a moment too early, while Onyx was still finishing the one before. Afterwards they passed between 300 and 1000 runs each, 16 at once.
+None are known. Fourteen were found on 2026-12-30, by running every suite again and again on an overloaded computer, and repaired. Nearly all did the next step a moment too early, while Onyx was still finishing the one before. One had found a real fault: the tab of a terminal did not notice a silent command that began late. More may turn up; how to look for them is in the [guide for agents](../../.agents/guides/testing.md#tests-that-fail-now-and-then).
 
 ## Run them yourself
 

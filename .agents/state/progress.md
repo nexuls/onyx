@@ -8,6 +8,14 @@ Newest entry first. Each entry says what changed, how it was checked, and what w
 
 ## Log
 
+### 2026-12-30: Tests under load
+
+- **CI failed on Linux once more,** in another test that depends on time. So every suite was run again and again with five to eight at once. With that one, ten such tests came up, in `onyx`, git, preview and terminal. All are repaired, see [testing](../guides/testing.md#tests-that-fail-now-and-then).
+- **Fixed in Onyx:** the tab of a terminal did not notice a silent program that began more than a quarter of a second after the last output. It now looks again after 0.5, 1, 2, 4, 8 and 16 s, and then rests.
+- **Updated:** `zbus` and `zvariant`, for RUSTSEC-2026-0740 and 0741, published that day.
+- **Not repeated:** the last repair, in a test of guests. It was explained by reading and passed in normal runs, since the repeats had overloaded the computer of the user.
+- **Windows** took 32 minutes with empty caches. `onyx-preview-ui` failed there only in the test that is now repaired; 19 tests in four crates are left.
+
 ### 2026-12-30: CI without chance, and faster on Windows
 
 - **Tests that failed now and then:** four, one of which failed CI on Linux. All did the next step while Onyx was still finishing the one before: a button for the server is disabled until git has ended, and undoing must end before it can be done again. Now they wait for that. Onyx itself was right.

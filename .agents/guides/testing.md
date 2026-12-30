@@ -49,6 +49,16 @@ Set `XDG_CONFIG_HOME` to a throwaway folder, or the run changes the real setting
 
 Always point the app at a throwaway folder when a script performs file operations. Look at each screenshot yourself: light and dark, and with an empty, a full and a failing folder. Do not capture the user's whole desktop.
 
+## Tests that fail now and then
+
+Threads, git and helpers take longer on a busy computer, so a test can pass here and fail on GitHub. Prevent that while writing:
+
+- **Wait for the state that the next step needs,** not for a sign that comes before it: files on the disk, the name of a slide and a button are often there while the job behind them still runs. `is_busy`, `is_settled` and labels tell.
+- **A click goes to a place.** If a list is still filling, the place belongs to something else a moment later.
+- **Never wait for a time.** Loops may look every few milliseconds, but what ends them is something that Onyx knows, not a number of seconds.
+- Look for the cause also when it is rare. It may be a fault of Onyx, and "the test is flaky" is a guess until it is explained.
+- To find one, repeat the program of the tests, which `cargo test -p <crate> --no-run` names. Use `nice -n 19` and at most half of the processors: the user works on this computer.
+
 ## Bug hunt
 
 `cargo xtask hunt` starts the real app again and again, each time in a home folder of its own with files that are hard to handle, and reports every crash, panic and freeze.
