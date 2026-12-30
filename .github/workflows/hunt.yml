@@ -50,6 +50,21 @@ jobs:
         env:
           # Random clicks must not reach the real meeting point.
           ONYX_MEETING_POINT: ""
+      # Random keys have moved the programs of the runner, and then the results were lost.
+      # Deleting needs a right on the file or on its folder, so both are taken away.
+      - name: Protect the runner
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $work = Split-Path (Split-Path $env:GITHUB_WORKSPACE)
+          $user = "${env:USERNAME}"
+          icacls C:\ /deny "${user}:(DC)"
+          icacls C:\actions-runner /deny "${user}:(OI)(CI)(DE,DC)" /Q
+          foreach ($folder in $work, (Split-Path $env:GITHUB_WORKSPACE), $env:GITHUB_WORKSPACE) {
+            icacls $folder /deny "${user}:(DE,DC)"
+          }
+          # The hunt is worth it also without.
+          exit 0
       - name: Hunt
         run: |
           screen=()
