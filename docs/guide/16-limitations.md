@@ -46,8 +46,6 @@ The full list with its status is in the [feature catalogue](../../.agents/produc
 | --- | --- |
 | Onyx can crash in the NVIDIA driver while closing, after everything was saved | seen once |
 
-Tests that sometimes fail are listed for developers under [tests](../project/04-testing.md#tests-that-fail-now-and-then).
-
 ## Limits by design
 
 - Never more than 20 guests can join a talk.

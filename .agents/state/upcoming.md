@@ -10,7 +10,7 @@ The working queue, in order. Take from the top. Details are in the linked plan.
 - [x] 4. First domain types
 - [x] 5. Theme and gallery
 - [x] 6. App shell
-- [ ] 7. Continuous integration: taken up again on 2026-12-29. The workflows for checks, the bug hunt and releases are written and were tried as far as that is possible on one Linux computer. macOS was dropped, [0024](../decisions/0024-linux-and-windows.md). **Next step:** get Windows green, then start Release with "dry run": the Windows installer and the packages for ARM were never made before, see [maintenance](../guides/maintenance.md#continuous-integration)
+- [ ] 7. Continuous integration: taken up again on 2026-12-29. The workflows for checks, the bug hunt and releases are written and were tried as far as that is possible on one Linux computer. macOS was dropped, [0024](../decisions/0024-linux-and-windows.md). **Next step:** start Release with "dry run": the Windows installer and the packages for ARM were never made before, see [maintenance](../guides/maintenance.md#continuous-integration)
 
 ## Also: [M1 browse](../plans/m1-browse.md#still-open)
 
@@ -115,9 +115,6 @@ The other tasks are in the plan.
 
 ## Bugs
 
-- The test `files_travel_between_folders` failed once on 2026-12-26 while everything else was being built: after pasting, the files were still where they had been. It passed in 90 further runs, 72 of them with six programs at once. Probably the test does not wait for something.
-
-- The test `every_area_is_named_for_screen_readers` fails in about one of a hundred runs while the computer is busy (seen 2026-12-26). It looks for the status before the folder was read, and should wait for it.
 - Onyx can crash in the NVIDIA driver while it closes, after everything was saved (seen once on 2026-12-28, with a film playing). A thread of GPUI, `WgpuAtlas::schedule_reclaim_poll_with`, lets the last hold on the graphics card go while the program already ends. To be reported to GPUI, or avoided by keeping the device until the end.
 
 - The slowest frames of `draw` are slower than on 2026-12-25: 3.5 to 3.9 ms instead of 1.6 ms for rows while scrolling slowly, and up to 9.7 ms for tiles with pictures. Usual frames are as fast as before. Seen in two runs on 2026-12-28, with the processor in `powersave`. Not looked into yet.

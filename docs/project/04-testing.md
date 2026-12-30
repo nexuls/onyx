@@ -125,16 +125,12 @@ From the [project log](../../.agents/state/progress.md), not repeated for this p
 ## What is not covered
 
 - **No coverage is measured,** and there is no fuzzing beyond the property tests.
-- **CI has not yet passed on Windows.** It runs after every push since 2026-12-29.
-- **Two tests are known to fail now and then** on a busy computer, on Linux. They are [listed below](#tests-that-fail-now-and-then).
+- **On Windows, tests of the interface still fail.** CI shows them. All others passed there for the first time on 2026-12-29.
 - **Much was never tried with real things.** See [never tried](../guide/16-limitations.md#never-tried).
 
 ## Tests that fail now and then
 
-| Test | How often |
-| --- | --- |
-| `every_area_is_named_for_screen_readers` looks too early | about 1 of 100, busy computer |
-| `files_travel_between_folders`, cause unknown | 1 of 91 |
+None are known. Four were repaired on 2026-12-30. Each did the next step a moment too early, while Onyx was still finishing the one before. Afterwards they passed between 300 and 1000 runs each, 16 at once.
 
 ## Run them yourself
 
