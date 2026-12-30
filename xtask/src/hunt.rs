@@ -13,6 +13,7 @@
 mod app;
 mod findings;
 mod home;
+mod menus;
 mod monkey;
 mod mouse;
 mod random;

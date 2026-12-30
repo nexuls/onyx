@@ -15,6 +15,7 @@ use anyhow::{Context as _, Result};
 use serde_json::Value;
 
 use super::home::Home;
+use super::menus;
 
 /// A window that is busy for longer than this is frozen, also on a slow computer.
 const PATIENCE: Duration = Duration::from_secs(30);
@@ -98,7 +99,9 @@ impl App {
         if writeln!(self.input, "{command}").is_err() {
             return Err(Lost::Ended);
         }
-        let until = Instant::now() + PATIENCE;
+        let asked = Instant::now();
+        let until = asked + PATIENCE;
+        let mut has_looked = false;
         loop {
             // Whatever a child of the app writes there is no answer.
             let left = until.saturating_duration_since(Instant::now());
@@ -108,6 +111,10 @@ impl App {
                 }
                 if left.is_zero() {
                     return Err(Lost::Silent);
+                }
+                if !has_looked && asked.elapsed() > menus::LOOK_AFTER {
+                    menus::close(self.child.id());
+                    has_looked = true;
                 }
                 continue;
             };
