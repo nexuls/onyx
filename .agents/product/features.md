@@ -199,6 +199,8 @@ Planned in [M12](../plans/m12-shared-pdf.md), after M11. The first two are usefu
 | GIT-12 | Make, switch, rename and delete branches | M4 | done |
 | GIT-13 | Stash changes and get them back | M4 | done |
 | GIT-14 | Discard changes to a file, which go to the trash first | M4 | done |
+| GIT-15 | Insight: overview, contributors, languages and activity of a repository, in a tab | M4 | done |
+| GIT-16 | Profiles and pictures of authors and committers from GitHub or GitLab | M4 | done |
 
 ## Remote servers (`remote`)
 

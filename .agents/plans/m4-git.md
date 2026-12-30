@@ -1,7 +1,7 @@
 # M4: Git
 
 **Goal:** everyday work with git, as good as in a git client, without leaving the window.
-**Features:** GIT-01 to GIT-14
+**Features:** GIT-01 to GIT-16
 
 **Status:** started on 2026-12-26. Rests on [0011](../decisions/0011-installed-git.md).
 

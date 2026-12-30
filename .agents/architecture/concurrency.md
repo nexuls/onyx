@@ -11,6 +11,8 @@ The UI thread draws and reacts. Everything that can wait on a disk, network or l
 | What is in its folders | one more thread for each `Feed`, the `Counter` | count entries, which may wait for another drive |
 | An open repository | its own thread, a `Feed` of `onyx-git` | run git to read the state, watch files and the data of git |
 | Looking for the repository around a folder | its own short thread, a `Look` of `onyx-git` | look for `.git`, run git once |
+| Insight into a repository | its own thread, a `Gathering` of `onyx-git`, that ends when the tab does | count all commits and lines |
+| Pictures of authors | three threads of `Profiles` in `onyx-git` for each repository ([0026](../decisions/0026-profiles.md)) | ask GitHub or GitLab with curl |
 | Pictures of files | three threads of `Previews` in `onyx-preview`, each with a helper process ([0013](../decisions/0013-decoding-process.md)); one serves only files that were opened | thumbnails, previews |
 | Details of a file, the beginning of a text, what is in a folder | a thread of their own for as long as they are read; details come from a helper process | preview sidebar, properties |
 | A film or song | one thread for each stream (pictures, sound, words of subtitles) that reads from an `ffmpeg`, and one for the loudspeaker while there is one to feed; the queues between them are short, so `ffmpeg` waits by itself | the player |
