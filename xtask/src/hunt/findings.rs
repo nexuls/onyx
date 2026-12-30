@@ -117,6 +117,12 @@ impl Findings {
         let file = |kind: &str| self.folder.join(format!("{round}.{kind}"));
         fs::write(file("commands.txt"), ending.commands.join("\n") + "\n")?;
         fs::write(file("log.txt"), ending.log.join("\n") + "\n")?;
+        if !found.is_empty() {
+            // The files may not survive: on Windows random keys have reached the program
+            // that takes them away.
+            println!("  the last commands: {}", last(&ending.commands, 15, "; "));
+            println!("  the last words:\n{}", last(&ending.log, 10, "\n"));
+        }
         for finding in found {
             println!("  {}", finding.describe());
             self.found.push((round.to_owned(), finding));
@@ -159,6 +165,11 @@ impl Findings {
         }
         text
     }
+}
+
+/// The end of a list in one text.
+fn last(lines: &[String], count: usize, between: &str) -> String {
+    lines[lines.len().saturating_sub(count)..].join(between)
 }
 
 #[cfg(test)]
