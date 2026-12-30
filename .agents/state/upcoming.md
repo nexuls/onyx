@@ -119,4 +119,6 @@ The other tasks are in the plan.
 
 - The slowest frames of `draw` are slower than on 2026-12-25: 3.5 to 3.9 ms instead of 1.6 ms for rows while scrolling slowly, and up to 9.7 ms for tiles with pictures. Usual frames are as fast as before. Seen in two runs on 2026-12-28, with the processor in `powersave`. Not looked into yet.
 - Notes of GitHub in Markdown, such as `> [!WARNING]`, are shown as a quote that begins with "[!WARNING]". Seen in our README on 2026-12-28.
-- Tests of `onyx` and `onyx-transfer-ui` put files into the real trash on Windows, against our own rules. They have to be for Linux only, like those of the logic since 2026-12-29.
+- Windows: the bug hunt of 2026-12-30 found Onyx frozen twice (seeds 52711059603 and 52711059614). Its artifacts were lost, because random keys had moved the folder of the runner. The log now has the last commands.
+- Unsaved text may not be asked about before git changes files, if its file was opened through another path than the one git names: a link, or a short name on Windows. The editor still does not write over the new file.
+- Tests of the interface may still fail on Windows without failing the checks (`--excuse-interface`). The known causes were removed on 2026-12-30. Take the option away once a run has none.

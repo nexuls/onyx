@@ -8,6 +8,15 @@ Newest entry first. Each entry says what changed, how it was checked, and what w
 
 ## Log
 
+### 2026-12-30: The top of the window on Windows
+
+- **Fixed:** minimise, maximise, close and "New tab" did not work with the mouse on Windows. The title bar of the Kit told Windows that everything in it was a title. The tabs, the switch to Geode and the sidebar button worked all the same (said by the user), because they stop the press before Windows moves the window. `WindowBar` says so only for its empty parts (`grip`). The bar above slides had the same fault.
+- **Fixed:** a black window would have flashed up for pictures from the web and when a document took too long.
+- **Tests on Windows:** 19 failed. Those with the trash run on Linux only now (some had used the real one), and test folders have their real path, as git names them.
+- **The bug hunt uses the real mouse on Windows** (`mouse.rs`), since neither tests nor the driver could see this fault.
+- **Checked:** `cargo xtask check`, Clippy for Windows on everything (new, see memory), pictures on Linux, the ids of all buttons in the running app.
+- **Not checked yet:** anything on Windows itself.
+
 ### 2026-12-30: A change that moving could delete
 
 - **Fixed:** moving a file to another drive deleted the original although another program had written to it after the copy, if that had the same length and the same time. A file that was younger than ten seconds when its copy began is now compared with the copy before it goes, and stays if they differ. Older files are not read twice, because any later write gives them another time.
