@@ -20,15 +20,17 @@ fn follow(source: Source, installed: Installed, cx: &mut App) -> Entity<UpdateMo
 }
 
 /// Whether the new version is in place.
-fn is_new(tree: &Tree) -> bool {
-    std::fs::read(tree.at(".programs/Onyx.AppImage")).unwrap() == NEW
+fn is_new(programs: &Tree) -> bool {
+    std::fs::read(programs.at("Onyx.AppImage")).unwrap() == NEW
 }
 
 #[gpui_kit::test]
 async fn an_update_loses_no_text_and_starts_the_new_version(cx: &mut TestAppContext) {
-    let tree = Tree::new(&["a.txt = 1", ".programs/", ".programs/Onyx.AppImage = old"]);
+    let tree = Tree::new(&["a.txt = 1"]);
+    // Not in the folder that is open, where it would be the first file on Windows.
+    let programs = Tree::new(&["Onyx.AppImage = old"]);
     let (window, shell) = open(tree.path(), cx).await;
-    let program = AbsPath::parse(tree.at(".programs/Onyx.AppImage")).unwrap();
+    let program = AbsPath::parse(programs.at("Onyx.AppImage")).unwrap();
     cx.update_window(window, |_, window, cx| {
         let installed = Installed::AppImage(program.clone());
         let source = release(&Signer::new(), &installed, NEW);
@@ -50,16 +52,16 @@ async fn an_update_loses_no_text_and_starts_the_new_version(cx: &mut TestAppCont
 
     click(window, "Install", cx);
     wait_for_label(window, "Onyx 9.0.0 is ready", cx);
-    assert!(!is_new(&tree), "the user was not asked yet");
+    assert!(!is_new(&programs), "the user was not asked yet");
     click(window, "Install and restart", cx);
     assert!(has("Save the changes to “a.txt”?", window, cx));
     press(window, "escape", cx);
-    assert!(!is_new(&tree));
+    assert!(!is_new(&programs));
 
     click(window, "Install and restart", cx);
     press_button(window, cx);
     wait_until("the end", cx, |cx| cx.windows().is_empty());
-    assert!(is_new(&tree));
+    assert!(is_new(&programs));
     assert!(
         std::fs::read_to_string(tree.at("a.txt"))
             .unwrap()
