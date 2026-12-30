@@ -24,6 +24,7 @@ mod terminal;
 pub mod themes;
 mod user_folders;
 pub mod volumes;
+pub mod web;
 
 pub use console::without_console;
 pub use folders::{cache_folder, home_folder, settings_folder, thumbnail_folder, trash_folder};
