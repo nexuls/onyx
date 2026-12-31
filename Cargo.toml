@@ -67,6 +67,7 @@ anyhow = "1.0.105"
 arboard = { version = "3.7.0", default-features = false }
 async-channel = "2.5.0"
 aws-lc-rs = "1.20.0"
+backhand = { version = "0.25.5", default-features = false, features = ["gzip", "xz", "zstd"] }
 blake3 = { version = "1.8.9", features = ["pure"] }
 bzip2 = "0.6.1"
 calamine = "0.41.0"

@@ -215,3 +215,21 @@ pub fn slide_picture(number: u8) -> Vec<u8> {
     written.expect("room in the memory");
     bytes.into_inner()
 }
+
+/// The picture of a file, read in this process: width, height, and the pixels in the order of
+/// red, green, blue and opacity.
+///
+/// # Errors
+///
+/// Says why there is none.
+pub fn picture(file: &Path, side: u16) -> Result<(u32, u32, Vec<u8>), String> {
+    let file = File::open(file).map_err(|error| error.to_string())?;
+    let read = crate::decode::decode(file, crate::Side::new(side));
+    let picture = read.map_err(|reason| reason.to_string())?.picture;
+    let crate::Size { width, height } = picture.size();
+    let mut pixels = picture.into_pixels();
+    for pixel in pixels.as_chunks_mut::<4>().0 {
+        pixel.swap(0, 2);
+    }
+    Ok((width, height, pixels))
+}

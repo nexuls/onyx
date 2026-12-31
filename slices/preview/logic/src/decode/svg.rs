@@ -5,10 +5,11 @@
 
 use std::fs::File;
 use std::io::Read as _;
+use std::sync::Arc;
 
-use image::RgbaImage;
+use image::{ImageFormat, RgbaImage};
 use resvg::tiny_skia::{Pixmap, Transform};
-use resvg::usvg::{ImageHrefResolver, Options, Tree};
+use resvg::usvg::{ImageHrefResolver, ImageKind, Options, Tree};
 
 use super::shrink::into_picture;
 use crate::picture::{Decoded, Side, Size, Unreadable};
@@ -33,13 +34,45 @@ pub(super) fn read(file: File, side: Side) -> Result<Decoded, Unreadable> {
     }
     let tree = Tree::from_data(&bytes, &options()).map_err(|_| Unreadable::Broken)?;
     drop(bytes);
+    paint(&tree, side)
+}
 
+/// The same for a drawing that is in memory.
+pub(crate) fn read_bytes(bytes: &[u8], side: Side) -> Result<Decoded, Unreadable> {
+    let tree = Tree::from_data(bytes, &options()).map_err(|_| Unreadable::Broken)?;
+    paint(&tree, side)
+}
+
+/// A drawing that we have written ourselves. It names its pictures by their number.
+pub(crate) fn draw(
+    drawing: &str,
+    pictures: Vec<Arc<Vec<u8>>>,
+    side: Side,
+) -> Result<Decoded, Unreadable> {
+    let mut options = options();
+    options.image_href_resolver.resolve_string = Box::new(move |name, _| {
+        let picture = pictures.get(name.parse::<usize>().ok()?)?;
+        let format = image::guess_format(picture).ok()?;
+        let kinds = [
+            (ImageFormat::Png, ImageKind::PNG as fn(_) -> _),
+            (ImageFormat::Jpeg, ImageKind::JPEG),
+            (ImageFormat::Gif, ImageKind::GIF),
+            (ImageFormat::WebP, ImageKind::WEBP),
+        ];
+        let (_, kind) = kinds.into_iter().find(|(it, _)| *it == format)?;
+        Some(kind(Arc::clone(picture)))
+    });
+    let tree = Tree::from_str(drawing, &options).map_err(|_| Unreadable::Broken)?;
+    paint(&tree, side)
+}
+
+fn paint(tree: &Tree, side: Side) -> Result<Decoded, Unreadable> {
     let (width, height) = (tree.size().width(), tree.size().height());
     let scale = f32::from(side.get()) / width.max(height);
     let pixels = |length: f32| whole(length * scale).min(side.get().into());
     let mut pixmap = Pixmap::new(pixels(width), pixels(height)).ok_or(Unreadable::TooLarge)?;
     resvg::render(
-        &tree,
+        tree,
         Transform::from_scale(scale, scale),
         &mut pixmap.as_mut(),
     );

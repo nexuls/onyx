@@ -14,6 +14,7 @@ use crate::decode::smaller_picture;
 use crate::limits::largest;
 use crate::office::{Kept, is_named_office};
 use crate::picture::{Decoded, Picture, Side, Unreadable};
+use crate::program::is_named_program;
 use crate::settings::Reach;
 
 impl Shared {
@@ -32,7 +33,7 @@ impl Shared {
         let folder = self.place(work, reach)?;
         let file = open_file(&work.path)?;
         let metadata = file.metadata().map_err(ChangeError::from)?;
-        if metadata.len() > largest() {
+        if metadata.len() > largest() && !is_named_program(&work.path) {
             return Err(Unreadable::TooLarge.into());
         }
         let modified = metadata.modified().ok();

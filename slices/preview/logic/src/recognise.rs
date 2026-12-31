@@ -12,6 +12,7 @@ use onyx_fs::{category_by_name, open_file, read_entry};
 use crate::decode::{START, is_drawing};
 use crate::office::{self, Kind, Pages, is_named_office};
 use crate::pdf::is_pdf;
+use crate::program::is_named_program;
 use crate::table::{TableSource, is_separated};
 
 /// How a file can be looked at.
@@ -99,7 +100,16 @@ pub fn seems(path: &AbsPath) -> Category {
 /// Whether a file with this name may have a small picture. Cheap enough for every frame.
 #[must_use]
 pub fn has_thumbnail(path: &AbsPath) -> bool {
-    seems(path) == Category::Image || is_named_pdf(path) || is_named_office(path)
+    seems(path) == Category::Image
+        || is_named_pdf(path)
+        || is_named_office(path)
+        || is_named_program(path)
+}
+
+/// Whether a file with this name may bring an icon of its own, as programs do.
+#[must_use]
+pub fn has_icon(path: &AbsPath) -> bool {
+    is_named_program(path)
 }
 
 fn is_named_pdf(path: &AbsPath) -> bool {
@@ -120,6 +130,8 @@ mod tests {
             ("a.Pdf", true),
             ("a.PPTX", true),
             ("a.md", false),
+            ("a.AppImage", true),
+            ("a.exe", true),
             ("pdf", false),
         ] {
             let path = AbsPath::parse(std::env::temp_dir().join(name)).unwrap();

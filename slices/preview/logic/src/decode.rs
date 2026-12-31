@@ -1,6 +1,7 @@
 //! Reads pictures. [`decode`] runs in the helper only, as the files may be broken or hostile.
 //!
-//! Of a PDF, the first page is the picture, and of an office document the one it brings along. What a file is, its first bytes say. Its name plays no part.
+//! Of a PDF, the first page is the picture, of an office document the one it brings along, and
+//! of a program its icon. What a file is, its first bytes say. Its name plays no part.
 
 use std::fs::File;
 use std::io::{BufRead, BufReader, Read as _, Seek, SeekFrom};
@@ -9,11 +10,11 @@ use image::metadata::Orientation;
 use image::{DynamicImage, ImageDecoder as _, ImageError, ImageFormat, ImageReader, Limits};
 
 use crate::picture::{Decoded, Side, Size, Unreadable};
-use crate::{office, pdf};
+use crate::{office, pdf, program};
 
 mod jpeg;
 mod shrink;
-mod svg;
+pub(crate) mod svg;
 
 pub(crate) use shrink::smaller_picture;
 pub(crate) use svg::is_drawing;
@@ -46,7 +47,14 @@ pub(crate) fn decode(mut file: File, side: Side) -> Result<Decoded, Unreadable> 
         return pdf::cover(file, side);
     }
     if office::is_package(&start) {
-        return office::thumbnail(file, side);
+        let twin = file.try_clone().map_err(|_| Unreadable::Broken)?;
+        return match office::thumbnail(file, side) {
+            Err(Unreadable::Unknown) => program::android::icon(twin, side),
+            found => found,
+        };
+    }
+    if let Some(icon) = program::icon(&file, &start, side) {
+        return icon;
     }
     let raw = match image::guess_format(&start) {
         Ok(ImageFormat::Jpeg) => match jpeg::read(&file, side) {
