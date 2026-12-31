@@ -7,12 +7,13 @@
 //!
 //! This module knows nothing about what is read. On Linux one helper answers many times
 //! and locks itself in. Elsewhere there is one for each file, with a time limit only.
+//! Answers without a known end come through a [`Stream`], from a helper for that alone.
 
 use std::ffi::OsString;
 use std::fs::File;
 use std::io;
 use std::path::PathBuf;
-use std::process::{Command, Stdio};
+use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
 
 #[cfg(target_os = "linux")]
@@ -21,6 +22,7 @@ mod linux;
 mod lock;
 #[cfg(any(not(target_os = "linux"), test))]
 mod portable;
+mod stream;
 #[cfg(test)]
 mod tests;
 
@@ -29,12 +31,33 @@ use linux as system;
 #[cfg(not(target_os = "linux"))]
 use portable as system;
 
+pub use stream::{LARGEST_PIECE, Outlet, Stream, serve_stream};
+
 /// The longest request, and the longest [`Reply::head`].
 const LONGEST: usize = 64 << 10;
 
 /// How often a waiting app looks whether the answer is still wanted. Work that takes
 /// less is finished in any case, as a new helper would cost more.
 const GLANCE: Duration = Duration::from_millis(100);
+
+/// Starting has nothing to do with the file, and may take long on a busy computer.
+const START: Duration = Duration::from_secs(20);
+
+/// Stands before an answer on the standard output. A library may have written something of
+/// its own before.
+const MARK: &[u8] = b"\x01onyx helper answers\x02";
+
+/// A helper that ends together with whoever waits for it.
+#[derive(Debug)]
+struct Kept(Child);
+
+impl Drop for Kept {
+    fn drop(&mut self) {
+        // Fails only when it has ended already.
+        let _ = self.0.kill();
+        let _ = self.0.wait();
+    }
+}
 
 /// What to start as a helper.
 #[derive(Clone, Debug)]

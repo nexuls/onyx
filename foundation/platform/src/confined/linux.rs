@@ -7,8 +7,7 @@ use std::fs::File;
 use std::io::{self, IoSlice, IoSliceMut, Read as _, Seek as _, Write as _};
 use std::mem::MaybeUninit;
 use std::os::fd::{AsFd as _, BorrowedFd, OwnedFd};
-use std::process::{Child, Stdio};
-use std::time::Duration;
+use std::process::Stdio;
 
 use rustix::event::{PollFd, PollFlags, Timespec, poll};
 use rustix::fs::{MemfdFlags, memfd_create};
@@ -19,10 +18,7 @@ use rustix::net::{
     sendmsg, socketpair,
 };
 
-use super::{AskError, LONGEST, Limits, Patience, Program, Reply, lock, wait};
-
-/// Starting has nothing to do with the file, and may take long on a busy computer.
-const START: Duration = Duration::from_secs(20);
+use super::{AskError, Kept, LONGEST, Limits, Patience, Program, Reply, START, lock, wait};
 
 /// Stands before each message, since an empty one would look like the end.
 const MARK: u8 = 1;
@@ -36,16 +32,8 @@ pub(super) struct Confined {
 
 #[derive(Debug)]
 struct Running {
-    child: Child,
+    child: Kept,
     socket: OwnedFd,
-}
-
-impl Drop for Running {
-    fn drop(&mut self) {
-        // Fails only when it has ended already.
-        let _ = self.child.kill();
-        let _ = self.child.wait();
-    }
 }
 
 impl Confined {
@@ -71,7 +59,7 @@ impl Confined {
         // One that ended while it had nothing to do must not be blamed on this file.
         let running = self.running.take();
         let alive =
-            running.and_then(|mut it| matches!(it.child.try_wait(), Ok(None)).then_some(it));
+            running.and_then(|mut it| matches!(it.child.0.try_wait(), Ok(None)).then_some(it));
         let running = match alive {
             Some(running) => running,
             None => Running::start(&self.program)?,
@@ -94,7 +82,7 @@ impl Running {
             // Holds their end of the socket. While it is open we would not notice their end.
             let mut command = program.command();
             command.stdin(Stdio::from(theirs)).stdout(Stdio::null());
-            command.spawn().map_err(AskError::NotStarted)?
+            Kept(command.spawn().map_err(AskError::NotStarted)?)
         };
         let running = Self { child, socket };
 

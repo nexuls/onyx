@@ -6,32 +6,19 @@
 
 use std::fs::File;
 use std::io::{self, Read as _, Seek as _, Write as _};
-use std::process::{Child, Stdio};
+use std::process::Stdio;
 use std::sync::mpsc::{self, RecvTimeoutError};
 use std::thread;
 
-use super::{AskError, LONGEST, Limits, Patience, Program, Reply, wait};
+use super::{AskError, Kept, LONGEST, Limits, MARK, Patience, Program, Reply, wait};
 
 /// The request, as two letters for each byte.
 const REQUEST: &str = "ONYX_HELPER_REQUEST";
-
-/// Stands before the answer. A library may have written something of its own before.
-const MARK: &[u8] = b"\x01onyx helper answers\x02";
 
 #[derive(Debug)]
 pub(super) struct Confined {
     program: Program,
     answer: u64,
-}
-
-struct Running(Child);
-
-impl Drop for Running {
-    fn drop(&mut self) {
-        // Fails only when it has ended already.
-        let _ = self.0.kill();
-        let _ = self.0.wait();
-    }
 }
 
 impl Confined {
@@ -52,7 +39,7 @@ impl Confined {
         command.env(REQUEST, to_letters(request));
         command.stdin(file.try_clone().map_err(AskError::NotStarted)?);
         let child = command.stdout(Stdio::piped()).spawn();
-        let mut running = Running(child.map_err(AskError::NotStarted)?);
+        let mut running = Kept(child.map_err(AskError::NotStarted)?);
         let output = running.0.stdout.take().ok_or(AskError::Died)?;
 
         // A little more than the answer, for what others write before it.

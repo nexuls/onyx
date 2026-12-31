@@ -19,13 +19,13 @@ fn program(helper: &str) -> Program {
     Program::this(&arguments).unwrap()
 }
 
-fn file(content: &str) -> File {
+pub(super) fn file(content: &str) -> File {
     let mut file = tempfile::tempfile().unwrap();
     file.write_all(content.as_bytes()).unwrap();
     file
 }
 
-fn patience(milliseconds: u64) -> Patience<'static> {
+pub(super) fn patience(milliseconds: u64) -> Patience<'static> {
     let time = Duration::from_millis(milliseconds);
     Patience {
         time,
@@ -35,7 +35,7 @@ fn patience(milliseconds: u64) -> Patience<'static> {
 
 const LONG: u64 = 20_000;
 
-fn limits() -> Limits {
+pub(super) fn limits() -> Limits {
     let readable = vec![PathBuf::from("/usr")];
     Limits {
         memory: 1 << 30,
@@ -72,7 +72,7 @@ fn deeper(room: &[u8; 64]) -> u8 {
 }
 
 /// What can still be reached. Nothing should be.
-fn outside() -> String {
+pub(super) fn outside() -> String {
     let mut found = Vec::new();
     if File::open("/etc/passwd").is_ok() {
         found.push("a file");
