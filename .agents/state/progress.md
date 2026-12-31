@@ -8,6 +8,14 @@ Newest entry first. Each entry says what changed, how it was checked, and what w
 
 ## Log
 
+### 2026-12-31: RAR is read
+
+- **RARs open, extract and ask for passwords** (ARC-05) like the other archives, all versions of the format. They cannot be made. `rars` reads them in the locked helper.
+- **Old RARs separate folders with a backslash,** and the library leaves that to us. Only archives of the real program showed it, since those that the library makes for our tests have slashes.
+- **Parts of a split archive** still open with the usual app.
+- **Checked:** the archives that libarchive tests with. The 32 whole ones give the same files, links and names as `bsdtar`, the locked ones open, and those made to break readers are refused without breaking the helper. 230 MB took 0.2 s.
+- **Not checked yet:** running on Windows, the license check of CI, and archives of several GB.
+
 ### 2026-12-31: Programs show their own icon
 
 - **APKs, AppImages and Windows programs** (PRV-16) show their icon in the list, the grid and the sidebar, and so do bundles such as `.xapk`. The helper for pictures reads them, and the store of the desktop keeps the larger ones.

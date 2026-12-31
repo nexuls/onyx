@@ -222,7 +222,7 @@ Planned in [M12](../plans/m12-shared-pdf.md), after M11. The first two are usefu
 | ARC-02 | Create zip, tar.zst, tar.gz and 7z | M8 | done |
 | ARC-03 | Browse inside an archive like a folder | M8 | done |
 | ARC-04 | Password-protected zip and 7z | M8 | done |
-| ARC-05 | Extract RAR | M8 | planned |
+| ARC-05 | Extract RAR | M8 | done |
 
 ## Search (`search`)
 

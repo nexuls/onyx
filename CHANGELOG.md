@@ -6,7 +6,7 @@ A release adds the new features and fixes from the commits by itself, see
 
 ## Unreleased
 
-- Archives can be extracted from the menu: zip, 7z, and tar with gz, xz, zst or bz2, also with a password.
+- Archives can be extracted from the menu: zip, 7z, RAR, and tar with gz, xz, zst or bz2, also with a password.
 - "Compress…" in the menu makes zip, tar.zst, tar.gz and 7z, with a password if you like.
 - `Enter` on an archive looks inside, in a tab. Files open from there, and what you choose is extracted alone. The sidebar and the quick preview show the list too.
 - APKs, AppImages and Windows programs show their own icon.

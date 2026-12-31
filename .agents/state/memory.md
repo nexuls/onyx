@@ -212,6 +212,7 @@ Things that surprised us and would cost time again. One short entry each: the fa
 - **Names that begin with a dot are not hidden on Windows,** so a test that puts one into the open folder has another first file there. (Seen 2026-12-30)
 - **GPUI waits only 200 ms for `on_app_quit`,** then the process ends, whatever is still going on. What must be done has to block there, as `updates::end_after` does. (Seen 2026-12-30: the first update on Windows never started its installer)
 - **A test that plays a server needs `set_nodelay`,** or each answer waits 40 ms. (Seen 2026-12-29)
+- **Archives that a library makes for its own reader prove little.** `rars` hands out the backslashes of old RARs as they are, and only archives of the real program showed it. libarchive has many among its tests, broken ones too. (Seen 2026-12-31)
 
 ## User preferences
 

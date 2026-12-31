@@ -25,7 +25,7 @@ All of this is in the menu of the right mouse button too.
 - `Enter` on a file opens a copy to read. It is gone when you close the tab of the archive, and it cannot be changed, because that would not reach the archive.
 - **Extract** (`Ctrl+Shift+E`) unpacks what you have chosen, or everything, beside the archive.
 - `Ctrl+C` here and `Ctrl+V` in a folder unpacks it there.
-- If names in an old zip look wrong, the button with the letters reads them in another way.
+- If names in an old zip or RAR look wrong, the button with the letters reads them in another way.
 
 "Look inside" in the menu (`Ctrl+Alt+I`) does the same for files that are archives under another name, such as `.apk` and `.docx`.
 
@@ -36,7 +36,7 @@ The menu of an archive has two commands, for several at once if you like:
 - **Extract here** (`Ctrl+Shift+E`). If there are several things at the top of the archive, they get a folder with its name.
 - **Extract to a new folder** (`Ctrl+Alt+E`) always makes that folder.
 
-Zip, 7z, and tar with gz, xz, zst or bz2 work, and so does a single packed file. If there is a password, Onyx asks for it and does not keep it. The archive always stays, and `Ctrl+Z` takes away what came out.
+Zip, 7z, RAR, and tar with gz, xz, zst or bz2 work, and so does a single packed file. An archive that is split into several files needs another program. If there is a password, Onyx asks for it and does not keep it. The archive always stays, and `Ctrl+Z` takes away what came out.
 
 A card names what was left out: damaged files, and names or links that would lead out of the folder. When an archive becomes suspiciously large, Onyx asks before it goes on, and it always leaves some room on the drive.
 
