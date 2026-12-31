@@ -86,6 +86,11 @@ It can come from anybody, so `unpack.rs` in the archive slice believes nothing o
 - **Size:** above 10 GB and 200 times the archive the user is asked once. 1 GB, or a twentieth of a small drive, always stays free.
 - What was left out is named in the report. Bits that run a program as somebody else are dropped, and on Windows files get the mark of the web from their archive.
 
+**A part of an archive** goes the same way, described by a `Choice`:
+
+- A link is made only if what it leads to was chosen too. Otherwise it could lead to a file of the user beside it.
+- A file that is only looked at becomes a copy in a temporary folder that nobody else can open. It is write-protected, since changes would not reach the archive, and `Copies` takes it away with the tab. What a crash leaves goes after a week. Such a tab never comes back at the next start.
+
 ### What goes into an archive
 
 The user may delete the originals afterwards, so a gap must never be silent.

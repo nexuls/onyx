@@ -17,6 +17,18 @@ All of this is in the menu of the right mouse button too.
 
 ## Archives
 
+### Look inside
+
+`Enter` on an archive opens a tab with what is in it. Nothing is unpacked by that.
+
+- `Enter` goes into folders, `Backspace` out again. `Ctrl+F` finds a name in this folder and all below.
+- `Enter` on a file opens a copy to read. It is gone when you close the tab of the archive, and it cannot be changed, because that would not reach the archive.
+- **Extract** (`Ctrl+Shift+E`) unpacks what you have chosen, or everything, beside the archive.
+- `Ctrl+C` here and `Ctrl+V` in a folder unpacks it there.
+- If names in an old zip look wrong, the button with the letters reads them in another way.
+
+"Look inside" in the menu (`Ctrl+Alt+I`) does the same for files that are archives under another name, such as `.apk` and `.docx`.
+
 ### Unpack
 
 The menu of an archive has two commands, for several at once if you like:

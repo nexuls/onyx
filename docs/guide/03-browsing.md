@@ -42,6 +42,6 @@ Dragging a file that **is** chosen carries it, with all other chosen ones.
 
 ## Opening files
 
-`Enter` or two clicks open pictures, texts, documents, films and music in Onyx, and everything else in your usual app.
+`Enter` or two clicks open pictures, texts, documents, films, music and [archives](04-changing-files.md#archives) in Onyx, and everything else in your usual app.
 
 To use another app once, press `Shift+Enter` or choose "Open with…". To change the usual app for good, see [default apps](06-drives-and-properties.md#the-usual-app).

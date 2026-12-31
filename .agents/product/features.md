@@ -104,7 +104,7 @@ Milestones are described in the [roadmap](../plans/roadmap.md).
 | PRV-07 | Audio playback with cover art and tags | M7 | done |
 | PRV-08 | Video playback | M7 | done |
 | PRV-09 | Thumbnails for images, PDF and video, cached | M7 | building |
-| PRV-10 | Folder summaries, hex view for unknown files (M7); archive summaries (M8) | M7 | building |
+| PRV-10 | Folder summaries, hex view for unknown files (M7); archive summaries (M8) | M7 | done |
 | PRV-11 | CSV and similar texts as a table: sort, find, copy, widths, also edited as text | M7 | done |
 | PRV-12 | Office documents, read-only: spreadsheets (xlsx, xls, xlsb, ods) as the same table with all sheets, texts (docx, odt) as one long page, with search. As pages, and doc and rtf, through LibreOffice | M7 | done |
 | PRV-13 | Open supported files in a tab, with everything their viewer can do. Onyx is the default app for them, changed per type in "Open with" or the properties | M7 | building |
@@ -220,7 +220,7 @@ Planned in [M12](../plans/m12-shared-pdf.md), after M11. The first two are usefu
 | --- | --- | --- | --- |
 | ARC-01 | Extract zip, tar (gz, xz, zst, bz2) and 7z | M8 | done |
 | ARC-02 | Create zip, tar.zst, tar.gz and 7z | M8 | done |
-| ARC-03 | Browse inside an archive like a folder | M8 | planned |
+| ARC-03 | Browse inside an archive like a folder | M8 | done |
 | ARC-04 | Password-protected zip and 7z | M8 | done |
 | ARC-05 | Extract RAR | M8 | planned |
 

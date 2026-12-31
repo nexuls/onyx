@@ -14,7 +14,7 @@
 - [x] A damaged archive gives what is whole, and names what is not
 - [x] "Compress…" makes zip, tar.zst, tar.gz and 7z that `unzip`, `tar` and `7z` read
 - [x] An archive with a password is unpacked and made
-- [ ] An archive opens in a tab. One file in it is looked at or taken out without unpacking the rest
+- [x] An archive opens in a tab. One file in it is looked at or taken out without unpacking the rest
 - [ ] An APK, an AppImage and a Windows program show their own icon in the list, the grid and the sidebar
 - [x] A helper that breaks down costs its job, and nothing else
 
@@ -126,6 +126,8 @@ Done on 2026-12-31.
 - **Done when:** `unzip`, `tar` and `7z` unpack the result to the same tree.
 
 ### 7. Looking inside (ARC-03, PRV-10)
+
+Done on 2026-12-31.
 
 - A tab that reads only: folders, path, sorting, finding, and the same list in the sidebar and quick preview. The list fills while a large tar is still being read.
 - Extract what is chosen, by button, menu, or copying and pasting into a folder.

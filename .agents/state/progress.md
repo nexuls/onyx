@@ -8,6 +8,17 @@ Newest entry first. Each entry says what changed, how it was checked, and what w
 
 ## Log
 
+### 2026-12-31: A look inside of archives
+
+- **Enter on an archive opens a tab** (ARC-03): folders, path, sorting, finding, and the list grows while a large tar is still being read. "Look inside" in the menu does it for packages such as APKs, too.
+- **The same list in the sidebar and on the card** (PRV-10). Only looking is possible there. What cannot be read shows its bytes and icon as before.
+- **Taken out:** what is chosen, by button, menu, or copying and pasting into a folder. A file opens as a write-protected copy that is gone with the tab.
+- **`Choice`** tells the helper what to send, so one file of a zip is there at once. In a tar all before it has to be read, and the tab says how far that is.
+- **Links in a chosen folder** could have led to files of the user beside it. They are made only if their target was chosen as well.
+- **Zips without dates** say 1 January 1980. That is shown as no date.
+- **Checked:** `cargo xtask check`, Clippy for Windows, pictures in both themes, and the tour in the running app: look, find, open a file, copy and paste, undo.
+- **Not checked yet:** running on Windows.
+
 ### 2026-12-31: Archives are made
 
 - **"Compress…"** (ARC-02) is in the menu of all files, in Onyx and Geode. A card asks for name, format (zip, tar.zst, tar.gz, 7z), strength and password (ARC-04), and says what each choice means.

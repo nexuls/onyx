@@ -34,7 +34,7 @@ Drag its edge to change the width. It hides by itself when the pane is too narro
 | [Documents](07-documents.md) | PDF, Markdown, Word and Writer, slides |
 | [Tables](07-documents.md#tables) | Excel, Calc, CSV |
 | [Films and music](09-films-and-music.md) | whatever your `ffmpeg` can play |
-| Folders | what is inside |
+| Folders, [archives](04-changing-files.md#archives) | what is inside |
 | Anything else | its raw bytes |
 
 GIFs do not move yet, and AVIF is not supported.

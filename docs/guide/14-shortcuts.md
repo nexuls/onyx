@@ -31,6 +31,7 @@ The ones worth learning. `F1` in the app shows them all, and there you can [chan
 | `Ctrl+D` | duplicate |
 | `Ctrl+Shift+E`, `Ctrl+Alt+E` | extract archives here, to a new folder |
 | `Ctrl+Alt+C` | compress |
+| `Ctrl+Alt+I` | look inside an archive |
 | `Ctrl+Shift+L`, `Ctrl+Shift+V` | make a link, paste as links |
 | `Ctrl+Shift+N`, `Ctrl+Alt+N` | new folder, new file |
 | `Delete`, `Shift+Delete` | trash, delete for good |
