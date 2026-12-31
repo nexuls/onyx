@@ -48,6 +48,9 @@ pub(super) fn read(
         }
     }
     teller.head(Format::Zip, encoding);
+    if request.content {
+        teller.count_content();
+    }
     for (place, raw) in raw.iter().enumerate() {
         let listed = list(&mut archive, place, raw, encoding, is_dos)?;
         one(&mut archive, place, listed, request, teller)?;
@@ -144,7 +147,10 @@ fn one(
         }
         teller.entry(meta, &name, &[]);
         match opened {
-            Ok(file) => drop(teller.content(file)),
+            Ok(file) => {
+                let (packed, size) = (file.compressed_size(), file.size());
+                teller.content_of(file, packed, size);
+            }
             Err(_) => teller.damaged(),
         }
         return Ok(());

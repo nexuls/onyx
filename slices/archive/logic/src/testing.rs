@@ -2,6 +2,7 @@
 
 use std::io::{Cursor, Write as _};
 
+use onyx_platform::confined::Program;
 use sevenz_rust2::{ArchiveEntry, ArchiveWriter};
 use zip::write::SimpleFileOptions;
 
@@ -33,6 +34,13 @@ pub(crate) fn things() -> Vec<(&'static str, Option<Vec<u8>>, u32)> {
 }
 
 pub(crate) const LINK: (&str, &str) = ("docs/link", "../a.txt");
+
+/// The test program itself: it is started with the name of a test that is otherwise ignored.
+pub(crate) fn helper_program() -> Program {
+    let name = "reading::tests::the_helper";
+    let more = ["--ignored", "--nocapture", "--test-threads=1"];
+    Program::this(&[&["--exact", name], &more[..]].concat()).unwrap()
+}
 
 pub(crate) fn zip(options: SimpleFileOptions) -> Vec<u8> {
     let mut zip = zip::ZipWriter::new(Cursor::new(Vec::new()));

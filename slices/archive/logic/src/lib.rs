@@ -5,25 +5,35 @@
 //! piece by piece, and [`Contents`] keeps the list. A name that would lead out of the
 //! folder never becomes an [`ArchivePath`].
 //!
-//! Nothing is written here. Files get their place through `onyx-fs` and the transfer slice.
+//! [`extract`] writes what comes out, through `onyx-fs` and out of sight. The transfer slice
+//! then gives it its place.
 
 mod contents;
 mod encoding;
 mod entry;
 mod error;
+mod extract;
 mod format;
 mod helper;
+mod limits;
 mod path;
 mod reading;
+mod target;
 #[cfg(test)]
 mod testing;
+mod unpack;
+mod watcher;
 mod wire;
 
 pub use contents::Contents;
 pub use encoding::Encoding;
 pub use entry::{Entry, Kind};
 pub use error::{ReadError, Trouble};
-pub use format::{Format, Packing};
+pub use extract::{Room, Top, extract};
+pub use format::{Format, Packing, sounds_like_archive, sounds_like_package};
+#[cfg(feature = "test-support")]
+pub use helper::pretend;
 pub use helper::{is_helper, serve};
 pub use path::{ArchivePath, LeftOut, NameError};
 pub use reading::{Found, Password, Reading, Wish};
+pub use watcher::{UnpackError, Watcher};

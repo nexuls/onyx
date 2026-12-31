@@ -2,6 +2,7 @@
 //!
 //! Names are no help: a `.apk` is a zip, and a download may have no ending at all.
 
+use onyx_core::AbsPath;
 use serde::{Deserialize, Serialize};
 
 /// A kind of archive.
@@ -15,6 +16,34 @@ pub enum Format {
     Tar(Packing),
     /// One file that was packed, without a name of its own.
     Single(Packing),
+}
+
+/// Endings of the archives that people unpack. A `.tar.gz` ends with `.gz`.
+const ENDINGS: [&str; 15] = [
+    "zip", "7z", "tar", "gz", "tgz", "xz", "txz", "zst", "tzst", "bz2", "tbz", "tbz2", "taz",
+    "cbz", "cbt",
+];
+
+/// Whether the name of a file sounds like an archive that Onyx reads. Good for choosing what
+/// to offer, before anybody has opened the file.
+#[must_use]
+pub fn sounds_like_archive(file: &AbsPath) -> bool {
+    has_ending(file, &ENDINGS)
+}
+
+/// Whether the name sounds like a file that belongs to a program, but is an archive inside.
+#[must_use]
+pub fn sounds_like_package(file: &AbsPath) -> bool {
+    const PACKAGES: [&str; 13] = [
+        "apk", "xapk", "apks", "apkm", "aab", "jar", "war", "ipa", "xpi", "crx", "whl", "nupkg",
+        "vsix",
+    ];
+    has_ending(file, &PACKAGES)
+}
+
+fn has_ending(file: &AbsPath, endings: &[&str]) -> bool {
+    let ending = file.as_path().extension();
+    ending.is_some_and(|it| endings.iter().any(|ending| it.eq_ignore_ascii_case(ending)))
 }
 
 /// How a stream of bytes was made smaller.

@@ -47,8 +47,22 @@ pub fn serve() {
     serve_stream(&limits, answer);
 }
 
+/// What tests of other crates start with, instead of [`ARGUMENT`].
+#[cfg(feature = "test-support")]
+static PRETENDED: std::sync::OnceLock<&'static [&'static str]> = std::sync::OnceLock::new();
+
+/// For tests of other crates: their program becomes a helper with these arguments.
+#[cfg(feature = "test-support")]
+pub fn pretend(arguments: &'static [&'static str]) {
+    let _ = PRETENDED.set(arguments);
+}
+
 /// The running program as a helper.
 pub(crate) fn program() -> io::Result<Program> {
+    #[cfg(feature = "test-support")]
+    if let Some(arguments) = PRETENDED.get() {
+        return Program::this(arguments);
+    }
     Program::this(&[ARGUMENT])
 }
 

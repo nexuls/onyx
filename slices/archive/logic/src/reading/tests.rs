@@ -31,9 +31,7 @@ fn start(bytes: &[u8], wish: Wish, password: Option<&str>) -> Result<Reading, Re
     tree.write_bytes("some.file", bytes);
     let path = AbsPath::parse(tree.at("some.file")).unwrap();
     let password = password.map(|it| Password::new(it.into()));
-    let name = "reading::tests::the_helper";
-    let more = ["--ignored", "--nocapture", "--test-threads=1"];
-    let program = Program::this(&[&["--exact", name], &more[..]].concat()).unwrap();
+    let program = testing::helper_program();
     Reading::with(&program, &path, wish, password.as_ref(), None, &|| false)
 }
 

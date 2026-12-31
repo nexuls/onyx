@@ -1,12 +1,13 @@
 //! Reads real archives, to see how long it takes and whether everything is understood.
-//! Nothing is written.
+//! Only `into=` writes: it unpacks into an empty folder.
 //!
-//! `cargo run --release -p onyx-archive --example read_archive -- list|content [password=…] a.zip b.7z`
+//! `cargo run --release -p onyx-archive --example read_archive -- list|content|into=folder [password=…] a.zip b.7z`
 
+use std::ops::ControlFlow;
 use std::time::Instant;
 
-use onyx_archive::{Contents, Found, Kind, Password, Reading, Wish};
-use onyx_core::AbsPath;
+use onyx_archive::{Contents, Found, Kind, Password, Reading, Room, Top, Watcher, Wish, extract};
+use onyx_core::{AbsPath, ByteSize, EntryName};
 
 type Failure = Box<dyn std::error::Error>;
 
@@ -16,7 +17,7 @@ fn main() -> Result<(), Failure> {
         return Ok(());
     }
     let mut arguments = std::env::args().skip(1);
-    let wants_content = arguments.next().is_some_and(|it| it == "content");
+    let wish = arguments.next().unwrap_or_default();
     let mut password = None;
     for argument in arguments {
         if let Some(text) = argument.strip_prefix("password=") {
@@ -25,10 +26,10 @@ fn main() -> Result<(), Failure> {
         }
         let path = AbsPath::parse(std::path::absolute(&argument)?)?;
         let start = Instant::now();
-        let result = if wants_content {
-            content(&path, password.as_ref())
-        } else {
-            list(&path, password.as_ref())
+        let result = match wish.strip_prefix("into=") {
+            Some(folder) => unpacked(&path, password.as_ref(), folder),
+            None if wish == "content" => content(&path, password.as_ref()),
+            None => list(&path, password.as_ref()),
         };
         let words = result.unwrap_or_else(|error| format!("failed: {error}"));
         let name = path.name().map(|name| name.display().to_string());
@@ -75,4 +76,45 @@ fn content(path: &AbsPath, password: Option<&Password>) -> Result<String, Failur
     Ok(format!(
         "{megabytes} MB in {whole} files, {damaged} damaged"
     ))
+}
+
+struct Notes(Option<Password>, u64);
+
+impl Watcher for Notes {
+    fn go_on(&self) -> ControlFlow<()> {
+        ControlFlow::Continue(())
+    }
+
+    fn read(&mut self, bytes: u64, _: &AbsPath) {
+        self.1 += bytes;
+    }
+
+    fn problem(&mut self, words: String) {
+        println!("  {words}");
+    }
+
+    fn accepts(&mut self, _: ByteSize) -> bool {
+        false
+    }
+
+    fn password(&mut self, _: bool) -> Option<Password> {
+        self.0.take()
+    }
+}
+
+#[expect(clippy::disallowed_methods, reason = "the user names the folder")]
+fn unpacked(path: &AbsPath, password: Option<&Password>, to: &str) -> Result<String, Failure> {
+    let to = AbsPath::parse(std::path::absolute(to)?)?;
+    let rooms = ["finished", "workshop"].map(EntryName::parse);
+    let [finished, workshop] = rooms;
+    let (finished, workshop) = (to.join(&finished?), to.join(&workshop?));
+    std::fs::create_dir(finished.as_path())?;
+    std::fs::create_dir(workshop.as_path())?;
+    let room = Room {
+        finished: &finished,
+        workshop: &workshop,
+    };
+    let mut notes = Notes(password.cloned(), 0);
+    extract(path, Top::Folder, room, &mut notes)?;
+    Ok(format!("unpacked, {} MB read", notes.1 >> 20))
 }

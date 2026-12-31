@@ -18,6 +18,8 @@ const PACE: Duration = Duration::from_millis(50);
 pub(super) struct Teller<'a> {
     outlet: RefCell<&'a mut Outlet>,
     read: Cell<u64>,
+    /// Whether reading the file counts. Otherwise the content that is sent does.
+    by_file: Cell<bool>,
     told: Cell<Instant>,
 }
 
@@ -26,6 +28,7 @@ impl<'a> Teller<'a> {
         Self {
             outlet: RefCell::new(outlet),
             read: Cell::new(0),
+            by_file: Cell::new(true),
             told: Cell::new(Instant::now()),
         }
     }
@@ -45,6 +48,25 @@ impl<'a> Teller<'a> {
         let cut = |part: &'_ [u8]| part.len().min(LONGEST_NAME);
         let (name, target) = (&name[..cut(name)], &target[..cut(target)]);
         self.say(&Message::Entry(meta, name, target));
+    }
+
+    /// For a format that reads some parts again and again: from now on `content_of` counts.
+    pub(super) fn count_content(&self) {
+        self.by_file.set(false);
+        self.read.set(0);
+    }
+
+    /// Like [`Self::content`], for a file that takes `packed` bytes of the archive.
+    pub(super) fn content_of(&self, content: impl Read, packed: u64, size: u64) {
+        let parts = Parts {
+            content,
+            teller: self,
+            packed,
+            size: size.max(1),
+            sent: 0,
+        };
+        // It is told, and the next file does not depend on it.
+        let _ = self.content(parts);
     }
 
     /// Sends the content of the file that was told last. An error is told as well, and
@@ -84,8 +106,8 @@ impl<'a> Teller<'a> {
         }
     }
 
-    fn count(&self, bytes: usize) {
-        self.read.set(self.read.get() + bytes as u64);
+    fn count(&self, bytes: u64) {
+        self.read.set(self.read.get().saturating_add(bytes));
         if self.told.get().elapsed() >= PACE {
             self.told.set(Instant::now());
             self.say(&Message::Read(self.read.get()));
@@ -105,7 +127,32 @@ pub(super) struct Counted<'t, 'o> {
 impl Read for Counted<'_, '_> {
     fn read(&mut self, room: &mut [u8]) -> io::Result<usize> {
         let length = self.file.read(room)?;
-        self.teller.count(length);
+        let counts = self.teller.by_file.get();
+        self.teller.count(if counts { length as u64 } else { 0 });
+        Ok(length)
+    }
+}
+
+/// Content of which every byte counts for its share of the archive.
+struct Parts<'t, 'o, R> {
+    content: R,
+    teller: &'t Teller<'o>,
+    packed: u64,
+    size: u64,
+    sent: u64,
+}
+
+impl<R: Read> Read for Parts<'_, '_, R> {
+    fn read(&mut self, room: &mut [u8]) -> io::Result<usize> {
+        let share = |sent: u64| {
+            let part = u128::from(sent.min(self.size)) * u128::from(self.packed);
+            u64::try_from(part / u128::from(self.size)).unwrap_or(self.packed)
+        };
+        let length = self.content.read(room)?;
+        let before = share(self.sent);
+        let after = share(self.sent.saturating_add(length as u64));
+        self.sent = self.sent.saturating_add(length as u64);
+        self.teller.count(after - before);
         Ok(length)
     }
 }

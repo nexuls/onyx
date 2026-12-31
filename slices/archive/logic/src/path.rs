@@ -64,7 +64,12 @@ impl ArchivePath {
                 return Err(NameError::Outside);
             }
             let name = from_bytes(part).ok_or(NameError::Strange)?;
-            EntryName::parse(name).map_err(|_| NameError::Strange)
+            let name = EntryName::parse(name).map_err(|_| NameError::Strange)?;
+            // `CON` or `a.` would lead to something else than a file with that name.
+            #[cfg(windows)]
+            onyx_core::NewName::parse(&part_text(&name), onyx_core::NameRules::Windows)
+                .map_err(|_| NameError::Strange)?;
+            Ok(name)
         });
         let names: Box<[_]> = names.collect::<Result<_, _>>()?;
         if names.is_empty() {
@@ -120,6 +125,11 @@ fn from_bytes(name: &[u8]) -> Option<&OsStr> {
     Some(OsStr::from_bytes(name))
 }
 
+#[cfg(windows)]
+fn part_text(name: &EntryName) -> String {
+    name.as_os_str().to_string_lossy().into_owned()
+}
+
 #[cfg(not(unix))]
 fn from_bytes(name: &[u8]) -> Option<&OsStr> {
     str::from_utf8(name).ok().map(OsStr::new)
@@ -168,7 +178,7 @@ mod tests {
     #[cfg(windows)]
     #[test]
     fn windows_has_more_ways_out() {
-        for name in ["C:/a", "a\\..\\b", "\\a", "C:a"] {
+        for name in ["C:/a", "a\\..\\b", "\\a", "C:a", "CON", "a/nul.txt", "a."] {
             let path = ArchivePath::parse(name.as_bytes());
             assert_eq!(path, Err(NameError::Strange), "{name}");
         }
