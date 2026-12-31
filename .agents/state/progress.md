@@ -12,7 +12,8 @@ Newest entry first. Each entry says what changed, how it was checked, and what w
 
 - **Four tests failed in CI on Windows,** the first time that archives ran there. Three expected what only Unix has: names such as `...`, modes in a zip that is made there, and a backslash in a name.
 - **In the fourth,** a folder chosen in an archive did not arrive. The log does not say why. It fits that Windows refuses to move a folder while a scanner has a new file in it open, so `onyx_fs::rename` now tries again for up to a second there. The test names the trouble if it comes back.
-- **Not checked yet:** whether that was the reason, which only CI can show.
+- **Checked:** the next run of CI passed on Windows, with a new test that holds a file open while its folder is moved.
+- **Not certain:** that a scanner was the reason. The fourth test passed once since, and it had failed only once.
 
 ### 2026-12-31: M8 is built
 
