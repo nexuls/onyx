@@ -4,7 +4,6 @@
 //! sight is asked for, and given up when it scrolls away.
 
 use std::collections::HashMap;
-use std::path::Path;
 use std::rc::Rc;
 use std::sync::Arc;
 use std::time::SystemTime;
@@ -150,17 +149,16 @@ impl BrowseView {
     }
 }
 
-/// Only by the name, since this is asked for every file in every frame.
+/// Leaves out what never has one. For the rest, whoever makes the pictures knows by the name.
+/// This is asked for every file in every frame.
 fn may_have_picture(row: &Row) -> bool {
-    let file = match row.kind {
-        EntryKind::File { .. } | EntryKind::Link(LinkTarget::File { .. }) => true,
-        EntryKind::Folder | EntryKind::Special | EntryKind::Unreadable | EntryKind::Link(_) => {
-            false
+    let is_file = matches!(
+        row.kind,
+        EntryKind::File { .. } | EntryKind::Link(LinkTarget::File { .. })
+    );
+    is_file
+        && match row.category {
+            Category::Image | Category::Document | Category::Archive | Category::Other => true,
+            Category::Folder | Category::Audio | Category::Video | Category::Code => false,
         }
-    };
-    let is_pdf = || {
-        let ending = Path::new(row.name.as_os_str()).extension();
-        ending.is_some_and(|ending| ending.eq_ignore_ascii_case("pdf"))
-    };
-    file && (row.category == Category::Image || is_pdf())
 }

@@ -48,11 +48,15 @@ impl Asked {
 
 #[gpui_kit::test]
 async fn pictures_that_scroll_away_are_given_up(cx: &mut TestAppContext) {
-    let names: Vec<_> = (100..900).map(|number| format!("{number}.png")).collect();
+    let names: Vec<_> = (100..900)
+        .map(|number| format!("in/{number}.png"))
+        .collect();
     let mut names: Vec<_> = names.iter().map(String::as_str).collect();
-    names.extend(["000.txt", "001.pdf", "folder.png/"]);
+    names.extend(["in/000.rs", "in/001.pdf", "in/002.apk", "in/folder.png/"]);
     let tree = Tree::new(&names);
-    let mut screen = Screen::open(tree.path(), cx).await;
+    // The folder around it has nothing else in it either.
+    let folder = AbsPath::parse(tree.at("in")).unwrap();
+    let mut screen = Screen::open(folder, cx).await;
     let asked = Asked::default();
     let view = screen.view.clone();
     screen.cx.update(|cx| {
@@ -68,11 +72,11 @@ async fn pictures_that_scroll_away_are_given_up(cx: &mut TestAppContext) {
     screen.wait("the folder", BrowseView::is_settled);
     let first = asked.names();
     assert!(
-        ["001.pdf", "100.png"]
+        ["001.pdf", "002.apk", "100.png"]
             .iter()
             .all(|it| first.contains(&(*it).to_owned()))
     );
-    assert!(!first.contains(&"000.txt".to_owned()) && !first.contains(&"folder.png".to_owned()));
+    assert!(!first.contains(&"000.rs".to_owned()) && !first.contains(&"folder.png".to_owned()));
     assert!(first.len() < 300, "only what is in sight: {}", first.len());
     // Drawing again does not ask again.
     screen.cx.update(|cx| view.update(cx, |_, cx| cx.notify()));
