@@ -6,7 +6,8 @@
 //! folder never becomes an [`ArchivePath`].
 //!
 //! [`extract`] writes what comes out, through `onyx-fs` and out of sight. The transfer slice
-//! then gives it its place.
+//! then gives it its place. [`pack`] makes new archives, without a helper, as it only reads
+//! files of the user.
 
 mod contents;
 mod encoding;
@@ -16,8 +17,10 @@ mod extract;
 mod format;
 mod helper;
 mod limits;
+mod pack;
 mod path;
 mod reading;
+mod recipe;
 mod target;
 #[cfg(test)]
 mod testing;
@@ -34,6 +37,8 @@ pub use format::{Format, Packing, sounds_like_archive, sounds_like_package};
 #[cfg(feature = "test-support")]
 pub use helper::pretend;
 pub use helper::{is_helper, serve};
+pub use pack::{PackError, Packer, common_folder, pack, suggested_name};
 pub use path::{ArchivePath, LeftOut, NameError};
 pub use reading::{Found, Password, Reading, Wish};
+pub use recipe::{Recipe, Shape, Strength};
 pub use watcher::{UnpackError, Watcher};

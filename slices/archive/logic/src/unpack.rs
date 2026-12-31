@@ -101,7 +101,7 @@ impl Work<'_> {
             Found::Content(bytes) => {
                 self.check(bytes.len() as u64)?;
                 if let Some((path, file, _)) = &mut self.open
-                    && let Err(error) = file.write(&bytes)
+                    && let Err(error) = NewFile::write(file, &bytes)
                 {
                     let path = path.clone();
                     self.open = None;

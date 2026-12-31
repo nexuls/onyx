@@ -29,6 +29,10 @@ impl Password {
     pub const fn new(text: String) -> Self {
         Self(text)
     }
+
+    pub(crate) fn text(&self) -> &str {
+        &self.0
+    }
 }
 
 /// What to read.
