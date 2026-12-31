@@ -8,6 +8,16 @@ Newest entry first. Each entry says what changed, how it was checked, and what w
 
 ## Log
 
+### 2026-12-31: Archives are extracted
+
+- **"Extract here" and "Extract to a new folder"** (ARC-01) are in the menu of archives, in Onyx and Geode, for several at once. Progress, stop, questions and undo are those of every other job.
+- **Passwords** (ARC-04, reading) are asked for on a card until one fits. A suspiciously large archive is asked about there as well.
+- **`onyx-archive::extract`** writes only through `onyx-fs`, with the new `NewFile`, `write_link`, `second_name` and `WebMark`. The [rules](../architecture/data-safety.md#what-comes-out-of-an-archive) have a test each.
+- **`Site::workshop`** in `transfer` is a place for unfinished work, and `Make::by_size` measures progress by the size of what is read.
+- **The card for questions** moved from the app to `onyx_ui::components::question`.
+- **Checked:** `cargo xtask check`, Clippy for Windows, pictures of the cards in both themes, and a new tour of the bug hunt in the running app: extract, undo, a wrong and a right password, a damaged archive. 1808 files with 67 MB took 0.07 s from a `.tar.zst` and 0.08 s from a zip, as long as `tar` takes, and `diff -r` found no difference.
+- **Not checked yet:** running on Windows, also its mark for files from the web, FAT, and a real bomb of more than 10 GB.
+
 ### 2026-12-31: A safe way for what archives give
 
 - **`Request::Make`** in `transfer` has things made by somebody else, in a hidden folder beside the target, and then gives them their names. Taken names, progress, pause, stop, undo and redo are those of every other job. Nothing in the app uses it yet.

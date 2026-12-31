@@ -3,20 +3,20 @@
 **Goal:** unpack, look into and make archives without another program, and without an archive from anywhere being able to do harm.
 **Features:** ARC-01 to ARC-05, the archive half of PRV-10, and PRV-16
 
-**Status:** the prototypes are done, see [0027](../decisions/0027-archives.md). Archives can be read, and there is a safe way for what comes out of them, but nothing in the app uses either yet. The user has [decided](#decided-by-the-user) what was open.
+**Status:** the prototypes are done, see [0027](../decisions/0027-archives.md). Archives are extracted, also with passwords. The user has [decided](#decided-by-the-user) what was open.
 
 ## Exit criteria
 
-- [ ] "Extract here" unpacks zip, 7z, and tar with gz, xz, zst or bz2. Many loose files get a folder of their own
-- [ ] Names that are taken lead to the usual question, and Ctrl+Z takes everything back
-- [ ] Stopping, a full drive or a crash leaves nothing under a final name
-- [ ] An archive made to write outside of its folder, or to fill the drive, does neither, and what was left out is named
-- [ ] A damaged archive gives what is whole, and names what is not
+- [x] "Extract here" unpacks zip, 7z, and tar with gz, xz, zst or bz2. Many loose files get a folder of their own
+- [x] Names that are taken lead to the usual question, and Ctrl+Z takes everything back
+- [x] Stopping, a full drive or a crash leaves nothing under a final name
+- [x] An archive made to write outside of its folder, or to fill the drive, does neither, and what was left out is named
+- [x] A damaged archive gives what is whole, and names what is not
 - [ ] "Compress…" makes zip, tar.zst, tar.gz and 7z that `unzip`, `tar` and `7z` read
 - [ ] An archive with a password is unpacked and made
 - [ ] An archive opens in a tab. One file in it is looked at or taken out without unpacking the rest
 - [ ] An APK, an AppImage and a Windows program show their own icon in the list, the grid and the sidebar
-- [ ] A helper that breaks down costs its job, and nothing else
+- [x] A helper that breaks down costs its job, and nothing else
 
 ## How it looks
 
@@ -71,10 +71,10 @@ Versions and advisories were looked up on 2026-12-30.
 | The same name twice, or `A` and `a` on Windows | The first stays, the others are named |
 | Names that Windows cannot have (`CON`, `a:b`) | Left out there and named |
 | More bytes than an entry promised | The job ends |
-| A bomb | Asks once above 10 GB and 200 times the size of the archive. Always stops while 1 GB is still free on the drive |
+| A bomb | Asks once above 10 GB and 200 times the size of the archive. Always stops while 1 GB is still free on the drive, or a twentieth of a small one |
 | Millions of entries, huge dictionaries | Limits for entries, for the length of names, and for the memory of the helper |
 
-The numbers are proposals, to be checked against real archives in task 4. On Windows, files from an archive that came from the web get the same mark (`Zone.Identifier`), or unpacking would switch off the warning of the system.
+On Windows, files from an archive that came from the web get the same mark (`Zone.Identifier`), or unpacking would switch off the warning of the system.
 
 ## Tasks
 
@@ -107,6 +107,8 @@ Done on 2026-12-31.
 - **Done when:** the [data safety list](../architecture/data-safety.md#tests-required-for-any-new-write-path) passes for it, also on a volume of 1 MB.
 
 ### 4. Extracting (ARC-01)
+
+Done on 2026-12-31, together with task 5.
 
 - Both commands in Onyx and Geode, several archives at once, and the report of what was left out.
 - **Done when:** every row of the table above has an archive made for it, and a test.

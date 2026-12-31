@@ -72,8 +72,19 @@ What comes out of an archive, or a new archive, goes through `Request::Make` of 
 
 - The maker writes only into a `Staging` folder of `onyx-fs`: hidden, beside the target, and closed to other users.
 - When it is done, everything there is renamed into place, with the usual questions about taken names. If it fails, is stopped or breaks down, the folder goes and nothing had a name.
+- `Site` has a second folder for unfinished work, which goes in any case. Archives are unpacked there first, since a password can turn out wrong late.
 - For undo these things are new, so they go to the trash. They are never put back into the hidden folder.
 - Only a crash of Onyx itself, or a target that is renamed meanwhile, can leave the hidden folder. Its name begins with `.onyx-`.
+
+### What comes out of an archive
+
+It can come from anybody, so `unpack.rs` in the archive slice believes nothing of it.
+
+- **Names** become an `ArchivePath` or are left out. It cannot lead up, to the root or to another drive.
+- **Links are made at the very end,** and only those that stay within the archive. So nothing is ever written through one.
+- Files are written with `NewFile`, which never replaces anything and takes away what is not finished. Of a name that comes twice, the first stays.
+- **Size:** above 10 GB and 200 times the archive the user is asked once. 1 GB, or a twentieth of a small drive, always stays free.
+- What was left out is named in the report. Bits that run a program as somebody else are dropped, and on Windows files get the mark of the web from their archive.
 
 ## Branches and stash
 
