@@ -81,6 +81,36 @@ fn save_screenshots_of_the_signals_in_the_settings() {
     }
 }
 
+#[test]
+#[ignore = "writes files, and needs a graphics driver"]
+fn save_screenshots_of_the_buttons_in_the_settings() {
+    let tree = Tree::new(FILES);
+    for (name, look, width) in [
+        ("settings-tools-dark", Appearance::Dark, 1200.0),
+        ("settings-tools-light", Appearance::Light, 1200.0),
+        ("settings-tools-narrow", Appearance::Dark, 520.0),
+    ] {
+        save_sized(
+            name,
+            size(px(width), px(900.0)),
+            look,
+            &tree.path(),
+            |shell, window, cx| {
+                // With the boxes of Geode as well.
+                let same = look == Appearance::Dark;
+                onyx_ui::change_settings::<onyx_settings::General>(cx, |it| it.same_tools = same);
+                open_at(Page::Sidebar)(shell, window, cx);
+            },
+            |window, cx| {
+                for key in ["t", "o", "o", "l", "b", "a", "r"] {
+                    window.dispatch_keystroke(Keystroke::parse(key).unwrap(), cx);
+                    window.draw(cx).clear(cx);
+                }
+            },
+        );
+    }
+}
+
 /// A tall window, so that the themes below the lines are seen too.
 #[test]
 #[ignore = "writes files, and needs a graphics driver"]

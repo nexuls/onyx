@@ -31,6 +31,7 @@ mod page;
 mod pages;
 mod render;
 mod setting;
+mod shelves;
 mod shortcuts_page;
 mod signals;
 

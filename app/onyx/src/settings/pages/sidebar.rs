@@ -2,14 +2,22 @@
 
 use std::rc::Rc;
 
-use gpui_kit::App;
+use gpui_kit::prelude::*;
+use gpui_kit::{App, div};
 use onyx_places::Shown;
 use onyx_settings::General;
+use onyx_ui::ActiveSettings as _;
+use onyx_ui::tokens::space;
 
 use super::Section;
 use crate::settings::choices::{Choices, Shared, at, switch};
 use crate::settings::setting::Setting;
+use crate::settings::shelves::Shelves;
 use crate::settings::{SettingsEvent, SettingsView};
+
+/// What people may look for to find the buttons.
+const TOOLS: &str = "footer hide toolbar tools menu order terminal join presentation git insight view \
+    history folder file undo redo trash tab split preview light dark theme shortcuts";
 
 pub(super) fn sections(view: &SettingsView, cx: &App) -> Vec<Section> {
     let general = Choices::<General, _>::of(Shared, cx);
@@ -70,5 +78,35 @@ pub(super) fn sections(view: &SettingsView, cx: &App) -> Vec<Section> {
                     .words("footer disk storage"),
             ],
         ),
+        tools(&general, cx),
     ]
+}
+
+/// The buttons, and whether Geode has the same.
+fn tools(general: &Choices<General, Shared>, cx: &App) -> Section {
+    let in_onyx = general.custom("In Onyx", at!(onyx_tools), |tools, choose| {
+        Shelves::new("Onyx", tools, choose)
+    });
+    let same = general.custom("In Geode", at!(same_tools), |same, choose| {
+        let words = div().text_sm().child("Same as in Onyx");
+        let switch = switch("Same buttons in Geode as in Onyx", same, choose);
+        div()
+            .flex()
+            .items_center()
+            .gap(space::SMALL)
+            .child(words)
+            .child(switch)
+    });
+    let mut rows = vec![in_onyx.words(TOOLS).wide(), same.words(TOOLS)];
+    if !cx.settings::<General>().same_tools {
+        let own = general.custom("Buttons of Geode", at!(geode_tools), |tools, choose| {
+            Shelves::new("Geode", tools, choose)
+        });
+        rows.push(own.words(TOOLS).wide());
+    }
+    Section::new("Buttons at the bottom of the sidebar", rows).about(
+        "Drag them into your order, or into another box. A click or Enter puts one into the \
+         next box, and Alt with the arrows changes the order. Those that have no room go into \
+         the menu. Those for git are only there in a repository.",
+    )
 }

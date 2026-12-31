@@ -12,7 +12,7 @@
 | **General** | what opens at the start and in a new tab; how dates, times and sizes are written; [updates](01-install.md#update-and-remove) |
 | **Appearance** | light or dark, themes, accent colour, fonts and their sizes, height of rows, animations |
 | **Icons** | those of Onyx, of your desktop, or any installed icon pack |
-| **Sidebar and layout** | which places and drives are listed, status bars, what stands at the bottom of the sidebar |
+| **Sidebar and layout** | which places and drives are listed, status bars, what is told at the bottom of the sidebar, and which buttons are there |
 | **Folders** | list or grid, order, columns, hidden files, single or double click, endings of names |
 | **File operations** | whether to ask before the trash, what dragging does, what happens when a name is taken |
 | **Default apps** | which types of files open elsewhere |
@@ -35,6 +35,16 @@ Two things are never asked away. Deleting for good always needs your yes, and no
 - **Yours:** every GTK, KDE and Qt theme that is installed. Onyx takes the colours, not the shape of buttons.
 
 Most themes come in light and in dark, and their picture shows both. **Light or dark** decides which one you see: as your desktop wants it, or always the same. The button at the bottom of the sidebar switches between them. Some installed themes are only one of the two, and stay as they are.
+
+## Buttons in the sidebar
+
+At the bottom of the sidebar, the button for the settings is always the first. Which others follow is up to you: **Sidebar and layout** has three boxes for them. Geode has the same buttons as Onyx, until you switch off **Same as in Onyx** there and give it boxes of its own.
+
+- **Buttons in the sidebar** stand there as icons, in this order. Those that have no room are in the menu `…` at the end, until the sidebar is wider.
+- **Always in the menu** never take room in the sidebar.
+- **Hidden** are in neither. What is about the files in a folder, such as "New folder", is here at first.
+
+Drag a button to its place, also into another box. A click moves it to the next box. With the keyboard, `Tab` leads to the buttons, `Enter` moves one to the next box, and `Alt` with the arrows changes the order. Buttons for git are only there in a repository.
 
 ## Folders
 

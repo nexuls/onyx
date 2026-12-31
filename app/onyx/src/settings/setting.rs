@@ -22,6 +22,16 @@ pub(super) struct Setting {
     /// Only there if it was changed.
     reset: Option<Reset>,
     control: Box<dyn FnOnce() -> AnyElement>,
+    room: Width,
+}
+
+/// Where the control of a line is.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Width {
+    /// Beside its name.
+    Beside,
+    /// Below its name, as wide as the page.
+    Whole,
 }
 
 impl Setting {
@@ -35,6 +45,7 @@ impl Setting {
             words: "",
             reset: None,
             control: Box::new(|| control().into_any_element()),
+            room: Width::Beside,
         }
     }
 
@@ -47,6 +58,12 @@ impl Setting {
     /// Other names, for the search.
     pub(super) const fn words(mut self, words: &'static str) -> Self {
         self.words = words;
+        self
+    }
+
+    /// Gives the control all the width, below the name.
+    pub(super) const fn wide(mut self) -> Self {
+        self.room = Width::Whole;
         self
     }
 
@@ -64,14 +81,14 @@ impl Setting {
         starts_words(query, &words)
     }
 
-    fn draw(self) -> SettingsRow {
+    fn draw(self) -> AnyElement {
         let title = self.title.clone();
         let mut row = SettingsRow::new(self.title);
         if let Some(about) = self.about {
             row = row.about(about);
         }
         // Beside its control in any width, not above it.
-        let control = div().flex().items_center().gap(space::SMALL).min_w_0();
+        let beside = div().flex().items_center().gap(space::SMALL).min_w_0();
         let reset = self.reset.map(|reset| {
             let name = SharedString::from(format!("Reset “{title}”"));
             icon_button(name.clone(), IconName::RotateCcw, Room::Row)
@@ -79,7 +96,17 @@ impl Setting {
                 .flex_none()
                 .on_click(move |_, window, cx| reset(window, cx))
         });
-        row.child(control.children(reset).child((self.control)()))
+        let (beside, control) = (beside.children(reset), (self.control)());
+        match self.room {
+            Width::Beside => row.child(beside.child(control)).into_any_element(),
+            Width::Whole => {
+                let below = div().pb(space::MEDIUM).child(control);
+                div()
+                    .child(row.child(beside))
+                    .child(below)
+                    .into_any_element()
+            }
+        }
     }
 }
 
