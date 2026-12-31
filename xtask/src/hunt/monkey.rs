@@ -14,7 +14,7 @@ use super::random::Random;
 const STEPS: u32 = 150;
 
 /// `secondary` is Command on macOS and Ctrl elsewhere.
-const KEYS: [&str; 74] = [
+const KEYS: [&str; 78] = [
     "up",
     "down",
     "left",
@@ -87,11 +87,15 @@ const KEYS: [&str; 74] = [
     "secondary-shift-v",
     "secondary-alt-n",
     "secondary-alt-g",
+    "secondary-shift-e",
+    "secondary-alt-c",
+    "secondary-alt-e",
+    "secondary-alt-i",
     "secondary-,",
     "secondary-+",
 ];
 
-const WORDS: [&str; 10] = [
+const WORDS: [&str; 14] = [
     "a",
     "note",
     "new name.txt",
@@ -102,6 +106,11 @@ const WORDS: [&str; 10] = [
     "日本 ünï",
     "~",
     "-rf",
+    // Archives, and the password of one.
+    "gift",
+    "locked",
+    "solid",
+    "right",
 ];
 
 const ROLES: [&str; 14] = [
