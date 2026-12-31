@@ -6,7 +6,7 @@ resolver = "3"
 members = ["app/onyx", "foundation/*", "slices/*/*", "xtask"]
 
 [workspace.package]
-version = "0.1.0"
+version = "0.1.1-test.4"
 edition = "2024"
 rust-version = "1.100"
 license = "MIT"
