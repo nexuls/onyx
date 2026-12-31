@@ -4,7 +4,7 @@
 //! These are for a [`Staging`](super::Staging) folder, where nobody sees half a file.
 
 use std::fs::{self, File, FileTimes, OpenOptions};
-use std::io::Write as _;
+use std::io;
 use std::path::Path;
 use std::time::SystemTime;
 
@@ -42,17 +42,13 @@ impl NewFile {
         })
     }
 
-    /// Adds to its end.
+    /// Writes all of these.
     ///
     /// # Errors
     ///
     /// Fails when the drive is full, or the system refuses.
     pub fn write(&mut self, bytes: &[u8]) -> Result<(), ChangeError> {
-        // It is there until this is finished or dropped.
-        if let Some(file) = &mut self.file {
-            file.write_all(bytes)?;
-        }
-        Ok(())
+        Ok(io::Write::write_all(self, bytes)?)
     }
 
     /// It is whole, and stays. Returns whether the date could be kept.
@@ -63,6 +59,27 @@ impl NewFile {
             let times = FileTimes::new().set_modified(modified);
             file.set_times(times).is_ok()
         })
+    }
+}
+
+/// For libraries that write files. Some go back to fill in what they know only later.
+impl io::Write for NewFile {
+    fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
+        self.file
+            .as_mut()
+            .map_or(Ok(0), |file| io::Write::write(file, bytes))
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        self.file.as_mut().map_or(Ok(()), io::Write::flush)
+    }
+}
+
+impl io::Seek for NewFile {
+    fn seek(&mut self, to: io::SeekFrom) -> io::Result<u64> {
+        self.file
+            .as_mut()
+            .map_or(Ok(0), |file| io::Seek::seek(file, to))
     }
 }
 
