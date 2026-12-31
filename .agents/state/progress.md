@@ -8,6 +8,14 @@ Newest entry first. Each entry says what changed, how it was checked, and what w
 
 ## Log
 
+### 2026-12-31: A safe way for what archives give
+
+- **`Request::Make`** in `transfer` has things made by somebody else, in a hidden folder beside the target, and then gives them their names. Taken names, progress, pause, stop, undo and redo are those of every other job. Nothing in the app uses it yet.
+- **`Staging`** goes away even if folders in it lock out their owner, which archives can contain.
+- **Reports name the place where something should have been,** not the hidden folder.
+- **Checked:** the data safety list has a test for each line, also on a volume of 1 MB, and for one that is mounted within the target. `cargo xtask check` passes, and so does Clippy for Windows on `onyx-fs` and `onyx-transfer`.
+- **Not checked yet:** FAT and network drives, and running on Windows.
+
 ### 2026-12-30: Archives can be read
 
 - **New slice `archive`,** only its logic: `Reading` gives what is in a zip, 7z, tar or single packed file, piece by piece, and `Contents` keeps the list. Passwords work as well (the reading half of ARC-04). Nothing in the app uses it yet, and nothing is written to the disk.

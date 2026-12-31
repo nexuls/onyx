@@ -24,6 +24,9 @@ mod denied;
 mod discard;
 #[cfg(unix)]
 mod links;
+mod make;
+#[cfg(target_os = "linux")]
+mod make_apart;
 #[cfg(target_os = "linux")]
 mod trash;
 mod undo;

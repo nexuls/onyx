@@ -3,7 +3,7 @@
 **Goal:** unpack, look into and make archives without another program, and without an archive from anywhere being able to do harm.
 **Features:** ARC-01 to ARC-05, the archive half of PRV-10, and PRV-16
 
-**Status:** the prototypes are done, see [0027](../decisions/0027-archives.md). Archives can be read, but nothing in the app shows it yet. The user has [decided](#decided-by-the-user) what was open.
+**Status:** the prototypes are done, see [0027](../decisions/0027-archives.md). Archives can be read, and there is a safe way for what comes out of them, but nothing in the app uses either yet. The user has [decided](#decided-by-the-user) what was open.
 
 ## Exit criteria
 
@@ -98,7 +98,12 @@ Done on 2026-12-30. The reading of passwords from task 5 came along.
 
 ### 3. A safe way in
 
-- A request of `transfer` for things that somebody else makes, the new `Way`, and a hidden `Staging` beside the target.
+Done on 2026-12-31.
+
+- `Request::Make` of `transfer`: a maker gets a `Site`, which is a hidden folder beside the target. Afterwards everything at its top is renamed into place, or into folders that are there.
+- **If a maker fails, is stopped or breaks down, nothing of it is kept.** With several archives, each has a maker of its own, and the others go on.
+- **Folders must let their owner write,** or the system does not move them. So task 4 has to keep that permission, whatever the archive says.
+- The new `Way` is `HandOver`: a rename that undo takes for something new.
 - **Done when:** the [data safety list](../architecture/data-safety.md#tests-required-for-any-new-write-path) passes for it, also on a volume of 1 MB.
 
 ### 4. Extracting (ARC-01)

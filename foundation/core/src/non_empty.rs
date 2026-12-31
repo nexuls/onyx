@@ -57,6 +57,15 @@ impl<T> NonEmpty<T> {
     }
 }
 
+impl<T> IntoIterator for NonEmpty<T> {
+    type Item = T;
+    type IntoIter = std::iter::Chain<std::iter::Once<T>, std::vec::IntoIter<T>>;
+
+    fn into_iter(self) -> Self::IntoIter {
+        std::iter::once(self.first).chain(self.rest)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -72,6 +81,7 @@ mod tests {
         assert_eq!(items.first(), &3);
         assert_eq!(items.count(), 3);
         assert_eq!(items.iter().copied().collect::<Vec<_>>(), [3, 1, 2]);
+        assert_eq!(items.into_iter().collect::<Vec<_>>(), [3, 1, 2]);
     }
 
     #[test]

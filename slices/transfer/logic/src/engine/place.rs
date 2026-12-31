@@ -19,6 +19,15 @@ pub(super) enum Way {
     Rename,
     /// To another volume: copied, and removed when all of it has arrived.
     Carry,
+    /// By a new name on the same volume, out of a hidden folder of our own. Nobody knew
+    /// it there, so for the user it is new.
+    HandOver,
+}
+
+impl Way {
+    const fn is_rename(self) -> bool {
+        matches!(self, Self::Rename | Self::HandOver)
+    }
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -57,7 +66,7 @@ impl Engine<'_> {
             self.go_on()?;
             match self.attempt(from, &to, trip)? {
                 Ok(()) => return Ok(Placed::At(to)),
-                Err(ChangeError::OtherVolume) if trip.way == Way::Rename => {
+                Err(ChangeError::OtherVolume) if trip.way.is_rename() => {
                     return Ok(Placed::OnOtherVolume);
                 }
                 Err(ChangeError::Exists) => {}
@@ -92,7 +101,10 @@ impl Engine<'_> {
                     return Ok(Placed::At(to));
                 }
                 Choice::Skip | Choice::Merge => {
-                    if let Some(progress) = &mut self.progress {
+                    // What was made is done, whether it is wanted or not.
+                    if trip.way != Way::HandOver
+                        && let Some(progress) = &mut self.progress
+                    {
                         let bytes = if source.is_folder() { 0 } else { source.size() };
                         progress.total.bytes = progress.total.bytes.saturating_sub(bytes);
                     }
@@ -124,9 +136,12 @@ impl Engine<'_> {
         to: &AbsPath,
         trip: Trip,
     ) -> Step<Result<(), ChangeError>> {
-        if trip.way == Way::Rename {
+        if trip.way.is_rename() {
             let renamed = onyx_fs::rename(from, to);
-            if renamed.is_ok() {
+            if renamed.is_ok() && trip.way == Way::HandOver {
+                // Undoing must not put it back into a folder that is gone.
+                self.report.journal.created(to);
+            } else if renamed.is_ok() {
                 self.report.journal.moved(from, to);
             }
             return Ok(renamed);
@@ -161,6 +176,9 @@ impl Engine<'_> {
             ..trip
         };
         self.place_content(from, to, inside)?;
+        if trip.way == Way::HandOver {
+            return Ok(());
+        }
         // Whatever was left out keeps the folder.
         if trip.way != Way::Copy && trip.recorded && onyx_fs::remove_empty_folder(from).is_ok() {
             let removed = Change::FolderRemoved(from.clone());
@@ -198,7 +216,7 @@ impl Engine<'_> {
             self.report.journal.0.remove(line);
         }
         match result? {
-            Err(ChangeError::OtherVolume) if trip.way == Way::Rename => Ok(Placed::OnOtherVolume),
+            Err(ChangeError::OtherVolume) if trip.way.is_rename() => Ok(Placed::OnOtherVolume),
             Err(error) => Ok(self.failed(from, error)),
             Ok(()) => Ok(Placed::At(to.clone())),
         }

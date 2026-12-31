@@ -57,6 +57,12 @@ pub enum Reason {
     /// Nobody could write the original of a file. The words say why.
     #[error("{0}")]
     NoOriginal(String),
+    /// Whoever made it had trouble with it, or with a part. The words say what.
+    #[error("{0}")]
+    NotMade(String),
+    /// It was made without trouble, and still there is nothing.
+    #[error("there is nothing in it")]
+    Nothing,
     /// The folder could not be looked into.
     #[error("{0}")]
     Unreadable(String),

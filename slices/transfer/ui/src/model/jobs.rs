@@ -65,6 +65,7 @@ impl Purpose {
                 Request::Copy { .. }
                 | Request::Move { .. }
                 | Request::Link { .. }
+                | Request::Make { .. }
                 | Request::Delete(_)
                 | Request::Erase(_)
                 | Request::ChangeAccess { .. }

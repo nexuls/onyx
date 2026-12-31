@@ -37,6 +37,10 @@ impl Title {
             Request::Delete(confirmed) => {
                 Self::new("deleting", "Deleted", &things(confirmed.items()))
             }
+            Request::Make { makes, verb } => {
+                let what = one_or_count(makes.first().subject(), makes.count());
+                Self::new(verb.doing, verb.done, &what)
+            }
             Request::Discard(discard) => Self::new(
                 "discarding",
                 "Discarded",
@@ -140,6 +144,7 @@ pub(crate) fn capital(text: &str) -> String {
 #[cfg(test)]
 mod tests {
     use onyx_core::{NameRules, NewName};
+    use onyx_transfer::{Make, Verb};
 
     use super::*;
 
@@ -167,6 +172,15 @@ mod tests {
             name: NewName::parse("b", NameRules::Unix).unwrap(),
         };
         assert_eq!(Title::of(&rename).done, "Renamed “a” to “b”");
+        let verb = Verb {
+            doing: "extracting",
+            done: "Extracted",
+        };
+        let make = Make::new(path("a.zip"), path("docs"), |_| Ok(()));
+        let makes = NonEmpty::one(make);
+        let make = Title::of(&Request::Make { makes, verb });
+        assert_eq!(make.doing, "Extracting “a.zip”");
+        assert_eq!(make.done, "Extracted “a.zip”");
         let undo = Title::undoing(copy.name);
         assert_eq!(undo.done, "Undone: copying 2 items to “docs”");
     }

@@ -3,7 +3,7 @@
 use onyx_core::{AbsPath, AccessEdit, NewName, NonEmpty};
 use onyx_fs::{ConfirmedDelete, ConfirmedErase, TrashedItem};
 
-use crate::{Discard, Journal};
+use crate::{Discard, Journal, Make, Verb};
 
 /// What the user wants. Paths are absolute, so it means the same whatever is on
 /// screen when the work begins.
@@ -34,6 +34,13 @@ pub enum Request {
     Trash(NonEmpty<AbsPath>),
     /// Deletes for good.
     Delete(ConfirmedDelete),
+    /// Has things made by somebody else, and puts them into folders.
+    Make {
+        /// What to make, one after the other.
+        makes: NonEmpty<Make>,
+        /// How to call that.
+        verb: Verb,
+    },
     /// Throws the changes of files away, and puts their originals back.
     Discard(Discard),
     /// Puts items of the trash back where they were.

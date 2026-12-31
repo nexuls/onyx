@@ -66,6 +66,15 @@ A changed file goes to the trash, and git writes the original in its place. Both
 - Git writes into a `Staging` folder of `onyx-fs`, inside of `.git`. On a full drive it leaves half a file and only then fails, so files get their names once it is done with all of them. If it fails, no original appears and the changes come back from the trash.
 - Without a trash nothing is discarded until the user agrees to lose it. A folder where a file was is left alone.
 
+## Things that are made
+
+What comes out of an archive, or a new archive, goes through `Request::Make` of the transfer slice. It does not know what is made.
+
+- The maker writes only into a `Staging` folder of `onyx-fs`: hidden, beside the target, and closed to other users.
+- When it is done, everything there is renamed into place, with the usual questions about taken names. If it fails, is stopped or breaks down, the folder goes and nothing had a name.
+- For undo these things are new, so they go to the trash. They are never put back into the hidden folder.
+- Only a crash of Onyx itself, or a target that is renamed meanwhile, can leave the hidden folder. Its name begins with `.onyx-`.
+
 ## Branches and stash
 
 - Git refuses to switch if a changed file would be overwritten. We never force it.
@@ -106,7 +115,7 @@ A changed file goes to the trash, and git writes the original in its place. Both
 
 ## Tests required for any new write path
 
-M2 has a test for each line. They are in `foundation/fs/src/change/`, `foundation/fs/tests/volume.rs` and `slices/transfer/logic/src/engine/tests/`. Those for ignored files are named `what_git_does_not_know_is_never_replaced`, in `slices/git/logic/src/action/tests/`. Those for permissions are in `foundation/fs/src/change/access/tests.rs` and `slices/transfer/logic/src/engine/tests/access.rs`. Those for discarding are in `discard.rs` there and in `slices/git/logic/src/action/tests/restoring.rs`. Repeat the list for every new write path.
+M2 has a test for each line. They are in `foundation/fs/src/change/`, `foundation/fs/tests/volume.rs` and `slices/transfer/logic/src/engine/tests/`. Those for ignored files are named `what_git_does_not_know_is_never_replaced`, in `slices/git/logic/src/action/tests/`. Those for permissions are in `foundation/fs/src/change/access/tests.rs` and `slices/transfer/logic/src/engine/tests/access.rs`. Those for things that are made are in `make.rs` and `make_apart.rs` there, which also has two for a small volume, with their command. Those for discarding are in `discard.rs` there and in `slices/git/logic/src/action/tests/restoring.rs`. Repeat the list for every new write path.
 
 - [ ] Target already exists, as a file and as a folder
 - [ ] Source disappears midway

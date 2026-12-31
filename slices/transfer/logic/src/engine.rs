@@ -18,6 +18,7 @@ mod access;
 mod copy;
 mod discard;
 mod link;
+mod make;
 mod place;
 mod transfer;
 mod trash;
@@ -49,11 +50,11 @@ enum Carried {
     Folder(AbsPath),
 }
 
-struct Engine<'a> {
-    worker: &'a Worker<Progress, Conflict, Answer, Report>,
+pub(crate) struct Engine<'a> {
+    pub(crate) worker: &'a Worker<Progress, Conflict, Answer, Report>,
     trash: Trash,
     policy: Policy,
-    report: Report,
+    pub(crate) report: Report,
     progress: Option<Progress>,
     told: Option<Instant>,
     /// What was copied to another volume and will be removed here, folders after
@@ -81,6 +82,7 @@ impl<'a> Engine<'a> {
             Request::Link { items, into } => self.link(&items, &into),
             Request::Trash(items) => self.throw_away(&items),
             Request::Delete(confirmed) => self.delete(&confirmed),
+            Request::Make { makes, .. } => self.make_all(makes),
             Request::Discard(discard) => self.discard(&discard),
             Request::Restore(items) => self.restore(&items),
             Request::Erase(confirmed) => self.erase(&confirmed),
@@ -112,7 +114,7 @@ impl<'a> Engine<'a> {
     }
 
     /// Changes the progress, and tells it if the last time is long enough ago.
-    fn progress(&mut self, at: &AbsPath, change: impl FnOnce(&mut Progress)) {
+    pub(crate) fn progress(&mut self, at: &AbsPath, change: impl FnOnce(&mut Progress)) {
         let progress = self.progress.get_or_insert_with(|| Progress {
             done: crate::Amount::default(),
             total: crate::Amount::default(),

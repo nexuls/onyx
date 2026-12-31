@@ -44,7 +44,7 @@ impl Engine<'_> {
     ) -> Step<Result<(), ChangeError>> {
         let copying = match trip.way {
             Way::Carry => Copying::ToRemove,
-            Way::Copy | Way::Rename => Copying::ToKeep,
+            Way::Copy | Way::Rename | Way::HandOver => Copying::ToKeep,
         };
         let copied = match kind_of(from) {
             None => Err(ChangeError::Missing),
@@ -117,7 +117,12 @@ impl Engine<'_> {
             let placed = self.place(&source, to, &name, trip)?;
             // Another drive is mounted in the folder.
             if placed == Placed::OnOtherVolume {
-                let way = Way::Carry;
+                // What was made here goes away by itself.
+                let way = if trip.way == Way::HandOver {
+                    Way::Copy
+                } else {
+                    Way::Carry
+                };
                 self.place(&source, to, &name, Trip { way, ..trip })?;
             }
         }

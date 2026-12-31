@@ -13,6 +13,7 @@ mod dropped;
 mod engine;
 mod history;
 mod journal;
+mod make;
 mod names;
 mod pace;
 mod progress;
@@ -26,6 +27,7 @@ pub use dropped::intent_for;
 pub use engine::{TransferJob, start};
 pub use history::{History, Past};
 pub use journal::Journal;
+pub use make::{Make, Site, Verb};
 /// What the interface needs to make requests.
 pub use onyx_fs::{ConfirmedDelete, ConfirmedErase, Trash, TrashedItem};
 pub use onyx_jobs::{Control, Event, Question, State};

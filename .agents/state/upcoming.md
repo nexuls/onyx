@@ -96,11 +96,11 @@ The other tasks are in the plan.
 
 ## Next as well: [M8 archives](../plans/m8-archives.md)
 
-Planned, and tried with prototypes. Archives can be read, though nothing in the app does yet. **Next step:** a request of `transfer` for things that somebody else makes, [task 3](../plans/m8-archives.md#3-a-safe-way-in).
+Planned, and tried with prototypes. Archives can be read, and `Request::Make` puts things in their place that somebody else makes. Nothing in the app uses them yet. **Next step:** write what comes out of an archive into a `Site`, and both commands, [task 4](../plans/m8-archives.md#4-extracting-arc-01).
 
 - [x] 1. Prototypes: a helper with a pipe is fast enough, [0027](../decisions/0027-archives.md)
 - [x] 2. Reading
-- [ ] 3. A safe way in
+- [x] 3. A safe way in
 - [ ] 4. Extracting
 - [ ] 5. Passwords for reading
 - [ ] 6. Compressing
