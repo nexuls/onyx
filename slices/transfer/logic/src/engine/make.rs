@@ -3,7 +3,7 @@
 use std::ops::ControlFlow;
 
 use onyx_core::{AbsPath, NonEmpty};
-use onyx_fs::{Staging, read_folder};
+use onyx_fs::{Staging, Stamp, read_folder};
 
 use super::place::{Placed, Trip, Way};
 use super::{Engine, Step};
@@ -12,6 +12,17 @@ use crate::{Make, Reason, Site};
 impl Engine<'_> {
     /// One after the other, so that one that fails costs none of the others.
     pub(super) fn make_all(&mut self, makes: NonEmpty<Make>) -> Step {
+        let sizes = makes.iter().map(|make| {
+            let size = make.by_size.then(|| Stamp::of(&make.subject).ok())?;
+            size.map(|stamp| stamp.size())
+        });
+        // Only if all are known, or the bar would jump back.
+        if let Some(bytes) = sizes.sum::<Option<u64>>() {
+            self.progress(makes.first().subject(), |progress| {
+                progress.total.bytes = bytes;
+                progress.counted = true;
+            });
+        }
         let mut left = makes.count();
         for make in makes {
             self.go_on()?;
@@ -27,10 +38,14 @@ impl Engine<'_> {
             subject,
             into,
             maker,
+            by_size: _,
         } = make;
         // Gone at the end with whatever is still in it.
-        let staging = match Staging::inside(&into) {
-            Ok(staging) => staging,
+        let workshop = Staging::inside(&into);
+        // One in the other, so that there is only one hidden folder beside the files.
+        let both = workshop.and_then(|it| Ok((Staging::inside(it.path())?, it)));
+        let (finished, workshop) = match both {
+            Ok(both) => both,
             Err(error) => {
                 self.report.problem(&into, error);
                 return Ok(());
@@ -39,8 +54,10 @@ impl Engine<'_> {
         let problems = self.report.problems.len();
         let result = maker(&mut Site {
             engine: self,
-            folder: staging.path(),
+            folder: finished.path(),
+            workshop: workshop.path(),
             subject: &subject,
+            last,
         });
         // What a stopped maker says is not worth telling.
         self.go_on()?;
@@ -48,12 +65,9 @@ impl Engine<'_> {
             self.report.problem(&subject, Reason::NotMade(words));
             return Ok(());
         }
-        if let Some(progress) = &mut self.progress {
-            progress.counted |= last;
-        }
         let silent = self.report.problems.len() == problems;
-        let placed = self.hand_over(staging.path(), &into, &subject, silent);
-        self.name_as_seen(staging.path(), &into);
+        let placed = self.hand_over(finished.path(), &into, &subject, silent);
+        self.name_as_seen(finished.path(), &into);
         placed
     }
 

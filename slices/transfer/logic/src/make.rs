@@ -27,6 +27,7 @@ pub struct Verb {
 pub struct Make {
     pub(crate) subject: AbsPath,
     pub(crate) into: AbsPath,
+    pub(crate) by_size: bool,
     pub(crate) maker: Box<Maker>,
 }
 
@@ -46,8 +47,16 @@ impl Make {
         Self {
             subject,
             into,
+            by_size: false,
             maker: Box::new(maker),
         }
+    }
+
+    /// The work is to read all of the subject, so its size says how much there is to do.
+    #[must_use]
+    pub fn by_size(self) -> Self {
+        let by_size = true;
+        Self { by_size, ..self }
     }
 
     /// What the user knows the work by.
@@ -70,15 +79,24 @@ impl fmt::Debug for Make {
 pub struct Site<'s, 'w> {
     pub(crate) engine: &'s mut Engine<'w>,
     pub(crate) folder: &'s AbsPath,
+    pub(crate) workshop: &'s AbsPath,
     pub(crate) subject: &'s AbsPath,
+    /// Whether nothing more will be expected after this.
+    pub(crate) last: bool,
 }
 
 impl Site<'_, '_> {
-    /// A folder that is empty at first, and that nobody else can look into. It is on the
-    /// volume where the things will be.
+    /// Where the finished things go. It is empty at first, nobody else can look into it,
+    /// and it is on the volume where the things will be.
     #[must_use]
     pub const fn folder(&self) -> &AbsPath {
         self.folder
+    }
+
+    /// Another one like it, for what is not finished or not wanted. It goes away.
+    #[must_use]
+    pub const fn workshop(&self) -> &AbsPath {
+        self.workshop
     }
 
     /// To be called before each step: waits while the job is paused. After a `Break`, the
@@ -87,12 +105,13 @@ impl Site<'_, '_> {
         self.engine.worker.go_on()
     }
 
-    /// There is so much to do, on top of what was said before.
+    /// There is so much to do for this maker. To be said once, before any of it is done.
     pub fn expect(&mut self, more: Amount) {
-        let first = self.subject.clone();
+        let (first, last) = (self.subject.clone(), self.last);
         self.engine.progress(&first, |progress| {
             progress.total.items += more.items;
             progress.total.bytes += more.bytes;
+            progress.counted |= last;
         });
     }
 
