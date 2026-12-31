@@ -14,11 +14,12 @@ use super::app::{App, Lost};
 use super::findings::Finding;
 use super::home::Home;
 
-const TOURS: [(&str, &str); 5] = [
+const TOURS: [(&str, &str); 6] = [
     ("tour-files", include_str!("tours/files.txt")),
     (TRASH_TOUR, include_str!("tours/trash.txt")),
     ("tour-previews", include_str!("tours/previews.txt")),
     ("tour-window", include_str!("tours/window.txt")),
+    ("tour-archives", include_str!("tours/archives.txt")),
     ("tour-tools", include_str!("tours/tools.txt")),
 ];
 

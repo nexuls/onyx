@@ -80,6 +80,9 @@ fn fill(folder: &Path) -> Result<()> {
     write("cut off.png", &picture[..picture.len() / 2])?;
     write("broken.pdf", b"%PDF-1.7\n1 0 obj\n<< /Type /Catalog")?;
     write("broken.zip", b"PK\x03\x04")?;
+    // Two texts, and one behind the password "right".
+    write("gift.zip", include_bytes!("tours/gift.zip"))?;
+    write("locked.7z", include_bytes!("tours/locked.7z"))?;
     write("broken.docx", b"PK\x03\x04no")?;
     write("broken.mp4", b"\0\0\0\x18ftypmp42")?;
     write("broken.svg", b"<svg><g></svg>")?;
