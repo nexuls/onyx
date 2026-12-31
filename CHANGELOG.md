@@ -6,6 +6,8 @@ A release adds the new features and fixes from the commits by itself, see
 
 ## Unreleased
 
+- Archives can be extracted from the menu: zip, 7z, and tar with gz, xz, zst or bz2, also with a password.
+
 ## 0.1.0 (2026-12-30)
 
 The first release. Onyx is early: keep backups, and read the

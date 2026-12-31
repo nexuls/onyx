@@ -32,7 +32,7 @@ The codes are [milestones](../../.agents/plans/roadmap.md). There are no dates.
 | | Planned |
 | --- | --- |
 | Search in folders below, command palette, custom keys, bulk rename | M9 |
-| Archives: extract, create, look inside | M8 |
+| Archives: create, look inside, RAR | M8 |
 | SFTP, S3, FTP | M5 |
 | Several windows | M9 |
 | Slides without LibreOffice | next |

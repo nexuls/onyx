@@ -19,6 +19,7 @@ onyx-apps-ui = { path = "slices/apps/ui" }
 onyx-appearance = { path = "slices/appearance/logic" }
 onyx-appearance-ui = { path = "slices/appearance/ui" }
 onyx-archive = { path = "slices/archive/logic" }
+onyx-archive-ui = { path = "slices/archive/ui" }
 onyx-browse = { path = "slices/browse/logic" }
 onyx-browse-ui = { path = "slices/browse/ui" }
 onyx-core = { path = "foundation/core" }

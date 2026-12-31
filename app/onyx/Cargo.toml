@@ -24,6 +24,7 @@ onyx-apps-ui.workspace = true
 onyx-appearance.workspace = true
 onyx-appearance-ui.workspace = true
 onyx-archive.workspace = true
+onyx-archive-ui.workspace = true
 onyx-browse.workspace = true
 onyx-browse-ui.workspace = true
 onyx-core.workspace = true
@@ -59,6 +60,7 @@ onyx-workbench.workspace = true
 onyx-workbench-ui.workspace = true
 
 [dev-dependencies]
+onyx-archive = { workspace = true, features = ["test-support"] }
 gpui-kit = { workspace = true, features = ["test-support"] }
 onyx-guests-ui = { workspace = true, features = ["test-support"] }
 onyx-testkit.workspace = true
@@ -66,3 +68,4 @@ onyx-player = { workspace = true, features = ["test-support"] }
 onyx-preview = { workspace = true, features = ["test-support"] }
 onyx-ui = { workspace = true, features = ["test-support"] }
 onyx-updates = { workspace = true, features = ["test-support"] }
+zip.workspace = true

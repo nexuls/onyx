@@ -115,6 +115,15 @@ impl Shell {
         cx.notify();
     }
 
+    /// The window has moved, or has another size.
+    pub(super) fn note_bounds(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if !self.note_full_screen(window, cx) {
+            let size = crate::start::size_of(window);
+            let memory = &self.memory;
+            memory.update(cx, |memory, cx| memory.remember_window(size, cx));
+        }
+    }
+
     /// The window has changed. True if its size belongs to a film, and is not to be
     /// remembered.
     pub(super) fn note_full_screen(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {

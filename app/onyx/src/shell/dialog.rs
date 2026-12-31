@@ -6,6 +6,7 @@
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, Context, Entity, MouseButton, Pixels, Subscription, Window, div, px};
 use onyx_apps_ui::AppsView;
+use onyx_archive_ui::AskView;
 use onyx_preview_ui::ViewerView;
 use onyx_properties_ui::PropertiesView;
 use onyx_transfer::Request;
@@ -40,6 +41,7 @@ pub(super) enum Content {
     Trust(Entity<TrustView>),
     Doubt(Entity<DoubtView>),
     Unlock(Entity<UnlockView>),
+    Archive(Entity<AskView>),
 }
 
 impl Content {
@@ -57,6 +59,7 @@ impl Content {
             Self::Trust(view) => view.update(cx, |view, cx| view.focus(window, cx)),
             Self::Doubt(view) => view.update(cx, |view, cx| view.focus(window, cx)),
             Self::Unlock(view) => view.update(cx, |view, cx| view.focus(window, cx)),
+            Self::Archive(view) => view.update(cx, |view, cx| view.focus(window, cx)),
         }
     }
 
@@ -71,6 +74,7 @@ impl Content {
             Self::Trust(view) => view.clone().into_any_element(),
             Self::Doubt(view) => view.clone().into_any_element(),
             Self::Unlock(view) => view.clone().into_any_element(),
+            Self::Archive(view) => view.clone().into_any_element(),
         }
     }
 
@@ -85,7 +89,7 @@ impl Content {
             // Nearly all of the window, unless that is very large.
             Self::QuickPreview(..) => (px(1400.0), Some(px(1000.0))),
             Self::Closing(_) | Self::Trust(_) | Self::Doubt(_) => (px(480.0), None),
-            Self::Unlock(_) => (px(400.0), None),
+            Self::Unlock(_) | Self::Archive(_) => (px(400.0), None),
         }
     }
 }
@@ -241,6 +245,7 @@ impl Shell {
         let strength = dialog.strength.to(target, motion::normal(), window, cx);
         if leaving && strength <= 0.0 {
             self.dialog = None;
+            self.after_dialog(window, cx);
             return None;
         }
         let palette = cx.strata().palette();

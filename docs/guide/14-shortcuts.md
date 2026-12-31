@@ -29,6 +29,7 @@ The ones worth learning. `F1` in the app shows them all, and there you can [chan
 | `F5` | refresh |
 | `Ctrl+C`, `Ctrl+X`, `Ctrl+V` | copy, cut, paste |
 | `Ctrl+D` | duplicate |
+| `Ctrl+Shift+E`, `Ctrl+Alt+E` | extract archives here, to a new folder |
 | `Ctrl+Shift+L`, `Ctrl+Shift+V` | make a link, paste as links |
 | `Ctrl+Shift+N`, `Ctrl+Alt+N` | new folder, new file |
 | `Delete`, `Shift+Delete` | trash, delete for good |

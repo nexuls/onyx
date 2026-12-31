@@ -21,6 +21,7 @@ use super::*;
 use crate::keys::init as bind_keys;
 
 mod apps;
+mod archives;
 mod aside;
 mod branches;
 #[cfg(target_os = "linux")]

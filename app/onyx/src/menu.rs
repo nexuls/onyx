@@ -8,7 +8,10 @@ use gpui_kit::component::menu::PopupMenu;
 use gpui_kit::prelude::*;
 use gpui_kit::{Context, Entity, WeakEntity, Window};
 use onyx_apps_ui::OpenWith;
+use onyx_archive::sounds_like_archive;
+use onyx_archive_ui::{ExtractHere, ExtractToFolder};
 use onyx_browse_ui::{BrowseView, Open, OpenInNewTab, QuickPreview, Refresh, Rename, SelectAll};
+use onyx_core::{AbsPath, NonEmpty};
 use onyx_editor_ui::EditText;
 use onyx_geode_ui::{OpenInGeode, OpenLine, RenameLine, TreeView};
 use onyx_git_ui::{OpenInsight, OpenRepository, ShowHistory};
@@ -43,7 +46,12 @@ pub(crate) fn fill(
                 let folder = folder.map(|folder| Folder {
                     pinned: pins.contains(&folder),
                 });
-                about_items(menu, items.count(), folder, view.chosen_file().is_some())
+                let kind = Chosen {
+                    folder,
+                    file: view.chosen_file().is_some(),
+                    archives: are_archives(&items),
+                };
+                about_items(menu, items.count(), kind)
             }
             None => about_folder(menu, pins.contains(view.folder())),
         }
@@ -64,12 +72,14 @@ pub(crate) fn fill_tree(
         };
         let tree = tree.read(cx);
         let (chosen, file) = (tree.chosen().is_some(), tree.chosen_file().is_some());
+        let archives = tree.chosen().is_some_and(|items| are_archives(&items));
         let menu = menu.when(file, |menu| {
             menu.command("Open", IconName::SquareArrowOutUpRight, OpenLine)
                 .when(onyx_apps::CAN_BE_LISTED, with_apps)
                 .command("Edit as text", IconName::FilePen, EditText)
                 .separator()
         });
+        let menu = menu.when(archives, with_extracting);
         let menu = menu
             .command("New folder", IconName::FolderPlus, NewFolder)
             .command("New empty file", IconName::FilePlus, NewFile);
@@ -94,6 +104,28 @@ pub(crate) fn fill_tree(
         })
         .map(with_properties)
     }
+}
+
+/// What is known of the chosen files.
+#[derive(Clone, Copy)]
+struct Chosen {
+    /// The only one, if it is a folder.
+    folder: Option<Folder>,
+    /// Whether it is a single file.
+    file: bool,
+    /// Whether all of them can be unpacked, going by their names.
+    archives: bool,
+}
+
+fn are_archives(items: &NonEmpty<AbsPath>) -> bool {
+    items.iter().all(sounds_like_archive)
+}
+
+fn with_extracting(menu: PopupMenu) -> PopupMenu {
+    let folder = "Extract to a new folder";
+    menu.command("Extract here", IconName::PackageOpen, ExtractHere)
+        .command(folder, IconName::FolderInput, ExtractToFolder)
+        .separator()
 }
 
 /// What matters about a folder that is chosen alone.
@@ -142,7 +174,12 @@ fn with_apps(menu: PopupMenu) -> PopupMenu {
     menu.command("Open with…", IconName::AppWindow, OpenWith)
 }
 
-fn about_items(menu: PopupMenu, count: usize, folder: Option<Folder>, file: bool) -> PopupMenu {
+fn about_items(menu: PopupMenu, count: usize, kind: Chosen) -> PopupMenu {
+    let Chosen {
+        folder,
+        file,
+        archives,
+    } = kind;
     menu.when(count == 1, |menu| {
         menu.command("Open", IconName::SquareArrowOutUpRight, Open)
             .command("Quick preview", IconName::Eye, QuickPreview)
@@ -159,6 +196,7 @@ fn about_items(menu: PopupMenu, count: usize, folder: Option<Folder>, file: bool
     .when(count > 1 && onyx_apps::CAN_BE_LISTED, |menu| {
         with_apps(menu).separator()
     })
+    .when(archives, with_extracting)
     .command("Cut", IconName::Scissors, Cut)
     .command("Copy", IconName::Copy, Copy)
     .command("Duplicate", IconName::CopyPlus, Duplicate)

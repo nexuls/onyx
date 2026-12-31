@@ -64,4 +64,4 @@ In a git repository, choose it and press `Ctrl+Shift+H`. Each commit shows what 
 
 ## Not a good fit
 
-Onyx cannot help yet if you need to search a whole disk, unpack archives, or work on a server. See [limitations](16-limitations.md).
+Onyx cannot help yet if you need to search a whole disk, or work on a server. See [limitations](16-limitations.md).

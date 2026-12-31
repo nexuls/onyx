@@ -15,6 +15,7 @@ fn is_listed(shell: &Shell, cx: &App) -> bool {
             | Content::Trust(_)
             | Content::Doubt(_)
             | Content::Unlock(_)
+            | Content::Archive(_)
             | Content::Properties(_),
         )
         | None => false,

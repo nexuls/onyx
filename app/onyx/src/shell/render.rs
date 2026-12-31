@@ -39,6 +39,7 @@ impl Render for Shell {
             .text_color(palette.text.hsla());
         let frame = Self::with_commands(frame, cx);
         let frame = Self::with_transfers(frame, cx);
+        let frame = Self::with_archives(frame, cx);
         let frame = Self::with_geode(frame, cx);
         let frame = Self::follow_small(frame, cx);
         Self::follow_edge(frame, cx)

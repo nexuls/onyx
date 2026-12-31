@@ -1,0 +1,22 @@
+[package]
+name = "onyx-archive-ui"
+description = "Commands, questions and a tab for archives"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+async-channel.workspace = true
+gpui-kit.workspace = true
+log.workspace = true
+onyx-archive.workspace = true
+onyx-core.workspace = true
+onyx-ui.workspace = true
+
+[dev-dependencies]
+gpui-kit = { workspace = true, features = ["test-support"] }

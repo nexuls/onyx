@@ -20,6 +20,7 @@ use onyx_trash::Source;
 use onyx_updates_ui::UpdateModel;
 use onyx_workbench::{Sidebar, TabContent, Workspace};
 
+use self::archives::Archives;
 use self::dialog::Dialog;
 use self::foot::{Foot, Sources};
 use self::geode_folder::Geode;
@@ -32,10 +33,10 @@ use crate::files::{Files, Place, Supplies};
 use crate::memory::Memory;
 use crate::own_app::OwnApp;
 use crate::settings::Page;
-use crate::start;
 use crate::terminal::Terminal;
 
 mod apps;
+mod archives;
 mod chrome;
 mod closing;
 mod commands;
@@ -121,6 +122,7 @@ pub(crate) struct Shell {
     /// A film that goes on in a corner.
     small: Small,
     updates: Updates,
+    archives: Archives,
     /// Where the settings were left.
     settings_page: Page,
     #[allow(dead_code, reason = "kept because dropping them ends them")]
@@ -189,14 +191,7 @@ impl Shell {
                 cx.subscribe_in(&questions, window, |shell, _, _: &Settled, window, cx| {
                     shell.focus_top(window, cx);
                 }),
-                cx.observe_window_bounds(window, |shell, window, cx| {
-                    if !shell.note_full_screen(window, cx) {
-                        let size = start::size_of(window);
-                        shell
-                            .memory
-                            .update(cx, |memory, cx| memory.remember_window(size, cx));
-                    }
-                }),
+                cx.observe_window_bounds(window, Self::note_bounds),
                 cx.observe(&transfers, |shell, transfers, cx| {
                     let cut = Rc::clone(transfers.read(cx).cut());
                     shell.show_cut(&cut, cx);
@@ -236,6 +231,7 @@ impl Shell {
             stage: None,
             small: Small::default(),
             updates: Updates::new(updates, window, cx),
+            archives: Archives::new(window, cx),
             settings_page: Page::default(),
         };
         shell.go_on(window, cx);

@@ -15,6 +15,17 @@ All of this is in the menu of the right mouse button too.
 
 ![The menu of a file](../images/menu-file.png)
 
+## Archives
+
+The menu of an archive has two commands, for several at once if you like:
+
+- **Extract here** (`Ctrl+Shift+E`). If there are several things at the top of the archive, they get a folder with its name.
+- **Extract to a new folder** (`Ctrl+Alt+E`) always makes that folder.
+
+Zip, 7z, and tar with gz, xz, zst or bz2 work, and so does a single packed file. If there is a password, Onyx asks for it and does not keep it. The archive always stays, and `Ctrl+Z` takes away what came out.
+
+A card names what was left out: damaged files, and names or links that would lead out of the folder. When an archive becomes suspiciously large, Onyx asks before it goes on, and it always leaves some room on the drive.
+
 ## Dragging
 
 Drop files on a folder, a tab, a step of the path or a place in the sidebar. Rest on a tab to open it.
@@ -47,7 +58,7 @@ If you close Onyx while a job runs, it asks first.
 
 ## Undo
 
-`Ctrl+Z` takes back copying, moving, renaming, trashing, new files and folders, links and permissions.
+`Ctrl+Z` takes back copying, extracting, moving, renaming, trashing, new files and folders, links and permissions.
 
 - A file that somebody changed since is left alone, and you are told.
 - **It works until you close Onyx.** After that, files are still in the trash, but moves and renames are for good.
