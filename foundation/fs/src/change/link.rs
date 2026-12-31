@@ -37,7 +37,11 @@ pub fn copy_link(from: &AbsPath, to: &AbsPath) -> Result<Copied, ChangeError> {
 }
 
 #[cfg(unix)]
-fn link(leads_to: &Path, at: &AbsPath, _: impl FnOnce() -> bool) -> Result<(), ChangeError> {
+pub(super) fn link(
+    leads_to: &Path,
+    at: &AbsPath,
+    _: impl FnOnce() -> bool,
+) -> Result<(), ChangeError> {
     use rustix::io::Errno;
 
     std::os::unix::fs::symlink(leads_to, at.as_path()).map_err(|error: io::Error| {
@@ -52,7 +56,7 @@ fn link(leads_to: &Path, at: &AbsPath, _: impl FnOnce() -> bool) -> Result<(), C
 
 /// Windows wants to know what a link leads to.
 #[cfg(windows)]
-fn link(
+pub(super) fn link(
     leads_to: &Path,
     at: &AbsPath,
     is_folder: impl FnOnce() -> bool,

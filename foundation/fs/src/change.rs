@@ -13,12 +13,14 @@ mod create;
 mod delete;
 mod error;
 mod link;
+mod new_file;
 mod original;
 mod rename;
 mod rewrite;
 mod staging;
 mod stamp;
 mod volume;
+mod web_mark;
 
 pub use access::{AccessChange, AccessReport, change_access, restore_access};
 pub use content::{FileContent, ReadFileError, Seen, open_file, read_file};
@@ -27,12 +29,14 @@ pub use create::{create_file, create_folder};
 pub use delete::{ConfirmedDelete, Deleted, delete, remove_empty_folder};
 pub use error::ChangeError;
 pub use link::{copy_link, create_link};
+pub use new_file::{NewFile, finish_new_folder, second_name, write_link};
 pub use original::Original;
 pub use rename::rename;
 pub use rewrite::{RewriteError, rewrite, write_new};
 pub use staging::Staging;
 pub use stamp::{Stamp, is_inside};
 pub use volume::is_on_volume_of;
+pub use web_mark::WebMark;
 
 #[cfg(all(unix, not(target_vendor = "apple")))]
 pub(crate) use stamp::volume_of;
