@@ -15,7 +15,7 @@
 - [x] "Compress…" makes zip, tar.zst, tar.gz and 7z that `unzip`, `tar` and `7z` read
 - [x] An archive with a password is unpacked and made
 - [x] An archive opens in a tab. One file in it is looked at or taken out without unpacking the rest
-- [ ] An APK, an AppImage and a Windows program show their own icon in the list, the grid and the sidebar
+- [x] An APK, an AppImage and a Windows program show their own icon in the list, the grid and the sidebar
 - [x] A helper that breaks down costs its job, and nothing else
 
 ## How it looks
@@ -135,6 +135,8 @@ Done on 2026-12-31.
 
 ### 8. Icons of apps (PRV-16)
 
+Done on 2026-12-31.
+
 It needs nothing of the tasks before it, so it can be done at any time. It belongs to `preview`: the icon is the small picture of the file, made by the same helper and kept in the same cache.
 
 | File | Where its icon is |
@@ -145,7 +147,7 @@ It needs nothing of the tasks before it, so it can be done at any time. It belon
 | `.exe` | Its resources, the largest one |
 
 - The table of an APK gets a small reader of our own. `apk-info` was looked at: it reads the whole file into memory, and does not choose among sizes.
-- Newer APKs may have their icon only as layers of drawings. Layers of pictures and colours are put together, and simple drawings become SVG for `resvg`.
+- Newer APKs may have their icon only as layers of pictures, colours and drawings. They become one SVG for `resvg`. A ready picture is taken instead if it has 144 pixels or more.
 - Large files get their icon too, since only a few pieces are read. The limit for other small pictures does not count here.
 - A file without an icon keeps the one of its type. Nothing is ever started to find one.
 - **Done when:** each kind has a file made for its tests, broken ones included, and real ones show their icon in the running app.

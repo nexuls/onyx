@@ -96,7 +96,7 @@ The other tasks are in the plan.
 
 ## Next as well: [M8 archives](../plans/m8-archives.md)
 
-Archives are extracted, made and looked into, also with passwords. **Next step:** the icons of apps, [task 8](../plans/m8-archives.md#8-icons-of-apps-prv-16).
+Archives are extracted, made and looked into, also with passwords. Programs show their own icon. **Next step:** reading RAR, [task 9](../plans/m8-archives.md#9-rar-reading-only-arc-05).
 
 - [x] 1. Prototypes: a helper with a pipe is fast enough, [0027](../decisions/0027-archives.md)
 - [x] 2. Reading
@@ -105,7 +105,7 @@ Archives are extracted, made and looked into, also with passwords. **Next step:*
 - [x] 5. Passwords for reading
 - [x] 6. Compressing
 - [x] 7. Looking inside
-- [ ] 8. Icons of apps: APK, AppImage, EXE
+- [x] 8. Icons of apps: APK, AppImage, EXE
 - [ ] 9. RAR
 - [ ] 10. Together
 

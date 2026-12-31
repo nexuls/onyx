@@ -110,7 +110,7 @@ Milestones are described in the [roadmap](../plans/roadmap.md).
 | PRV-13 | Open supported files in a tab, with everything their viewer can do. Onyx is the default app for them, changed per type in "Open with" or the properties | M7 | building |
 | PRV-14 | Present PDFs and slides: full screen, laser, black screen, grid, drawing on slides, speaker view (see TLK-01). PDFs, slides and other documents | M7 | done |
 | PRV-15 | Slides (pptx, ppt, odp) with their notes, through LibreOffice | M7 | done |
-| PRV-16 | APKs, AppImages and Windows programs show their own icon | M8 | planned |
+| PRV-16 | APKs, AppImages and Windows programs show their own icon | M8 | done |
 
 ## Guests in a talk (`guests`)
 

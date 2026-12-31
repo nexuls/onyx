@@ -54,4 +54,4 @@ Drag to move around. **Your file is never changed**, not even by turning.
 
 ## Small pictures in folders
 
-Images, PDFs and documents show themselves instead of an icon. The settings under **Preview** let you allow this everywhere, only on this computer (the default, so network drives stay fast), or never.
+Images, PDFs and documents show themselves instead of an icon. APKs, AppImages and Windows programs show their own one. The settings under **Preview** let you allow this everywhere, only on this computer (the default, so network drives stay fast), or never.

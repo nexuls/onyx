@@ -8,6 +8,15 @@ Newest entry first. Each entry says what changed, how it was checked, and what w
 
 ## Log
 
+### 2026-12-31: Programs show their own icon
+
+- **APKs, AppImages and Windows programs** (PRV-16) show their icon in the list, the grid and the sidebar, and so do bundles such as `.xapk`. The helper for pictures reads them, and the store of the desktop keeps the larger ones.
+- **For APKs there is a small reader of our own** for the manifest and the table of resources. Icons that are only layers become one SVG. Every path in it is checked letter by letter, so nothing else gets into the drawing.
+- **How large such a file is does not matter:** 157 MB take 15 ms, since only the parts with the icon are read.
+- **The list of files had a rule of its own** for what may have a picture, and left out office documents. Now the names are judged in one place, so these show their first page there as well.
+- **Checked:** tests with a file of each kind, also with each byte broken in turn. 10 APKs from F-Droid, 2 AppImages and 3 Windows programs, looked at in the running app.
+- **Not checked yet:** a real `.xapk`, `.apks` or `.apkm`, and AppImages packed with xz.
+
 ### 2026-12-31: A look inside of archives
 
 - **Enter on an archive opens a tab** (ARC-03): folders, path, sorting, finding, and the list grows while a large tar is still being read. "Look inside" in the menu does it for packages such as APKs, too.
