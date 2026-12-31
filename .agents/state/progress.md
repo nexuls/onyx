@@ -11,7 +11,7 @@ Newest entry first. Each entry says what changed, how it was checked, and what w
 ### 2026-12-31: M8 is built
 
 - **All ten tasks of [M8](../plans/m8-archives.md) are done.** The guide, the README and the page about security tell about archives.
-- **Checked:** `cargo xtask check` and Clippy for Windows with everything in, both tours with archives, and 23 random rounds of the bug hunt without a finding.
+- **Checked:** `cargo xtask check` and Clippy for Windows with everything in, both tours with archives, and the random bug hunt for four minutes without a finding. It knows the keys and names of archives now, since its rounds before had not touched any.
 - **Not checked yet:** what is [still open](../plans/m8-archives.md#still-open), above all Windows.
 
 ### 2026-12-31: RAR is read
