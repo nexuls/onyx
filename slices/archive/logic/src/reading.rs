@@ -9,9 +9,12 @@ use onyx_core::{AbsPath, ByteSize, Permissions};
 use onyx_fs::open_file;
 use onyx_platform::confined::{Patience, Program, Stream};
 
+use crate::choice::Only;
 use crate::path::shown;
 use crate::wire::{Head, Message, Meta, Request, What};
-use crate::{ArchivePath, Encoding, Entry, Format, Kind, LeftOut, NameError, ReadError, helper};
+use crate::{
+    ArchivePath, Choice, Encoding, Entry, Format, Kind, LeftOut, NameError, ReadError, helper,
+};
 
 /// How long nothing may come. The helper says how far it is many times a second.
 const SILENCE: Duration = Duration::from_mins(1);
@@ -37,11 +40,13 @@ impl Password {
 
 /// What to read.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Wish {
+pub enum Wish<'a> {
     /// Only what there is.
     List,
-    /// Every file with its content.
+    /// Everything, files with their content.
     Content,
+    /// The same, but only of these.
+    Only(&'a Choice),
 }
 
 /// What came out of an archive.
@@ -80,7 +85,9 @@ enum Open {
 pub struct Reading {
     stream: Stream,
     head: Head,
-    wish: Wish,
+    /// Whether content follows files.
+    content: bool,
+    only: Option<Only>,
     open: Open,
 }
 
@@ -94,7 +101,7 @@ impl Reading {
     /// Fails when the file cannot be read, or is no archive.
     pub fn start(
         path: &AbsPath,
-        wish: Wish,
+        wish: Wish<'_>,
         password: Option<&Password>,
         encoding: Option<Encoding>,
         given_up: &dyn Fn() -> bool,
@@ -106,7 +113,7 @@ impl Reading {
     pub(crate) fn with(
         program: &Program,
         path: &AbsPath,
-        wish: Wish,
+        wish: Wish<'_>,
         password: Option<&Password>,
         encoding: Option<Encoding>,
         given_up: &dyn Fn() -> bool,
@@ -114,15 +121,21 @@ impl Reading {
         let file = open_file(path)?;
         // `log.txt` out of `log.txt.gz`.
         let alone = path.as_path().file_stem().unwrap_or_default();
+        let (content, only) = match wish {
+            Wish::List => (false, None),
+            Wish::Content => (true, None),
+            Wish::Only(choice) => (true, Some(choice.only())),
+        };
         let request = Request {
-            content: wish == Wish::Content,
+            content,
             password: password.map(|it| it.0.clone()),
             encoding: encoding.map(|it| it.label().to_owned()),
             alone: alone.as_encoded_bytes().to_vec(),
+            only,
         };
         // Fails only for types that this has none of.
-        let request = serde_json::to_vec(&request).unwrap_or_default();
-        let mut stream = Stream::start(program, &file, &request)?;
+        let bytes = serde_json::to_vec(&request).unwrap_or_default();
+        let mut stream = Stream::start(program, &file, &bytes)?;
         let head = loop {
             let message = stream.next(patience(given_up))?;
             match message.as_deref().and_then(Message::parse) {
@@ -135,7 +148,8 @@ impl Reading {
         Ok(Self {
             stream,
             head,
-            wish,
+            content,
+            only: request.only,
             open: Open::Nothing,
         })
     }
@@ -180,7 +194,14 @@ impl Reading {
             (Message::Trouble(trouble), _) => Err(trouble.into()),
             (Message::Entry(meta, name, target), Open::Nothing) => {
                 let found = parse(&meta, name, target);
-                if let (What::File(size), Wish::Content) = (meta.what, self.wish) {
+                if let (Some(only), Some(Found::Entry(entry))) = (&self.only, &found)
+                    && !only.takes(&entry.path)
+                {
+                    return Err(ReadError::Harmful);
+                }
+                if let What::File(size) = meta.what
+                    && self.content
+                {
                     let passed = !matches!(found, Some(Found::Entry(_)));
                     self.open = Open::File { left: size, passed };
                 }

@@ -64,3 +64,30 @@ fn a_helper_that_was_taken_over_cannot_fool_the_app() {
     let end = reading.take(Message::Whole).unwrap();
     assert_eq!(end, Some(Found::Damaged));
 }
+
+#[test]
+fn a_helper_cannot_send_what_nobody_wants() {
+    let tree = Tree::new(&[]);
+    tree.write_bytes("a.tar", &testing::tar());
+    let path = AbsPath::parse(tree.at("a.tar")).unwrap();
+    let mut folders = crate::Tree::default();
+    for entry in list(&testing::tar()).unwrap().entries {
+        folders.add(entry);
+    }
+    let docs = ArchivePath::parse(b"docs").unwrap();
+    let choice = folders.choose(folders.at(docs.names())).unwrap();
+    let program = testing::helper_program();
+    let wish = Wish::Only(&choice);
+    let mut reading = Reading::with(&program, &path, wish, None, None, &|| false).unwrap();
+    let meta = || Meta {
+        what: What::Folder,
+        modified: None,
+        mode: None,
+        locked: false,
+    };
+    assert!(reading.take(Message::Entry(meta(), b"docs/x", b"")).is_ok());
+    for name in [&b"other"[..], b"docs2"] {
+        let result = reading.take(Message::Entry(meta(), name, b""));
+        assert!(matches!(result, Err(ReadError::Harmful)));
+    }
+}

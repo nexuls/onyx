@@ -38,11 +38,9 @@ pub(super) fn read(
 
     let password = request.password.as_ref().map(String::as_bytes);
     if request.content && password.is_none() {
-        for place in 0..archive.len() {
-            let file = archive
-                .by_index_raw(place)
-                .map_err(|error| trouble(&error))?;
-            if file.encrypted() {
+        for (place, raw) in raw.iter().enumerate() {
+            let listed = list(&mut archive, place, raw, encoding, is_dos)?;
+            if listed.meta.locked && request.wants(&listed.name) {
                 return Err(Trouble::Locked);
             }
         }
@@ -53,6 +51,9 @@ pub(super) fn read(
     }
     for (place, raw) in raw.iter().enumerate() {
         let listed = list(&mut archive, place, raw, encoding, is_dos)?;
+        if !request.wants(&listed.name) {
+            continue;
+        }
         one(&mut archive, place, listed, request, teller)?;
     }
     Ok(())
@@ -107,6 +108,10 @@ fn list(
             time.second(),
         ];
         let year = i16::try_from(time.year()).ok()?;
+        // Zips have no older time, so this is what stands there when none is known.
+        if (year, parts) == (1980, [1, 1, 0, 0, 0]) {
+            return None;
+        }
         Some(Stamp::Wall(
             year,
             parts.map(|it| i8::try_from(it).unwrap_or(-1)),

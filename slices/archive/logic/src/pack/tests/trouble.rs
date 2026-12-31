@@ -46,8 +46,8 @@ fn files_that_change_meanwhile_are_named() {
             let mut unpacker = Unpacker(Some(Password::new(RIGHT.into())), Vec::new());
             extract_with(
                 &helper_program(),
-                &archive,
-                Top::AsNeeded,
+                Source::from(&archive),
+                Take::All(Top::AsNeeded),
                 room,
                 &mut unpacker,
             )

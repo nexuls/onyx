@@ -28,7 +28,9 @@ pub(super) fn read(
     let archive = Archive::read_with_memory_limit(&mut file, &key, limit);
     let archive = archive.map_err(|error| trouble(&error, password.is_some()))?;
     let is_locked = |place| archive.is_file_encrypted(place);
-    let any_locked = (0..archive.files.len()).any(is_locked);
+    let wanted = |entry: &ArchiveEntry| request.wants(entry.name().as_bytes());
+    let mut files = archive.files.iter().enumerate();
+    let any_locked = files.any(|(place, entry)| is_locked(place) && wanted(entry));
     if request.content && password.is_none() && any_locked {
         return Err(Trouble::Locked);
     }
@@ -45,12 +47,21 @@ pub(super) fn read(
         let decoder =
             BlockDecoder::new_with_memory_limit(1, limit, block, &archive, &key, &mut file);
         let entries = decoder.entries().to_vec();
+        let mut waiting = entries.iter().filter(|entry| wanted(entry)).count();
+        if waiting == 0 {
+            continue;
+        }
         let mut done = 0;
         let result = decoder.for_each_entries(&mut |entry, content| {
             done += 1;
+            if !wanted(entry) {
+                return Ok(true);
+            }
             one(entry, any_locked, content, teller)?;
             any_whole |= entry.has_stream;
-            Ok(true)
+            waiting -= 1;
+            // The rest of the block would be unpacked for nothing.
+            Ok(request.only.is_none() || waiting > 0)
         });
         if let Err(error) = result {
             let trouble = trouble(&error, password.is_some());
@@ -65,7 +76,8 @@ pub(super) fn read(
                 | Trouble::Unsupported
                 | Trouble::TooLarge => return Err(trouble),
             }
-            for entry in &entries[done.min(entries.len())..] {
+            let rest = entries[done.min(entries.len())..].iter();
+            for entry in rest.filter(|entry| wanted(entry)) {
                 if tell(entry, any_locked, None, teller) {
                     teller.damaged();
                 }
@@ -77,7 +89,7 @@ pub(super) fn read(
         .files
         .iter()
         .zip(blocks)
-        .filter(|(_, block)| block.is_none())
+        .filter(|(entry, block)| block.is_none() && wanted(entry))
     {
         one(entry, false, &mut [].as_slice(), teller).map_err(|_| Trouble::Broken)?;
     }

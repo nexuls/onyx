@@ -2,6 +2,8 @@
 //!
 //! Names are no help: a `.apk` is a zip, and a download may have no ending at all.
 
+use std::io::Read as _;
+
 use onyx_core::AbsPath;
 use serde::{Deserialize, Serialize};
 
@@ -39,6 +41,19 @@ pub fn sounds_like_package(file: &AbsPath) -> bool {
         "vsix",
     ];
     has_ending(file, &PACKAGES)
+}
+
+/// Whether Onyx can look into a file, going by its name and by how it begins. Blocks.
+#[must_use]
+pub fn opens_as_archive(file: &AbsPath) -> bool {
+    if !sounds_like_archive(file) {
+        return false;
+    }
+    let mut start = Vec::with_capacity(BLOCK);
+    let read = onyx_fs::open_file(file)
+        .ok()
+        .and_then(|file| file.take(BLOCK as u64).read_to_end(&mut start).ok());
+    read.is_some() && (outside(&start) != Outside::Packed(Packing::Plain) || is_tar(&start))
 }
 
 fn has_ending(file: &AbsPath, endings: &[&str]) -> bool {

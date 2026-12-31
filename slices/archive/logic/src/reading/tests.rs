@@ -6,8 +6,8 @@ use zip::write::SimpleFileOptions;
 use zip::{AesMode, CompressionMethod};
 
 use super::*;
-use crate::testing::{self, Hidden, LINK, LONG, NOON, pack, things};
-use crate::{Contents, Packing, Trouble};
+use crate::testing::{self, Contents, Hidden, LINK, LONG, NOON, contents, pack, things};
+use crate::{End, Packing, Trouble};
 
 mod hostile;
 
@@ -25,7 +25,7 @@ fn the_helper() {
     helper::serve();
 }
 
-fn start(bytes: &[u8], wish: Wish, password: Option<&str>) -> Result<Reading, ReadError> {
+fn start(bytes: &[u8], wish: Wish<'_>, password: Option<&str>) -> Result<Reading, ReadError> {
     let tree = Tree::new(&[]);
     // The name must not matter.
     tree.write_bytes("some.file", bytes);
@@ -36,8 +36,7 @@ fn start(bytes: &[u8], wish: Wish, password: Option<&str>) -> Result<Reading, Re
 }
 
 fn list(bytes: &[u8]) -> Result<Contents, ReadError> {
-    let reading = start(bytes, Wish::List, None)?;
-    Contents::collect(reading, &mut |_| {}, &|| false)
+    contents(start(bytes, Wish::List, None)?)
 }
 
 /// A file with its content, or `None` if that was damaged. Also what was left out.
@@ -93,8 +92,11 @@ fn all_formats() -> Vec<(Format, Vec<u8>)> {
 fn every_format_gives_the_same_list() {
     for (format, bytes) in all_formats() {
         let mut contents = list(&bytes).unwrap();
-        assert_eq!((contents.format, contents.encoding), (format, None));
-        assert!(contents.left_out.is_empty() && !contents.ends_early);
+        assert_eq!(
+            (contents.about.format, contents.about.encoding),
+            (format, None)
+        );
+        assert!(contents.left_out.is_empty() && contents.end == End::Whole);
         contents.entries.sort_by(|a, b| a.path.cmp(&b.path));
         let mut found = Vec::new();
         for entry in &contents.entries {
@@ -145,7 +147,7 @@ fn a_packed_file_without_a_name_gets_that_of_the_archive() {
     for packing in &PACKINGS[1..] {
         let bytes = pack(b"just a text", *packing);
         let contents = list(&bytes).unwrap();
-        assert_eq!(contents.format, Format::Single(*packing));
+        assert_eq!(contents.about.format, Format::Single(*packing));
         assert_eq!(contents.entries[0].kind, Kind::File { size: None });
         let (files, _) = unpack(&bytes, None).unwrap();
         assert_eq!(files, [("some".to_owned(), Some(b"just a text".to_vec()))]);
@@ -225,7 +227,7 @@ fn damage_costs_only_what_it_hits() {
     let tar = testing::tar();
     let half = &tar[..LONG / 2];
     let contents = list(half).unwrap();
-    assert!(contents.ends_early && contents.entries.len() >= 2);
+    assert!(contents.end == End::Early && contents.entries.len() >= 2);
     let ((files, _), error) = unpack(half, None).unwrap_err();
     assert!(matches!(error, ReadError::Archive(Trouble::Broken)));
     assert_eq!(files[0].1.as_deref(), Some(&b"alpha"[..]));

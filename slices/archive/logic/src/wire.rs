@@ -5,8 +5,9 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::choice::Only;
 use crate::entry::Stamp;
-use crate::{Format, Trouble};
+use crate::{ArchivePath, Format, Trouble};
 
 /// How much content comes in one message.
 pub(crate) const PART: usize = 256 << 10;
@@ -24,6 +25,18 @@ pub(crate) struct Request {
     pub(crate) encoding: Option<String>,
     /// What to call the file in an archive without names.
     pub(crate) alone: Vec<u8>,
+    /// If not everything is wanted.
+    pub(crate) only: Option<Only>,
+}
+
+impl Request {
+    /// Whether an entry with this name is to be told. The app never hears of the others.
+    pub(crate) fn wants(&self, name: &[u8]) -> bool {
+        let Some(only) = &self.only else {
+            return true;
+        };
+        ArchivePath::parse(name).is_ok_and(|path| only.takes(&path))
+    }
 }
 
 /// What an archive is like. Comes first.

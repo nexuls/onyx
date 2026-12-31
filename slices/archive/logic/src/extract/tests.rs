@@ -9,6 +9,8 @@ use super::*;
 use crate::Password;
 use crate::testing::{self, Hidden, header, helper_program};
 
+mod chosen;
+
 #[derive(Default)]
 struct Notes {
     problems: Vec<String>,
@@ -71,8 +73,8 @@ fn run(bytes: &[u8], top: Top, mut notes: Notes) -> Done {
     let (finished, workshop) = (&path("done"), &path("work"));
     let result = extract_with(
         &helper_program(),
-        &path("photos.tar.gz"),
-        top,
+        Source::from(&path("photos.tar.gz")),
+        Take::All(top),
         Room { finished, workshop },
         &mut notes,
     );
@@ -266,7 +268,14 @@ fn a_bomb_is_not_unpacked_without_a_yes() {
     let wish = Wish::Content;
     let reading = Reading::with(&program, &path("a"), wish, None, None, &|| false).unwrap();
     let mut notes = Notes::default();
-    let result = unpack(reading, &path("into"), Limits::low(1000), None, &mut notes);
+    let result = unpack(
+        reading,
+        &path("into"),
+        None,
+        Limits::low(1000),
+        None,
+        &mut notes,
+    );
     assert!(matches!(result, Err(UnpackError::TooMuch)), "{result:?}");
 }
 

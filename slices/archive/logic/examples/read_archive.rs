@@ -6,7 +6,9 @@
 use std::ops::ControlFlow;
 use std::time::Instant;
 
-use onyx_archive::{Contents, Found, Kind, Password, Reading, Room, Top, Watcher, Wish, extract};
+use onyx_archive::{
+    End, Found, News, Password, Reading, Room, Take, Top, Tree, Watcher, Wish, extract, look,
+};
 use onyx_core::{AbsPath, ByteSize, EntryName};
 
 type Failure = Box<dyn std::error::Error>;
@@ -40,20 +42,23 @@ fn main() -> Result<(), Failure> {
 }
 
 fn list(path: &AbsPath, password: Option<&Password>) -> Result<String, Failure> {
-    let contents = Contents::read(path, password, None, |_| {}, &|| false)?;
-    let count = |wanted: fn(&Kind) -> bool| {
-        let entries = contents.entries.iter();
-        entries.filter(|entry| wanted(&entry.kind)).count()
+    let (mut about, mut tree, mut left_out) = (None, Tree::default(), 0);
+    let (mut first, start) = (None, Instant::now());
+    let mut tell = |news| match news {
+        News::About(it) => about = Some(it.format),
+        News::Piece(piece) => {
+            first.get_or_insert_with(|| start.elapsed());
+            left_out += piece.left_out.len();
+            piece.entries.into_iter().for_each(|entry| tree.add(entry));
+        }
     };
+    let end = look(path, password, None, &mut tell, &|| false)?;
+    let all = tree.all();
     Ok(format!(
-        "{:?}, {} files, {} folders, {} links, {} others, {} left out{}",
-        contents.format,
-        count(|kind| matches!(kind, Kind::File { .. })),
-        count(|kind| matches!(kind, Kind::Folder)),
-        count(|kind| matches!(kind, Kind::Link { .. } | Kind::SameAs(_))),
-        count(|kind| matches!(kind, Kind::Special)),
-        contents.left_out.len(),
-        if contents.ends_early {
+        "{about:?}, {} files with {}, {left_out} left out, the first after {first:.2?}{}",
+        all.files,
+        all.size,
+        if end == End::Early {
             ", ends early"
         } else {
             ""
@@ -115,6 +120,6 @@ fn unpacked(path: &AbsPath, password: Option<&Password>, to: &str) -> Result<Str
         workshop: &workshop,
     };
     let mut notes = Notes(password.cloned(), 0);
-    extract(path, Top::Folder, room, &mut notes)?;
+    extract(path, Take::All(Top::Folder), room, &mut notes)?;
     Ok(format!("unpacked, {} MB read", notes.1 >> 20))
 }

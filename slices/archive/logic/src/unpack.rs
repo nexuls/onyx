@@ -14,12 +14,13 @@ use onyx_fs::{
 use crate::limits::{Limits, Verdict};
 use crate::target::target_of;
 use crate::watcher::{UnpackError, Watcher};
-use crate::{ArchivePath, Entry, Found, Kind, ReadError, Reading, Trouble};
+use crate::{ArchivePath, Choice, Entry, Found, Kind, ReadError, Reading, Trouble};
 
 /// So many things that were left out are told by name. The others are counted.
 const TOLD: usize = 100;
 
-/// Unpacks everything that a reading gives. `into` has to be empty. Returns how many bytes
+/// Unpacks everything that a reading gives. `into` has to be empty, and `choice` is what the
+/// reading was asked for. Returns how many bytes
 /// of the archive the watcher heard of. Problems are told only at the end, since with
 /// another password there may be none.
 ///
@@ -30,12 +31,14 @@ const TOLD: usize = 100;
 pub(crate) fn unpack(
     mut reading: Reading,
     into: &AbsPath,
+    choice: Option<&Choice>,
     limits: Limits,
     mark: Option<&WebMark>,
     watcher: &mut dyn Watcher,
 ) -> Result<u64, UnpackError> {
     let mut work = Work {
         into,
+        choice,
         limits,
         mark,
         watcher,
@@ -73,6 +76,7 @@ pub(crate) fn unpack(
 
 struct Work<'a> {
     into: &'a AbsPath,
+    choice: Option<&'a Choice>,
     limits: Limits,
     /// What Windows shall know of each file.
     mark: Option<&'a WebMark>,
@@ -249,7 +253,17 @@ impl Work<'_> {
         match &entry.kind {
             Kind::Link { target } => {
                 let target = target.as_deref().ok_or("it cannot be read")?;
-                let (target, leads_to) = target_of(&entry.path, target, self.into)?;
+                // Of a choice only that comes out, so a link must not leave it either.
+                let around = self.choice.map_or(&[][..], |it| it.around(&entry.path));
+                let root = around.iter().fold(self.into.clone(), |at, it| at.join(it));
+                let within = entry.path.names()[around.len()..].to_vec();
+                let within = ArchivePath::from_names(within).unwrap_or_else(|| entry.path.clone());
+                let (target, leads_to) = target_of(&within, target, &root)?;
+                // Beside the chosen things are files of the user.
+                let choice = self.choice.filter(|it| !it.brings(&leads_to, self.into));
+                if choice.is_some() {
+                    return Err("it leads to something that was not chosen".into());
+                }
                 let to_folder = Stamp::of(&leads_to).is_ok_and(|it| it.is_folder());
                 write_link(&target, &at, to_folder).map_err(why)
             }

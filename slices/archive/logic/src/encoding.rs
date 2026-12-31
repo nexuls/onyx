@@ -19,6 +19,20 @@ impl Encoding {
 
     const DOS_LABEL: &'static str = "IBM437";
 
+    /// Those that people meet most often, with words for them.
+    pub const COMMON: [(&'static str, &'static str); 10] = [
+        ("UTF-8", "Unicode"),
+        (Self::DOS_LABEL, "Western, DOS"),
+        ("windows-1252", "Western, Windows"),
+        ("windows-1250", "Central European"),
+        ("IBM866", "Cyrillic, DOS"),
+        ("windows-1251", "Cyrillic, Windows"),
+        ("Shift_JIS", "Japanese"),
+        ("GBK", "Chinese, simplified"),
+        ("Big5", "Chinese, traditional"),
+        ("EUC-KR", "Korean"),
+    ];
+
     /// Finds one by a name such as `Shift_JIS`.
     #[must_use]
     pub fn parse(label: &str) -> Option<Self> {
@@ -66,6 +80,14 @@ mod tests {
     use encoding_rs::{GBK, IBM866, SHIFT_JIS};
 
     use super::*;
+
+    #[test]
+    fn those_in_the_menu_exist() {
+        for (label, words) in Encoding::COMMON {
+            let found = Encoding::parse(label).map(Encoding::label);
+            assert_eq!(found, Some(label), "{words}");
+        }
+    }
 
     #[test]
     fn names_together_give_a_good_guess() {

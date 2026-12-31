@@ -80,6 +80,10 @@ fn entries(content: impl Read, request: &Request, teller: &Teller<'_>) -> io::Re
     for entry in Archive::new(content).entries()? {
         let entry = entry?;
         let header = entry.header();
+        let name = entry.path_bytes().into_owned();
+        if !request.wants(&name) {
+            continue;
+        }
         let mut target = Vec::new();
         let what = match header.entry_type() {
             EntryType::Regular | EntryType::Continuous | EntryType::GNUSparse => {
@@ -105,7 +109,6 @@ fn entries(content: impl Read, request: &Request, teller: &Teller<'_>) -> io::Re
             mode: header.mode().ok(),
             locked: false,
         };
-        let name = entry.path_bytes().into_owned();
         // Very old ones have no other sign for a folder.
         let is_folder = matches!(what, What::File(_)) && name.ends_with(b"/");
         let meta = if is_folder {

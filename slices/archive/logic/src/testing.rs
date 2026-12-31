@@ -2,11 +2,13 @@
 
 use std::io::{Cursor, Write as _};
 
+use onyx_core::ByteSize;
 use onyx_platform::confined::Program;
 use sevenz_rust2::{ArchiveEntry, ArchiveWriter};
 use zip::write::SimpleFileOptions;
 
-use crate::Packing;
+use crate::look::look_on;
+use crate::{About, End, Entry, LeftOut, News, Packing, ReadError, Reading};
 
 /// Longer than what goes through the pipe at once.
 pub(crate) const LONG: usize = 700_000;
@@ -34,6 +36,33 @@ pub(crate) fn things() -> Vec<(&'static str, Option<Vec<u8>>, u32)> {
 }
 
 pub(crate) const LINK: (&str, &str) = ("docs/link", "../a.txt");
+
+/// Everything that [`crate::look()`] tells.
+#[derive(Debug)]
+pub(crate) struct Contents {
+    pub(crate) about: About,
+    pub(crate) entries: Vec<Entry>,
+    pub(crate) left_out: Vec<LeftOut>,
+    pub(crate) end: End,
+}
+
+pub(crate) fn contents(reading: Reading) -> Result<Contents, ReadError> {
+    let (mut about, mut entries, mut left_out) = (None, Vec::new(), Vec::new());
+    let mut tell = |news| match news {
+        News::About(it) => about = Some(it),
+        News::Piece(piece) => {
+            entries.extend(piece.entries);
+            left_out.extend(piece.left_out);
+        }
+    };
+    let end = look_on(reading, ByteSize::new(1), &mut tell, &|| false)?;
+    Ok(Contents {
+        about: about.unwrap(),
+        entries,
+        left_out,
+        end,
+    })
+}
 
 /// The test program itself: it is started with the name of a test that is otherwise ignored.
 pub(crate) fn helper_program() -> Program {

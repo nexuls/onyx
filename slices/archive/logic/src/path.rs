@@ -78,6 +78,11 @@ impl ArchivePath {
         Ok(Self(names))
     }
 
+    /// `None` without any names, as that is the archive itself.
+    pub(crate) fn from_names(names: Vec<EntryName>) -> Option<Self> {
+        (!names.is_empty()).then(|| Self(names.into()))
+    }
+
     /// The folders from the top, and at last the name. There is at least one.
     #[must_use]
     pub const fn names(&self) -> &[EntryName] {

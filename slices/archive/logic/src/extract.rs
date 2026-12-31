@@ -1,15 +1,16 @@
-//! Extracts one archive: finds the password, unpacks, and decides what lies at the top.
+//! Extracts one archive, or a part of it: finds the password, unpacks, and decides what lies
+//! at the top.
 
 use std::ops::ControlFlow;
 
 use onyx_core::{AbsPath, ByteSize, EntryName};
-use onyx_fs::{Stamp, WebMark, create_folder, read_folder, rename};
+use onyx_fs::{ChangeError, Stamp, WebMark, create_folder, read_folder, rename};
 use onyx_platform::confined::Program;
 
 use crate::limits::Limits;
 use crate::unpack::unpack;
 use crate::watcher::{UnpackError, Watcher};
-use crate::{ReadError, Reading, Trouble, Wish, helper};
+use crate::{Choice, Encoding, Password, ReadError, Reading, Trouble, Wish, helper};
 
 /// What to find at the top.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -21,6 +22,36 @@ pub enum Top {
     Folder,
 }
 
+/// What to unpack.
+#[derive(Clone, Copy, Debug)]
+pub enum Take<'a> {
+    /// Everything.
+    All(Top),
+    /// Only these, each one at the top.
+    Only(&'a Choice),
+}
+
+/// An archive, and what the user has said about it.
+#[derive(Clone, Copy)]
+pub struct Source<'a> {
+    /// The file.
+    pub archive: &'a AbsPath,
+    /// Asked for if it is missing or wrong.
+    pub password: Option<&'a Password>,
+    /// How to read names, if the guess was wrong.
+    pub encoding: Option<Encoding>,
+}
+
+impl<'a> From<&'a AbsPath> for Source<'a> {
+    fn from(archive: &'a AbsPath) -> Self {
+        Self {
+            archive,
+            password: None,
+            encoding: None,
+        }
+    }
+}
+
 /// Where to work.
 #[derive(Clone, Copy, Debug)]
 pub struct Room<'a> {
@@ -30,34 +61,39 @@ pub struct Room<'a> {
     pub workshop: &'a AbsPath,
 }
 
-/// Unpacks an archive into `room.finished`.
+/// Unpacks an archive, or some of it, into `room.finished`.
 ///
 /// # Errors
 ///
 /// Fails when nothing of it should be used.
-pub fn extract(
-    archive: &AbsPath,
-    top: Top,
+pub fn extract<'a>(
+    source: impl Into<Source<'a>>,
+    take: Take<'_>,
     room: Room<'_>,
     watcher: &mut dyn Watcher,
 ) -> Result<(), UnpackError> {
     let program = helper::program().map_err(ReadError::NoHelper)?;
-    extract_with(&program, archive, top, room, watcher)
+    extract_with(&program, source.into(), take, room, watcher)
 }
 
 pub(crate) fn extract_with(
     program: &Program,
-    archive: &AbsPath,
-    top: Top,
+    source: Source<'_>,
+    take: Take<'_>,
     room: Room<'_>,
     watcher: &mut dyn Watcher,
 ) -> Result<(), UnpackError> {
+    let archive = source.archive;
+    let (wish, choice) = match take {
+        Take::All(_) => (Wish::Content, None),
+        Take::Only(choice) => (Wish::Only(choice), Some(choice)),
+    };
     // A link has the size of its name, but then it is only suspicious a bit early.
     let size = Stamp::of(archive).map(|stamp| ByteSize::new(stamp.size()));
     let size = size.map_err(ReadError::from)?;
     let limits = Limits::of(size);
     let mark = WebMark::of(archive);
-    let mut given = None;
+    let mut given = source.password.cloned();
     let mut attempt = 0_u32;
     let unpacked = loop {
         // A new one each time, since a wrong password can show late.
@@ -71,15 +107,15 @@ pub(crate) fn extract_with(
             Reading::with(
                 program,
                 archive,
-                Wish::Content,
+                wish,
                 given.as_ref(),
-                None,
+                source.encoding,
                 &given_up,
             )
         };
         let result = result.map_err(UnpackError::from);
-        let result =
-            result.and_then(|reading| unpack(reading, &folder, limits, mark.as_ref(), watcher));
+        let result = result
+            .and_then(|reading| unpack(reading, &folder, choice, limits, mark.as_ref(), watcher));
         match result {
             Err(UnpackError::Read(ReadError::Archive(
                 trouble @ (Trouble::Locked | Trouble::WrongPassword),
@@ -95,8 +131,45 @@ pub(crate) fn extract_with(
             Err(error) => return Err(error),
         }
     };
+    match take {
+        Take::All(top) => give_all(&unpacked, archive, top, room),
+        Take::Only(choice) => give_chosen(&unpacked, choice, room, watcher),
+    }
+}
+
+/// Each of the chosen things gets out of its folders.
+fn give_chosen(
+    unpacked: &AbsPath,
+    choice: &Choice,
+    room: Room<'_>,
+    watcher: &mut dyn Watcher,
+) -> Result<(), UnpackError> {
+    for path in choice.chosen().iter() {
+        let from = path.below(unpacked);
+        let Some(to) = from.name().map(|name| room.finished.join(&name)) else {
+            continue;
+        };
+        match rename(&from, &to) {
+            // Whoever left it out has told that.
+            Ok(()) | Err(ChangeError::Missing) => {}
+            Err(ChangeError::Exists) => {
+                let words = format!("“{path}” was left out: another one has the same name");
+                watcher.problem(words);
+            }
+            Err(error) => return Err(error.into()),
+        }
+    }
+    Ok(())
+}
+
+fn give_all(
+    unpacked: &AbsPath,
+    archive: &AbsPath,
+    top: Top,
+    room: Room<'_>,
+) -> Result<(), UnpackError> {
     let mut names = Vec::new();
-    let _ = read_folder(&unpacked, |entry| {
+    let _ = read_folder(unpacked, |entry| {
         names.push(entry.name);
         // Two say enough.
         if names.len() < 2 {
@@ -109,7 +182,7 @@ pub(crate) fn extract_with(
         // Nothing came out, and whoever asked will say so.
         ([], _) => return Ok(()),
         ([one], Top::AsNeeded) => (unpacked.join(one), one.clone()),
-        _ => (unpacked, stem(archive).ok_or(ReadError::Harmful)?),
+        _ => (unpacked.clone(), stem(archive).ok_or(ReadError::Harmful)?),
     };
     Ok(rename(&from, &room.finished.join(&name))?)
 }

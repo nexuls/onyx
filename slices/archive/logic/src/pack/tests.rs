@@ -9,7 +9,7 @@ use super::*;
 use crate::extract::extract_with;
 use crate::testing::helper_program;
 use crate::watcher::Watcher;
-use crate::{Password, Room, Strength, Top};
+use crate::{Password, Room, Source, Strength, Take, Top};
 
 #[derive(Default)]
 struct Notes {
@@ -151,8 +151,8 @@ fn what_goes_in_comes_out() {
             let mut unpacker = Unpacker(Some(Password::new(RIGHT.into())), Vec::new());
             extract_with(
                 &helper_program(),
-                &archive,
-                Top::AsNeeded,
+                Source::from(&archive),
+                Take::All(Top::AsNeeded),
                 room,
                 &mut unpacker,
             )
