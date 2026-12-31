@@ -9,6 +9,7 @@ use onyx_workbench::Side;
 
 use super::*;
 
+mod archives;
 mod documents;
 mod pages;
 mod texts;

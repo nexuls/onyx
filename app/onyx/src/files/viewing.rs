@@ -139,6 +139,7 @@ impl Files {
             match view {
                 View::Text => tab.editor().is_some_and(|it| it.read(cx).path() == file),
                 View::Picture => tab.viewer().is_some_and(|it| it.read(cx).path() == file),
+                View::Archive => tab.archive().is_some_and(|it| it.read(cx).path() == file),
                 View::Film => tab.player().is_some_and(|it| it.read(cx).path() == file),
             }
         };

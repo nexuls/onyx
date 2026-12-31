@@ -61,12 +61,21 @@ impl Shell {
             };
         );
         let frame = about_folder!(frame,
-            Paste => |model: &mut Model, folder, cx| model.paste(folder, cx);
             PasteAsLinks => |model: &mut Model, folder, cx| model.paste_links(folder, cx);
             NewFolder => make_folder;
             NewFile => make_file;
         );
         frame
+            .on_action(cx.listener(|shell, _: &Paste, _, cx| {
+                let folder = shell.target(cx);
+                // What was copied in an archive has no files yet.
+                let folder = folder.filter(|folder| !shell.paste_from_archive(folder, cx));
+                if let Some(folder) = folder {
+                    shell
+                        .transfers
+                        .update(cx, |model, cx| model.paste(folder, cx));
+                }
+            }))
             .on_action(cx.listener(|shell, _: &Undo, _, cx| {
                 shell.transfers.update(cx, Model::undo);
             }))
@@ -164,6 +173,7 @@ impl Shell {
                 PlayerEvent::FileChanged => {}
                 PlayerEvent::KeysLeft => self.files.update(cx, |it, cx| it.focus(window, cx)),
             },
+            FilesEvent::ArchiveWants(event) => self.on_archive_event(event, cx),
             FilesEvent::FilmLeft(film) => self.make_small(film, window, cx),
             FilesEvent::CloseWanted => match &self.geode {
                 Some(geode) => self.close_geode(&geode.folder.clone(), window, cx),

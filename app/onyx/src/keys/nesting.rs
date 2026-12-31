@@ -29,6 +29,9 @@ const PATHS: &[&[&str]] = &[
     &["Viewer QuickPreview", "Reader", "Prose"],
     &["Viewer QuickPreview", "Reader", "Player"],
     &["Viewer QuickPreview", "Reader", "TextEditor TextPage"],
+    &["Viewer QuickPreview", "Reader", "Archive", "InArchive"],
+    &["Archive", "InArchive"],
+    &["Browse", "Reader", "Archive", "InArchive"],
     &["Browse", "Reader", "Player"],
     &["Browse", "Reader", "TextEditor TextPage"],
 ];

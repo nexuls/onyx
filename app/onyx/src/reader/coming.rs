@@ -4,6 +4,7 @@ use gpui_kit::{Context, Entity, Subscription, Task, Window};
 use onyx_editor_ui::EditorView;
 use onyx_preview_ui::GlanceView;
 
+use super::inside::Inside;
 use super::playing::Film;
 use super::{Reader, Text};
 use crate::files::Spot;
@@ -21,6 +22,10 @@ pub(super) enum Next {
         film: Film,
         _seen: Subscription,
     },
+    Archive {
+        archive: Inside,
+        _seen: Subscription,
+    },
     Glance {
         _seen: Subscription,
     },
@@ -34,13 +39,21 @@ impl Reader {
         };
         match coming {
             Next::Unknown { .. } => self.coming = Some(coming),
-            Next::Glance { .. } => {
-                self.put(None, window, cx);
-                self.put_film(None, window, cx);
+            Next::Glance { .. } => self.clear(window, cx),
+            Next::Archive { archive, .. } => {
+                let failed = archive.view.read(cx).has_failed();
+                if let Some((path, category)) = self.file.clone().filter(|_| failed) {
+                    // The other view shows at least its bytes.
+                    self.look_at(path, category, window, cx);
+                } else {
+                    self.glance.update(cx, GlanceView::forget);
+                    self.clear(window, cx);
+                    self.archive = Some(archive);
+                }
             }
             Next::Film { film, .. } => {
                 self.glance.update(cx, GlanceView::forget);
-                self.put(None, window, cx);
+                self.clear(window, cx);
                 self.put_film(Some(film), window, cx);
             }
             Next::Text { view, .. } => {
@@ -51,11 +64,18 @@ impl Reader {
                     self.look_at(path, category, window, cx);
                 } else {
                     self.glance.update(cx, GlanceView::forget);
+                    self.clear(window, cx);
                     self.put(Some(view), window, cx);
-                    self.put_film(None, window, cx);
                 }
             }
         }
+    }
+
+    /// Takes everything away but the glance, which lies below.
+    pub(super) fn clear(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.put(None, window, cx);
+        self.put_film(None, window, cx);
+        self.archive = None;
     }
 
     /// Replaces the text on screen, but never loses one.

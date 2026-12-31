@@ -17,11 +17,13 @@ use onyx_preview_ui::GlanceView;
 use onyx_ui::{Shortcut, ShortcutGroup, main_key};
 
 use self::coming::Next;
+use self::inside::Inside;
 use self::playing::Film;
 use crate::files::{Files, open_with};
 use crate::thumbnails;
 
 mod coming;
+mod inside;
 mod leaving;
 mod looking;
 mod playing;
@@ -96,6 +98,7 @@ pub(crate) struct Reader {
     glance: Entity<GlanceView>,
     text: Option<Text>,
     film: Option<Film>,
+    archive: Option<Inside>,
     /// What is made ready while a loader stands in its place.
     coming: Option<Next>,
     /// A tab has the file, so it is only looked at here.
@@ -135,6 +138,7 @@ impl Reader {
             glance,
             text: None,
             film: None,
+            archive: None,
             coming: None,
             in_tab: false,
             keys: cx.focus_handle(),
@@ -160,7 +164,10 @@ impl Reader {
     /// Whether keys go to the text, or to a field of a document.
     pub(crate) fn is_typing(&self, window: &Window, cx: &App) -> bool {
         let in_text = self.text.is_some() && self.keys.contains_focused(window, cx);
-        in_text || self.glance.read(cx).is_typing(window, cx)
+        let archive = self.archive.as_ref();
+        in_text
+            || archive.is_some_and(|it| it.view.read(cx).is_typing(window, cx))
+            || self.glance.read(cx).is_typing(window, cx)
     }
 
     /// Whether everything that was asked for is on screen.
@@ -195,16 +202,14 @@ impl Reader {
         (self.file, self.coming, self.in_tab) = (None, None, false);
         self.glance
             .update(cx, |glance, cx| glance.expect(path, category, cx));
-        self.put(None, window, cx);
-        self.put_film(None, window, cx);
+        self.clear(window, cx);
     }
 
     /// Shows nothing.
     pub(crate) fn forget(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         (self.file, self.coming, self.in_tab) = (None, None, false);
         self.glance.update(cx, GlanceView::forget);
-        self.put(None, window, cx);
-        self.put_film(None, window, cx);
+        self.clear(window, cx);
     }
 
     /// Somebody has opened or closed tabs, and this file is in one of them or not.

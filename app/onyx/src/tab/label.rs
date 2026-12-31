@@ -77,6 +77,14 @@ pub(super) fn of_film(file: &AbsPath, is_song: bool, state: TabState) -> TabLabe
     }
 }
 
+/// The name of an archive.
+pub(super) fn of_archive(file: &AbsPath, state: TabState) -> TabLabel {
+    TabLabel {
+        icon: IconName::FileArchive.into(),
+        ..of_file(file, state)
+    }
+}
+
 /// The name of the program that runs, or else of the folder. Closing would end
 /// the program.
 pub(super) fn of_terminal(

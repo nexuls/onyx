@@ -23,6 +23,8 @@ pub(crate) enum View {
     Picture,
     /// The player for films and music.
     Film,
+    /// What is in an archive.
+    Archive,
     /// The editor.
     Text,
 }
@@ -34,6 +36,8 @@ impl View {
             Some(Self::Film)
         } else if onyx_preview::opens(file) {
             Some(Self::Picture)
+        } else if onyx_archive::opens_as_archive(file) {
+            Some(Self::Archive)
         } else {
             onyx_editor::opens_as_text(file).then_some(Self::Text)
         }
@@ -193,7 +197,12 @@ mod tests {
 
     #[test]
     fn onyx_is_the_usual_app_until_another_one_is_chosen() {
-        let tree = Tree::new(&["a.gif = GIF89a", "a.txt = hello", "a.zip = PK"]);
+        let tree = Tree::new(&[
+            "a.gif = GIF89a",
+            "a.txt = hello",
+            "a.zip = PK\x05\x06",
+            "a.apk = PK\x05\x06",
+        ]);
         let path = |name| AbsPath::parse(tree.at(name)).unwrap();
         let apps = OwnApp::new(Arc::new(Desktop(path("list"))), Elsewhere::default());
         let picture = NonEmpty::one(path("a.gif"));
@@ -205,7 +214,9 @@ mod tests {
         assert_eq!(apps.usual_view(&path("a.gif")), Some(View::Picture));
         assert_eq!(apps.usual_view(&path("a.txt")), Some(View::Text));
         assert_eq!(names(&picture), [ID, "first"]);
-        assert_eq!(names(&NonEmpty::one(path("a.zip"))), ["first"]);
+        assert_eq!(apps.usual_view(&path("a.zip")), Some(View::Archive));
+        // It belongs to a program, though it is one inside.
+        assert_eq!(names(&NonEmpty::one(path("a.apk"))), ["first"]);
 
         apps.make_usual(&app("other"), &picture).unwrap();
         assert_eq!(apps.usual_view(&path("a.gif")), None);

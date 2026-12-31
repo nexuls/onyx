@@ -17,6 +17,7 @@ impl TabView {
             Self::File { view, .. } => TabContent::File(view.read(cx).path().clone()),
             Self::Viewer { view, .. } => TabContent::Viewed(view.read(cx).path().clone()),
             Self::Player { view, .. } => TabContent::Played(view.read(cx).path().clone()),
+            Self::Archive { view, .. } => TabContent::Archive(view.read(cx).path().clone()),
             Self::Terminal(view) => TabContent::Terminal(view.read(cx).folder().clone()),
             Self::Start(view) => TabContent::Start(view.read(cx).folder().clone()),
             Self::Visit(view) => TabContent::Visit(view.read(cx).folder().clone()),
@@ -46,6 +47,21 @@ impl TabView {
         }
     }
 
+    /// The same for the next start and for opening a tab again. A copy of a file in an
+    /// archive is gone by then.
+    pub(crate) fn lasting_content(&self, cx: &App) -> TabContent {
+        let content = self.content(cx);
+        if let TabContent::File(file)
+        | TabContent::Viewed(file)
+        | TabContent::Played(file)
+        | TabContent::Archive(file) = &content
+            && onyx_archive::is_copy(file)
+        {
+            return TabContent::Visit(file.clone());
+        }
+        content
+    }
+
     /// What the tab says. `home` has a name of its own.
     pub(crate) fn label(&self, home: Option<&AbsPath>, cx: &App) -> TabLabel {
         match self {
@@ -71,6 +87,7 @@ impl TabView {
                 let view = view.read(cx);
                 label::of_film(view.path(), view.is_song(), passing(*kept))
             }
+            Self::Archive { view, kept } => label::of_archive(view.read(cx).path(), passing(*kept)),
             Self::Terminal(view) => {
                 let view = view.read(cx);
                 label::of_terminal(view.folder(), home, view.running())

@@ -144,6 +144,7 @@ impl Shell {
             let has_keys = tab.focus_handle(cx).contains_focused(window, cx);
             let viewed = tab.viewer().map(|viewer| viewer.read(cx).path());
             let path = viewed.or_else(|| Some(tab.player()?.read(cx).path()));
+            let path = path.or_else(|| Some(tab.archive()?.read(cx).path()));
             path.filter(|_| has_keys)
         };
         let path = on_card.map(|card| card.read(cx).path()).or_else(in_tab)?;

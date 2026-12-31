@@ -1,6 +1,7 @@
 //! Asks a tab for the view in it, for whoever can only do something with one kind.
 
 use gpui_kit::Entity;
+use onyx_archive_ui::ArchiveView;
 use onyx_browse_ui::BrowseView;
 use onyx_editor_ui::EditorView;
 use onyx_player_ui::PlayerView;
@@ -25,6 +26,7 @@ impl TabView {
             | Self::Repository(_)
             | Self::Insight(_)
             | Self::History(_)
+            | Self::Archive { .. }
             | Self::Changes { .. } => None,
         }
     }
@@ -42,6 +44,7 @@ impl TabView {
             | Self::Repository(_)
             | Self::Insight(_)
             | Self::History(_)
+            | Self::Archive { .. }
             | Self::Changes { .. } => None,
         }
     }
@@ -59,6 +62,7 @@ impl TabView {
             | Self::Repository(_)
             | Self::Insight(_)
             | Self::History(_)
+            | Self::Archive { .. }
             | Self::Changes { .. } => None,
         }
     }
@@ -70,6 +74,25 @@ impl TabView {
             Self::Folder(_)
             | Self::File { .. }
             | Self::Viewer { .. }
+            | Self::Terminal(_)
+            | Self::Start(_)
+            | Self::Visit(_)
+            | Self::Repository(_)
+            | Self::Insight(_)
+            | Self::History(_)
+            | Self::Archive { .. }
+            | Self::Changes { .. } => None,
+        }
+    }
+
+    /// What is in an archive, if this is one.
+    pub(crate) const fn archive(&self) -> Option<&Entity<ArchiveView>> {
+        match self {
+            Self::Archive { view, .. } => Some(view),
+            Self::Folder(_)
+            | Self::File { .. }
+            | Self::Viewer { .. }
+            | Self::Player { .. }
             | Self::Terminal(_)
             | Self::Start(_)
             | Self::Visit(_)
@@ -93,6 +116,7 @@ impl TabView {
             | Self::Repository(_)
             | Self::Insight(_)
             | Self::History(_)
+            | Self::Archive { .. }
             | Self::Changes { .. } => None,
         }
     }
@@ -111,7 +135,35 @@ impl TabView {
             | Self::Repository(_)
             | Self::Insight(_)
             | Self::History(_)
+            | Self::Archive { .. }
             | Self::Changes { .. } => None,
+        }
+    }
+}
+
+impl TabView {
+    /// The same, but only until the next one takes its place.
+    pub(crate) const fn for_now(mut self) -> Self {
+        if let Self::File { kept, .. }
+        | Self::Viewer { kept, .. }
+        | Self::Player { kept, .. }
+        | Self::Archive { kept, .. }
+        | Self::Changes { kept, .. } = &mut self
+        {
+            *kept = false;
+        }
+        self
+    }
+
+    /// From now on it stays until it is closed.
+    pub(crate) const fn keep(&mut self) {
+        if let Self::File { kept, .. }
+        | Self::Viewer { kept, .. }
+        | Self::Player { kept, .. }
+        | Self::Archive { kept, .. }
+        | Self::Changes { kept, .. } = self
+        {
+            *kept = true;
         }
     }
 }

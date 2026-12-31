@@ -10,6 +10,8 @@ use super::git::{click, wait_for_label};
 use super::transfers::press;
 use super::*;
 
+mod inside;
+
 #[test]
 #[ignore = "this is the helper of the other tests"]
 fn the_helper() {

@@ -6,6 +6,7 @@
 
 use gpui_kit::prelude::*;
 use gpui_kit::{App, Context, Entity, FocusHandle, Focusable, Render, Window};
+use onyx_archive_ui::{ArchiveView, Around};
 use onyx_browse::ViewSettings;
 use onyx_browse_ui::BrowseView;
 use onyx_core::AbsPath;
@@ -53,6 +54,12 @@ pub(crate) enum TabView {
     /// A film or a song.
     Player {
         view: Entity<PlayerView>,
+        /// As for a text.
+        kept: bool,
+    },
+    /// What is in an archive.
+    Archive {
+        view: Entity<ArchiveView>,
         /// As for a text.
         kept: bool,
     },
@@ -153,6 +160,7 @@ impl TabView {
             TabContent::Viewed(file) => Self::new_viewer(file.clone(), true, cx),
             // Nobody wants noise from a tab of yesterday.
             TabContent::Played(file) => Self::new_player(file.clone(), true, cx),
+            TabContent::Archive(file) => Self::new_archive(file.clone(), true, window, cx),
             TabContent::Terminal(folder) => {
                 let folder = folder.clone();
                 Self::Terminal(cx.new(|cx| TerminalView::new(shell, folder, cx)))
@@ -177,6 +185,7 @@ impl TabView {
         match view {
             View::Picture => Self::new_viewer(file, false, cx),
             View::Film => Self::new_player(file, false, cx),
+            View::Archive => Self::new_archive(file, false, window, cx),
             View::Text => Self::File {
                 view: open_text(file, window, cx),
                 kept: false,
@@ -195,13 +204,19 @@ impl TabView {
         Self::Player { view, kept }
     }
 
+    fn new_archive(file: AbsPath, kept: bool, window: &mut Window, cx: &mut App) -> Self {
+        let view = cx.new(|cx| ArchiveView::new(file, Around::Tab, window, cx));
+        Self::Archive { view, kept }
+    }
+
     /// Whether something else may take its place. Never if something would be lost.
     pub(crate) fn is_passing(&self, cx: &App) -> bool {
         match self {
             Self::File { view, kept } => !kept && !view.read(cx).is_unsaved(cx),
-            Self::Viewer { kept, .. } | Self::Player { kept, .. } | Self::Changes { kept, .. } => {
-                !kept
-            }
+            Self::Viewer { kept, .. }
+            | Self::Player { kept, .. }
+            | Self::Archive { kept, .. }
+            | Self::Changes { kept, .. } => !kept,
             Self::Folder(_)
             | Self::Terminal(_)
             | Self::Start(_)
@@ -218,29 +233,6 @@ impl TabView {
             .is_some_and(|viewer| viewer.read(cx).is_presenting(cx))
     }
 
-    /// The same, but only until the next one takes its place.
-    pub(crate) const fn for_now(mut self) -> Self {
-        if let Self::File { kept, .. }
-        | Self::Viewer { kept, .. }
-        | Self::Player { kept, .. }
-        | Self::Changes { kept, .. } = &mut self
-        {
-            *kept = false;
-        }
-        self
-    }
-
-    /// From now on it stays until it is closed.
-    pub(crate) const fn keep(&mut self) {
-        if let Self::File { kept, .. }
-        | Self::Viewer { kept, .. }
-        | Self::Player { kept, .. }
-        | Self::Changes { kept, .. } = self
-        {
-            *kept = true;
-        }
-    }
-
     /// The folder this is about. Whatever is opened from here starts there.
     pub(crate) fn folder(&self, cx: &App) -> AbsPath {
         self.content(cx).folder()
@@ -254,6 +246,7 @@ impl Focusable for TabView {
             Self::File { view, .. } => view.focus_handle(cx),
             Self::Viewer { view, .. } => view.focus_handle(cx),
             Self::Player { view, .. } => view.focus_handle(cx),
+            Self::Archive { view, .. } => view.focus_handle(cx),
             Self::Terminal(view) => view.focus_handle(cx),
             Self::Start(view) => view.focus_handle(cx),
             Self::Visit(view) => view.focus_handle(cx),
@@ -272,6 +265,7 @@ impl Render for TabView {
             Self::File { view, .. } => view.clone().into_any_element(),
             Self::Viewer { view, .. } => view.clone().into_any_element(),
             Self::Player { view, .. } => player(view, cx),
+            Self::Archive { view, .. } => view.clone().into_any_element(),
             Self::Terminal(view) => view.clone().into_any_element(),
             Self::Start(view) => view.clone().into_any_element(),
             Self::Visit(view) => view.clone().into_any_element(),

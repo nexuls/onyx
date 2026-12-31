@@ -21,8 +21,9 @@ impl Reader {
             | Category::Code
             | Category::Other
             | Category::Audio
-            | Category::Video => true,
-            Category::Folder | Category::Image | Category::Archive => false,
+            | Category::Video
+            | Category::Archive => true,
+            Category::Folder | Category::Image => false,
         };
         if !is_unknown || self.in_tab {
             self.look_at(path, category, window, cx);
@@ -34,7 +35,7 @@ impl Reader {
             self.coming = None;
             return;
         }
-        if self.has_film(&path, cx) {
+        if self.has_film(&path, cx) || self.has_archive(&path, window, cx) {
             self.coming = None;
             return;
         }
@@ -55,6 +56,7 @@ impl Reader {
                 match view {
                     Some(View::Text) if !reader.in_tab => reader.read(path, window, cx),
                     Some(View::Film) if !reader.in_tab => reader.play(path, window, cx),
+                    Some(View::Archive) => reader.look_inside(path, window, cx),
                     Some(View::Text | View::Film | View::Picture) | None => {
                         reader.look_at(path, category, window, cx);
                     }

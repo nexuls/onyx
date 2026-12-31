@@ -16,6 +16,7 @@ use onyx_ui::tokens::space;
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
 
 use crate::actions::{COMPRESS, LeaveCompressing};
+use crate::sentence;
 
 /// What the user decided.
 pub enum CompressEvent {
@@ -255,12 +256,4 @@ impl Render for CompressView {
             .child(question::answers().child(leave).child(go_on))
             .focus_trap("compress-trap", &self.focus)
     }
-}
-
-/// Problems are told as the end of a sentence, but here they stand alone.
-fn sentence(words: &str) -> SharedString {
-    let mut rest = words.chars();
-    let first = rest.next().into_iter().flat_map(char::to_uppercase);
-    let whole: String = first.chain(rest.as_str().chars()).collect();
-    format!("{whole}.").into()
 }

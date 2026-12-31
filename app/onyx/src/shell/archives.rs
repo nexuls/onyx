@@ -1,20 +1,21 @@
 //! Unpacks and makes archives: the `archive` slice reads and writes them, and the `transfer`
 //! slice puts what comes out in its place.
 
-use std::ops::ControlFlow;
-
 use gpui_kit::prelude::*;
-use gpui_kit::{Context, Task, Window};
-use onyx_archive::{Packer, Password, Recipe, Room, Top, Watcher, common_folder, extract, pack};
+use gpui_kit::{ClipboardItem, Context, Task, Window};
+use onyx_archive::{Recipe, Room, Source, Take, Top, common_folder, extract, pack};
 use onyx_archive_ui::{
-    Ask, AskEvent, AskView, Asker, Asks, Compress, CompressEvent, CompressView, ExtractHere,
-    ExtractToFolder,
+    ArchiveEvent, Ask, AskEvent, AskView, Asker, Asks, Compress, CompressEvent, CompressView,
+    ExtractHere, ExtractToFolder, LookInside, Wanted,
 };
-use onyx_core::{AbsPath, ByteSize, NewName, NonEmpty};
-use onyx_transfer::{Amount, Make, Request, Site, Verb};
+use onyx_core::{AbsPath, NewName, NonEmpty};
+use onyx_transfer::{Make, Request, Verb};
 
+use self::between::{Pen, Watch};
 use super::Shell;
 use super::dialog::Content;
+
+mod between;
 
 const EXTRACT: Verb = Verb {
     doing: "extracting",
@@ -31,6 +32,8 @@ pub(super) struct Archives {
     pub(super) asker: Asker,
     /// Those that wait until the first one has its answer.
     waiting: Vec<Ask>,
+    /// What was copied in a tab, with the words that are on the clipboard for it.
+    copied: Option<(Wanted, String)>,
     _hearing: Task<()>,
 }
 
@@ -40,6 +43,7 @@ impl Archives {
         Self {
             asker,
             waiting: Vec::new(),
+            copied: None,
             _hearing: Self::hear(asks, window, cx),
         }
     }
@@ -71,6 +75,15 @@ impl Shell {
             .on_action(cx.listener(|shell, _: &Compress, window, cx| {
                 shell.ask_how_to_compress(window, cx);
             }))
+            .on_action(cx.listener(|shell, _: &LookInside, window, cx| {
+                let file = shell.chosen(cx).filter(|items| items.count() == 1);
+                if let Some(file) = file {
+                    let file = file.first().clone();
+                    shell.with_files(window, cx, |files, window, cx| {
+                        files.look_inside(file, window, cx);
+                    });
+                }
+            }))
     }
 
     /// Every chosen archive goes to its own folder.
@@ -79,21 +92,81 @@ impl Shell {
             return;
         };
         let makes = items.iter().filter_map(|archive| {
-            let into = archive.parent()?;
-            Some(self.extracting(archive.clone(), into, top))
+            let wanted = Wanted {
+                archive: archive.clone(),
+                choice: None,
+                password: None,
+                encoding: None,
+            };
+            Some(self.extracting(wanted, archive.parent()?, top))
         });
         if let Some(makes) = NonEmpty::from_items(makes) {
-            let verb = EXTRACT;
-            self.transfers.update(cx, |model, cx| {
-                model.run(Request::Make { makes, verb }, cx);
-            });
+            self.make(makes, EXTRACT, cx);
         }
     }
 
-    fn extracting(&self, archive: AbsPath, into: AbsPath, top: Top) -> Make {
+    fn make(&self, makes: NonEmpty<Make>, verb: Verb, cx: &mut Context<Self>) {
+        self.transfers.update(cx, |model, cx| {
+            model.run(Request::Make { makes, verb }, cx);
+        });
+    }
+
+    /// The user has chosen something in the tab of an archive.
+    pub(super) fn on_archive_event(&mut self, event: &ArchiveEvent, cx: &mut Context<Self>) {
+        match event {
+            ArchiveEvent::ExtractWanted(wanted) => {
+                if let Some(into) = wanted.archive.parent() {
+                    let make = self.extracting(wanted.clone(), into, Top::AsNeeded);
+                    self.make(NonEmpty::one(make), EXTRACT, cx);
+                }
+            }
+            ArchiveEvent::CopyWanted(wanted) => {
+                let chosen = wanted
+                    .choice
+                    .iter()
+                    .flat_map(|choice| choice.chosen().iter());
+                let names: Vec<_> = chosen.map(ToString::to_string).collect();
+                let words = names.join("\n");
+                // Other apps get the names, and Onyx knows by them that nothing else was
+                // copied since.
+                cx.write_to_clipboard(ClipboardItem::new_string(words.clone()));
+                self.archives.copied = Some((wanted.clone(), words));
+            }
+            // The tabs have shown it already.
+            ArchiveEvent::FileTaken(_) => {}
+        }
+    }
+
+    /// Extracts what was copied in an archive last. Says whether that is on the clipboard.
+    pub(super) fn paste_from_archive(&mut self, into: &AbsPath, cx: &mut Context<Self>) -> bool {
+        let Some((wanted, words)) = &self.archives.copied else {
+            return false;
+        };
+        let now = cx.read_from_clipboard().and_then(|item| item.text());
+        if now.as_ref() != Some(words) {
+            self.archives.copied = None;
+            return false;
+        }
+        let make = self.extracting(wanted.clone(), into.clone(), Top::AsNeeded);
+        self.make(NonEmpty::one(make), EXTRACT, cx);
+        true
+    }
+
+    fn extracting(&self, wanted: Wanted, into: AbsPath, top: Top) -> Make {
         let asker = self.archives.asker.clone();
-        let subject = archive.clone();
-        let make = Make::new(subject, into, move |site| {
+        let make = Make::new(wanted.archive.clone(), into, move |site| {
+            let Wanted {
+                archive,
+                choice,
+                password,
+                encoding,
+            } = &wanted;
+            let source = Source {
+                archive,
+                password: password.as_ref(),
+                encoding: *encoding,
+            };
+            let take = choice.as_ref().map_or(Take::All(top), Take::Only);
             let (finished, workshop) = (site.folder().clone(), site.workshop().clone());
             let room = Room {
                 finished: &finished,
@@ -102,9 +175,9 @@ impl Shell {
             let mut watch = Watch {
                 site,
                 asker: &asker,
-                archive: &archive,
+                archive,
             };
-            extract(&archive, top, room, &mut watch).map_err(|error| error.to_string())
+            extract(source, take, room, &mut watch).map_err(|error| error.to_string())
         });
         make.by_size()
     }
@@ -146,10 +219,7 @@ impl Shell {
             let mut pen = Pen(site);
             pack(&items, &file, &avoid, &recipe, &mut pen).map_err(|error| error.to_string())
         });
-        let (makes, verb) = (NonEmpty::one(make), COMPRESS);
-        self.transfers.update(cx, |model, cx| {
-            model.run(Request::Make { makes, verb }, cx);
-        });
+        self.make(NonEmpty::one(make), COMPRESS, cx);
     }
 
     /// Shows the next question, unless there is one.
@@ -172,57 +242,5 @@ impl Shell {
     /// To be called when a dialog has gone.
     pub(super) fn after_dialog(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.ask_for_archive(window, cx);
-    }
-}
-
-/// Goes between the two slices, on the thread of the job.
-struct Watch<'a, 's, 'w> {
-    site: &'a mut Site<'s, 'w>,
-    asker: &'a Asker,
-    archive: &'a AbsPath,
-}
-
-impl Watcher for Watch<'_, '_, '_> {
-    fn go_on(&self) -> ControlFlow<()> {
-        self.site.go_on()
-    }
-
-    fn read(&mut self, bytes: u64, at: &AbsPath) {
-        self.site.done(at, Amount { items: 0, bytes });
-    }
-
-    fn problem(&mut self, words: String) {
-        self.site.problem(words);
-    }
-
-    fn accepts(&mut self, size: ByteSize) -> bool {
-        let job = &*self.site;
-        self.asker.accepts(self.archive, size, &|| job.go_on())
-    }
-
-    fn password(&mut self, again: bool) -> Option<Password> {
-        let job = &*self.site;
-        self.asker.password(self.archive, again, &|| job.go_on())
-    }
-}
-
-/// The same for a new archive.
-struct Pen<'a, 's, 'w>(&'a mut Site<'s, 'w>);
-
-impl Packer for Pen<'_, '_, '_> {
-    fn go_on(&self) -> ControlFlow<()> {
-        self.0.go_on()
-    }
-
-    fn expect(&mut self, items: u64, bytes: u64) {
-        self.0.expect(Amount { items, bytes });
-    }
-
-    fn done(&mut self, at: &AbsPath, items: u64, bytes: u64) {
-        self.0.done(at, Amount { items, bytes });
-    }
-
-    fn problem(&mut self, words: String) {
-        self.0.problem(words);
     }
 }

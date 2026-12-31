@@ -35,6 +35,9 @@ impl Render for Reader {
         if let Some(film) = self.film() {
             return reader.child(tab::player(film, cx));
         }
+        if let Some(archive) = &self.archive {
+            return reader.child(archive.view.clone());
+        }
         match self.text() {
             // Only a text takes the keys. A click on a picture leaves them with the files.
             Some(text) => reader.track_focus(&self.keys).child(text.clone()),

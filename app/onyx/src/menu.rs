@@ -8,8 +8,8 @@ use gpui_kit::component::menu::PopupMenu;
 use gpui_kit::prelude::*;
 use gpui_kit::{Context, Entity, WeakEntity, Window};
 use onyx_apps_ui::OpenWith;
-use onyx_archive::sounds_like_archive;
-use onyx_archive_ui::{Compress, ExtractHere, ExtractToFolder};
+use onyx_archive::{sounds_like_archive, sounds_like_package};
+use onyx_archive_ui::{Compress, ExtractHere, ExtractToFolder, LookInside};
 use onyx_browse_ui::{BrowseView, Open, OpenInNewTab, QuickPreview, Refresh, Rename, SelectAll};
 use onyx_core::{AbsPath, NonEmpty};
 use onyx_editor_ui::EditText;
@@ -50,6 +50,7 @@ pub(crate) fn fill(
                     folder,
                     file: view.chosen_file().is_some(),
                     archives: are_archives(&items),
+                    inside: has_inside(&items),
                 };
                 about_items(menu, items.count(), kind)
             }
@@ -73,10 +74,12 @@ pub(crate) fn fill_tree(
         let tree = tree.read(cx);
         let (chosen, file) = (tree.chosen().is_some(), tree.chosen_file().is_some());
         let archives = tree.chosen().is_some_and(|items| are_archives(&items));
+        let inside = tree.chosen().is_some_and(|items| has_inside(&items));
         let menu = menu.when(file, |menu| {
             menu.command("Open", IconName::SquareArrowOutUpRight, OpenLine)
                 .when(onyx_apps::CAN_BE_LISTED, with_apps)
                 .command("Edit as text", IconName::FilePen, EditText)
+                .when(inside, with_looking)
                 .separator()
         });
         let menu = menu.when(archives, with_extracting);
@@ -116,10 +119,21 @@ struct Chosen {
     file: bool,
     /// Whether all of them can be unpacked, going by their names.
     archives: bool,
+    /// Whether it is a single one of these, or a file of a program that is one inside.
+    inside: bool,
 }
 
 fn are_archives(items: &NonEmpty<AbsPath>) -> bool {
     items.iter().all(sounds_like_archive)
+}
+
+fn has_inside(items: &NonEmpty<AbsPath>) -> bool {
+    let file = items.first();
+    items.count() == 1 && (sounds_like_archive(file) || sounds_like_package(file))
+}
+
+fn with_looking(menu: PopupMenu) -> PopupMenu {
+    menu.command("Look inside", IconName::FileArchive, LookInside)
 }
 
 fn with_extracting(menu: PopupMenu) -> PopupMenu {
@@ -184,6 +198,7 @@ fn about_items(menu: PopupMenu, count: usize, kind: Chosen) -> PopupMenu {
         folder,
         file,
         archives,
+        inside,
     } = kind;
     menu.when(count == 1, |menu| {
         menu.command("Open", IconName::SquareArrowOutUpRight, Open)
@@ -191,6 +206,7 @@ fn about_items(menu: PopupMenu, count: usize, kind: Chosen) -> PopupMenu {
             .when(onyx_apps::CAN_BE_LISTED, with_apps)
             .when(file, |menu| {
                 menu.command("Edit as text", IconName::FilePen, EditText)
+                    .when(inside, with_looking)
             })
             .when_some(folder, |menu, folder| {
                 let menu = menu.command("Open in a new tab", IconName::SquarePlus, OpenInNewTab);

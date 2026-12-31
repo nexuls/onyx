@@ -9,6 +9,7 @@ use std::rc::Rc;
 use gpui_kit::{
     App, AppContext as _, Context, Entity, EntityId, EventEmitter, Subscription, Task, Window,
 };
+use onyx_archive_ui::ArchiveEvent;
 use onyx_browse_ui::BrowseView;
 use onyx_core::{AbsPath, NewName};
 use onyx_git_ui::Repositories;
@@ -25,10 +26,12 @@ use crate::own_app::OwnApp;
 use crate::tab::{Surroundings, TabView};
 use crate::versions::Versioned;
 
+mod archives;
 mod editing;
 mod films;
 mod folders;
 mod git;
+mod listening;
 mod opening;
 mod peeking;
 mod reading;
@@ -112,6 +115,8 @@ pub(crate) enum FilesEvent {
     PropertiesWanted(PropertiesEvent),
     /// A film shall have more room than its tab or sidebar, or less again, for example.
     FilmWants(Entity<PlayerView>, PlayerEvent),
+    /// Something shall come out of an archive.
+    ArchiveWants(ArchiveEvent),
     /// A film is no longer on screen, and still plays.
     FilmLeft(Entity<PlayerView>),
     /// The user closed the last tab.
@@ -214,7 +219,7 @@ impl Files {
                     let reader = aside.read(cx).reader().clone();
                     self.rescue(&reader, window, cx);
                 }
-                let content = view.read(cx).content(cx);
+                let content = view.read(cx).lasting_content(cx);
                 // The one is nothing, and the other is over.
                 if !matches!(content, TabContent::Start(_) | TabContent::Visit(_)) {
                     self.closed.push(spot.position, (spot.pane, content));
@@ -235,7 +240,7 @@ impl Files {
     /// Notes what is open, for the next start.
     fn remember(&self, cx: &mut Context<Self>) {
         let views = self.workspace.read(cx).workspace();
-        let tabs = views.map(|view| view.read(cx).content(cx));
+        let tabs = views.map(|view| view.read(cx).lasting_content(cx));
         self.memory.update(cx, |memory, cx| match &self.place {
             Place::Explorer => memory.remember_tabs(tabs, cx),
             Place::Geode(folder) => memory.remember_geode_tabs(folder, tabs, cx),

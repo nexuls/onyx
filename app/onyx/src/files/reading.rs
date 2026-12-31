@@ -89,7 +89,7 @@ impl Files {
                 let is_it = *text.read(cx).path() == file;
                 is_it.then(|| reader.update(cx, |reader, cx| reader.take(window, cx)))?
             }),
-            View::Picture => None,
+            View::Picture | View::Archive => None,
         };
         match taken {
             Some(view) => TabView::File { view, kept: false },

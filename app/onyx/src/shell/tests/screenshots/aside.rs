@@ -39,7 +39,7 @@ fn tree() -> Tree {
 }
 
 /// Chooses these, which shows the preview.
-fn save_chosen(name: &str, width: f32, look: Appearance, tree: &Tree, chosen: &[&str]) {
+pub(super) fn save_chosen(name: &str, width: f32, look: Appearance, tree: &Tree, chosen: &[&str]) {
     let prepare = |shell: &mut Shell, window: &mut Window, cx: &mut Context<Shell>| {
         let view = shell.files.read(cx).view(cx).unwrap().clone();
         let names = chosen.iter().map(|name| EntryName::parse(name).unwrap());
