@@ -15,7 +15,7 @@ use other as system;
 
 pub use system::VolumeChanges;
 
-use onyx_core::{AbsPath, Volume};
+use onyx_core::{AbsPath, Capacity, Volume};
 
 /// Where something is mounted that may hold a trash. Much more than what
 /// [`volumes`] lists: also `/tmp`, for example, which is often a volume of its own.
@@ -53,6 +53,12 @@ pub enum Place {
 #[must_use]
 pub fn place_of(file: &AbsPath, store: &AbsPath) -> Place {
     system::place_of(file, store)
+}
+
+/// How much room there is where a folder lies. `None` if the system does not say.
+#[must_use]
+pub fn capacity_of(folder: &AbsPath) -> Option<Capacity> {
+    system::capacity(folder.as_path())
 }
 
 /// The mounted volumes, the one with the system first.

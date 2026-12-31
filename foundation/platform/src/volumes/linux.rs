@@ -115,7 +115,7 @@ fn from_mounts(mounts: Vec<Mount>) -> Vec<Volume> {
     volumes
 }
 
-fn capacity(folder: &Path) -> Option<Capacity> {
+pub(super) fn capacity(folder: &Path) -> Option<Capacity> {
     let state = rustix::fs::statvfs(folder).ok()?;
     let bytes = |blocks: u64| ByteSize::new(blocks.saturating_mul(state.f_frsize));
     // What this user can still fill, without the part reserved for root.

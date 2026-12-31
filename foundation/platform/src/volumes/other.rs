@@ -4,6 +4,7 @@
 //! they have a service for drives (M10), asking every few seconds does the same.
 
 use std::io;
+use std::path::Path;
 use std::thread;
 use std::time::Duration;
 
@@ -72,6 +73,14 @@ pub(super) fn volumes() -> Vec<Volume> {
         .collect();
     volumes.sort_by_key(|volume| (volume.kind != VolumeKind::System, volume.name.clone()));
     volumes
+}
+
+/// That of the drive a folder lies on.
+pub(super) fn capacity(folder: &Path) -> Option<Capacity> {
+    let around = |volume: &Volume| folder.starts_with(volume.folder.as_path());
+    let volumes = volumes().into_iter().filter(around);
+    let nearest = volumes.max_by_key(|volume| volume.folder.as_path().as_os_str().len());
+    nearest?.capacity
 }
 
 /// Notices mounts and unmounts.
