@@ -5,7 +5,8 @@
     reason = "this module is the safe way to do this"
 )]
 
-use std::fs;
+use std::path::Path;
+use std::{fs, io};
 
 use onyx_core::AbsPath;
 
@@ -58,18 +59,48 @@ fn reserved(from: &AbsPath, to: &AbsPath) -> Result<(), ChangeError> {
         // folder, and then nothing is lost.
         return match fs::symlink_metadata(target) {
             Ok(_) => Err(ChangeError::Exists),
-            Err(_) => Ok(fs::rename(source, target)?),
+            Err(_) => Ok(move_to(source, target)?),
         };
     }
     take_name(to)?;
     let mine = Stamp::of(to)?;
-    fs::rename(source, target).map_err(|error| {
+    move_to(source, target).map_err(|error| {
         // Taken back only while nobody has written to it.
         if Stamp::of(to).is_ok_and(|now| now.is_unchanged(&mine)) {
             let _ = fs::remove_file(target);
         }
         error.into()
     })
+}
+
+#[cfg(not(windows))]
+fn move_to(source: &Path, target: &Path) -> io::Result<()> {
+    fs::rename(source, target)
+}
+
+/// Windows moves nothing that somebody has open, nor a folder around it. Virus scanners open
+/// every new file for a moment, so what was just written needs some patience.
+#[cfg(windows)]
+fn move_to(source: &Path, target: &Path) -> io::Result<()> {
+    use std::time::Duration;
+
+    /// "Access is denied" and "the file is used by another process".
+    const HELD: [i32; 2] = [5, 32];
+    /// Together a second. Then it is no scanner, and the user should hear of it.
+    const PAUSES: [u64; 6] = [10, 30, 60, 100, 300, 500];
+    for pause in PAUSES {
+        match fs::rename(source, target) {
+            Err(error) if error.raw_os_error().is_some_and(|it| HELD.contains(&it)) => {
+                // A folder that somebody made there meanwhile must not be replaced.
+                if source.is_dir() && fs::symlink_metadata(target).is_ok() {
+                    return Err(io::ErrorKind::AlreadyExists.into());
+                }
+                std::thread::sleep(Duration::from_millis(pause));
+            }
+            result => return result,
+        }
+    }
+    fs::rename(source, target)
 }
 
 /// Whether both names lead to the same entry because the volume ignores case.
@@ -130,6 +161,32 @@ mod tests {
             assert!(matches!(result, Err(ChangeError::Missing)));
             assert!(!tree.at("new").exists());
         }
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_scanner_that_looks_at_a_new_file_is_waited_for() {
+        use std::os::windows::fs::OpenOptionsExt as _;
+
+        let tree = Tree::new(&["folder/a = 1", "b = 2"]);
+        let path = |name: &str| AbsPath::parse(tree.at(name)).unwrap();
+        for (from, held, to) in [("folder", "folder/a", "moved"), ("b", "b", "c")] {
+            // Others may read it meanwhile, but not move it.
+            let mut options = fs::OpenOptions::new();
+            let file = options
+                .read(true)
+                .share_mode(1)
+                .open(tree.at(held))
+                .unwrap();
+            assert!(fs::rename(tree.at(from), tree.at(to)).is_err());
+            let scanner = std::thread::spawn(move || {
+                std::thread::sleep(std::time::Duration::from_millis(150));
+                drop(file);
+            });
+            rename(&path(from), &path(to)).unwrap();
+            scanner.join().unwrap();
+        }
+        assert_eq!(tree.list(), ["c = 2", "moved/", "moved/a = 1"]);
     }
 
     #[cfg(unix)]
