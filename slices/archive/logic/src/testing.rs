@@ -5,6 +5,7 @@ use std::io::{Cursor, Write as _};
 use onyx_core::ByteSize;
 use onyx_platform::confined::Program;
 use sevenz_rust2::{ArchiveEntry, ArchiveWriter};
+use zip::System;
 use zip::write::SimpleFileOptions;
 
 use crate::look::look_on;
@@ -75,6 +76,8 @@ pub(crate) fn helper_program() -> Program {
 
 pub(crate) fn zip(options: SimpleFileOptions) -> Vec<u8> {
     let mut zip = zip::ZipWriter::new(Cursor::new(Vec::new()));
+    // Otherwise it says on which system the test runs, and Windows has no modes.
+    let options = options.system(System::Unix);
     for (name, content, mode) in things() {
         let options = options.unix_permissions(mode);
         if let Some(content) = content {

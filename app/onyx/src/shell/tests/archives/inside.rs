@@ -58,7 +58,7 @@ async fn enter_looks_inside_and_unpacks_nothing(cx: &mut TestAppContext) {
 
 #[gpui_kit::test]
 async fn what_is_chosen_is_unpacked_beside_the_archive(cx: &mut TestAppContext) {
-    let (tree, window, _shell) = look_into(&zip(THINGS, None), cx).await;
+    let (tree, window, shell) = look_into(&zip(THINGS, None), cx).await;
     wait_for_label(window, "docs", cx);
     press(window, "home", cx);
     click(window, "Extract 1 item", cx);
@@ -69,7 +69,7 @@ async fn what_is_chosen_is_unpacked_beside_the_archive(cx: &mut TestAppContext) 
         "docs/deep/c.txt = 3",
         "to/",
     ];
-    wait_for_others(&tree, &wanted, cx);
+    wait_for_others(&tree, &wanted, &shell, cx);
 }
 
 #[gpui_kit::test]
@@ -87,7 +87,7 @@ async fn what_is_copied_is_unpacked_where_it_is_pasted(cx: &mut TestAppContext) 
     press(window, "home enter", cx);
     wait_for_status(&shell, "0 items", cx);
     press(window, main_key!("v"), cx);
-    wait_for_others(&tree, &["to/", "to/a.txt = 1"], cx);
+    wait_for_others(&tree, &["to/", "to/a.txt = 1"], &shell, cx);
 }
 
 #[gpui_kit::test]

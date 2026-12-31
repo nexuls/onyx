@@ -50,12 +50,21 @@ fn others(tree: &Tree) -> Vec<String> {
 }
 
 #[track_caller]
-fn wait_for_others(tree: &Tree, wanted: &[&str], cx: &mut TestAppContext) {
+fn wait_for_others(tree: &Tree, wanted: &[&str], shell: &Entity<Shell>, cx: &mut TestAppContext) {
     let start = Instant::now();
     while others(tree) != wanted {
         cx.run_until_parked();
         let in_time = start.elapsed() < Duration::from_secs(10);
-        assert!(in_time, "{:?}", others(tree));
+        assert!(
+            in_time,
+            "{:?}, {}",
+            others(tree),
+            cx.update(|cx| {
+                let transfers = shell.read(cx).transfers.read(cx);
+                let is_busy = transfers.is_busy();
+                format!("busy: {is_busy}, trouble: {:?}", transfers.troubles())
+            })
+        );
         std::thread::sleep(Duration::from_millis(2));
     }
 }
@@ -76,7 +85,7 @@ async fn an_archive_is_unpacked_beside_itself_and_that_is_undone(cx: &mut TestAp
         "photos/docs/",
         "photos/docs/b.txt = 2",
     ];
-    wait_for_others(&tree, &wanted, cx);
+    wait_for_others(&tree, &wanted, &shell, cx);
     let start = Instant::now();
     while cx.update(|cx| shell.read(cx).transfers.read(cx).is_busy()) {
         cx.run_until_parked();
@@ -86,7 +95,7 @@ async fn an_archive_is_unpacked_beside_itself_and_that_is_undone(cx: &mut TestAp
     #[cfg(target_os = "linux")]
     {
         press(window, main_key!("z"), cx);
-        wait_for_others(&tree, &[], cx);
+        wait_for_others(&tree, &[], &shell, cx);
     }
 }
 
@@ -105,7 +114,7 @@ async fn a_password_is_asked_for(cx: &mut TestAppContext) {
     wait_for_label(window, "This password is wrong.", cx);
     press(window, "r i g h t", cx);
     click(window, "Extract", cx);
-    wait_for_others(&tree, &["a.txt = 1"], cx);
+    wait_for_others(&tree, &["a.txt = 1"], &shell, cx);
 }
 
 #[gpui_kit::test]

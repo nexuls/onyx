@@ -157,6 +157,10 @@ mod tests {
             ("...", "..."),
             ("a/..b", "a/..b"),
         ] {
+            // Windows has no names that end with a dot.
+            if cfg!(windows) && name == "..." {
+                continue;
+            }
             let path = ArchivePath::parse(name.as_bytes()).unwrap();
             assert_eq!(path.to_string(), wanted);
         }

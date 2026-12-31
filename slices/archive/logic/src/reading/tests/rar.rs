@@ -40,8 +40,14 @@ fn old_rars_have_folders_too() {
         let mut rar = kind.empty();
         rar.add_bytes(b"a\\b".into(), b"abc".into(), None, None)
             .unwrap();
-        let entries = list(&rar.to_bytes().unwrap()).unwrap().entries;
-        assert_eq!(entries[0].path.names().len(), wanted, "{kind:?}");
+        let contents = list(&rar.to_bytes().unwrap()).unwrap();
+        if cfg!(windows) && wanted == 1 {
+            // It cannot have such a name there, and must not become a folder either.
+            assert_eq!(contents.left_out[0].why, NameError::Strange);
+            continue;
+        }
+        let names = contents.entries[0].path.names();
+        assert_eq!(names.len(), wanted, "{kind:?}");
     }
 }
 

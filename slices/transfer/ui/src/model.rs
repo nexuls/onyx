@@ -138,6 +138,15 @@ impl TransferModel {
         !self.jobs.is_empty()
     }
 
+    /// For tests of other crates: the words about everything that went wrong lately.
+    #[cfg(feature = "test-support")]
+    #[must_use]
+    pub fn troubles(&self) -> Vec<&str> {
+        let troubles = self.told.iter().filter(|notice| notice.trouble);
+        let lines = troubles.flat_map(|notice| &notice.lines);
+        lines.map(String::as_str).collect()
+    }
+
     /// Begins to work on a request.
     pub fn run(&mut self, request: Request, cx: &mut Context<Self>) {
         let title = Title::of(&request);
