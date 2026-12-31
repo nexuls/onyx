@@ -122,6 +122,25 @@ pub fn sweep_temporary(folder: &Path, prefix: &str, unused: Duration) {
     }
 }
 
+/// Protects a file that Onyx has made from being written, and lets only its owner read it.
+/// It is a copy that is thrown away, so changes would be lost.
+///
+/// # Errors
+///
+/// Fails when there is no such file, or the system refuses.
+pub fn protect(file: &AbsPath) -> io::Result<()> {
+    let metadata = file.as_path().symlink_metadata()?;
+    if !metadata.is_file() {
+        return Err(io::ErrorKind::InvalidInput.into());
+    }
+    let mut permissions = metadata.permissions();
+    #[cfg(unix)]
+    std::os::unix::fs::PermissionsExt::set_mode(&mut permissions, 0o400);
+    #[cfg(not(unix))]
+    permissions.set_readonly(true);
+    std::fs::set_permissions(file.as_path(), permissions)
+}
+
 /// Keeps a copy of a file under a new name before it gets replaced, and returns
 /// that name. Used for files that Onyx could not understand.
 ///
