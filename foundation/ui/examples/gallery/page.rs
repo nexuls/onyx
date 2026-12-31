@@ -8,7 +8,7 @@ use onyx_ui::components::{EntryRow, FileIcon, PageTab, PageTabs, VeinBand};
 use onyx_ui::tokens::{Color, Palette, Vein, radius, space};
 use onyx_ui::{ActiveStrata as _, Logo, ToHsla as _, logo};
 
-use crate::controls::{controls, settings};
+use crate::controls::{controls, question, settings};
 
 /// The view that shows everything.
 pub(crate) struct Gallery;
@@ -35,6 +35,11 @@ impl Render for Gallery {
             )
             .child(columns().child(rows(&palette)).child(controls(&palette)))
             .child(section("Tabs", &palette).flex_none().child(tabs(&palette)))
+            .child(
+                section("Questions", &palette)
+                    .flex_none()
+                    .child(question(&palette)),
+            )
             .child(
                 section("Settings", &palette)
                     .flex_none()

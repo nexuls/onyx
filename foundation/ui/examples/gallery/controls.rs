@@ -9,7 +9,7 @@ use onyx_core::{ByteSize, Capacity};
 use onyx_ui::ToHsla as _;
 use onyx_ui::components::{
     Available as _, CapacityBar, FittedRow, KeyCaps, Loader, ResizeHandle, Room, Segments,
-    SettingsGroup, SettingsRow, Stepper, icon_button, word_button,
+    SettingsGroup, SettingsRow, Stepper, icon_button, question, word_button,
 };
 use onyx_ui::tokens::{Density, Palette, RowSizes as _, Vein, radius, space};
 
@@ -101,6 +101,19 @@ fn buttons(room: Room) -> impl IntoElement {
         .child(word_button("rename", "Rename", room))
         .child(word_button("trash", "Delete", room).danger())
         .child(word_button("restore", "Put back", room).available(false))
+}
+
+/// The card over the dimmed window, which the app gives its background.
+pub(crate) fn question(palette: &Palette) -> impl IntoElement {
+    let answer = |id, words| word_button(id, words, Room::Open);
+    let card = question::card("question", "A question?".into())
+        .child("What the answers mean, in a sentence or two.")
+        .child(
+            question::answers()
+                .child(answer("question-no", "Cancel"))
+                .child(answer("question-yes", "Go on").primary()),
+        );
+    sheet(palette).p_0().w(px(420.0)).child(card)
 }
 
 pub(crate) fn settings(palette: &Palette) -> impl IntoElement {

@@ -1,15 +1,16 @@
 //! What the questions on a card have in common.
 //!
-//! They stand over the dimmed window, see `shell/dialog.rs`. Each says in its title what
+//! They stand over the dimmed window, where the app puts them. Each says in its title what
 //! it is about, and puts the answers at the end.
 
+use crate::tokens::space;
 use gpui_kit::prelude::*;
 use gpui_kit::{Div, FontWeight, Role, SharedString, Stateful, div};
-use onyx_ui::tokens::space;
 
 /// A card with its question. The rest goes below that. Tests find it once it has
 /// `test_support`, which would hide what kind of element it is.
-pub(crate) fn card(id: &'static str, title: SharedString) -> Stateful<Div> {
+#[must_use]
+pub fn card(id: &'static str, title: SharedString) -> Stateful<Div> {
     div()
         .id(id)
         .role(Role::AlertDialog)
@@ -28,6 +29,7 @@ pub(crate) fn card(id: &'static str, title: SharedString) -> Stateful<Div> {
 }
 
 /// The place for the answers, the harmless one first.
-pub(crate) fn answers() -> Div {
+#[must_use]
+pub fn answers() -> Div {
     div().flex().flex_wrap().gap(space::SMALL).justify_end()
 }

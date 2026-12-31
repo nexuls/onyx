@@ -10,11 +10,9 @@ use gpui_kit::component::{FocusTrapElement as _, Icon, Sizable as _};
 use gpui_kit::prelude::*;
 use gpui_kit::{App, Context, EventEmitter, FocusHandle, KeyBinding};
 use gpui_kit::{SharedString, Window, actions, div};
-use onyx_ui::components::{Room, word_button};
+use onyx_ui::components::{Room, question, word_button};
 use onyx_ui::tokens::{space, text};
 use onyx_ui::{ActiveStrata as _, Shortcut, ShortcutGroup, ToHsla as _};
-
-use crate::question;
 
 const CONTEXT: &str = "ClosingQuestion";
 /// More names than this are counted, not listed.

@@ -12,11 +12,9 @@ use gpui_kit::{
 };
 use onyx_git::{Amendment, BranchDeletion, Commit, Stash, Unanswered};
 use onyx_git_ui::Question;
-use onyx_ui::components::{Room, word_button};
+use onyx_ui::components::{Room, question, word_button};
 use onyx_ui::tokens::space;
 use onyx_ui::{ActiveStrata as _, Shortcut, ShortcutGroup, ToHsla as _};
-
-use crate::question;
 
 const CONTEXT: &str = "GitDoubt";
 /// More names than this are counted, not listed.

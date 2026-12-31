@@ -14,6 +14,7 @@ mod key_caps;
 mod loader;
 mod mark_letter;
 mod page_tabs;
+pub mod question;
 mod resize_handle;
 mod seen_bar;
 mod segments;

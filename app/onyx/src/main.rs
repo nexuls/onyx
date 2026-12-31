@@ -17,7 +17,6 @@ mod log_lines;
 mod memory;
 mod menu;
 mod own_app;
-mod question;
 mod reader;
 mod settings;
 mod sharing;

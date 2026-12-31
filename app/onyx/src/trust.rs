@@ -15,11 +15,9 @@ use gpui_kit::{
     px,
 };
 use onyx_git::Programs;
-use onyx_ui::components::{Room, word_button};
+use onyx_ui::components::{Room, question, word_button};
 use onyx_ui::tokens::{radius, space, text};
 use onyx_ui::{ActiveStrata as _, Shortcut, ShortcutGroup, ToHsla as _};
-
-use crate::question;
 
 const CONTEXT: &str = "TrustQuestion";
 

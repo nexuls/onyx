@@ -16,10 +16,8 @@ use gpui_kit::{
 };
 use onyx_core::{AbsPath, DormantVolume};
 use onyx_places::{DriveError, DriveService, Passphrase};
-use onyx_ui::components::{Available as _, Room, word_button};
+use onyx_ui::components::{Available as _, Room, question, word_button};
 use onyx_ui::{ActiveStrata as _, Shortcut, ShortcutGroup, ToHsla as _};
-
-use crate::question;
 
 const CONTEXT: &str = "Unlock";
 
