@@ -83,6 +83,8 @@ fn fill(folder: &Path) -> Result<()> {
     // Two texts, and one behind the password "right".
     write("gift.zip", include_bytes!("tours/gift.zip"))?;
     write("locked.7z", include_bytes!("tours/locked.7z"))?;
+    // Two texts, packed together.
+    write("solid.rar", include_bytes!("tours/solid.rar"))?;
     write("broken.docx", b"PK\x03\x04no")?;
     write("broken.mp4", b"\0\0\0\x18ftypmp42")?;
     write("broken.svg", b"<svg><g></svg>")?;

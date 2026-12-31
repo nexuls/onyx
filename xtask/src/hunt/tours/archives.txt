@@ -14,6 +14,18 @@ gone gift
 exists gift.zip
 wait 1500
 
+# RAR is only read.
+type solid
+wait 1500
+key secondary-shift-e
+exists solid/first.txt
+exists solid/second.txt
+wait 500
+key secondary-z
+gone solid
+exists solid.rar
+wait 1500
+
 # The password is asked for until it fits.
 type locked
 wait 1500
