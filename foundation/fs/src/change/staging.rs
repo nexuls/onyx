@@ -1,7 +1,7 @@
-//! [`Staging`]: a folder in which another program can finish files before they are seen.
+//! [`Staging`]: a folder in which files can be finished before they are seen.
 //!
-//! A program that writes straight to the place of the user leaves half a file there when
-//! the drive is full or it is stopped. From here only what is complete gets its name.
+//! Whoever writes straight to the place of the user leaves half a file there when the
+//! drive is full or it is stopped. From here only what is complete gets its name.
 
 use onyx_core::AbsPath;
 
@@ -17,15 +17,15 @@ pub struct Staging {
 }
 
 impl Staging {
-    /// Makes one in a folder that the user does not look at. It should be on the volume
-    /// where the files go, or they have to be copied.
+    /// Makes one in a folder, under a hidden name. It should be on the volume where the
+    /// files go, or they have to be copied. Nobody else may look into it.
     ///
     /// # Errors
     ///
     /// Fails when the system refuses.
     pub fn inside(folder: &AbsPath) -> Result<Self, ChangeError> {
         let made = tempfile::Builder::new()
-            .prefix("onyx-")
+            .prefix(".onyx-")
             .tempdir_in(folder.as_path())?;
         let path = AbsPath::parse(made.path()).map_err(|_| ChangeError::Missing)?;
         Ok(Self {
@@ -34,7 +34,7 @@ impl Staging {
         })
     }
 
-    /// Where the other program writes.
+    /// Where to write.
     #[must_use]
     pub const fn path(&self) -> &AbsPath {
         &self.path
@@ -61,6 +61,40 @@ impl Staging {
             }
         }
         result
+    }
+}
+
+/// Folders that lock out their owner would stay, with all that is in them.
+#[cfg(unix)]
+impl Drop for Staging {
+    fn drop(&mut self) {
+        unlock(self.path.as_path());
+    }
+}
+
+/// Lets the owner into a folder and all those in it. Links are not followed.
+#[cfg(unix)]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "only for folders that are about to go"
+)]
+fn unlock(folder: &std::path::Path) {
+    use std::os::unix::fs::PermissionsExt as _;
+
+    let mut pending = vec![folder.to_owned()];
+    while let Some(folder) = pending.pop() {
+        // Whatever fails here shows as a folder that stays, and loses nothing.
+        let Ok(metadata) = folder.symlink_metadata() else {
+            continue;
+        };
+        let mode = metadata.permissions().mode();
+        if mode & 0o700 != 0o700 {
+            let open = std::fs::Permissions::from_mode(mode | 0o700);
+            let _ = std::fs::set_permissions(&folder, open);
+        }
+        let inside = std::fs::read_dir(&folder).into_iter().flatten().flatten();
+        let folders = inside.filter(|entry| entry.file_type().is_ok_and(|kind| kind.is_dir()));
+        pending.extend(folders.map(|entry| entry.path()));
     }
 }
 
@@ -169,6 +203,24 @@ mod tests {
         assert!(matches!(result, Err(ChangeError::Exists)), "{result:?}");
         drop(staging);
         assert_eq!(tree.list(), before);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn locked_folders_do_not_stay() {
+        let tree = Tree::new(&["own/", "elsewhere/"]);
+        tree.chmod("elsewhere", 0o500);
+        let staging = staging(&AbsPath::parse(tree.at("own")).unwrap());
+        let name = staging.path().name().unwrap();
+        let inside = format!("own/{}/in", name.display());
+        tree.link(&format!("{inside}/link"), "../../../elsewhere");
+        tree.chmod(&format!("{inside}/deep"), 0);
+        tree.chmod(&inside, 0o500);
+        drop(staging);
+        assert_eq!(tree.list(), ["elsewhere/", "own/"]);
+        // What a link leads to is not ours.
+        let metadata = std::fs::metadata(tree.at("elsewhere")).unwrap();
+        assert!(metadata.permissions().readonly());
     }
 
     #[test]
