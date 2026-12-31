@@ -3,7 +3,7 @@
 **Goal:** unpack, look into and make archives without another program, and without an archive from anywhere being able to do harm.
 **Features:** ARC-01 to ARC-05, the archive half of PRV-10, and PRV-16
 
-**Status:** the prototypes are done, see [0027](../decisions/0027-archives.md). Archives are extracted, also with passwords. The user has [decided](#decided-by-the-user) what was open.
+**Status:** the prototypes are done, see [0027](../decisions/0027-archives.md). Archives are extracted and made, also with passwords. The user has [decided](#decided-by-the-user) what was open.
 
 ## Exit criteria
 
@@ -12,8 +12,8 @@
 - [x] Stopping, a full drive or a crash leaves nothing under a final name
 - [x] An archive made to write outside of its folder, or to fill the drive, does neither, and what was left out is named
 - [x] A damaged archive gives what is whole, and names what is not
-- [ ] "Compress…" makes zip, tar.zst, tar.gz and 7z that `unzip`, `tar` and `7z` read
-- [ ] An archive with a password is unpacked and made
+- [x] "Compress…" makes zip, tar.zst, tar.gz and 7z that `unzip`, `tar` and `7z` read
+- [x] An archive with a password is unpacked and made
 - [ ] An archive opens in a tab. One file in it is looked at or taken out without unpacking the rest
 - [ ] An APK, an AppImage and a Windows program show their own icon in the list, the grid and the sidebar
 - [x] A helper that breaks down costs its job, and nothing else
@@ -118,6 +118,8 @@ Done on 2026-12-31, together with task 5.
 - Zip (AES and the old kind) and 7z, also when even the names are locked. A wrong password asks again. It is kept nowhere.
 
 ### 6. Compressing (ARC-02, ARC-04)
+
+Done on 2026-12-31.
 
 - The card and four formats. Links stay links. Files that changed while they were read are named, and the new archive never contains itself.
 - With a password: AES-256. The card says that a zip still shows its names, and 7z hides them.

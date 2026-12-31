@@ -96,7 +96,7 @@ The other tasks are in the plan.
 
 ## Next as well: [M8 archives](../plans/m8-archives.md)
 
-Archives are extracted from the menu, also with passwords. **Next step:** the card and the writer for new archives, [task 6](../plans/m8-archives.md#6-compressing-arc-02-arc-04).
+Archives are extracted and made from the menu, also with passwords. **Next step:** the tab that looks inside, [task 7](../plans/m8-archives.md#7-looking-inside-arc-03-prv-10).
 
 - [x] 1. Prototypes: a helper with a pipe is fast enough, [0027](../decisions/0027-archives.md)
 - [x] 2. Reading

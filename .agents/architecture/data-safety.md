@@ -86,6 +86,14 @@ It can come from anybody, so `unpack.rs` in the archive slice believes nothing o
 - **Size:** above 10 GB and 200 times the archive the user is asked once. 1 GB, or a twentieth of a small drive, always stays free.
 - What was left out is named in the report. Bits that run a program as somebody else are dropped, and on Windows files get the mark of the web from their archive.
 
+### What goes into an archive
+
+The user may delete the originals afterwards, so a gap must never be silent.
+
+- A file that cannot be read, that became shorter or that changed while it was read is named in the report. It does not cost the others.
+- Links stay links. The folder in which the archive is made is left out, so an archive never contains itself.
+- Names that are no text are kept in tar. Zip and 7z cannot hold them, so the report names those that were changed.
+
 ## Branches and stash
 
 - Git refuses to switch if a changed file would be overwritten. We never force it.

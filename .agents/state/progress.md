@@ -8,6 +8,14 @@ Newest entry first. Each entry says what changed, how it was checked, and what w
 
 ## Log
 
+### 2026-12-31: Archives are made
+
+- **"Compress…"** (ARC-02) is in the menu of all files, in Onyx and Geode. A card asks for name, format (zip, tar.zst, tar.gz, 7z), strength and password (ARC-04), and says what each choice means.
+- **`onyx-archive::pack`** runs in the app without a helper, since it only reads files of the user. Files that change, vanish or cannot be read are named and do not cost the others.
+- **7z packs up to 128 small files or 64 MB together.** That makes them much smaller, and one file can still be taken out quickly.
+- **Checked:** `cargo xtask check`, Clippy for Windows, both themes, and the tour in the running app. The same tree comes out again in each format, with and without a password, with our reader and with `unzip`, `tar` and `7z`.
+- **Not checked yet:** opening the archives on Windows and macOS, files above 4 GB in a zip.
+
 ### 2026-12-31: Archives are extracted
 
 - **"Extract here" and "Extract to a new folder"** (ARC-01) are in the menu of archives, in Onyx and Geode, for several at once. Progress, stop, questions and undo are those of every other job.
