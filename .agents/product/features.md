@@ -221,7 +221,7 @@ Planned in [M12](../plans/m12-shared-pdf.md), after M11. The first two are usefu
 | ARC-01 | Extract zip, tar (gz, xz, zst, bz2) and 7z | M8 | planned |
 | ARC-02 | Create zip, tar.zst, tar.gz and 7z | M8 | planned |
 | ARC-03 | Browse inside an archive like a folder | M8 | planned |
-| ARC-04 | Password-protected zip and 7z | M8 | planned |
+| ARC-04 | Password-protected zip and 7z | M8 | building |
 | ARC-05 | Extract RAR | M8 | planned |
 
 ## Search (`search`)

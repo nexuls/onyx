@@ -16,6 +16,7 @@ The UI thread draws and reacts. Everything that can wait on a disk, network or l
 | Pictures of files | three threads of `Previews` in `onyx-preview`, each with a helper process ([0013](../decisions/0013-decoding-process.md)); one serves only files that were opened | thumbnails, previews |
 | Details of a file, the beginning of a text, what is in a folder | a thread of their own for as long as they are read; details come from a helper process | preview sidebar, properties |
 | A film or song | one thread for each stream (pictures, sound, words of subtitles) that reads from an `ffmpeg`, and one for the loudspeaker while there is one to feed; the queues between them are short, so `ffmpeg` waits by itself | the player |
+| An archive | a helper process for each reading (`Stream`), and a short thread that takes its pieces from the pipe; at most four pieces wait | list, unpack |
 | Blocking I/O, short | shared I/O pool (not built yet, planned with M3) | read properties |
 | Blocking I/O, long | a job from `onyx-jobs`, with its own thread | copy, delete, checksum, extract, search |
 

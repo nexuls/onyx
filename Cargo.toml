@@ -18,6 +18,7 @@ onyx-apps = { path = "slices/apps/logic" }
 onyx-apps-ui = { path = "slices/apps/ui" }
 onyx-appearance = { path = "slices/appearance/logic" }
 onyx-appearance-ui = { path = "slices/appearance/ui" }
+onyx-archive = { path = "slices/archive/logic" }
 onyx-browse = { path = "slices/browse/logic" }
 onyx-browse-ui = { path = "slices/browse/ui" }
 onyx-core = { path = "foundation/core" }
@@ -66,13 +67,16 @@ arboard = { version = "3.7.0", default-features = false }
 async-channel = "2.5.0"
 aws-lc-rs = "1.20.0"
 blake3 = { version = "1.8.9", features = ["pure"] }
+bzip2 = "0.6.1"
 calamine = "0.41.0"
 cargo_metadata = "0.23.1"
 chardetng = "1.0.0"
 cpal = "0.18.2"
 csv = "1.4.0"
 data-url = "0.3.2"
+encoding_rs = "0.8.44"
 env_logger = "0.11.13"
+flate2 = { version = "1.1.11", default-features = false, features = ["zlib-rs"] }
 futures-lite = "2.6"
 hayro = "0.10.0"
 image = { version = "0.25.10", default-features = false, features = ["bmp", "gif", "ico", "jpeg", "png", "tiff", "webp"] }
@@ -84,6 +88,7 @@ libc = "0.2"
 lofty = { version = "0.26.0", default-features = false, features = ["id3v2_compression_support"] }
 log = "0.4.35"
 lopdf = { version = "0.48.0", default-features = false }
+lzma-rust2 = { version = "0.27.0", default-features = false, features = ["encoder", "optimization", "std", "xz"] }
 md-5 = "0.11.0"
 mio = { version = "1.2.6", features = ["net", "os-poll"] }
 nom-exif = { version = "3.8.2", default-features = false }
@@ -101,10 +106,13 @@ rustls-native-certs = "0.8.5"
 seccompiler = "0.5.0"
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
+sevenz-rust2 = { version = "0.30.0", default-features = false, features = ["aes256", "bzip2", "compress", "deflate", "ppmd", "zstd"] }
 sha2 = "0.11.3"
 str0m = { version = "0.26.0", default-features = false, features = ["aws-lc-rs"] }
 syntect = { version = "5.3.0", default-features = false, features = ["parsing"] }
 sysinfo = { version = "0.40.5", default-features = false, features = ["disk"] }
+# Not older: 0.4.46 has fixes that matter for archives from anywhere.
+tar = { version = "0.4.47", default-features = false }
 tempfile = "3.27.0"
 thiserror = "2.0.24"
 trash = { version = "5.4.2", default-features = false, features = ["coinit_apartmentthreaded"] }
@@ -113,6 +121,7 @@ two-face = { version = "0.4.5", default-features = false, features = ["syntect-f
 wl-clipboard-rs = "0.9.5"
 zbus = "6.8.0"
 zip = { version = "9.10.1", default-features = false, features = ["deflate-flate2"] }
+zstd = { version = "0.14.6", default-features = false }
 
 [workspace.lints.rust]
 unsafe_code = "deny" # only onyx-fs and onyx-platform may opt in, per module

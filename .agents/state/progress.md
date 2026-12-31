@@ -8,6 +8,15 @@ Newest entry first. Each entry says what changed, how it was checked, and what w
 
 ## Log
 
+### 2026-12-30: Archives can be read
+
+- **New slice `archive`,** only its logic: `Reading` gives what is in a zip, 7z, tar or single packed file, piece by piece, and `Contents` keeps the list. Passwords work as well (the reading half of ARC-04). Nothing in the app uses it yet, and nothing is written to the disk.
+- **`Stream`** in `onyx-platform::confined` is an answer of a helper in pieces, for each system the same way. The request goes through a pipe, so no other program sees a password.
+- **Everything the helper says is checked:** names, the order of messages, and that no file is longer than it was said to be.
+- **Checked:** the same tree in 7 formats gives the same list and content. Real archives of up to 953 MB have as many files, folders and links as `bsdtar` says. Zips and 7z of the program `7z` with passwords open with the right one only. Time with the lock and all checks: 1.4 s for the 953 MB, without writing.
+- **Also checked:** `cargo xtask check`, and Clippy for Windows. `bzip2-1.0.6` is a new license in `deny.toml`; `cargo deny` is not installed here, so CI has to confirm it.
+- **Not checked yet:** running on Windows, very old tars, and zips with names in old encodings from a real computer.
+
 ### 2026-12-30: Archives are planned
 
 - **[M8](../plans/m8-archives.md) has a plan.** A locked helper unpacks into a pipe, the app checks names and writes, and `transfer` gives the final names, so questions and undo are the usual ones.

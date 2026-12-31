@@ -69,6 +69,9 @@ fn main() {
     if onyx_properties::is_helper() {
         return onyx_properties::serve();
     }
+    if onyx_archive::is_helper() {
+        return onyx_archive::serve();
+    }
 
     log_lines::init();
 

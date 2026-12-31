@@ -24,6 +24,7 @@ allow = [
     "Unicode-3.0",
     "Unlicense",
     "Zlib",
+    "bzip2-1.0.6", # as permissive as BSD; for libbz2-rs-sys
 ]
 private = { ignore = true }
 

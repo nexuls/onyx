@@ -3,7 +3,7 @@
 **Goal:** unpack, look into and make archives without another program, and without an archive from anywhere being able to do harm.
 **Features:** ARC-01 to ARC-05, the archive half of PRV-10, and PRV-16
 
-**Status:** the prototypes are done, see [0027](../decisions/0027-archives.md). Nothing of the app is built. The user has [decided](#decided-by-the-user) what was open.
+**Status:** the prototypes are done, see [0027](../decisions/0027-archives.md). Archives can be read, but nothing in the app shows it yet. The user has [decided](#decided-by-the-user) what was open.
 
 ## Exit criteria
 
@@ -89,6 +89,8 @@ Done on 2026-12-30, with archives of up to 1 GB.
 - **Icons:** the one of an AppImage was found and read in 0.2 ms. For an APK, see [task 8](#8-icons-of-apps-prv-16).
 
 ### 2. Reading
+
+Done on 2026-12-30. The reading of passwords from task 5 came along.
 
 - A streaming answer in `onyx-platform::confined`, on Linux and in the portable form. A password goes through a pipe, never through the environment.
 - Logic of `archive`: `ArchivePath`, `Entry`, and the format, told by content and not by name.

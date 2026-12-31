@@ -79,7 +79,7 @@ Example: the user drops three files on a folder.
 | File watching | `notify` | planned |
 | Drives on Linux | UDisks2 over D-Bus (`zbus`) | in use, [0012](../decisions/0012-udisks2.md) |
 | Checksums | `blake3`, and `sha2` and `md-5` of RustCrypto | in use |
-| Archives | `zip`, `tar` with codecs, `sevenz-rust2` | planned |
+| Archives | `zip`, `tar` with codecs, `sevenz-rust2`, in a process of its own | in use for reading, [0027](../decisions/0027-archives.md) |
 | Text editor | the code editor of `gpui-kit`, with `syntect` for the colours | in use |
 | Terminal | `alacritty_terminal` | decided, [0009](../decisions/0009-terminal-engine.md) |
 | Git | the installed `git` program | decided, [0011](../decisions/0011-installed-git.md) |

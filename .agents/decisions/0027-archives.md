@@ -26,7 +26,7 @@ Prototype in release mode, on Linux, with files written to memory (`/tmp`). It h
 | tar.xz, 415 MB, only read (one run) | 5.16 s | 5.26 s |
 | tar.zst, 953 MB, only read (two runs) | 1.03 to 1.04 s | 1.28 to 1.30 s |
 
-The pipe costs time, but decoding and writing then happen at once, which makes up for it. For comparison, `bsdtar` took 1.49 s for the tar.zst, and `7z` 0.86 s for the 7z. The helper used 6 MB for zst, 68 MB for xz, and 230 MB for a 7z with a dictionary of 64 MB.
+The pipe costs time, but decoding and writing then happen at once, which makes up for it. For comparison, `bsdtar` took 1.49 s for the tar.zst, and `7z` 0.86 s for the 7z. With the lock and all checks of names, only reading the tar.zst took 1.39 and 1.43 s later that day. The helper used 6 MB for zst, 68 MB for xz, and 230 MB for a 7z with a dictionary of 64 MB.
 
 ## Consequences
 

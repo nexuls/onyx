@@ -23,6 +23,7 @@ onyx-apps.workspace = true
 onyx-apps-ui.workspace = true
 onyx-appearance.workspace = true
 onyx-appearance-ui.workspace = true
+onyx-archive.workspace = true
 onyx-browse.workspace = true
 onyx-browse-ui.workspace = true
 onyx-core.workspace = true
