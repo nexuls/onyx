@@ -45,6 +45,7 @@ fn describe(folders: &Workspace<TabContent>) -> Vec<(String, crate::Area)> {
                 TabContent::File(path) => ("file:", path),
                 TabContent::Viewed(path) => ("viewed:", path),
                 TabContent::Played(path) => ("played:", path),
+                TabContent::Archive(path) => ("archive:", path),
                 TabContent::Terminal(path) => ("terminal:", path),
                 TabContent::Start(path) => ("start:", path),
                 TabContent::Visit(path) => ("visit:", path),

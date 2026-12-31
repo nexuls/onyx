@@ -18,6 +18,8 @@ pub enum TabContent {
     Viewed(AbsPath),
     /// A film or a song.
     Played(AbsPath),
+    /// What is in an archive.
+    Archive(AbsPath),
     /// A shell that starts in a folder.
     Terminal(AbsPath),
     /// What Geode shows of a folder before anything is open in it.
@@ -54,6 +56,7 @@ pub enum TabContent {
 const FILE: &str = "file";
 const VIEWED: &str = "viewed";
 const PLAYED: &str = "played";
+const ARCHIVE: &str = "archive";
 const TERMINAL: &str = "terminal";
 const START: &str = "start";
 const REPOSITORY: &str = "repository";
@@ -88,6 +91,7 @@ impl TabContent {
             Self::File(path)
             | Self::Viewed(path)
             | Self::Played(path)
+            | Self::Archive(path)
             | Self::FileHistory(path) => path.parent().unwrap_or_else(|| path.clone()),
         }
     }
@@ -105,6 +109,7 @@ impl TabContent {
             Self::File(path) => json!({ FILE: path_to_text(path) }),
             Self::Viewed(path) => json!({ VIEWED: path_to_text(path) }),
             Self::Played(path) => json!({ PLAYED: path_to_text(path) }),
+            Self::Archive(path) => json!({ ARCHIVE: path_to_text(path) }),
             Self::Terminal(path) => json!({ TERMINAL: path_to_text(path) }),
             Self::Start(path) => json!({ START: path_to_text(path) }),
             Self::Repository(path) => json!({ REPOSITORY: path_to_text(path) }),
@@ -141,6 +146,7 @@ impl TabContent {
             .or_else(|| path(json.get(FILE)?).map(Self::File))
             .or_else(|| path(json.get(VIEWED)?).map(Self::Viewed))
             .or_else(|| path(json.get(PLAYED)?).map(Self::Played))
+            .or_else(|| path(json.get(ARCHIVE)?).map(Self::Archive))
             .or_else(|| path(json.get(TERMINAL)?).map(Self::Terminal))
             .or_else(|| path(json.get(START)?).map(Self::Start))
             .or_else(|| path(json.get(REPOSITORY)?).map(Self::Repository))
@@ -163,6 +169,7 @@ mod tests {
             TabContent::File(path.clone()),
             TabContent::Viewed(path.clone()),
             TabContent::Played(path.clone()),
+            TabContent::Archive(path.clone()),
             TabContent::Terminal(path.clone()),
             TabContent::Start(path.clone()),
             TabContent::Repository(path.clone()),
