@@ -255,7 +255,7 @@ Planned in [M12](../plans/m12-shared-pdf.md), after M11. The first two are usefu
 | APP-16 | Icons per file type from the pack, not only per category (Linux) | M1 | done |
 | APP-17 | Use the interface font of the system | M9 | planned |
 | APP-18 | List of all keyboard shortcuts, read from the keys in use | M1 | done |
-| APP-19 | A line at the bottom of the sidebar: jobs, what plays, free space, light and dark, shortcuts | M9 | done |
+| APP-19 | At the bottom of the sidebar: jobs, what plays, free space, and below them buttons that the user arranges or hides, if wanted for Geode apart | M9 | done |
 | APP-20 | Themes with a light and a dark side, an accent colour, and fonts of the user's choice | M9 | done |
 | APP-21 | Update from inside the app, also to test versions | M10 | in progress |
 
