@@ -9,7 +9,7 @@ use gpui_kit::prelude::*;
 use gpui_kit::{Context, Entity, WeakEntity, Window};
 use onyx_apps_ui::OpenWith;
 use onyx_archive::sounds_like_archive;
-use onyx_archive_ui::{ExtractHere, ExtractToFolder};
+use onyx_archive_ui::{Compress, ExtractHere, ExtractToFolder};
 use onyx_browse_ui::{BrowseView, Open, OpenInNewTab, QuickPreview, Refresh, Rename, SelectAll};
 use onyx_core::{AbsPath, NonEmpty};
 use onyx_editor_ui::EditText;
@@ -93,6 +93,7 @@ pub(crate) fn fill_tree(
                 .command("Paste", paste, Paste)
                 .command("Duplicate", IconName::CopyPlus, Duplicate)
                 .command("Rename", IconName::TextCursorInput, RenameLine)
+                .map(with_compressing)
                 .separator()
                 .command("Move to the trash", IconName::Trash, MoveToTrash)
                 .risky_command("Delete for good…", IconName::Shredder, DeleteForGood)
@@ -126,6 +127,10 @@ fn with_extracting(menu: PopupMenu) -> PopupMenu {
     menu.command("Extract here", IconName::PackageOpen, ExtractHere)
         .command(folder, IconName::FolderInput, ExtractToFolder)
         .separator()
+}
+
+fn with_compressing(menu: PopupMenu) -> PopupMenu {
+    menu.command("Compress…", IconName::Package, Compress)
 }
 
 /// What matters about a folder that is chosen alone.
@@ -204,6 +209,7 @@ fn about_items(menu: PopupMenu, count: usize, kind: Chosen) -> PopupMenu {
     .when(count == 1, |menu| {
         menu.command("Rename", IconName::TextCursorInput, Rename)
     })
+    .map(with_compressing)
     .separator()
     .command("Move to the trash", IconName::Trash, MoveToTrash)
     .risky_command("Delete for good…", IconName::Shredder, DeleteForGood)

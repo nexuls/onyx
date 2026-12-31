@@ -56,6 +56,7 @@ pub(super) fn are_listed(shell: &Shell, cx: &App) -> bool {
             | Content::Doubt(_)
             | Content::Unlock(_)
             | Content::Archive(_)
+            | Content::Compress(_)
             | Content::Properties(_),
         )
         | None => false,

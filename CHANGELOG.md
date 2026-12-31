@@ -7,6 +7,7 @@ A release adds the new features and fixes from the commits by itself, see
 ## Unreleased
 
 - Archives can be extracted from the menu: zip, 7z, and tar with gz, xz, zst or bz2, also with a password.
+- "Compress…" in the menu makes zip, tar.zst, tar.gz and 7z, with a password if you like.
 
 ## 0.1.0 (2026-12-30)
 

@@ -6,7 +6,7 @@
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, Context, Entity, MouseButton, Pixels, Subscription, Window, div, px};
 use onyx_apps_ui::AppsView;
-use onyx_archive_ui::AskView;
+use onyx_archive_ui::{AskView, CompressView};
 use onyx_preview_ui::ViewerView;
 use onyx_properties_ui::PropertiesView;
 use onyx_transfer::Request;
@@ -42,6 +42,7 @@ pub(super) enum Content {
     Doubt(Entity<DoubtView>),
     Unlock(Entity<UnlockView>),
     Archive(Entity<AskView>),
+    Compress(Entity<CompressView>),
 }
 
 impl Content {
@@ -60,6 +61,7 @@ impl Content {
             Self::Doubt(view) => view.update(cx, |view, cx| view.focus(window, cx)),
             Self::Unlock(view) => view.update(cx, |view, cx| view.focus(window, cx)),
             Self::Archive(view) => view.update(cx, |view, cx| view.focus(window, cx)),
+            Self::Compress(view) => view.update(cx, |view, cx| view.focus(window, cx)),
         }
     }
 
@@ -75,6 +77,7 @@ impl Content {
             Self::Doubt(view) => view.clone().into_any_element(),
             Self::Unlock(view) => view.clone().into_any_element(),
             Self::Archive(view) => view.clone().into_any_element(),
+            Self::Compress(view) => view.clone().into_any_element(),
         }
     }
 
@@ -88,7 +91,9 @@ impl Content {
             Self::Properties(_) => (px(480.0), Some(px(540.0))),
             // Nearly all of the window, unless that is very large.
             Self::QuickPreview(..) => (px(1400.0), Some(px(1000.0))),
-            Self::Closing(_) | Self::Trust(_) | Self::Doubt(_) => (px(480.0), None),
+            Self::Closing(_) | Self::Trust(_) | Self::Doubt(_) | Self::Compress(_) => {
+                (px(480.0), None)
+            }
             Self::Unlock(_) | Self::Archive(_) => (px(400.0), None),
         }
     }

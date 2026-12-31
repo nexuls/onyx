@@ -37,4 +37,22 @@ fn save_screenshots_of_archives() {
         let size = ByteSize::new(10_400_000_000);
         asker.accepts(archive, size, &|| ControlFlow::Continue(()));
     });
+    let tree = Tree::new(FILES);
+    let compress = |name, look, keys: &'static [&'static str]| {
+        save_after(
+            name,
+            look,
+            &tree.path(),
+            |_, _, _| {},
+            move |window, cx| {
+                bind_keys(cx);
+                for key in [&["down", "shift-down", "ctrl-alt-c"], keys].concat() {
+                    window.dispatch_keystroke(Keystroke::parse(key).unwrap(), cx);
+                    window.draw(cx).clear(cx);
+                }
+            },
+        );
+    };
+    compress("compress-light", light, &[]);
+    compress("compress-dark", dark, &["ctrl-a", "a", "/", "b"]);
 }

@@ -17,6 +17,8 @@ All of this is in the menu of the right mouse button too.
 
 ## Archives
 
+### Unpack
+
 The menu of an archive has two commands, for several at once if you like:
 
 - **Extract here** (`Ctrl+Shift+E`). If there are several things at the top of the archive, they get a folder with its name.
@@ -25,6 +27,16 @@ The menu of an archive has two commands, for several at once if you like:
 Zip, 7z, and tar with gz, xz, zst or bz2 work, and so does a single packed file. If there is a password, Onyx asks for it and does not keep it. The archive always stays, and `Ctrl+Z` takes away what came out.
 
 A card names what was left out: damaged files, and names or links that would lead out of the folder. When an archive becomes suspiciously large, Onyx asks before it goes on, and it always leaves some room on the drive.
+
+### Pack
+
+**Compress…** (`Ctrl+Alt+C`) in the menu of any files and folders asks for a name and:
+
+- **Format.** Zip opens everywhere. Tar.zst is small and quick, for Linux. Tar.gz is for older Linux. 7z is the smallest, but slow to make.
+- **Strength.** "Small" takes several times as long.
+- **Password,** for zip and 7z. In a zip, anybody can still see the names of the files, and Windows needs a program such as 7-Zip to open it. In a 7z the names are locked too. Nobody can open the archive without the password, and Onyx does not keep it.
+
+A card names files that could not be read, or that changed meanwhile. Look at it before you delete the originals.
 
 ## Dragging
 

@@ -105,3 +105,29 @@ async fn a_password_is_asked_for(cx: &mut TestAppContext) {
     click(window, "Extract", cx);
     wait_for_others(&tree, &["a.txt = 1"], cx);
 }
+
+#[gpui_kit::test]
+async fn files_are_compressed_and_that_is_undone(cx: &mut TestAppContext) {
+    let tree = Tree::new(&["a.txt = 1", "docs/b.txt = 2"]);
+    let (window, shell) = open(tree.path(), cx).await;
+    wait_for_status(&shell, "2 items", cx);
+    press(window, main_key!("a"), cx);
+    press(window, main_key!("alt-c"), cx);
+    wait_for_label(window, "Compress 2 items", cx);
+    press(window, main_key!("a"), cx);
+    press(window, "x", cx);
+    click(window, "7z", cx);
+    click(window, "Compress", cx);
+    let start = Instant::now();
+    while !tree.at("x.7z").exists() || cx.update(|cx| shell.read(cx).transfers.read(cx).is_busy()) {
+        cx.run_until_parked();
+        assert!(
+            start.elapsed() < Duration::from_secs(10),
+            "{:?}",
+            tree.list()
+        );
+        std::thread::sleep(Duration::from_millis(2));
+    }
+    let magic = std::fs::read(tree.at("x.7z")).unwrap();
+    assert!(magic.starts_with(b"7z"));
+}

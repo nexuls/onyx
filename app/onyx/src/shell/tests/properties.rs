@@ -23,7 +23,8 @@ pub(super) fn are_read(shell: &Shell, cx: &App) -> bool {
             | Content::Trust(_)
             | Content::Doubt(_)
             | Content::Unlock(_)
-            | Content::Archive(_),
+            | Content::Archive(_)
+            | Content::Compress(_),
         )
         | None => false,
     }

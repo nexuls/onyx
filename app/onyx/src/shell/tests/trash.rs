@@ -28,6 +28,7 @@ fn wait_for_trash(shell: &Entity<Shell>, wanted: &str, cx: &mut TestAppContext) 
                 | Content::Doubt(_)
                 | Content::Unlock(_)
                 | Content::Archive(_)
+                | Content::Compress(_)
                 | Content::Properties(_),
             )
             | None => "closed".into(),
