@@ -74,6 +74,7 @@ pub(super) fn read(
                 | Trouble::Locked
                 | Trouble::WrongPassword
                 | Trouble::Unsupported
+                | Trouble::InParts
                 | Trouble::TooLarge => return Err(trouble),
             }
             let rest = entries[done.min(entries.len())..].iter();

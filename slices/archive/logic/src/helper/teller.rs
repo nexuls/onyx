@@ -106,7 +106,8 @@ impl<'a> Teller<'a> {
         }
     }
 
-    fn count(&self, bytes: u64) {
+    /// So much of the archive was read.
+    pub(super) fn count(&self, bytes: u64) {
         self.read.set(self.read.get().saturating_add(bytes));
         if self.told.get().elapsed() >= PACE {
             self.told.set(Instant::now());

@@ -23,6 +23,7 @@ lzma-rust2.workspace = true
 onyx-core.workspace = true
 onyx-fs.workspace = true
 onyx-platform.workspace = true
+rars.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 sevenz-rust2.workspace = true
@@ -34,3 +35,4 @@ zstd.workspace = true
 [dev-dependencies]
 onyx-testkit.workspace = true
 proptest.workspace = true
+rars = { workspace = true, features = ["write"] }

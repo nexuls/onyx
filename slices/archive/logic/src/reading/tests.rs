@@ -6,10 +6,12 @@ use zip::write::SimpleFileOptions;
 use zip::{AesMode, CompressionMethod};
 
 use super::*;
+use crate::testing::rar::Rar;
 use crate::testing::{self, Contents, Hidden, LINK, LONG, NOON, contents, pack, things};
 use crate::{End, Packing, Trouble};
 
 mod hostile;
+mod rar;
 
 const PACKINGS: [Packing; 5] = [
     Packing::Plain,
@@ -85,6 +87,7 @@ fn all_formats() -> Vec<(Format, Vec<u8>)> {
     let mut all = Vec::from(tars);
     all.push((Format::Zip, testing::zip(SimpleFileOptions::default())));
     all.push((Format::SevenZip, testing::seven(None)));
+    all.extend([Rar::NEW, Rar::OLD].map(|kind| (Format::Rar, kind.bytes())));
     all
 }
 
@@ -103,9 +106,9 @@ fn every_format_gives_the_same_list() {
             let what = match &entry.kind {
                 Kind::File { size } => format!("{}", size.unwrap().bytes()),
                 Kind::Folder => "folder".into(),
-                // Without unpacking, a 7z does not say where it leads.
+                // Without unpacking, a 7z or an old RAR does not say where it leads.
                 Kind::Link { target } => match (format, target) {
-                    (Format::SevenZip, None) => LINK.1.into(),
+                    (Format::SevenZip | Format::Rar, None) => LINK.1.into(),
                     _ => String::from_utf8(target.clone().unwrap()).unwrap(),
                 },
                 Kind::SameAs(_) | Kind::Special => "strange".into(),

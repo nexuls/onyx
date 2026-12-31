@@ -13,6 +13,7 @@ use crate::Trouble;
 use crate::format::{Outside, outside};
 use crate::wire::Request;
 
+mod rar;
 mod seven;
 mod tar;
 mod teller;
@@ -72,11 +73,11 @@ fn answer(mut file: File, request: &[u8], outlet: &mut Outlet) -> io::Result<()>
     let mut start = Vec::new();
     (&file).take(8).read_to_end(&mut start)?;
     file.rewind()?;
-    let file = teller.counted(file);
     let result = match outside(&start) {
-        Outside::Zip => zip::read(file, &request, &teller),
-        Outside::SevenZip => seven::read(file, &request, &teller),
-        Outside::Packed(packing) => tar::read(file, packing, &request, &teller),
+        Outside::Zip => zip::read(teller.counted(file), &request, &teller),
+        Outside::SevenZip => seven::read(teller.counted(file), &request, &teller),
+        Outside::Rar => rar::read(file, &request, &teller),
+        Outside::Packed(packing) => tar::read(teller.counted(file), packing, &request, &teller),
     };
     if let Err(trouble) = result {
         teller.trouble(trouble);

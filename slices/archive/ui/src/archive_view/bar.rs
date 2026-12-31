@@ -160,7 +160,7 @@ impl ArchiveView {
             .into_any_element()
     }
 
-    /// Names that look wrong can be read in another way. Only zips need that.
+    /// Names that look wrong can be read in another way. Only zips and old RARs need that.
     fn encodings(now: Encoding, cx: &Context<Self>) -> impl IntoElement + use<> {
         let view = cx.weak_entity();
         icon_button("encoding", IconName::Languages, Room::Row)

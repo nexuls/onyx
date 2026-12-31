@@ -24,6 +24,9 @@ pub enum Trouble {
     /// It was packed in a way that Onyx does not know.
     #[error("the archive was packed in a way that Onyx does not know")]
     Unsupported,
+    /// It is one of several files that belong together.
+    #[error("the archive is only one part of several, which Onyx cannot put together")]
+    InParts,
     /// It needs more memory than a helper may have, or has too many entries.
     #[error("the archive needs too much memory")]
     TooLarge,

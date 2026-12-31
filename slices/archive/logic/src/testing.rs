@@ -10,6 +10,8 @@ use zip::write::SimpleFileOptions;
 use crate::look::look_on;
 use crate::{About, End, Entry, LeftOut, News, Packing, ReadError, Reading};
 
+pub(crate) mod rar;
+
 /// Longer than what goes through the pipe at once.
 pub(crate) const LONG: usize = 700_000;
 

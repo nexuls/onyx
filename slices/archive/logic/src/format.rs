@@ -14,6 +14,8 @@ pub enum Format {
     Zip,
     /// Files packed together, with a list at the end.
     SevenZip,
+    /// Like a 7z, or each file for itself. The headers are between the files.
+    Rar,
     /// Files one after the other, and all of that packed.
     Tar(Packing),
     /// One file that was packed, without a name of its own.
@@ -21,9 +23,9 @@ pub enum Format {
 }
 
 /// Endings of the archives that people unpack. A `.tar.gz` ends with `.gz`.
-const ENDINGS: [&str; 15] = [
-    "zip", "7z", "tar", "gz", "tgz", "xz", "txz", "zst", "tzst", "bz2", "tbz", "tbz2", "taz",
-    "cbz", "cbt",
+const ENDINGS: [&str; 17] = [
+    "zip", "7z", "rar", "tar", "gz", "tgz", "xz", "txz", "zst", "tzst", "bz2", "tbz", "tbz2",
+    "taz", "cbz", "cbr", "cbt",
 ];
 
 /// Whether the name of a file sounds like an archive that Onyx reads. Good for choosing what
@@ -43,7 +45,8 @@ pub fn sounds_like_package(file: &AbsPath) -> bool {
     has_ending(file, &PACKAGES)
 }
 
-/// Whether Onyx can look into a file, going by its name and by how it begins. Blocks.
+/// Whether Onyx can look into a file, going by its name and by how it begins. A part of a RAR
+/// is left to other programs, which may be able to put it together. Blocks.
 #[must_use]
 pub fn opens_as_archive(file: &AbsPath) -> bool {
     if !sounds_like_archive(file) {
@@ -53,7 +56,12 @@ pub fn opens_as_archive(file: &AbsPath) -> bool {
     let read = onyx_fs::open_file(file)
         .ok()
         .and_then(|file| file.take(BLOCK as u64).read_to_end(&mut start).ok());
-    read.is_some() && (outside(&start) != Outside::Packed(Packing::Plain) || is_tar(&start))
+    let known = || match outside(&start) {
+        Outside::Rar => !is_part_of_rar(&start),
+        Outside::Packed(Packing::Plain) => is_tar(&start),
+        Outside::Zip | Outside::SevenZip | Outside::Packed(_) => true,
+    };
+    read.is_some() && known()
 }
 
 fn has_ending(file: &AbsPath, endings: &[&str]) -> bool {
@@ -78,6 +86,7 @@ pub enum Packing {
 pub(crate) enum Outside {
     Zip,
     SevenZip,
+    Rar,
     /// What is in there has to be unpacked to know more. Plain if nothing is known.
     Packed(Packing),
 }
@@ -86,11 +95,14 @@ pub(crate) enum Outside {
 pub(crate) const BLOCK: usize = 512;
 
 pub(crate) fn outside(start: &[u8]) -> Outside {
-    let known: [(&[u8], Outside); 8] = [
+    let known: [(&[u8], Outside); 10] = [
         (b"PK\x03\x04", Outside::Zip),
         // An empty one.
         (b"PK\x05\x06", Outside::Zip),
         (b"7z\xbc\xaf\x27\x1c", Outside::SevenZip),
+        (b"Rar!\x1a\x07", Outside::Rar),
+        // The first version, of 1993.
+        (b"RE\x7e\x5e", Outside::Rar),
         (b"\x1f\x8b", Outside::Packed(Packing::Gzip)),
         (b"\xfd7zXZ\0", Outside::Packed(Packing::Xz)),
         (b"\x28\xb5\x2f\xfd", Outside::Packed(Packing::Zstd)),
@@ -99,6 +111,37 @@ pub(crate) fn outside(start: &[u8]) -> Outside {
     ];
     let found = known.iter().find(|(magic, _)| start.starts_with(magic));
     found.map_or(Outside::Packed(Packing::Plain), |(_, outside)| *outside)
+}
+
+/// Whether a RAR says at its start that it is one of several files. One that hides even its
+/// names cannot say it.
+fn is_part_of_rar(start: &[u8]) -> bool {
+    /// The kind of the header that is about the whole archive, in old ones.
+    const MAIN: u8 = 0x73;
+    /// In both, among the flags of that header.
+    const IS_PART: u8 = 1;
+    if let Some(header) = start.strip_prefix(b"Rar!\x1a\x07\0") {
+        // Two bytes are a checksum.
+        return matches!(header, [_, _, MAIN, flags, ..] if flags & IS_PART != 0);
+    }
+    let Some(header) = start.strip_prefix(b"Rar!\x1a\x07\x01\0") else {
+        return false;
+    };
+    // Four bytes are a checksum. Numbers go on as long as their highest bit is set.
+    let mut numbers = header.get(4..).unwrap_or_default();
+    let mut next = || {
+        let length = numbers.iter().position(|byte| byte & 0x80 == 0)? + 1;
+        let (number, rest) = numbers.split_at(length);
+        numbers = rest;
+        // The flags that matter are the lowest.
+        number.first().copied()
+    };
+    let (_size, kind, has) = (next(), next(), next());
+    if has.is_some_and(|has| has & 1 != 0) {
+        // How long the extras are.
+        next();
+    }
+    kind == Some(1) && next().is_some_and(|flags| flags & IS_PART != 0)
 }
 
 /// Whether a tar begins with this block. Old ones have no sign, only a sum of all bytes.
