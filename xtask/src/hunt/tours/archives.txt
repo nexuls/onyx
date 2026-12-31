@@ -38,6 +38,42 @@ wait 500
 key secondary-z
 gone a note.zip
 
+# A look inside unpacks nothing. What is copied there goes where it is pasted.
+wait 1500
+type gift
+key enter
+wait 1500
+find label:one.txt
+key home
+key secondary-c
+key secondary-w
+wait 700
+gone one.txt
+key secondary-v
+exists one.txt
+gone two.txt
+wait 500
+key secondary-z
+gone one.txt
+
+# A file from inside opens, and the archive is found again behind it.
+wait 1500
+type gift
+key enter
+wait 1000
+key home
+key enter
+wait 1500
+gone one.txt
+key secondary-w
+wait 500
+key secondary-f
+type two
+wait 500
+key escape
+key secondary-w
+wait 500
+
 # Nothing comes out of a damaged one, and Onyx goes on.
 wait 1500
 type broken.z
