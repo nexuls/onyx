@@ -10,6 +10,7 @@ A release adds the new features and fixes from the commits by itself, see
 - "Compress…" in the menu makes zip, tar.zst, tar.gz and 7z, with a password if you like.
 - `Enter` on an archive looks inside, in a tab. Files open from there, and what you choose is extracted alone. The sidebar and the quick preview show the list too.
 - The bottom of the sidebar has two lines: what is going on, and below it buttons that you choose. Arrange them in the settings under "Sidebar and layout", for Geode on its own if you like. What has no room is in the menu at the end, and others can be hidden. If you had switched off some of the old buttons, hide them there.
+- "Join a presentation" moved from the menu of folders to these buttons.
 - APKs, AppImages and Windows programs show their own icon.
 
 ## 0.1.0 (2026-12-30)

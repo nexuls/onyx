@@ -90,7 +90,7 @@ Guests have buttons to tell you something without a word: "5 minutes left", "Lou
 
 ### Join from Onyx
 
-Guests who have Onyx need no browser. Press `Ctrl+Alt+J`, or choose **Join a presentation** in the menu of a folder's background. Enter the code or paste the link, and your name. After the speaker lets you in, the tab shows the slides, the notes and the time.
+Guests who have Onyx need no browser. Press `Ctrl+Alt+J`, or the button **Join a presentation** at the bottom of the sidebar. Enter the code or paste the link, and your name. After the speaker lets you in, the tab shows the slides, the notes and the time.
 
 - **Ask for control** tells the speaker that you would like to change slides. With control, the keys of a talk work in the tab: arrows, `Home`, `End`, numbers, `G`, `B` and `W`.
 - **The buttons above the notes** send a [signal](#signals) to the speaker, also without control.
