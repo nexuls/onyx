@@ -20,6 +20,7 @@
 - **Browse:** tabs and split panes, list and tiles, live updates, type to find, drives in the sidebar.
 - **Change files without fear:** a question before anything is replaced, the trash by default, and undo.
 - **Look before you open:** pictures, PDFs, Markdown, code, tables, Word and Writer texts, films and music.
+- **Open and make archives:** look inside zip, 7z, tar and RAR as if they were folders, with passwords, and pack all but RAR.
 - **Give talks:** present PDFs and slides, with a laser, drawing and a speaker view.
 - **Give them together:** guests join with a link in any browser, or a code in Onyx. They follow the slides, and the one you give control changes them and draws. No account needed.
 - **Use git:** changed files marked in folders, history with a graph, insight into who did what, staging down to single lines, branches, stash, push and pull.

@@ -13,7 +13,7 @@ Milestones are ordered so the app is usable as early as possible and data safety
 | M6 Properties | Permissions, details and volume control | [plan](m6-properties.md) |
 | M5 Remote | Browse and copy over SFTP, S3 and FTP | below |
 | M7 Preview | See any common file without opening it, present slides, and play films | [plan](m7-preview.md), [player](m7-player.md) |
-| M8 Archives | Create, extract and browse archives | [plan](m8-archives.md) |
+| M8 Archives | Create, extract and browse archives | built, [plan](m8-archives.md) |
 | M9 Find and customise | Search, palette, settings | below |
 | M10 Release | Windows parity, packages, translations | below |
 | M11 Guests in a talk | The speaker view in a tab, controlled from elsewhere by Onyx or a browser | [plan](m11-guests.md) |

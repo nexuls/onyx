@@ -94,9 +94,9 @@ The user put it before M5. Everything is built. What is left is trying it with r
 
 The other tasks are in the plan.
 
-## Next as well: [M8 archives](../plans/m8-archives.md)
+## Then: [M8 archives](../plans/m8-archives.md)
 
-Archives are extracted, made and looked into, also with passwords. Programs show their own icon. RAR is read. **Next step:** the last look at everything, [task 10](../plans/m8-archives.md#10-together).
+Everything is built: archives are extracted, made and looked into, also with passwords, RAR is read, and programs show their own icon. What is left is [trying it](../plans/m8-archives.md#still-open) on Windows and with very large files.
 
 - [x] 1. Prototypes: a helper with a pipe is fast enough, [0027](../decisions/0027-archives.md)
 - [x] 2. Reading
@@ -107,7 +107,7 @@ Archives are extracted, made and looked into, also with passwords. Programs show
 - [x] 7. Looking inside
 - [x] 8. Icons of apps: APK, AppImage, EXE
 - [x] 9. RAR
-- [ ] 10. Together
+- [x] 10. Together
 
 ## Waiting for the user
 

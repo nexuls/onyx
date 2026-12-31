@@ -3,7 +3,7 @@
 **Goal:** unpack, look into and make archives without another program, and without an archive from anywhere being able to do harm.
 **Features:** ARC-01 to ARC-05, the archive half of PRV-10, and PRV-16
 
-**Status:** the prototypes are done, see [0027](../decisions/0027-archives.md). Archives are extracted and made, also with passwords. The user has [decided](#decided-by-the-user) what was open.
+**Status:** built, see [0027](../decisions/0027-archives.md) for how and why. What nobody has tried is [below](#still-open). The user has [decided](#decided-by-the-user) what was open.
 
 ## Exit criteria
 
@@ -16,6 +16,7 @@
 - [x] An archive with a password is unpacked and made
 - [x] An archive opens in a tab. One file in it is looked at or taken out without unpacking the rest
 - [x] An APK, an AppImage and a Windows program show their own icon in the list, the grid and the sidebar
+- [x] RARs are read, whatever version made them
 - [x] A helper that breaks down costs its job, and nothing else
 
 ## How it looks
@@ -155,6 +156,9 @@ It needs nothing of the tasks before it, so it can be done at any time. It belon
 ### 9. RAR, reading only (ARC-05)
 
 - `rars` (Apache), in the helper. It is young, so its results are checked against RAR's own checksums.
+- It gives content only to writers that own all they need. So a second thread in the helper unpacks, in one go even if files are packed together, and the first one talks to the app.
+- **Parts of an archive** open with the usual app, as before. Extracting one says why it does not work.
+- **Done:** all versions, solid ones, passwords also for names, links, and broken ones. The 32 whole archives among the tests of libarchive, which the real program made, give the same as `bsdtar`.
 
 ### 10. Together
 
@@ -169,6 +173,13 @@ It needs nothing of the tasks before it, so it can be done at any time. It belon
 | One file of a large `.tar.zst` needs all before it to be read | It is said, with progress and stop. The list is kept while the tab is open |
 | Windows locks its helper in less than Linux | The app checks all the same. Locking in is part of M10 |
 | A crash leaves the hidden folder | Its name begins with `.onyx-`. Nothing in it has a final name |
+
+## Still open
+
+- Everything on Windows: extracting, the mark for files from the web, and opening our archives with its Explorer.
+- FAT and network drives, a zip with files above 4 GB, and a real bomb of more than 10 GB.
+- A real `.xapk`, `.apks` or `.apkm`, and AppImages packed with xz.
+- The licenses, which `cargo deny` checks in CI: `bzip2-1.0.6` is new.
 
 ## Not included
 

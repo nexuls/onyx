@@ -23,6 +23,7 @@ Collected from the project log. These may work, but nobody has looked.
 - Files written by Microsoft Word, Excel and PowerPoint themselves
 - Real HDR films, an hour of film in one piece, and presenting on two real screens
 - FAT drives
+- Archives on Windows, and single ones of many gigabytes
 - Guests in the network of a college or company, and guests with Safari
 
 ## Not built yet
@@ -32,7 +33,6 @@ The codes are [milestones](../../.agents/plans/roadmap.md). There are no dates.
 | | Planned |
 | --- | --- |
 | Search in folders below, command palette, custom keys, bulk rename | M9 |
-| RAR archives | M8 |
 | SFTP, S3, FTP | M5 |
 | Several windows | M9 |
 | Slides without LibreOffice | next |

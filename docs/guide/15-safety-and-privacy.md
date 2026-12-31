@@ -20,7 +20,7 @@
 
 ## Files from strangers
 
-Previews are read by a separate process that is locked away from your files and the network. If a broken file crashes it, Onyx goes on.
+Previews are read by a separate process that is locked away from your files and the network. If a broken file crashes it, Onyx goes on. Archives are unpacked the same way, and nothing in them can land outside of the folder you chose.
 
 For films and office documents Onyx uses `ffmpeg` and LibreOffice. **Install `bubblewrap`** so that these are locked in as well. Without it they run like any other program you start.
 

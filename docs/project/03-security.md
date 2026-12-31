@@ -37,6 +37,8 @@ Pictures, PDFs, tables, Word texts and file details are read by **another proces
 
 A test makes such a helper overflow its stack, ask for 3 GB, panic, and never answer. The next file is read as usual each time.
 
+**Archives** have a helper of their own, behind the same walls, but with 2 GB of memory and without any file but the archive. It only unpacks into a pipe. Onyx itself checks each name, link and size, and writes the files, so an archive cannot reach outside of its folder. The [rules](../../.agents/architecture/data-safety.md#what-comes-out-of-an-archive) have a test each.
+
 Films go to `ffmpeg` and office documents to LibreOffice. Both run in `bwrap` where it is installed: no network, no files of yours, and LibreOffice sees only a copy, with macros switched off.
 
 ## Git repositories you did not make
