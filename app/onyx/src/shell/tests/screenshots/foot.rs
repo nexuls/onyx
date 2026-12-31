@@ -1,6 +1,8 @@
 //! Pictures of the line at the bottom of the sidebar while a song plays. Those of files that
 //! are copied show the same line at work.
 
+use gpui_kit::{MouseButton, MouseDownEvent, MouseUpEvent, PlatformInput};
+
 use super::super::films::FILES;
 use super::*;
 
@@ -30,5 +32,42 @@ fn save_screenshots_of_what_plays() {
         };
         let usual = size(px(1200.0), px(720.0));
         save_when(name, usual, look, &tree.path(), prepare, ready, |_, _| {});
+    }
+}
+
+#[test]
+#[ignore = "writes files, and needs a graphics driver"]
+fn save_screenshots_of_the_menu_with_the_other_tools() {
+    let tree = Tree::new(super::FILES);
+    for (name, look) in [
+        ("foot-menu-dark", Appearance::Dark),
+        ("foot-menu-light", Appearance::Light),
+    ] {
+        let prepare = |shell: &mut Shell, _: &mut Window, cx: &mut Context<Shell>| {
+            bind_keys(cx);
+            // One of the usual buttons has no room.
+            shell.change_sidebar(cx, |sidebar| sidebar.drag_to(180.0));
+        };
+        save_after(name, look, &tree.path(), prepare, |window, cx| {
+            window.draw(cx).clear(cx);
+            let position = window.find_by_label("More tools").bounds().center();
+            let press = MouseDownEvent {
+                position,
+                button: MouseButton::Left,
+                click_count: 1,
+                ..MouseDownEvent::default()
+            };
+            let release = MouseUpEvent {
+                position,
+                button: MouseButton::Left,
+                click_count: 1,
+                ..MouseUpEvent::default()
+            };
+            window.dispatch_event(PlatformInput::MouseDown(press), cx);
+            window.dispatch_event(PlatformInput::MouseUp(release), cx);
+            for _ in 0..3 {
+                window.draw(cx).clear(cx);
+            }
+        });
     }
 }

@@ -68,16 +68,6 @@ pub(super) fn sections(view: &SettingsView, cx: &App) -> Vec<Section> {
                     .switch("Free space", at!(foot_space))
                     .about("Of the drive with the folder on screen.")
                     .words("footer disk storage"),
-                general
-                    .switch("Button for Git insight", at!(foot_insight))
-                    .about("Only where the folder is in a repository.")
-                    .words("footer statistics contributors"),
-                general
-                    .switch("Button for light and dark", at!(foot_brightness))
-                    .words("footer theme"),
-                general
-                    .switch("Button for keyboard shortcuts", at!(foot_keys))
-                    .words("footer"),
             ],
         ),
     ]

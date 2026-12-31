@@ -1,7 +1,7 @@
 //! Tests of the ways to the insight of a repository: the menus, the keys and the sidebar.
 
 use onyx_git_ui::InsightPage;
-use onyx_settings::General;
+use onyx_settings::{General, Shelf, Tool};
 use onyx_testkit::Repo;
 use onyx_ui::change_settings;
 
@@ -47,7 +47,12 @@ async fn the_sidebar_leads_to_the_insight_of_a_repository(cx: &mut TestAppContex
     let page = insight(&shell, cx);
     cx.update(|cx| assert_eq!(page.read(cx).root(cx), Some(&repo.path())));
     wait_for_label(window, "1 commits", cx);
-    cx.update(|cx| change_settings::<General>(cx, |general| general.foot_insight = false));
+    cx.update(|cx| {
+        change_settings::<General>(cx, |general| {
+            let tools = general.onyx_tools.clone();
+            general.onyx_tools = tools.with(Tool::GitInsight, Shelf::Menu, 0);
+        });
+    });
     assert!(!has(window, "Git insight", cx));
 }
 

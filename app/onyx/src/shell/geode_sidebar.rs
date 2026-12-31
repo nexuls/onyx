@@ -22,7 +22,7 @@ use crate::files::Files;
 
 impl Shell {
     /// The part in front, also of a folder that was just closed.
-    fn side_of(&self, geode: &Geode, cx: &Context<Self>) -> SidePart {
+    fn side_of(&self, geode: &Geode, cx: &App) -> SidePart {
         let geodes = &self.memory.read(cx).session().geodes;
         let mut known = geodes.open().iter().chain(geodes.left());
         let known = known.find(|known| known.folder == geode.folder);
@@ -30,7 +30,7 @@ impl Shell {
     }
 
     /// The tree, while it can be seen.
-    pub(super) fn tree_in_front<'a>(&self, cx: &'a Context<Self>) -> Option<&'a TreeView> {
+    pub(super) fn tree_in_front<'a>(&self, cx: &'a App) -> Option<&'a TreeView> {
         let geode = self.geode.as_ref()?;
         match self.side_of(geode, cx) {
             SidePart::Files => Some(geode.tree.read(cx)),

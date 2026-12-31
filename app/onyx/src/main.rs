@@ -26,6 +26,7 @@ mod tab;
 mod talk_ink;
 mod terminal;
 mod thumbnails;
+mod tools;
 mod trust;
 mod unlock;
 mod updates;

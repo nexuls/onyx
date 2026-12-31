@@ -4,7 +4,7 @@
 use std::collections::HashSet;
 use std::rc::Rc;
 
-use gpui_kit::{Context, Entity, Focusable as _, Window};
+use gpui_kit::{App, Context, Entity, Focusable as _, Window};
 use onyx_core::{AbsPath, NonEmpty};
 use onyx_geode_ui::{TreeEvent, TreeView};
 use onyx_git_ui::Subject;
@@ -74,7 +74,7 @@ impl Shell {
     }
 
     /// Where new and pasted files go.
-    pub(super) fn target(&self, cx: &Context<Self>) -> Option<AbsPath> {
+    pub(super) fn target(&self, cx: &App) -> Option<AbsPath> {
         if self.geode.is_some() {
             return Some(self.tree_in_front(cx)?.folder());
         }

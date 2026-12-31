@@ -1,4 +1,4 @@
-//! What stands in the middle of the line: the most lively thing that there is to tell.
+//! What stands above the buttons: the most lively thing that there is to tell.
 
 use gpui_kit::assets::IconName;
 use gpui_kit::base::TestSupportExt as _;
@@ -6,22 +6,21 @@ use gpui_kit::component::progress::Progress as Bar;
 use gpui_kit::component::tooltip::Tooltip;
 use gpui_kit::component::{Icon, Sizable as _};
 use gpui_kit::prelude::*;
-use gpui_kit::transparent_black;
-use gpui_kit::{AnyElement, Context, Div, Role, SharedString, Stateful, Window, div, px};
+use gpui_kit::{AnyElement, Context, Div, Role, SharedString, Stateful, div, px};
 use onyx_player_ui::PlayerView;
 use onyx_preview_ui::TalkNow;
 use onyx_settings::General;
 use onyx_transfer_ui::Activity;
 use onyx_ui::components::{CapacityBar, Room, icon_button};
-use onyx_ui::tokens::{button, radius, space, text};
-use onyx_ui::{ActiveStrata as _, Hover, ToHsla as _, hover_on_base, with_key};
+use onyx_ui::tokens::{space, text};
+use onyx_ui::{ActiveStrata as _, ToHsla as _};
 
 use super::{Foot, Playing, Said};
-use crate::settings::OpenSettings;
 
 impl Foot {
-    /// A talk comes first, since people wait for it. Then work, since it ends. Then what is heard, and the drive when all is quiet.
-    pub(super) fn middle(&self, general: &General, cx: &Context<Self>) -> Option<AnyElement> {
+    /// A talk comes first, since people wait for it. Then work, since it ends. Then what is
+    /// heard, and the drive when all is quiet.
+    pub(super) fn status(&self, general: &General, cx: &Context<Self>) -> Option<AnyElement> {
         if general.foot_activity {
             if let Some(talk) = onyx_preview_ui::talk_now(cx) {
                 return Some(Self::talk(talk, cx).into_any_element());
@@ -147,51 +146,12 @@ impl Foot {
             .test_support();
         div()
             .size_full()
+            // The sign on the button is in line with what is below, not the room around it.
+            .ml(-space::SMALL)
             .flex()
             .items_center()
             .child(stop)
             .child(title)
-    }
-
-    /// With its name if nothing else is beside it.
-    pub(super) fn settings_button(
-        named: bool,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> impl IntoElement + use<> {
-        let palette = cx.strata().palette();
-        let hover = Hover::new("settings-row", window, cx);
-        let tip = with_key("Settings", &OpenSettings, cx);
-        div()
-            .id("settings-row")
-            .role(Role::Button)
-            .aria_label("Settings")
-            .tab_index(0)
-            .flex_none()
-            .h(button::BAR)
-            .px(space::SMALL - px(1.0))
-            .border_1()
-            .border_color(transparent_black())
-            .focus_visible(|row| row.border_color(palette.accent.hsla()))
-            .flex()
-            .items_center()
-            .gap(space::SMALL)
-            .rounded(radius::CONTROL)
-            .bg(hover_on_base(&palette).opacity(hover.amount()))
-            .text_sm()
-            .text_color(palette.muted.hsla())
-            .cursor_pointer()
-            .on_hover(hover.listener())
-            .tooltip(move |window, cx| Tooltip::new(tip.clone()).build(window, cx))
-            .on_click(cx.listener(|foot, _, window, cx| {
-                // Fails only while the window closes.
-                let _ = foot
-                    .shell
-                    .update(cx, |shell, cx| shell.toggle_settings(window, cx));
-            }))
-            .child(Icon::new(IconName::Settings).with_size(px(16.0)))
-            .children(named.then_some("Settings"))
-            .test_support()
     }
 }
 

@@ -2,6 +2,8 @@
 
 use onyx_core::{AbsPath, Clock, DateStyle, Units, Wording};
 
+use crate::Toolbar;
+
 /// What is open after the start.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Start {
@@ -85,16 +87,26 @@ onyx_fs::stored! {
         foot_activity: bool = true, "sidebar activity";
         /// Whether it tells there how much room is left.
         foot_space: bool = true, "sidebar free space";
-        /// Whether the insight of a repository can be opened there.
-        foot_insight: bool = true, "sidebar insight";
-        /// Whether light and dark can be switched there.
-        foot_brightness: bool = true, "sidebar brightness";
-        /// Whether the list of shortcuts can be opened there.
-        foot_keys: bool = true, "sidebar shortcuts";
+        /// The buttons there while all files are browsed.
+        onyx_tools: Toolbar = Toolbar::of_onyx(), "sidebar buttons in Onyx";
+        /// Whether Geode has the same.
+        same_tools: bool = true, "same sidebar buttons in Geode";
+        /// The buttons there in Geode, if it has its own.
+        geode_tools: Toolbar = Toolbar::of_geode(), "sidebar buttons in Geode";
     }
 }
 
 impl General {
+    /// The buttons that Geode shows.
+    #[must_use]
+    pub const fn tools_in_geode(&self) -> &Toolbar {
+        if self.same_tools {
+            &self.onyx_tools
+        } else {
+            &self.geode_tools
+        }
+    }
+
     /// How dates, times and sizes are written.
     #[must_use]
     pub const fn wording(&self) -> Wording {
