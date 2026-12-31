@@ -1,13 +1,15 @@
 //! Draws the preview in all the room there is. Only what is in a folder takes no more than
 //! it needs, since something else follows below it.
 
+use std::sync::Arc;
+
 use gpui_kit::assets::IconName;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::{ActiveTheme as _, Icon, Sizable as _};
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, App, Bounds, Context, Div, Pixels, Role, ScrollHandle, SharedString, Window,
-    canvas, div, px,
+    AnyElement, App, Bounds, Context, Div, Pixels, RenderImage, Role, ScrollHandle, SharedString,
+    Window, canvas, div, img, px,
 };
 use onyx_core::Category;
 use onyx_preview::Summary;
@@ -18,6 +20,8 @@ use onyx_ui::{ActiveStrata as _, ToHsla as _};
 use super::{GlanceView, Shown};
 
 const ICON: Pixels = px(72.0);
+/// These have more to look at.
+const OWN_ICON: Pixels = px(128.0);
 
 impl Render for GlanceView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
@@ -48,10 +52,11 @@ impl Render for GlanceView {
             Shown::Icon {
                 category,
                 name,
+                own,
                 reason,
                 bytes,
             } => frame()
-                .child(FileIcon::new(*category).named(name.clone()).size(ICON))
+                .child(portrait(*category, name, own.as_ref()))
                 .children(reason.clone().map(|reason| {
                     let reason = div().px(space::MEDIUM).text_center().child(reason);
                     reason.text_size(text::SMALL).text_color(muted)
@@ -105,6 +110,15 @@ fn measure(cx: &Context<GlanceView>) -> impl IntoElement + use<> {
         this.update(cx, |view, _| view.room = bounds.size);
     };
     canvas(measure, |_, (), _, _| {}).absolute().size_full()
+}
+
+/// The icon of a program itself, or else that of files of its type.
+fn portrait(category: Category, name: &SharedString, own: Option<&Arc<RenderImage>>) -> AnyElement {
+    if let Some(own) = own {
+        return img(Arc::clone(own)).size(OWN_ICON).into_any_element();
+    }
+    let icon = FileIcon::new(category).named(name.clone());
+    icon.size(ICON).into_any_element()
 }
 
 fn frame() -> Div {

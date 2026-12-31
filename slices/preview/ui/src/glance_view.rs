@@ -5,10 +5,11 @@
 //! A new state of the same file waits behind the old one, so that nothing flashes.
 
 use std::rc::Rc;
+use std::sync::Arc;
 
 use gpui_kit::{
-    AppContext as _, Context, Entity, Pixels, ScrollHandle, SharedString, Size, Task, point, px,
-    size,
+    AppContext as _, Context, Entity, Pixels, RenderImage, ScrollHandle, SharedString, Size, Task,
+    point, px, size,
 };
 use onyx_core::{AbsPath, Category};
 use onyx_preview::{Control, Side, Summary};
@@ -84,6 +85,8 @@ enum Shown {
         category: Category,
         /// For icon packs that have one for this type.
         name: SharedString,
+        /// The one that a program brings along.
+        own: Option<Arc<RenderImage>>,
         /// Why there is nothing better, if the file should have more.
         reason: Option<SharedString>,
         /// The file, if its bytes are all that can be shown of it.
@@ -252,6 +255,7 @@ fn icon(path: &AbsPath, category: Category) -> impl Fn(Option<SharedString>) -> 
     move |reason| Shown::Icon {
         category,
         name: name.clone(),
+        own: None,
         reason,
         bytes: None,
     }

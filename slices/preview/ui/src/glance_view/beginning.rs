@@ -1,10 +1,13 @@
 //! Reads what needs no helper: the beginning of a text, what is in a folder, and else bytes.
 
-use gpui_kit::{Context, Task};
+use std::sync::Arc;
+
+use gpui_kit::{AsyncApp, Context, RenderImage, Task, WeakEntity};
 use onyx_core::{AbsPath, Category};
-use onyx_preview::{Control, Event, Glance, TableSource, glance};
+use onyx_preview::{Control, Event, Glance, Side, TableSource, glance, has_icon};
 
 use super::{GlanceView, Shown, icon};
+use crate::maker::to_image;
 
 impl GlanceView {
     pub(super) fn read_beginning(
@@ -25,6 +28,20 @@ impl GlanceView {
                 if is_read.unwrap_or(true) {
                     return;
                 }
+            }
+            if has_icon(&file)
+                && matches!(found, Ok(Event::Finished(Glance::Nothing)))
+                && let Some(own) = Self::own_icon(&view, &file, cx).await
+            {
+                let mut shown = icon(None);
+                if let Shown::Icon {
+                    own: place, bytes, ..
+                } = &mut shown
+                {
+                    (*place, *bytes) = (Some(own), Some(file));
+                }
+                let _ = view.update(cx, |view: &mut Self, cx| view.settle(shown, cx));
+                return;
             }
             let is_strange = category == Category::Other;
             if is_strange && matches!(found, Ok(Event::Finished(Glance::Nothing))) {
@@ -64,6 +81,20 @@ impl GlanceView {
             let _ = view.update(cx, |view: &mut Self, cx| view.settle(shown, cx));
         });
         (job.control, answer)
+    }
+
+    /// The icon that a program brings along, if it has one.
+    async fn own_icon(
+        view: &WeakEntity<Self>,
+        file: &AbsPath,
+        cx: &mut AsyncApp,
+    ) -> Option<Arc<RenderImage>> {
+        let answer = view.update(cx, |view, cx| {
+            let pictures = view.pictures.clone()?;
+            pictures.update(cx, |model, _| model.read(file.clone(), Side::new(256)))
+        });
+        let decoded = answer.ok()??.recv().await.ok()?.ok()?;
+        to_image(decoded.picture)
     }
 
     /// Goes on with a file that needs more than a look. Says whether it is one.
