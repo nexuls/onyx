@@ -213,6 +213,7 @@ Things that surprised us and would cost time again. One short entry each: the fa
 - **GPUI waits only 200 ms for `on_app_quit`,** then the process ends, whatever is still going on. What must be done has to block there, as `updates::end_after` does. (Seen 2026-12-30: the first update on Windows never started its installer)
 - **A test that plays a server needs `set_nodelay`,** or each answer waits 40 ms. (Seen 2026-12-29)
 - **Archives that a library makes for its own reader prove little.** `rars` hands out the backslashes of old RARs as they are, and only archives of the real program showed it. libarchive has many among its tests, broken ones too. (Seen 2026-12-31)
+- **Tests of archives have to say on which system a zip was made** (`options.system(System::Unix)`), as the library takes the one it runs on, and then there are no modes on Windows. (Seen 2026-12-31)
 
 ## User preferences
 

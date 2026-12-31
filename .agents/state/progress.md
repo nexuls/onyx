@@ -8,6 +8,12 @@ Newest entry first. Each entry says what changed, how it was checked, and what w
 
 ## Log
 
+### 2026-12-31: Archives in the tests on Windows
+
+- **Four tests failed in CI on Windows,** the first time that archives ran there. Three expected what only Unix has: names such as `...`, modes in a zip that is made there, and a backslash in a name.
+- **In the fourth,** a folder chosen in an archive did not arrive. The log does not say why. It fits that Windows refuses to move a folder while a scanner has a new file in it open, so `onyx_fs::rename` now tries again for up to a second there. The test names the trouble if it comes back.
+- **Not checked yet:** whether that was the reason, which only CI can show.
+
 ### 2026-12-31: M8 is built
 
 - **All ten tasks of [M8](../plans/m8-archives.md) are done.** The guide, the README and the page about security tell about archives.
