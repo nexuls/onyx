@@ -13,7 +13,7 @@
 ![Onyx with three panes, one as a list and two as tiles](docs/images/panes-dark.png)
 
 > [!WARNING]
-> **Onyx is early, version 0.1.** It has been used on one computer, is hardly tried on Windows, and nobody outside has reviewed it. Keep backups. The [limitations](docs/guide/16-limitations.md) and [loopholes](docs/project/03-security.md#loopholes) are written down.
+> **Onyx is early, version 0.2.** It has been used on one computer, is hardly tried on Windows, and nobody outside has reviewed it. Keep backups. The [limitations](docs/guide/16-limitations.md) and [loopholes](docs/project/03-security.md#loopholes) are written down.
 
 ## What it does
 
