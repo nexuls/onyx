@@ -11,6 +11,7 @@ pub mod browsing;
 pub mod clipboard;
 pub mod confined;
 mod console;
+pub mod default_app;
 pub mod drives;
 pub mod ffmpeg;
 pub mod file_chooser;

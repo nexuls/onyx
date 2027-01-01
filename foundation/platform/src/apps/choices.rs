@@ -24,8 +24,38 @@ pub fn with_usual(text: &str, kind: &str, app: &str) -> String {
         apps.retain(|other| other != app);
         apps
     });
-    let ending = if text.contains("\r\n") { "\r\n" } else { "\n" };
+    let ending = ending(text);
     lines.join(ending) + ending
+}
+
+/// The text without this app for a type, so that the next one is the usual one again.
+#[must_use]
+pub fn without_usual(text: &str, kind: &str, app: &str) -> String {
+    let mut lines: Vec<String> = text.lines().map(ToOwned::to_owned).collect();
+    for section in [USUAL, ADDED] {
+        change(&mut lines, section, kind, |mut apps| {
+            apps.retain(|other| other != app);
+            apps
+        });
+    }
+    let ending = ending(text);
+    lines.join(ending) + ending
+}
+
+/// Whether this app comes first for a type.
+#[must_use]
+pub fn is_usual(text: &str, kind: &str, app: &str) -> bool {
+    let mut lines: Vec<String> = text.lines().map(ToOwned::to_owned).collect();
+    let mut is_first = false;
+    change(&mut lines, USUAL, kind, |apps| {
+        is_first = apps.first().is_some_and(|first| first == app);
+        apps
+    });
+    is_first
+}
+
+fn ending(text: &str) -> &'static str {
+    if text.contains("\r\n") { "\r\n" } else { "\n" }
 }
 
 /// Changes the apps of a type in one section. A type without apps has no line.
@@ -95,6 +125,15 @@ mod tests {
         assert_eq!(with_usual(text, "text/plain", "new.desktop"), after);
         // Choosing it once more changes nothing.
         assert_eq!(with_usual(after, "text/plain", "new.desktop"), after);
+    }
+
+    #[test]
+    fn the_app_before_is_the_usual_one_again() {
+        let before = "[Default Applications]\na/b=old.desktop;\n";
+        let after = with_usual(before, "a/b", "new.desktop");
+        assert!(is_usual(&after, "a/b", "new.desktop") && !is_usual(before, "a/b", "new.desktop"));
+        let back = without_usual(&after, "a/b", "new.desktop");
+        assert!(is_usual(&back, "a/b", "old.desktop") && !back.contains("new.desktop"));
     }
 
     #[test]

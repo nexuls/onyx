@@ -10,12 +10,13 @@ use std::sync::Arc;
 use onyx_core::{AbsPath, NonEmpty};
 
 use crate::TerminalError;
+use crate::default_app::Desktop;
 
 mod choices;
 #[cfg(all(unix, not(target_os = "macos")))]
 mod freedesktop;
 
-pub use choices::with_usual;
+pub use choices::{is_usual, with_usual, without_usual};
 
 /// An installed app that opens files.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -89,6 +90,11 @@ pub trait AppService: Send + Sync {
     ///
     /// Fails when the system keeps such choices in another way.
     fn choices(&self) -> Result<AbsPath, AppError>;
+
+    /// The desktop of this user, if it can make Onyx its file manager.
+    fn desktop(&self) -> Option<Desktop> {
+        None
+    }
 }
 
 /// The apps of the system Onyx runs on.

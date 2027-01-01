@@ -55,7 +55,7 @@ pub fn data_folder() -> Option<AbsPath> {
 }
 
 /// `$XDG_DATA_HOME`, or its default.
-fn user_data() -> Option<AbsPath> {
+pub(crate) fn user_data() -> Option<AbsPath> {
     from_env("XDG_DATA_HOME").or_else(|| below(&home_folder()?, &[".local", "share"]))
 }
 

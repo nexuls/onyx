@@ -10,6 +10,7 @@ use std::process::Command;
 use onyx_core::{AbsPath, NonEmpty};
 
 use super::{App, AppError, AppService, Offer};
+use crate::default_app::Desktop;
 use crate::folders::{below, config_folder};
 use crate::launch::launch;
 use crate::terminal::run_in_terminal;
@@ -46,6 +47,10 @@ impl AppService for Apps {
     fn choices(&self) -> Result<AbsPath, AppError> {
         let folder = config_folder().ok_or(AppError::NotOffered)?;
         below(&folder, &["mimeapps.list"]).ok_or(AppError::NotOffered)
+    }
+
+    fn desktop(&self) -> Option<Desktop> {
+        Desktop::of_session()
     }
 }
 
