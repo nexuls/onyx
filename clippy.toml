@@ -20,3 +20,6 @@ disallowed-methods = [
     # On Windows it takes the clicks of buttons in it, see window_bar.rs in onyx-ui.
     { path = "gpui_component::title_bar::TitleBar::new", reason = "use onyx_ui::components::WindowBar" },
 ]
+
+# Names that are no code, beside the usual ones.
+doc-valid-idents = ["WebKit", ".."]
