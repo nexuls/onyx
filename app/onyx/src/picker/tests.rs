@@ -19,6 +19,7 @@ use super::Beginning;
 use super::window::PickerWindow;
 use crate::keys;
 
+mod beside;
 mod peeking;
 mod screenshots;
 

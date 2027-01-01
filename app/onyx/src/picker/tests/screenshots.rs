@@ -108,3 +108,10 @@ fn save_screenshots_of_the_quick_preview() {
     let asked = question(Wanted::Files(Count::One));
     save("peek", &asked, &["end", "space"]);
 }
+
+#[test]
+#[ignore = "writes files, and needs a graphics driver"]
+fn save_screenshots_of_the_preview_beside() {
+    let asked = question(Wanted::Files(Count::One));
+    save("beside", &asked, &["end", "alt-p"]);
+}

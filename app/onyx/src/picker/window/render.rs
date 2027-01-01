@@ -4,11 +4,13 @@ use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::prelude::*;
 use gpui_kit::{Context, Role, StyleRefinement, Window, div, px};
 use onyx_picker_ui::{Accept, CONTEXT, Leave};
+use onyx_preview_ui::TogglePreview;
 use onyx_ui::components::{WindowBar, WindowControls, WindowEdge, grip};
 use onyx_ui::tokens::{PaneSizes as _, Panes, radius, space};
 use onyx_ui::{ActiveStrata as _, ToHsla as _, smooth_wheel};
 
 use super::PickerWindow;
+use super::beside::Beside;
 
 /// How wide the places are. Nobody works here for long enough to change that.
 const PLACES: gpui_kit::Pixels = px(190.0);
@@ -60,6 +62,9 @@ impl Render for PickerWindow {
             .aria_label(self.title.clone())
             .test_support()
             .key_context(CONTEXT)
+            .on_action(cx.listener(|picker, _: &TogglePreview, _, cx| {
+                picker.beside.update(cx, Beside::toggle);
+            }))
             .on_action(cx.listener(|picker, _: &Leave, window, cx| {
                 // From a field on the card, such as the one for finding.
                 if !picker.stop_peeking(window, cx) {

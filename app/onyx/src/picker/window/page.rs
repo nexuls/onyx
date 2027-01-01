@@ -1,4 +1,4 @@
-//! [`Page`]: a file that is only looked at, on the card of a dialog.
+//! [`Page`]: a file that is only looked at, on the card and beside the files of a dialog.
 
 use gpui_kit::prelude::*;
 use gpui_kit::{Context, Entity, Window, div};
@@ -21,6 +21,10 @@ impl Page {
         let (path, category) = (looked.path.clone(), looked.category);
         self.0
             .update(cx, |glance, cx| glance.show(path, category, cx));
+    }
+
+    pub(super) fn forget(&self, cx: &mut Context<Self>) {
+        self.0.update(cx, GlanceView::forget);
     }
 }
 

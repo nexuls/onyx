@@ -19,10 +19,12 @@ use onyx_places_ui::{PlaceEvent, PlacesView};
 use super::Beginning;
 use crate::thumbnails;
 
+mod beside;
 mod page;
 mod peeking;
 mod render;
 
+use self::beside::Beside;
 use self::peeking::Peek;
 
 /// Nothing in a dialog changes a file.
@@ -70,11 +72,12 @@ pub(crate) struct PickerWindow {
     bar: Entity<PickerBar>,
     filters: Vec<FileFilter>,
     types: Arc<KnownTypes>,
+    beside: Entity<Beside>,
     /// The quick preview, while it is open.
     peek: Option<Peek>,
     #[allow(dead_code, reason = "kept because dropping it ends the task")]
     unasked: Task<()>,
-    _subscriptions: [Subscription; 4],
+    _subscriptions: [Subscription; 5],
 }
 
 impl PickerWindow {
@@ -102,6 +105,7 @@ impl PickerWindow {
             files.pick(picking(&question.wanted), cx);
             files.set_pictures(thumbnails::source(cx), cx);
         });
+        let beside = cx.new(|cx| Beside::new(files.clone(), cx));
         let (filters, filter) = (question.filters.clone(), question.filter);
         let title = title(&question);
         let bar = cx.new(|cx| PickerBar::new(question, folder, window, cx));
@@ -121,6 +125,9 @@ impl PickerWindow {
                 cx.subscribe_in(&places, window, Self::on_place_event),
                 cx.subscribe_in(&files, window, Self::on_browse_event),
                 cx.subscribe_in(&bar, window, Self::on_picker_event),
+                cx.subscribe(&beside, |picker, _, _, cx| {
+                    picker.tell(CHANGE_IT_IN_ONYX, cx);
+                }),
                 // Whatever had the keys may be gone, such as a button of a question.
                 cx.on_focus_lost(window, |picker, window, cx| picker.focus_front(window, cx)),
             ],
@@ -129,6 +136,7 @@ impl PickerWindow {
             bar,
             filters,
             types,
+            beside,
             peek: None,
             unasked,
         };
