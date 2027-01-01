@@ -2,6 +2,10 @@
 
 Things that surprised us and would cost time again. One short entry each: the fact, how we know, and what to do. Delete an entry when it stops being true.
 
+## The checks
+
+- **`cargo xtask` can look at another copy of Onyx.** It has the path of the folder that it was built in, and copies that share a `target/` share the program. Then it checks the wrong files, and complains that the hooks are off although they are on. `cargo clean -p xtask` helps. (Seen 2027-01-01)
+
 ## GPUI and GPUI Kit
 
 - **`use gpui_kit::*` hides Rust's `#[test]`.** The glob brings in GPUI's own `test` macro, and plain tests fail with "recursion limit reached while expanding `#[test]`". In test modules, import names explicitly. This includes `use super::*` when the parent module has the glob. (Seen 2026-12-24, 1.1.0)
