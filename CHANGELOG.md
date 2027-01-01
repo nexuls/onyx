@@ -6,7 +6,13 @@ A release adds the new features and fixes from the commits by itself, see
 
 ## Unreleased
 
+## 0.2.1 (2027-01-01)
+
 - The dock shows the icon of Onyx again when an AppImage is your default file manager. Switch "Open folders in Onyx" on once more in the settings under "Default apps": it is off after this update if the icon is missing.
+
+### Fixed
+
+- **apps:** show the icon of an AppImage in the dock
 
 ## 0.2.0 (2027-01-01)
 
