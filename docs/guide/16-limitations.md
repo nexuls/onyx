@@ -23,6 +23,7 @@ Collected from the project log. These may work, but nobody has looked.
 - Files written by Microsoft Word, Excel and PowerPoint themselves
 - Real HDR films, an hour of film in one piece, and presenting on two real screens
 - FAT drives
+- Choosing files with Onyx for programs in Flatpak, and in GNOME and KDE
 - Archives on Windows, and single ones of many gigabytes
 - The browser on Windows, and with input methods
 - Guests in the network of a college or company, and guests with Safari
@@ -49,6 +50,8 @@ The full list with its status is in the [feature catalogue](../../.agents/produc
 
 ## Limits by design
 
+- Locked drives cannot be unlocked in the window that chooses files for other programs. Unlock them in Onyx first.
+- If you move the AppImage, switch "Open folders in Onyx" and "Choose files with Onyx" off and on again.
 - Never more than 20 guests can join a talk.
 - Guests cannot draw without end. After some minutes of drawing without a rest, a slide counts as full for them, until something is erased.
 - Text files above 16 MB are not opened, and above 1 MB they have no colours.

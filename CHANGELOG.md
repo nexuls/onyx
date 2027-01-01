@@ -19,6 +19,8 @@ A release adds the new features and fixes from the commits by itself, see
 - Geode dims the files that git ignores, and no longer those that start with a dot. Names such as `.git` and `node_modules` can be hidden in the settings under "Folders".
 - Closed folders can be taken off the menu of Geode, one by one or all at once.
 - The window can be shown from edge to edge, without gaps and round corners. Choose in the settings under "Appearance".
+- Onyx can be your default file manager on Linux. Two switches in the settings under "Default apps" do it: one for folders, "Show in folder" and `onyx://` links, and one for the window in which other programs open and save files.
+- Opening a folder from elsewhere adds a tab to the Onyx that is open, and no longer a second window.
 
 ## 0.1.0 (2026-12-30)
 

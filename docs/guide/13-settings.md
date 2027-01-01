@@ -15,7 +15,7 @@
 | **Sidebar and layout** | which places and drives are listed, status bars, what is told at the bottom of the sidebar, and which buttons are there |
 | **Folders** | list or grid, order, columns, hidden files, single or double click, endings of names, which names Geode hides |
 | **File operations** | whether to ask before the trash, what dragging does, what happens when a name is taken |
-| **Default apps** | which types of files open elsewhere |
+| **Default apps** | whether Onyx is [the default file manager](#onyx-as-the-default), and which types of files open elsewhere |
 | **Preview** | when the panel comes, small pictures, limits for large files, your name, the meeting point and the [signals](08-presenting.md#signals) for guests of a talk |
 | **Editor** | wrapping, line numbers, indentation, saving by itself, Markdown |
 | **Terminal** | which shell, whether a tab or your terminal app opens "here", which app that is, history, cursor, copying |
@@ -51,6 +51,28 @@ Drag a button to its place, also into another box. A click moves it to the next 
 These change every open folder at once. The same commands *in* a folder change only that one.
 
 With **Remember the view of each folder**, a folder keeps what you change in it, also after the next start.
+
+## Onyx as the default
+
+On Linux, the page **Default apps** begins with two switches. Both can be switched off again, and then everything is as before.
+
+- **Open folders in Onyx.** Folders from other programs open in a tab of Onyx, and so does "Show in folder", for example for a download in your browser.
+- **Choose files with Onyx.** When another program opens or saves a file, a small window of Onyx asks for it. It works after you have logged in again.
+
+In that window, two clicks or `Enter` take a file, `Ctrl+Enter` takes what is chosen, and `Esc` cancels. When you save, a click on a file takes over its name. Before a file is replaced, you are asked.
+
+Some programs have a window of their own for this and keep it. Firefox uses that of Onyx when `widget.use-xdg-desktop-portal.file-picker` is `1` in `about:config`, and many GTK programs when they are started with `GTK_USE_PORTAL=1`.
+
+With niri, this rule lets the window float:
+
+```kdl
+window-rule {
+    match app-id="^onyx\\.picker$"
+    open-floating true
+}
+```
+
+**Links** such as `onyx:///home/me/Pictures` open that folder in Onyx, from notes or from a website. They only show a place, and never open or change a file.
 
 ## Keyboard shortcuts
 
