@@ -8,6 +8,7 @@ use super::{Page, SettingsView};
 mod advanced;
 mod appearance;
 mod apps;
+mod browser;
 mod editor;
 mod folders;
 mod general;
@@ -33,6 +34,7 @@ pub(super) fn sections(view: &SettingsView, page: Page, cx: &App) -> Vec<Section
         Page::Terminal => terminal::sections(view, cx),
         Page::Player => player::sections(view, cx),
         Page::Git => git::sections(view, cx),
+        Page::Browser => browser::sections(view, cx),
         Page::Advanced => advanced::sections(view, cx),
     }
 }

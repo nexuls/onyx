@@ -16,6 +16,7 @@ use onyx_theme::Appearance;
 use onyx_transfer::PrivateClipboard;
 use onyx_trash::{Mounts, Trash};
 use onyx_ui::main_key;
+use onyx_web_ui::WebModel;
 
 use super::*;
 use crate::keys::init as bind_keys;
@@ -107,6 +108,8 @@ fn shell_with(
         let git = Git::find_in(programs.as_path().as_os_str()).or_else(Git::find)?;
         Some(git.with_users_settings(no_settings.clone()))
     };
+    // No page is drawn here, since that needs another program.
+    WebModel::share(|| None, cx);
     let models = Models {
         repositories: cx.new(|_| Repositories::new(Arc::new(find_git), Known::default())),
         appearance: model,

@@ -30,6 +30,8 @@ pub(super) struct Inputs {
     pub(super) terminal: Entity<InputState>,
     pub(super) language: Entity<InputState>,
     pub(super) accent: Entity<InputState>,
+    /// What a new browser tab shows.
+    pub(super) start_page: Entity<InputState>,
     /// Where the guests of a presentation find it.
     pub(super) meeting: Entity<InputState>,
     /// What those guests see as the name of the speaker.
@@ -136,12 +138,25 @@ impl Inputs {
         events.push(cx.observe_in(appearance, window, move |_, _, window, cx| {
             sync(window, cx);
         }));
+        let start_page = Spelling::<onyx_web::Settings> {
+            get: |web| web.start_page.clone(),
+            set: |web, text| text.trim().clone_into(&mut web.start_page),
+        };
+        let (start_page, sync) = text(Shared, start_page, "Nothing", &mut events, window, cx);
+        events.push(follow_settings_in::<onyx_web::Settings, _>(
+            window,
+            cx,
+            move |_, window, cx| {
+                sync(window, cx);
+            },
+        ));
         let (meeting, host) = remote_control(&mut events, window, cx);
         Self {
             shell,
             terminal,
             language,
             accent,
+            start_page,
             meeting,
             host,
             signals: signals::fields(&mut events, window, cx),

@@ -150,3 +150,57 @@ fn save_screenshots_of_the_settings_in_a_narrow_window() {
         |_, _| {},
     );
 }
+
+#[test]
+#[ignore = "writes files, and needs a graphics driver"]
+fn save_screenshots_of_the_browser_in_the_settings() {
+    use onyx_web::{Available, Choice, Settings};
+    use onyx_web_ui::{Fetching, WebModel};
+    let tree = Tree::new(FILES);
+    let loading = Fetching::Loading(onyx_core::ByteSize::new(54_000_000));
+    let chrome = onyx_platform::browsing::Browser::Chrome;
+    for (name, look, width, browsers, fetching) in [
+        (
+            "settings-browser-dark",
+            Appearance::Dark,
+            1100.0,
+            vec![chrome],
+            Fetching::Nothing,
+        ),
+        (
+            "settings-browser-light",
+            Appearance::Light,
+            1100.0,
+            Vec::new(),
+            loading,
+        ),
+        (
+            "settings-browser-narrow",
+            Appearance::Dark,
+            520.0,
+            Vec::new(),
+            Fetching::Nothing,
+        ),
+    ] {
+        save_sized(
+            name,
+            size(px(width), px(900.0)),
+            look,
+            &tree.path(),
+            |shell, window, cx| {
+                onyx_ui::change_settings::<Settings>(cx, |it| it.engine = Choice::WebKit);
+                open_at(Page::Browser)(shell, window, cx);
+            },
+            |_, cx| {
+                let here = Available {
+                    webkit: true,
+                    browsers,
+                    downloaded: None,
+                    can_download: true,
+                };
+                let model = WebModel::shared(cx);
+                model.update(cx, |model, cx| model.pretend(here, fetching, cx));
+            },
+        );
+    }
+}

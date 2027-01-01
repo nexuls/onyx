@@ -35,6 +35,8 @@ pub(crate) enum Page {
     Player,
     /// Repositories.
     Git,
+    /// What draws pages, and where they open.
+    Browser,
     /// Every key and what it does.
     Shortcuts,
     /// The files behind all this.
@@ -42,7 +44,7 @@ pub(crate) enum Page {
 }
 
 /// The pages in their order, below quiet headings.
-pub(super) const GROUPS: [(&str, &[Page]); 4] = [
+pub(super) const GROUPS: [(&str, &[Page]); 5] = [
     (
         "Onyx",
         &[Page::General, Page::Appearance, Page::Icons, Page::Sidebar],
@@ -58,6 +60,7 @@ pub(super) const GROUPS: [(&str, &[Page]); 4] = [
             Page::Git,
         ],
     ),
+    ("Web", &[Page::Browser]),
     ("More", &[Page::Shortcuts, Page::Advanced]),
 ];
 
@@ -76,6 +79,7 @@ impl Page {
             Self::Terminal => "Terminal",
             Self::Player => "Player",
             Self::Git => "Git",
+            Self::Browser => "Browser",
             Self::Shortcuts => "Keyboard shortcuts",
             Self::Advanced => "Advanced",
         }
@@ -95,6 +99,7 @@ impl Page {
             Self::Terminal => IconName::SquareTerminal,
             Self::Player => IconName::Film,
             Self::Git => IconName::GitBranch,
+            Self::Browser => IconName::Globe,
             Self::Shortcuts => IconName::Keyboard,
             Self::Advanced => IconName::Wrench,
         }
@@ -115,6 +120,7 @@ impl Page {
             Self::Terminal => "shell console",
             Self::Player => "films videos music",
             Self::Git => "repositories versions",
+            Self::Browser => "web internet pages websites html engine",
             Self::Shortcuts => "keys keybindings hotkeys help",
             Self::Advanced => "expert",
         }

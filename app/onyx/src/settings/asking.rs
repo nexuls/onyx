@@ -13,6 +13,7 @@ use onyx_core::AbsPath;
 use onyx_settings::{Bundle, General};
 use onyx_ui::components::{Room, word_button};
 use onyx_ui::tokens::space;
+use onyx_web::ConfirmedClearing;
 
 use super::choices::{Choices, Choose, Field, Shared, Source as _};
 use super::setting::Setting;
@@ -156,6 +157,16 @@ impl SettingsView {
             });
             self.open_elsewhere(Elsewhere::default(), cx);
             self.said = Some(Said::Done("Everything is as at the first start.".into()));
+        }
+        cx.notify();
+    }
+
+    /// The same for what websites have stored.
+    pub(super) fn clear_web(&mut self, cx: &mut Context<Self>) {
+        self.clears_web = !self.clears_web;
+        if !self.clears_web {
+            let confirmed = ConfirmedClearing::by_user();
+            self.web.update(cx, |web, cx| web.clear(confirmed, cx));
         }
         cx.notify();
     }

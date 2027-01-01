@@ -14,6 +14,7 @@ use onyx_appearance_ui::AppearanceModel;
 use onyx_git_ui::Repositories;
 use onyx_ui::ShortcutGroup;
 use onyx_updates_ui::UpdateModel;
+use onyx_web_ui::WebModel;
 
 use crate::files::Files;
 use crate::memory::Memory;
@@ -75,6 +76,7 @@ pub(crate) struct SettingsView {
     apps: OwnApp,
     repositories: Entity<Repositories>,
     updates: Entity<UpdateModel>,
+    web: Entity<WebModel>,
     /// The page the user chose. While they search, another may be on screen; see
     /// [`Self::page`].
     chosen: Page,
@@ -86,11 +88,13 @@ pub(crate) struct SettingsView {
     editor: Option<KeyEditor>,
     /// The user has pressed the button that resets everything once.
     is_sure: bool,
+    /// The same for the button that deletes what websites have stored.
+    clears_web: bool,
     said: Option<Said>,
     waiting: Task<()>,
     focus: FocusHandle,
     navigation: FocusHandle,
-    _subscriptions: [Subscription; 6],
+    _subscriptions: [Subscription; 7],
 }
 
 impl EventEmitter<SettingsEvent> for SettingsView {}
@@ -112,6 +116,9 @@ impl SettingsView {
         } = owners;
         // Themes may have been installed since the last time.
         appearance.update(cx, AppearanceModel::list);
+        // The same for browsers.
+        let web = WebModel::shared(cx);
+        web.update(cx, WebModel::look);
         let search = cx.new(|cx| {
             InputState::new(window, cx)
                 .placeholder("Search")
@@ -133,6 +140,7 @@ impl SettingsView {
                 cx.observe(&memory, |_, _, cx| cx.notify()),
                 cx.observe(&repositories, |_, _, cx| cx.notify()),
                 cx.observe(&updates, |_, _, cx| cx.notify()),
+                cx.observe(&web, |_, _, cx| cx.notify()),
             ],
             this: cx.weak_entity(),
             inputs: Inputs::new(&appearance, window, cx),
@@ -143,11 +151,13 @@ impl SettingsView {
             apps,
             repositories,
             updates,
+            web,
             chosen: page,
             search,
             shortcuts: actions::all_shortcuts(),
             editor: None,
             is_sure: false,
+            clears_web: false,
             said: None,
             waiting: Task::ready(()),
             focus: cx.focus_handle(),
@@ -182,7 +192,8 @@ impl SettingsView {
     fn choose(&mut self, page: Page, cx: &mut Context<Self>) {
         self.chosen = page;
         // What was asked or said belongs to the page before.
-        (self.editor, self.is_sure, self.said) = (None, false, None);
+        (self.editor, self.said) = (None, None);
+        (self.is_sure, self.clears_web) = (false, false);
         cx.notify();
     }
 }

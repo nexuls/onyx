@@ -108,6 +108,7 @@ impl SettingsView {
             | Page::Terminal
             | Page::Player
             | Page::Git
+            | Page::Browser
             | Page::Advanced => None,
         };
         let content = div()
