@@ -39,8 +39,10 @@ impl Shell {
                 TabContent::File(file)
                 | TabContent::Viewed(file)
                 | TabContent::Played(file)
+                | TabContent::Page(file)
                 | TabContent::Archive(file) => Some(file),
                 TabContent::Folder(_)
+                | TabContent::Website { .. }
                 | TabContent::Terminal(_)
                 | TabContent::Start(_)
                 | TabContent::Visit(_)

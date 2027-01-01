@@ -20,6 +20,15 @@ pub enum TabContent {
     Played(AbsPath),
     /// What is in an archive.
     Archive(AbsPath),
+    /// A file seen as the page that it describes.
+    Page(AbsPath),
+    /// A page of the web.
+    Website {
+        /// Where it is. Empty for a tab in which nothing was visited yet.
+        address: String,
+        /// The folder that the user came from.
+        folder: AbsPath,
+    },
     /// A shell that starts in a folder.
     Terminal(AbsPath),
     /// What Geode shows of a folder before anything is open in it.
@@ -57,6 +66,9 @@ const FILE: &str = "file";
 const VIEWED: &str = "viewed";
 const PLAYED: &str = "played";
 const ARCHIVE: &str = "archive";
+const PAGE: &str = "page";
+const WEBSITE: &str = "website";
+const FOLDER: &str = "folder";
 const TERMINAL: &str = "terminal";
 const START: &str = "start";
 const REPOSITORY: &str = "repository";
@@ -81,6 +93,7 @@ impl TabContent {
             | Self::Insight(path)
             | Self::Changes(path)
             | Self::FolderHistory(path)
+            | Self::Website { folder: path, .. }
             | Self::Change {
                 repository: path, ..
             }
@@ -92,6 +105,7 @@ impl TabContent {
             | Self::Viewed(path)
             | Self::Played(path)
             | Self::Archive(path)
+            | Self::Page(path)
             | Self::FileHistory(path) => path.parent().unwrap_or_else(|| path.clone()),
         }
     }
@@ -110,6 +124,10 @@ impl TabContent {
             Self::Viewed(path) => json!({ VIEWED: path_to_text(path) }),
             Self::Played(path) => json!({ PLAYED: path_to_text(path) }),
             Self::Archive(path) => json!({ ARCHIVE: path_to_text(path) }),
+            Self::Page(path) => json!({ PAGE: path_to_text(path) }),
+            Self::Website { address, folder } => {
+                json!({ WEBSITE: address, FOLDER: path_to_text(folder) })
+            }
             Self::Terminal(path) => json!({ TERMINAL: path_to_text(path) }),
             Self::Start(path) => json!({ START: path_to_text(path) }),
             Self::Repository(path) => json!({ REPOSITORY: path_to_text(path) }),
@@ -141,12 +159,19 @@ impl TabContent {
                 id: id.as_str()?.to_owned(),
             });
         }
+        if let Some(address) = json.get(WEBSITE) {
+            return Some(Self::Website {
+                address: address.as_str()?.to_owned(),
+                folder: path(json.get(FOLDER)?)?,
+            });
+        }
         path(json)
             .map(Self::Folder)
             .or_else(|| path(json.get(FILE)?).map(Self::File))
             .or_else(|| path(json.get(VIEWED)?).map(Self::Viewed))
             .or_else(|| path(json.get(PLAYED)?).map(Self::Played))
             .or_else(|| path(json.get(ARCHIVE)?).map(Self::Archive))
+            .or_else(|| path(json.get(PAGE)?).map(Self::Page))
             .or_else(|| path(json.get(TERMINAL)?).map(Self::Terminal))
             .or_else(|| path(json.get(START)?).map(Self::Start))
             .or_else(|| path(json.get(REPOSITORY)?).map(Self::Repository))
@@ -170,6 +195,11 @@ mod tests {
             TabContent::Viewed(path.clone()),
             TabContent::Played(path.clone()),
             TabContent::Archive(path.clone()),
+            TabContent::Page(path.clone()),
+            TabContent::Website {
+                address: "https://example.com/a?b".into(),
+                folder: path.clone(),
+            },
             TabContent::Terminal(path.clone()),
             TabContent::Start(path.clone()),
             TabContent::Repository(path.clone()),
@@ -195,6 +225,7 @@ mod tests {
             json!({ "new": "/" }),
             json!({ "commit": "1a2b" }),
             json!({ "change": "/" }),
+            json!({ "website": "https://example.com" }),
         ] {
             assert_eq!(TabContent::from_json(&wrong), None, "{wrong}");
         }

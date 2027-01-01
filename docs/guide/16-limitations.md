@@ -24,6 +24,7 @@ Collected from the project log. These may work, but nobody has looked.
 - Real HDR films, an hour of film in one piece, and presenting on two real screens
 - FAT drives
 - Archives on Windows, and single ones of many gigabytes
+- The browser on Windows, and with input methods
 - Guests in the network of a college or company, and guests with Safari
 
 ## Not built yet

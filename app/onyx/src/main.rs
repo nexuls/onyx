@@ -32,6 +32,7 @@ mod unlock;
 mod updates;
 mod versions;
 mod visiting;
+mod web;
 
 use std::sync::Arc;
 
@@ -71,6 +72,9 @@ fn main() {
     }
     if onyx_archive::is_helper() {
         return onyx_archive::serve();
+    }
+    if onyx_web::is_helper() {
+        return onyx_web::serve();
     }
 
     log_lines::init();

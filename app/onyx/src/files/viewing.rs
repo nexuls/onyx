@@ -7,8 +7,10 @@ use onyx_core::AbsPath;
 use onyx_player_ui::{PlayerTool, PlayerView};
 use onyx_preview_ui::{TalkStep, ViewerEvent, ViewerTool, ViewerView};
 use onyx_properties_ui::ShowProperties;
+use onyx_web::Address;
 use onyx_workbench::TabContent;
 
+use super::web::{self, Quiet};
 use super::{Files, FilesEvent};
 use crate::own_app::View;
 use crate::sharing;
@@ -42,6 +44,9 @@ impl Files {
             let Some(view) = view else {
                 return cx.open_with_system(file.as_path());
             };
+            if view == View::Page && Self::uses_outside(cx) {
+                return web::open_outside(&Address::File(file), cx);
+            }
             if files.tab_in(view, &file, cx).is_none() {
                 let mut content = files.view_of(view, file, window, cx);
                 content.keep();
@@ -81,6 +86,7 @@ impl Files {
             // Fails when the window has closed.
             let _ = files.update_in(cx, |files, window, cx| {
                 for (view, file) in found {
+                    let view = Self::page_or(view, &file, Quiet::No, cx);
                     files.open_in(view, file, window, cx);
                 }
             });
@@ -101,7 +107,10 @@ impl Files {
         cx.spawn_in(window, async move |files, cx| {
             let view = view.await;
             // Fails when the window has closed.
-            let _ = files.update_in(cx, |files, window, cx| go_on(files, file, view, window, cx));
+            let _ = files.update_in(cx, |files, window, cx| {
+                let view = view.map(|view| Self::page_or(view, &file, Quiet::No, cx));
+                go_on(files, file, view, window, cx);
+            });
         })
         .detach();
     }
@@ -115,6 +124,9 @@ impl Files {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        if view == View::Page && Self::uses_outside(cx) {
+            return web::open_outside(&Address::File(file), cx);
+        }
         // Two editors for one file would overwrite each other.
         if let Some(tab) = self.tab_in(view, &file, cx) {
             Self::keep(&tab, cx);
@@ -139,6 +151,10 @@ impl Files {
             match view {
                 View::Text => tab.editor().is_some_and(|it| it.read(cx).path() == file),
                 View::Picture => tab.viewer().is_some_and(|it| it.read(cx).path() == file),
+                View::Page => {
+                    let page = tab.web();
+                    page.is_some_and(|it| it.read(cx).file().as_ref() == Some(file))
+                }
                 View::Archive => tab.archive().is_some_and(|it| it.read(cx).path() == file),
                 View::Film => tab.player().is_some_and(|it| it.read(cx).path() == file),
             }

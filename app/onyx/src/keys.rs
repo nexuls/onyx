@@ -32,6 +32,7 @@ pub(crate) fn init(cx: &mut App) {
     onyx_git_ui::init(cx);
     onyx_terminal_ui::init(cx);
     onyx_trash_ui::init(cx);
+    onyx_web_ui::init(cx);
     onyx_workbench_ui::init(cx);
     crate::settings::init(cx);
     crate::closing::init(cx);
@@ -40,6 +41,7 @@ pub(crate) fn init(cx: &mut App) {
     crate::doubt::init(cx);
     crate::terminal::init(cx);
     crate::visiting::init(cx);
+    crate::web::init(cx);
     crate::reader::init(cx);
     share_with_the_tree(cx);
     undo_among_changes(cx);

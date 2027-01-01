@@ -76,6 +76,10 @@ impl Files {
                 let view = view.clone();
                 cx.subscribe_in(&view, window, Self::on_archive_event)
             }
+            TabView::Web { view, .. } => {
+                let view = view.clone();
+                cx.subscribe_in(&view, window, Self::on_web_event)
+            }
             TabView::Terminal(view) => {
                 let view = view.clone();
                 cx.subscribe_in(&view, window, Self::on_terminal_event)

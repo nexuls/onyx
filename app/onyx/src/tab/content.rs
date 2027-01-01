@@ -4,6 +4,7 @@ use gpui_kit::{App, Entity};
 use onyx_core::AbsPath;
 use onyx_git::DiffOf;
 use onyx_git_ui::{InsightPage, RepositoryPage, Subject};
+use onyx_web::Address;
 use onyx_workbench::TabContent;
 use onyx_workbench_ui::{TabLabel, TabState};
 
@@ -18,6 +19,20 @@ impl TabView {
             Self::Viewer { view, .. } => TabContent::Viewed(view.read(cx).path().clone()),
             Self::Player { view, .. } => TabContent::Played(view.read(cx).path().clone()),
             Self::Archive { view, .. } => TabContent::Archive(view.read(cx).path().clone()),
+            Self::Web { view, folder, .. } => {
+                let view = view.read(cx);
+                match (view.file(), view.address()) {
+                    (Some(file), _) => TabContent::Page(file),
+                    (None, Some(Address::Web(address))) => TabContent::Website {
+                        address,
+                        folder: folder.clone(),
+                    },
+                    (None, Some(Address::File(_)) | None) => TabContent::Website {
+                        address: String::new(),
+                        folder: folder.clone(),
+                    },
+                }
+            }
             Self::Terminal(view) => TabContent::Terminal(view.read(cx).folder().clone()),
             Self::Start(view) => TabContent::Start(view.read(cx).folder().clone()),
             Self::Visit(view) => TabContent::Visit(view.read(cx).folder().clone()),
@@ -54,6 +69,7 @@ impl TabView {
         if let TabContent::File(file)
         | TabContent::Viewed(file)
         | TabContent::Played(file)
+        | TabContent::Page(file)
         | TabContent::Archive(file) = &content
             && onyx_archive::is_copy(file)
         {
@@ -88,6 +104,7 @@ impl TabView {
                 label::of_film(view.path(), view.is_song(), passing(*kept))
             }
             Self::Archive { view, kept } => label::of_archive(view.read(cx).path(), passing(*kept)),
+            Self::Web { view, kept, .. } => label::of_page(view.read(cx).title(), passing(*kept)),
             Self::Terminal(view) => {
                 let view = view.read(cx);
                 label::of_terminal(view.folder(), home, view.running())

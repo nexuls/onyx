@@ -4,6 +4,7 @@ use gpui_kit::{App, Context, Entity, Window};
 use onyx_browse_ui::BrowseView;
 use onyx_core::AbsPath;
 use onyx_editor_ui::{EditorEvent, EditorView};
+use onyx_web::Address;
 use onyx_workbench_ui::TabState;
 
 use super::Files;
@@ -53,7 +54,12 @@ impl Files {
         for tab in self.tabs(cx) {
             let tab = tab.read(cx);
             let (editor, viewer) = (tab.editor().cloned(), tab.viewer().cloned());
-            let player = tab.player().cloned();
+            let (player, page) = (tab.player().cloned(), tab.web().cloned());
+            if let Some(page) = page
+                && let Some(new) = page.read(cx).file().and_then(|file| new_place(&file))
+            {
+                page.update(cx, |page, cx| page.go(Address::File(new), cx));
+            }
             if let Some(editor) = editor
                 && let Some(new) = new_place(editor.read(cx).path())
             {
@@ -112,7 +118,11 @@ impl Files {
                 self.workspace.update(cx, |_, cx| cx.notify());
             }
             EditorEvent::FolderWanted(folder) => self.show_folder(folder.clone(), window, cx),
-            EditorEvent::LinkWanted(link) => Self::follow_link(link.clone(), window, cx),
+            EditorEvent::LinkWanted(link) => self.follow_link(link.clone(), window, cx),
+            EditorEvent::Saved => self.load_pages_with(&view.read(cx).path().clone(), cx),
+            EditorEvent::PageWanted(file) => {
+                self.open_in(View::Page, file.clone(), window, cx);
+            }
             // It is in one, and only a reader offers this.
             EditorEvent::TabWanted => {}
             EditorEvent::OtherAppWanted(file) => cx.open_with_system(file.as_path()),

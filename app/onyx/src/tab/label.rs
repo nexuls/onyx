@@ -85,6 +85,16 @@ pub(super) fn of_archive(file: &AbsPath, state: TabState) -> TabLabel {
     }
 }
 
+/// What the page calls itself.
+pub(super) fn of_page(title: SharedString, state: TabState) -> TabLabel {
+    TabLabel {
+        title,
+        icon: IconName::Globe.into(),
+        folder: None,
+        state,
+    }
+}
+
 /// The name of the program that runs, or else of the folder. Closing would end
 /// the program.
 pub(super) fn of_terminal(

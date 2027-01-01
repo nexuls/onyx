@@ -5,7 +5,7 @@
 //! is where the kinds come together.
 
 use gpui_kit::prelude::*;
-use gpui_kit::{App, Context, Entity, FocusHandle, Focusable, Render, Window};
+use gpui_kit::{App, Entity, Window};
 use onyx_archive_ui::{ArchiveView, Around};
 use onyx_browse::ViewSettings;
 use onyx_browse_ui::BrowseView;
@@ -19,13 +19,17 @@ use onyx_player_ui::{PlayerView, Start};
 use onyx_preview_ui::ViewerView;
 use onyx_terminal::Program;
 use onyx_terminal_ui::TerminalView;
+use onyx_web::Address;
+use onyx_web_ui::{Goal, WebView};
 use onyx_workbench::TabContent;
 
 mod away;
 mod content;
+mod drawing;
 mod kinds;
 mod label;
 mod start;
+mod subject;
 
 pub(crate) use self::away::player;
 pub(crate) use self::label::name as name_of;
@@ -63,6 +67,14 @@ pub(crate) enum TabView {
         /// As for a text.
         kept: bool,
     },
+    /// A page of the web, or of this computer.
+    Web {
+        view: Entity<WebView>,
+        /// The folder that the user came from.
+        folder: AbsPath,
+        /// As for a text.
+        kept: bool,
+    },
     /// A shell.
     Terminal(Entity<TerminalView>),
     /// Nothing yet, in Geode.
@@ -93,6 +105,8 @@ pub(crate) struct Surroundings {
     pub(crate) repositories: Entity<Repositories>,
     /// How the files of a diff are laid out.
     pub(crate) layout: Layout,
+    /// The folder in which the user works, if it is one.
+    pub(crate) around: Option<AbsPath>,
 }
 
 impl TabView {
@@ -109,6 +123,7 @@ impl TabView {
             shell,
             repositories,
             layout,
+            around,
         } = surroundings;
         let changes = |root: &AbsPath, of, layout, window: &mut Window, cx: &mut App| {
             let (root, all) = (root.clone(), repositories.clone());
@@ -161,6 +176,15 @@ impl TabView {
             // Nobody wants noise from a tab of yesterday.
             TabContent::Played(file) => Self::new_player(file.clone(), true, cx),
             TabContent::Archive(file) => Self::new_archive(file.clone(), true, window, cx),
+            TabContent::Page(file) => {
+                let goal = Goal::File(file.clone(), around);
+                Self::new_web(goal, content.folder(), true, window, cx)
+            }
+            TabContent::Website { address, folder } => {
+                let address = Address::parse_exact(address);
+                let goal = address.map_or(Goal::Nothing, Goal::Address);
+                Self::new_web(goal, folder.clone(), true, window, cx)
+            }
             TabContent::Terminal(folder) => {
                 let folder = folder.clone();
                 Self::Terminal(cx.new(|cx| TerminalView::new(shell, folder, cx)))
@@ -181,16 +205,37 @@ impl TabView {
     }
 
     /// A file to look at, until the next one takes its place.
-    pub(crate) fn passing(view: View, file: AbsPath, window: &mut Window, cx: &mut App) -> Self {
+    pub(crate) fn passing(
+        view: View,
+        file: AbsPath,
+        around: Option<AbsPath>,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> Self {
         match view {
             View::Picture => Self::new_viewer(file, false, cx),
             View::Film => Self::new_player(file, false, cx),
             View::Archive => Self::new_archive(file, false, window, cx),
+            View::Page => {
+                let folder = file.parent().unwrap_or_else(|| file.clone());
+                Self::new_web(Goal::File(file, around), folder, false, window, cx)
+            }
             View::Text => Self::File {
                 view: open_text(file, window, cx),
                 kept: false,
             },
         }
+    }
+
+    pub(crate) fn new_web(
+        goal: Goal,
+        folder: AbsPath,
+        kept: bool,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> Self {
+        let view = cx.new(|cx| WebView::new(goal, window, cx));
+        Self::Web { view, folder, kept }
     }
 
     fn new_viewer(file: AbsPath, kept: bool, cx: &mut App) -> Self {
@@ -216,6 +261,7 @@ impl TabView {
             Self::Viewer { kept, .. }
             | Self::Player { kept, .. }
             | Self::Archive { kept, .. }
+            | Self::Web { kept, .. }
             | Self::Changes { kept, .. } => !kept,
             Self::Folder(_)
             | Self::Terminal(_)
@@ -236,43 +282,5 @@ impl TabView {
     /// The folder this is about. Whatever is opened from here starts there.
     pub(crate) fn folder(&self, cx: &App) -> AbsPath {
         self.content(cx).folder()
-    }
-}
-
-impl Focusable for TabView {
-    fn focus_handle(&self, cx: &App) -> FocusHandle {
-        match self {
-            Self::Folder(view) => view.focus_handle(cx),
-            Self::File { view, .. } => view.focus_handle(cx),
-            Self::Viewer { view, .. } => view.focus_handle(cx),
-            Self::Player { view, .. } => view.focus_handle(cx),
-            Self::Archive { view, .. } => view.focus_handle(cx),
-            Self::Terminal(view) => view.focus_handle(cx),
-            Self::Start(view) => view.focus_handle(cx),
-            Self::Visit(view) => view.focus_handle(cx),
-            Self::Repository(view) => view.focus_handle(cx),
-            Self::Insight(view) => view.focus_handle(cx),
-            Self::History(view) => view.focus_handle(cx),
-            Self::Changes { view, .. } => view.focus_handle(cx),
-        }
-    }
-}
-
-impl Render for TabView {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        match self {
-            Self::Folder(view) => view.clone().into_any_element(),
-            Self::File { view, .. } => view.clone().into_any_element(),
-            Self::Viewer { view, .. } => view.clone().into_any_element(),
-            Self::Player { view, .. } => player(view, cx),
-            Self::Archive { view, .. } => view.clone().into_any_element(),
-            Self::Terminal(view) => view.clone().into_any_element(),
-            Self::Start(view) => view.clone().into_any_element(),
-            Self::Visit(view) => view.clone().into_any_element(),
-            Self::Repository(view) => view.clone().into_any_element(),
-            Self::Insight(view) => view.clone().into_any_element(),
-            Self::History(view) => view.clone().into_any_element(),
-            Self::Changes { view, .. } => view.clone().into_any_element(),
-        }
     }
 }

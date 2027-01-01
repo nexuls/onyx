@@ -57,7 +57,7 @@ impl Reader {
                     Some(View::Text) if !reader.in_tab => reader.read(path, window, cx),
                     Some(View::Film) if !reader.in_tab => reader.play(path, window, cx),
                     Some(View::Archive) => reader.look_inside(path, window, cx),
-                    Some(View::Text | View::Film | View::Picture) | None => {
+                    Some(View::Text | View::Film | View::Picture | View::Page) | None => {
                         reader.look_at(path, category, window, cx);
                     }
                 }

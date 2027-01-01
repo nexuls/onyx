@@ -84,29 +84,9 @@ impl Files {
         self.show_only_once(&content, window, cx);
     }
 
-    /// What the current tab offers a history of: what is chosen in it, or else its folder,
-    /// or the file that is open. Nothing if several are chosen.
+    /// What the current tab offers a history of.
     pub(crate) fn subject(&self, cx: &App) -> Option<Subject> {
-        match self.current(cx).read(cx) {
-            TabView::Folder(view) => {
-                let view = view.read(cx);
-                let file = view.chosen_file().map(Subject::File);
-                let one = file.or_else(|| view.chosen_folder().map(Subject::Folder));
-                let around = || Subject::Folder(view.folder().clone());
-                one.or_else(|| view.chosen().is_none().then(around))
-            }
-            TabView::File { view, .. } => Some(Subject::File(view.read(cx).path().clone())),
-            TabView::Viewer { view, .. } => Some(Subject::File(view.read(cx).path().clone())),
-            TabView::Player { view, .. } => Some(Subject::File(view.read(cx).path().clone())),
-            TabView::Archive { view, .. } => Some(Subject::File(view.read(cx).path().clone())),
-            TabView::Terminal(_)
-            | TabView::Start(_)
-            | TabView::Visit(_)
-            | TabView::Repository(_)
-            | TabView::Insight(_)
-            | TabView::History(_)
-            | TabView::Changes { .. } => None,
-        }
+        self.current(cx).read(cx).subject(cx)
     }
 
     fn show_only_once(
@@ -293,6 +273,7 @@ pub(super) fn look_again(tab: &Entity<TabView>, cx: &mut App) {
         | TabView::Viewer { .. }
         | TabView::Player { .. }
         | TabView::Archive { .. }
+        | TabView::Web { .. }
         | TabView::Terminal(_)
         | TabView::Start(_)
         | TabView::Visit(_) => {}

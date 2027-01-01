@@ -27,6 +27,8 @@ pub(crate) enum View {
     Archive,
     /// The editor.
     Text,
+    /// The browser. Every page is also a text, so this follows only from the settings.
+    Page,
 }
 
 impl View {

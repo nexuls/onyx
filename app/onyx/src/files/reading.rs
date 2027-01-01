@@ -7,6 +7,7 @@ use onyx_editor::Link;
 use onyx_editor_ui::EditorView;
 use onyx_workbench::TabContent;
 
+use super::web::Quiet;
 use super::{Files, FilesEvent, Place};
 use crate::own_app::View;
 use crate::reader::Reader;
@@ -89,11 +90,11 @@ impl Files {
                 let is_it = *text.read(cx).path() == file;
                 is_it.then(|| reader.update(cx, |reader, cx| reader.take(window, cx)))?
             }),
-            View::Picture | View::Archive => None,
+            View::Picture | View::Archive | View::Page => None,
         };
         match taken {
             Some(view) => TabView::File { view, kept: false },
-            None => TabView::passing(view, file, window, cx),
+            None => TabView::passing(view, file, self.place.around(), window, cx),
         }
     }
 
@@ -146,9 +147,9 @@ impl Files {
 
     /// Goes where a link in a text leads. Whoever wrote the text has chosen that, so it never
     /// starts a program.
-    pub(super) fn follow_link(link: Link, window: &Window, cx: &mut Context<Self>) {
+    pub(super) fn follow_link(&mut self, link: Link, window: &mut Window, cx: &mut Context<Self>) {
         let path = match link {
-            Link::Web(address) => return cx.open_url(&address),
+            Link::Web(address) => return self.follow_address(&address, window, cx),
             Link::File(path) => path,
             // The text goes there itself.
             Link::Heading(_) => return,
@@ -166,16 +167,27 @@ impl Files {
             // Fails when the window has closed.
             let _ = files.update_in(cx, |files, window, cx| match target {
                 Target::Folder => files.show_folder(path, window, cx),
-                Target::Shown(view) => files.open_in(view, path, window, cx),
-                Target::Other => {
-                    if let Some(folder) = path.parent() {
-                        files.show_folder(folder, window, cx);
-                        files.choose(&[path], false, cx);
-                    }
+                Target::Shown(view) => {
+                    let view = Self::page_or(view, &path, Quiet::No, cx);
+                    files.open_in(view, path, window, cx);
                 }
+                Target::Other => files.show_in_folder(path, window, cx),
             });
         })
         .detach();
+    }
+
+    /// Shows the folder of a file, with the file chosen.
+    pub(super) fn show_in_folder(
+        &mut self,
+        file: AbsPath,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if let Some(folder) = file.parent() {
+            self.show_folder(folder, window, cx);
+            self.choose(&[file], false, cx);
+        }
     }
 
     /// Shows a folder in a new tab, or where Geode has its folders.

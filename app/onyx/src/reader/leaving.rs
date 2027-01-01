@@ -80,6 +80,8 @@ impl Reader {
                 }
             }
             EditorEvent::FolderWanted(_)
+            | EditorEvent::Saved
+            | EditorEvent::PageWanted(_)
             | EditorEvent::LinkWanted(_)
             | EditorEvent::OtherAppWanted(_) => {
                 let (view, event) = (view.clone(), event.clone());

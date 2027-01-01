@@ -27,6 +27,7 @@ use crate::settings::{OpenSettings, Page, ShowShortcuts};
 use crate::tab::TabView;
 use crate::terminal::{OpenTerminal, Terminal};
 use crate::visiting::JoinPresentation;
+use crate::web::OpenBrowser;
 
 type Tabs = Workspace<Entity<TabView>>;
 
@@ -181,6 +182,9 @@ impl Shell {
             }))
             .on_action(cx.listener(|shell, _: &JoinPresentation, window, cx| {
                 shell.with_files(window, cx, Files::join_presentation);
+            }))
+            .on_action(cx.listener(|shell, _: &OpenBrowser, window, cx| {
+                shell.with_files(window, cx, Files::open_browser);
             }))
             .on_action(cx.listener(|shell, _: &OpenTerminal, window, cx| {
                 shell.open_terminal(window, cx);

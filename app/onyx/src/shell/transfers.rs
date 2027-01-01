@@ -18,6 +18,7 @@ use super::Shell;
 use super::closing::Leaving;
 use super::properties::Back;
 use crate::files::{Files, FilesEvent};
+use crate::settings::Page;
 
 type Model = TransferModel;
 
@@ -175,6 +176,9 @@ impl Shell {
             },
             FilesEvent::ArchiveWants(event) => self.on_archive_event(event, cx),
             FilesEvent::FilmLeft(film) => self.make_small(film, window, cx),
+            FilesEvent::BrowserSettingsWanted => {
+                self.open_settings(Some(Page::Browser), window, cx);
+            }
             FilesEvent::CloseWanted => match &self.geode {
                 Some(geode) => self.close_geode(&geode.folder.clone(), window, cx),
                 None => self.close(window, cx),

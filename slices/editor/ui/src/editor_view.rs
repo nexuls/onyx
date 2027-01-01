@@ -43,6 +43,10 @@ pub enum EditorEvent {
     FolderWanted(AbsPath),
     /// The user pressed a link that leads out of the text.
     LinkWanted(Link),
+    /// What was typed is in the file now.
+    Saved,
+    /// The user wants to see the page that the file describes, as browsers show it.
+    PageWanted(AbsPath),
     /// The user wants the text in a tab of its own.
     TabWanted,
 }

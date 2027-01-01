@@ -8,6 +8,7 @@ use onyx_player_ui::PlayerView;
 use onyx_preview_ui::ViewerView;
 #[cfg(all(test, unix))]
 use onyx_terminal_ui::TerminalView;
+use onyx_web_ui::WebView;
 
 use super::TabView;
 use crate::visiting::VisitView;
@@ -27,6 +28,7 @@ impl TabView {
             | Self::Insight(_)
             | Self::History(_)
             | Self::Archive { .. }
+            | Self::Web { .. }
             | Self::Changes { .. } => None,
         }
     }
@@ -45,6 +47,7 @@ impl TabView {
             | Self::Insight(_)
             | Self::History(_)
             | Self::Archive { .. }
+            | Self::Web { .. }
             | Self::Changes { .. } => None,
         }
     }
@@ -63,6 +66,7 @@ impl TabView {
             | Self::Insight(_)
             | Self::History(_)
             | Self::Archive { .. }
+            | Self::Web { .. }
             | Self::Changes { .. } => None,
         }
     }
@@ -81,6 +85,7 @@ impl TabView {
             | Self::Insight(_)
             | Self::History(_)
             | Self::Archive { .. }
+            | Self::Web { .. }
             | Self::Changes { .. } => None,
         }
     }
@@ -99,6 +104,26 @@ impl TabView {
             | Self::Repository(_)
             | Self::Insight(_)
             | Self::History(_)
+            | Self::Web { .. }
+            | Self::Changes { .. } => None,
+        }
+    }
+
+    /// The page, if this is one of the web or of this computer.
+    pub(crate) const fn web(&self) -> Option<&Entity<WebView>> {
+        match self {
+            Self::Web { view, .. } => Some(view),
+            Self::Folder(_)
+            | Self::File { .. }
+            | Self::Viewer { .. }
+            | Self::Player { .. }
+            | Self::Terminal(_)
+            | Self::Start(_)
+            | Self::Visit(_)
+            | Self::Repository(_)
+            | Self::Insight(_)
+            | Self::History(_)
+            | Self::Archive { .. }
             | Self::Changes { .. } => None,
         }
     }
@@ -117,6 +142,7 @@ impl TabView {
             | Self::Insight(_)
             | Self::History(_)
             | Self::Archive { .. }
+            | Self::Web { .. }
             | Self::Changes { .. } => None,
         }
     }
@@ -136,6 +162,7 @@ impl TabView {
             | Self::Insight(_)
             | Self::History(_)
             | Self::Archive { .. }
+            | Self::Web { .. }
             | Self::Changes { .. } => None,
         }
     }
@@ -148,6 +175,7 @@ impl TabView {
         | Self::Viewer { kept, .. }
         | Self::Player { kept, .. }
         | Self::Archive { kept, .. }
+        | Self::Web { kept, .. }
         | Self::Changes { kept, .. } = &mut self
         {
             *kept = false;
@@ -161,6 +189,7 @@ impl TabView {
         | Self::Viewer { kept, .. }
         | Self::Player { kept, .. }
         | Self::Archive { kept, .. }
+        | Self::Web { kept, .. }
         | Self::Changes { kept, .. } = self
         {
             *kept = true;

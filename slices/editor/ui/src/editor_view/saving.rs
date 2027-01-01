@@ -85,6 +85,7 @@ impl EditorView {
                         open.saved = text;
                         view.notice = None;
                         cx.emit(EditorEvent::UnsavedChanged);
+                        cx.emit(EditorEvent::Saved);
                     }
                     Err(error) => view.notice = Some(notice(error)),
                 }

@@ -38,6 +38,7 @@ mod reading;
 mod shells;
 mod tools;
 mod viewing;
+mod web;
 
 pub(crate) use editing::losses;
 pub(crate) use reading::Spot;
@@ -119,6 +120,8 @@ pub(crate) enum FilesEvent {
     ArchiveWants(ArchiveEvent),
     /// A film is no longer on screen, and still plays.
     FilmLeft(Entity<PlayerView>),
+    /// The user wants to choose what draws pages.
+    BrowserSettingsWanted,
     /// The user closed the last tab.
     CloseWanted,
 }
@@ -154,6 +157,7 @@ impl Files {
                 shell: program.clone(),
                 repositories: repositories.clone(),
                 layout: Self::layout(&place),
+                around: place.around(),
             };
             cx.new(|cx| TabView::new(content, surroundings, window, cx))
         });

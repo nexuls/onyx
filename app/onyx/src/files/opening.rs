@@ -37,6 +37,7 @@ impl Files {
             shell: self.program(cx),
             repositories: self.repositories.clone(),
             layout: Self::layout(&self.place),
+            around: self.place.around(),
         };
         TabView::new(content, surroundings, window, cx)
     }

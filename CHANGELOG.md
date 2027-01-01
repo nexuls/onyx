@@ -11,6 +11,8 @@ A release adds the new features and fixes from the commits by itself, see
 - `Enter` on an archive looks inside, in a tab. Files open from there, and what you choose is extracted alone. The sidebar and the quick preview show the list too.
 - The bottom of the sidebar has two lines: what is going on, and below it buttons that you choose. Arrange them in the settings under "Sidebar and layout", for Geode on its own if you like. What has no room is in the menu at the end, and others can be hidden. If you had switched off some of the old buttons, hide them there.
 - "Join a presentation" moved from the menu of folders to these buttons.
+- HTML files can be seen as pages: a button above the text leads there, and one on the page leads back. What opens first is a setting.
+- Websites open in tabs of Onyx. `Ctrl+Alt+B` opens one.
 - Pages are drawn by the WebKit of your system (package `wpewebkit`), by a Chromium browser that you have, or by one that Onyx downloads if you ask. Or they open in your default browser. Choose in the settings under "Browser".
 - APKs, AppImages and Windows programs show their own icon.
 

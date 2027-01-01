@@ -62,6 +62,7 @@ mod trust;
 mod updates;
 mod versions;
 mod visits;
+mod web;
 
 /// The model without a settings file, so that nothing of the user is touched.
 fn model(service: Arc<dyn ThemeService>, cx: &mut App) -> Entity<AppearanceModel> {

@@ -10,6 +10,7 @@ use gpui_kit::component::input::{Indent, Outdent, Redo, Replace, Search, Undo};
 use gpui_kit::component::menu::{DropdownMenu as _, PopupMenu};
 use gpui_kit::prelude::*;
 use gpui_kit::{Action, Anchor, Context, Focusable as _, Role, WeakEntity, div, px};
+use onyx_core::AbsPath;
 use onyx_editor::Settings;
 use onyx_ui::components::{Available as _, Room, icon_button};
 use onyx_ui::tokens::space;
@@ -42,6 +43,14 @@ impl EditorView {
                 .on_click(cx.listener(|view, _, window, cx| {
                     view.turn_page(window, cx);
                     window.focus(&view.focus_handle(cx), cx);
+                }))
+        });
+        let browser = is_web_page(&self.path).then(|| {
+            icon_button("as-page", IconName::Globe, Room::Row)
+                .accessibility_label("View as a page")
+                .tooltip("View as a page")
+                .on_click(cx.listener(|view, _, _, cx| {
+                    cx.emit(EditorEvent::PageWanted(view.path.clone()));
                 }))
         });
         let tab = offers_tab.then(|| {
@@ -78,6 +87,7 @@ impl EditorView {
             .children(steps.into_iter().flatten())
             .when(!is_alone, |tools| tools.child(div().flex_1()))
             .children(side)
+            .children(browser)
             .child(save.available(unsaved))
             // They act on the source.
             .when(!is_page, |tools| tools.child(find).child(more))
@@ -101,6 +111,14 @@ impl EditorView {
                 window.dispatch_action(command.boxed_clone(), cx);
             }))
     }
+}
+
+/// Whether browsers show the file as a page, by its name.
+fn is_web_page(file: &AbsPath) -> bool {
+    let ending = file.as_path().extension();
+    ["html", "htm", "xhtml"]
+        .iter()
+        .any(|page| ending.is_some_and(|ending| ending.eq_ignore_ascii_case(page)))
 }
 
 /// Everything that has no button.

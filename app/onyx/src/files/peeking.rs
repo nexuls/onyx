@@ -8,6 +8,7 @@ use gpui_kit::{App, AppContext as _, Context, Entity, Window};
 use onyx_core::AbsPath;
 
 use super::Files;
+use super::web::Quiet;
 use crate::own_app::View;
 use crate::tab::TabView;
 
@@ -22,6 +23,7 @@ impl Files {
             if let Some(view) = view.await {
                 // Fails when the window has closed.
                 let _ = files.update_in(cx, |files, window, cx| {
+                    let view = Self::page_or(view, &file, Quiet::Yes, cx);
                     files.show_passing(view, file, window, cx);
                 });
             }
@@ -37,9 +39,11 @@ impl Files {
     ) {
         // The keys stay where they are, usually in the tree.
         let keys = window.focused(cx);
-        match self.tab_in(view, &file, cx) {
-            Some(tab) => self.show(&tab, window, cx),
-            None => self.replace_passing(TabView::passing(view, file, window, cx), window, cx),
+        if let Some(tab) = self.tab_in(view, &file, cx) {
+            self.show(&tab, window, cx);
+        } else {
+            let content = TabView::passing(view, file, self.place.around(), window, cx);
+            self.replace_passing(content, window, cx);
         }
         if let Some(keys) = keys {
             window.focus(&keys, cx);
