@@ -8,6 +8,12 @@ Newest entry first. Each entry says what changed, how it was checked, and what w
 
 ## Log
 
+### 2027-01-01: Ignored files in Geode
+
+- **Geode dims what git ignores** (GEO-08), and `.git`, but no longer every name with a dot. `git status` is asked for ignored files as well (`--ignored=matching`), which names a folder once and not what is in it. `Marks::ignores` passes that on. It also holds while the marks are switched off.
+- **Checked:** all tests and clippy, the pictures (light and dark), and the running app in `Xvfb`: dimming.
+- **Not checked yet:** Windows.
+
 ### 2027-01-01: A small browser
 
 - **HTML files as pages and websites in tabs** (WEB-01 to WEB-08, [M13](../plans/m13-browser.md)). The user tried a prototype first and chose WebKit as the usual engine, with others in the settings ([0028](../decisions/0028-browser-engines.md)).

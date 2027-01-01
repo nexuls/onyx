@@ -74,6 +74,8 @@ pub struct TreeView {
     cut: Rc<HashSet<AbsPath>>,
     /// What version control says about the files, if it knows them.
     marks: Option<Marks>,
+    /// Whether changed files have letters and colours. What is ignored is dimmed anyway.
+    has_letters: bool,
     focus: FocusHandle,
     scroll: UniformListScrollHandle,
     window: AnyWindowHandle,
@@ -141,6 +143,7 @@ impl TreeView {
             menu: None,
             cut: Rc::default(),
             marks: None,
+            has_letters: true,
             // One stop for the whole tree. The arrow keys move in it.
             focus: cx.focus_handle().tab_stop(true),
             scroll: UniformListScrollHandle::new(),

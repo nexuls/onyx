@@ -108,6 +108,7 @@ mod tests {
                 upstream: None,
             },
             stashes: 0,
+            ignored: Vec::new(),
             changes: vec![
                 change("a", ChangeKind::Staged(Edit::Renamed(path("old")))),
                 change(

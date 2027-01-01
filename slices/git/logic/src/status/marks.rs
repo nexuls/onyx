@@ -6,7 +6,8 @@ use super::{Change, ChangeKind, Edit, Status};
 use crate::RepoPath;
 
 impl Status {
-    /// A mark for every changed file, and for the folders around it.
+    /// A mark for every changed file, and for the folders around it. Also knows what is
+    /// ignored.
     #[must_use]
     pub fn marks(&self) -> MarkedPaths {
         let changes = self.changes.iter();
@@ -14,6 +15,7 @@ impl Status {
         // Where a file was before, something is gone.
         let moves = self.changes.iter().filter_map(Change::earlier_path);
         MarkedPaths::new(marks.chain(moves.map(|path| (path.as_path(), None))))
+            .ignoring(self.ignored.iter().map(RepoPath::as_path))
     }
 }
 

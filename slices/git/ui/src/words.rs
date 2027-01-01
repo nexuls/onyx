@@ -254,6 +254,7 @@ mod tests {
             let status = Status {
                 head,
                 stashes: 0,
+                ignored: Vec::new(),
                 changes: Vec::new(),
             };
             let state = State {

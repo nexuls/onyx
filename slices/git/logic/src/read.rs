@@ -21,7 +21,8 @@ pub use merging::Merging;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Read {
     /// The branch, and which files are changed. New files are listed one by one, and
-    /// another repository is one entry, which ends with a slash.
+    /// another repository is one entry, which ends with a slash. What is ignored is listed
+    /// as the patterns match it: a folder as a whole, without what is in it.
     Status,
     /// The path of every file that is in the index.
     KnownFiles,
@@ -116,7 +117,7 @@ const DIFF: [&str; 10] = [
     "--dst-prefix=b/",
 ];
 
-const STATUS: [&str; 9] = [
+const STATUS: [&str; 10] = [
     "status",
     "--porcelain=v2",
     "-z",
@@ -125,6 +126,7 @@ const STATUS: [&str; 9] = [
     "--show-stash",
     "--find-renames",
     "--untracked-files=all",
+    "--ignored=matching",
     NOT_INSIDE_SUBMODULES,
 ];
 

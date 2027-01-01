@@ -22,6 +22,8 @@ pub struct Status {
     pub stashes: usize,
     /// Every file that is not as in the last commit, except for ignored ones.
     pub changes: Vec<Change>,
+    /// The files that git was told to leave alone. A folder stands for all that is in it.
+    pub ignored: Vec<RepoPath>,
 }
 
 /// What is checked out.

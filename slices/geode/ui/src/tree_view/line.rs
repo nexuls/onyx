@@ -113,7 +113,7 @@ impl TreeView {
     fn parts(&self, line: &Line, name: SharedString, cx: &Context<Self>) -> Vec<AnyElement> {
         let palette = cx.strata().palette();
         let entry = &line.entry;
-        let faint = entry.hidden || self.cut.contains(&line.path);
+        let faint = self.is_ignored(&line.path) || self.cut.contains(&line.path);
         let arrow = match line.fold {
             Fold::Leaf => None,
             Fold::Folded => Some(IconName::ChevronRight),

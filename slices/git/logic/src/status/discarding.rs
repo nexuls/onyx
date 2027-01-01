@@ -91,6 +91,7 @@ mod tests {
                 upstream: None,
             },
             stashes: 0,
+            ignored: Vec::new(),
             changes: kinds
                 .map(|(name, kind)| Change {
                     path: path(name),

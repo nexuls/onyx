@@ -89,6 +89,24 @@ fn every_kind_of_change_is_understood() {
 }
 
 #[test]
+fn what_is_ignored_is_told_once_for_a_whole_folder() {
+    let repo = Repo::new();
+    repo.write(".gitignore", "build/\n*.log\n/kept/\n");
+    repo.write("kept/known", "");
+    repo.git(&["add", "--force", "kept/known"]);
+    for name in ["build/a", "build/in/b", "src/c.log", "kept/new", "src/d"] {
+        repo.write(name, "");
+    }
+    let status = status(&repo);
+    // A file that git knows is never ignored, and so its folder is not either.
+    let wanted = ["build", "kept/new", "src/c.log"].map(path);
+    assert_eq!(status.ignored, wanted);
+    let marks = Marks::new(status.marks().into(), repo.path(), "".into());
+    let ignores = |name| marks.ignores(&path(name).in_folder(&repo.path()));
+    assert!(ignores("build/in/b") && !ignores("kept/known") && !ignores("src"));
+}
+
+#[test]
 fn changes_that_are_not_staged_are_told_apart() {
     let repo = Repo::new();
     repo.write("a", "one");
@@ -187,6 +205,7 @@ fn incomplete_answers_are_refused() {
     let modes = "N... 100644 100644 100644";
     for rest in [
         "? a",
+        "! ../a\0",
         "? ../a\0",
         "x a\0",
         "?\0",
@@ -209,7 +228,7 @@ fn incomplete_answers_are_refused() {
 proptest! {
     #[test]
     fn nothing_that_git_could_write_ends_the_program(
-        parts in prop::collection::vec("[12u?#] ?(R\\.|UU|branch\\.ab|N\\.\\.\\.|[+0-9a/ -]{0,6})( [0-9a.]{0,4}){0,10}", 0..5)
+        parts in prop::collection::vec("[12u?!#] ?(R\\.|UU|branch\\.ab|N\\.\\.\\.|[+0-9a/ -]{0,6})( [0-9a.]{0,4}){0,10}", 0..5)
     ) {
         let _ = Status::parse((parts.join("\0") + "\0").as_bytes());
     }

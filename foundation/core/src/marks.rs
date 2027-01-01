@@ -4,8 +4,9 @@
 //! repository names its files from its own top folder, and may be reached through
 //! a link, so that the user sees another path. Both are brought together here.
 
-use std::collections::HashMap;
-use std::path::{Path, PathBuf};
+use std::borrow::Cow;
+use std::collections::{HashMap, HashSet};
+use std::path::{Component, Path, PathBuf};
 use std::sync::Arc;
 
 use crate::AbsPath;
@@ -45,6 +46,8 @@ pub struct MarkedPaths {
     marks: HashMap<PathBuf, Mark>,
     /// Whether any mark is [`Mark::New`], which also counts for what is inside.
     has_new: bool,
+    /// What version control was told to leave alone. A folder stands for all that is in it.
+    ignored: HashSet<PathBuf>,
 }
 
 impl MarkedPaths {
@@ -67,6 +70,21 @@ impl MarkedPaths {
             }
         }
         all
+    }
+
+    /// Adds what version control was told to leave alone. Of a folder that is ignored as
+    /// a whole, only the folder itself has to be named.
+    #[must_use]
+    pub fn ignoring<'a>(mut self, paths: impl IntoIterator<Item = &'a Path>) -> Self {
+        self.ignored = paths.into_iter().map(Path::to_path_buf).collect();
+        self
+    }
+
+    fn ignores(&self, path: &Path) -> bool {
+        // Git never speaks of its own data, and never keeps track of it either.
+        path.components()
+            .any(|part| part == Component::Normal(".git".as_ref()))
+            || path.ancestors().any(|path| self.ignored.contains(path))
     }
 
     fn of(&self, path: &Path) -> Option<Mark> {
@@ -110,12 +128,25 @@ impl Marks {
         if self.paths.marks.is_empty() {
             return None;
         }
+        self.paths.of(&self.in_repository(path)?)
+    }
+
+    /// Whether version control leaves something on screen alone, because it was told to or
+    /// because it is its own data.
+    #[must_use]
+    pub fn ignores(&self, path: &AbsPath) -> bool {
+        let path = self.in_repository(path);
+        path.is_some_and(|path| self.paths.ignores(&path))
+    }
+
+    /// Where something on screen is in the repository. `None` if it is elsewhere.
+    fn in_repository<'a>(&self, path: &'a AbsPath) -> Option<Cow<'a, Path>> {
         let rest = path.as_path().strip_prefix(self.folder.as_path()).ok()?;
-        if self.below.as_os_str().is_empty() {
-            self.paths.of(rest)
+        Some(if self.below.as_os_str().is_empty() {
+            Cow::Borrowed(rest)
         } else {
-            self.paths.of(&self.below.join(rest))
-        }
+            Cow::Owned(self.below.join(rest))
+        })
     }
 }
 
@@ -172,6 +203,30 @@ mod tests {
             ("/r/src/deep/a", None),
         ];
         check(&marks("/home/link", "src/deep"), &wanted);
+    }
+
+    #[test]
+    fn what_is_ignored_passes_it_on_and_so_does_the_data_of_git() {
+        let paths = MarkedPaths::default().ignoring(["target", "src/a.log"].map(Path::new));
+        let paths = Arc::new(paths);
+        let root = |path| AbsPath::parse(path).unwrap();
+        let top = Marks::new(Arc::clone(&paths), root("/r"), "".into());
+        let deep = Marks::new(paths, root("/link"), "src".into());
+        for (marks, path, wanted) in [
+            (&top, "/r/target", true),
+            (&top, "/r/target/debug/x", true),
+            (&top, "/r/targets", false),
+            (&top, "/r/src", false),
+            (&top, "/r/src/a.log", true),
+            (&top, "/r/.git/config", true),
+            (&top, "/r/.github", false),
+            (&top, "/r", false),
+            (&top, "/target", false),
+            (&deep, "/link/a.log", true),
+            (&deep, "/link/target", false),
+        ] {
+            assert_eq!(marks.ignores(&root(path)), wanted, "{path}");
+        }
     }
 
     #[test]

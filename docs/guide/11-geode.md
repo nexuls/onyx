@@ -12,7 +12,7 @@ Press `Ctrl+Shift+G`, use the switch at the top left, or choose "Open in Geode" 
 
 Three icons at the top:
 
-1. **Files:** the folder as a tree. Make, rename, move and delete files here as usual.
+1. **Files:** the folder as a tree. Make, rename, move and delete files here as usual. Everything is listed, and what git ignores is dimmed.
 2. **Changes:** what you changed, with a box to [commit](12-git.md) it.
 3. **History:** the commits.
 

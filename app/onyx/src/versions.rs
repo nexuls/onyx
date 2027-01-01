@@ -28,13 +28,14 @@ impl Versioned {
     ) -> Self {
         let folder = view.read(cx).folder().clone();
         let view = view.downgrade();
-        Self::follow(folder, repositories, cx, move |marks, cx| {
+        Self::follow(folder, repositories, cx, move |marks, are_wanted, cx| {
+            let marks = marks.filter(|_| are_wanted);
             // Fails only while the tab closes.
             let _ = view.update(cx, |view, cx| view.set_marks(marks, cx));
         })
     }
 
-    /// For the tree of Geode.
+    /// For the tree of Geode, which shows what is ignored even without marks.
     pub(crate) fn tree(
         view: &Entity<TreeView>,
         repositories: &Entity<Repositories>,
@@ -42,9 +43,9 @@ impl Versioned {
     ) -> Self {
         let folder = view.read(cx).root().clone();
         let view = view.downgrade();
-        Self::follow(folder, repositories, cx, move |marks, cx| {
+        Self::follow(folder, repositories, cx, move |marks, are_wanted, cx| {
             // Fails only while Geode closes.
-            let _ = view.update(cx, |view, cx| view.set_marks(marks, cx));
+            let _ = view.update(cx, |view, cx| view.set_marks(marks, are_wanted, cx));
         })
     }
 
@@ -52,15 +53,15 @@ impl Versioned {
         folder: AbsPath,
         repositories: &Entity<Repositories>,
         cx: &mut App,
-        show: impl Fn(Option<Marks>, &mut App) + 'static,
+        show: impl Fn(Option<Marks>, bool, &mut App) + 'static,
     ) -> Self {
         let repositories = repositories.clone();
         let folder = cx.new(|cx| FolderModel::new(folder, repositories, cx));
         let show = Rc::new(show);
         let show_now = move |folder: &Entity<FolderModel>, cx: &mut App| {
             let are_wanted = cx.settings::<Looks>().marks;
-            let marks = folder.read(cx).marks(cx).filter(|_| are_wanted);
-            show(marks, cx);
+            let marks = folder.read(cx).marks(cx);
+            show(marks, are_wanted, cx);
         };
         let (again, model) = (show_now.clone(), folder.downgrade());
         let changes = [

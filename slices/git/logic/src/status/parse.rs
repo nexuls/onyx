@@ -24,7 +24,7 @@ impl Status {
 
     fn understand(answer: &[u8]) -> Option<Self> {
         let mut headers = Headers::default();
-        let mut changes = Vec::new();
+        let (mut changes, mut ignored) = (Vec::new(), Vec::new());
         // Without the last NUL the answer is not complete.
         let mut records = answer.strip_suffix(b"\0")?.split(|byte| *byte == 0);
         while let Some(record) = records.next() {
@@ -34,6 +34,10 @@ impl Status {
                 b"1 " | b"2 " | b"u " | b"? " => {
                     changes.push(change(kind[0], rest, &mut records)?);
                 }
+                b"! " => {
+                    let path = rest.strip_suffix(b"/").unwrap_or(rest);
+                    ignored.push(RepoPath::parse(path).ok()?);
+                }
                 _ => return None,
             }
         }
@@ -41,6 +45,7 @@ impl Status {
             stashes: headers.stashes,
             head: headers.head()?,
             changes,
+            ignored,
         })
     }
 }

@@ -205,7 +205,7 @@ async fn marks_are_told(cx: &mut TestAppContext) {
     cx.update(|cx| {
         setup
             .view
-            .update(cx, |view, cx| view.set_marks(Some(marks), cx));
+            .update(cx, |view, cx| view.set_marks(Some(marks), true, cx));
     });
     setup.keys("down right", cx);
     setup.expect(&["docs", "a", "x"], cx);
@@ -218,4 +218,22 @@ async fn marks_are_told(cx: &mut TestAppContext) {
     let words = told.unwrap();
     let words = words.each_ref().map(Option::as_deref);
     assert_eq!(words, [Some("contains changes"), Some("changed"), None]);
+}
+
+#[gpui_kit::test]
+async fn what_is_ignored_is_known_without_letters(cx: &mut TestAppContext) {
+    let setup = Setup::new(&[".env", "target/", "x"], cx).await;
+    setup.expect(&["target", ".env", "x"], cx);
+    let path = |name| std::path::Path::new(name);
+    let paths = MarkedPaths::new([(path("x"), Some(Mark::Changed))]).ignoring([path("target")]);
+    let marks = Marks::new(paths.into(), setup.disk.path(), "".into());
+    setup.view.update(cx, |view, cx| {
+        view.set_marks(Some(marks), false, cx);
+        let lines = view.tree.lines().iter();
+        let told: Vec<_> = lines
+            .map(|line| (view.is_ignored(&line.path), view.mark(&line.path)))
+            .collect();
+        // A name that starts with a dot is not enough.
+        assert_eq!(told, [(true, None), (false, None), (false, None)]);
+    });
 }
