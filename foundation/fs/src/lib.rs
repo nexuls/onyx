@@ -11,6 +11,7 @@ mod details;
 mod fields;
 mod measure;
 pub mod own_file;
+pub mod own_folder;
 pub mod own_program;
 mod read;
 mod settings_file;
