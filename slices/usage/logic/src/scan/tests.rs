@@ -5,8 +5,8 @@ use std::sync::mpsc::{Receiver, channel};
 use onyx_testkit::Tree;
 
 use super::*;
+use crate::NodeId;
 use crate::tree::NodeKind;
-use crate::{NodeId, Reach};
 
 const PATIENCE: Duration = Duration::from_secs(20);
 
@@ -82,7 +82,7 @@ fn links_are_not_followed_and_closed_folders_are_noted() {
     // The superuser may look everywhere.
     if tree.missed() > 0 {
         let closed = named(&tree, UsageTree::ROOT, "closed");
-        let kind = NodeKind::Folder(Reach::Unreadable);
+        let kind = NodeKind::Folder(crate::Reach::Unreadable);
         assert_eq!(tree.node(closed).kind, kind);
     }
 }
