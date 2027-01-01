@@ -89,7 +89,7 @@ impl Files {
         self.current(cx).read(cx).subject(cx)
     }
 
-    fn show_only_once(
+    pub(super) fn show_only_once(
         &mut self,
         content: &TabContent,
         window: &mut Window,

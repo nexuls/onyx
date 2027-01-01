@@ -37,6 +37,7 @@ use crate::terminal::Terminal;
 
 mod apps;
 mod archives;
+mod arrivals;
 mod chrome;
 mod closing;
 mod commands;

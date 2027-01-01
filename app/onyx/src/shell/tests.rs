@@ -23,6 +23,7 @@ use crate::keys::init as bind_keys;
 
 mod apps;
 mod archives;
+mod arrivals;
 mod aside;
 mod branches;
 #[cfg(target_os = "linux")]

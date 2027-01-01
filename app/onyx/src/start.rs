@@ -6,7 +6,8 @@
 use std::env;
 
 use gpui_kit::{App, Bounds, Pixels, Size, Window, WindowBounds, px, size};
-use onyx_core::AbsPath;
+use onyx_core::{AbsPath, Destination};
+use onyx_platform::together::Arrival;
 use onyx_settings::General;
 use onyx_workbench::{TabContent, WindowSize, Workspace};
 
@@ -21,12 +22,17 @@ pub(crate) enum Start {
 }
 
 impl Start {
-    /// Reads the command line. `None` means the system knows no folder at all.
-    pub(crate) fn read() -> Option<Self> {
-        let usual = || onyx_platform::home_folder().or_else(current);
-        named()
-            .map(Self::Named)
-            .or_else(|| usual().map(Self::Usual))
+    /// The first folder decides, and the others follow once there is a window. `None` means
+    /// the system knows no folder at all.
+    pub(crate) fn of(arrival: &Arrival) -> Option<Self> {
+        let Some(first) = arrival.places.first() else {
+            let usual = onyx_platform::home_folder().or_else(current);
+            return usual.map(Self::Usual);
+        };
+        Some(Self::Named(match first {
+            Destination::Inside(path) => path.clone(),
+            Destination::Beside(path) => path.parent().unwrap_or_else(|| path.clone()),
+        }))
     }
 
     /// The tabs to begin with.
@@ -46,15 +52,6 @@ impl Start {
             }
         }
     }
-}
-
-fn named() -> Option<AbsPath> {
-    let argument = env::args_os().nth(1)?;
-    // Joining an absolute path gives that path.
-    let path = env::current_dir().unwrap_or_default().join(argument);
-    AbsPath::parse(path)
-        .inspect_err(|error| log::warn!("cannot open the given folder: {error}"))
-        .ok()
 }
 
 fn current() -> Option<AbsPath> {

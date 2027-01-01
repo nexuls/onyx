@@ -27,6 +27,7 @@ use crate::tab::{Surroundings, TabView};
 use crate::versions::Versioned;
 
 mod archives;
+mod arriving;
 mod editing;
 mod films;
 mod folders;

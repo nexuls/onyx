@@ -6,6 +6,7 @@
 // Windows would open a console beside the window. Developers keep it, to read the log.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod arriving;
 mod aside;
 mod begun;
 mod closing;
@@ -45,6 +46,7 @@ use onyx_appearance_ui::AppearanceModel;
 use onyx_git::Git;
 use onyx_git_ui::Repositories;
 use onyx_places_ui::PlacesView;
+use onyx_platform::together::{Meeting, Reception};
 use onyx_player_ui::SeenFilms;
 use onyx_terminal::Program;
 use onyx_transfer::FileClipboard;
@@ -79,9 +81,19 @@ fn main() {
 
     log_lines::init();
 
+    let Some(arrival) = arriving::asked() else {
+        return;
+    };
+    let reception = match arriving::look_around(&arrival) {
+        Meeting::First(reception) => Some(reception),
+        Meeting::Alone => None,
+        // The other one shows it.
+        Meeting::PassedOn => return,
+    };
+
     gpui_kit::application()
         .with_assets(onyx_ui::Assets)
-        .run(|cx| {
+        .run(move |cx| {
             gpui_kit::init(cx);
             onyx_ui::init(cx);
             keys::init(cx);
@@ -96,7 +108,7 @@ fn main() {
 
             let service = onyx_platform::themes::service().into();
             let settings = onyx_platform::settings_folder();
-            let Some(start) = Start::read() else {
+            let Some(start) = Start::of(&arrival) else {
                 log::error!("there is no home folder, and no other to show");
                 return cx.quit();
             };
@@ -105,6 +117,8 @@ fn main() {
                 async move { Memory::read(settings.as_ref()) }
             });
             let appearance = AppearanceModel::start(service, settings, cx);
+            let arrivals = reception.as_ref().map(Reception::arrivals);
+            let mut reception = reception;
             cx.spawn(async move |cx| {
                 let appearance = appearance.await;
                 // Read before the window opens, so that it never jumps.
@@ -118,6 +132,8 @@ fn main() {
                     let memory = cx.new(|_| memory);
                     let remembered = memory.clone();
                     cx.on_app_quit(move |cx| {
+                        // Before a new version starts, which has to be the first one then.
+                        drop(reception.take());
                         // Nobody would hear of it any more.
                         let seen = SeenFilms::now(cx);
                         let written = remembered.update(cx, |memory, cx| {
@@ -130,10 +146,16 @@ fn main() {
                     .detach();
                     open_window(appearance, memory, tabs, cx)
                 });
-                // Without a window the app would keep running with nothing to show.
-                if let Err(error) = window.await {
-                    log::error!("could not open a window: {error:#}");
-                    cx.update(|cx| cx.quit());
+                match window.await {
+                    Ok((window, shell)) => cx.update(|cx| {
+                        arriving::begin(arrival, window, &shell, cx);
+                        arriving::follow(arrivals, window, shell, cx);
+                    }),
+                    // Without a window the app would keep running with nothing to show.
+                    Err(error) => {
+                        log::error!("could not open a window: {error:#}");
+                        cx.update(|cx| cx.quit());
+                    }
                 }
             })
             .detach();
