@@ -8,8 +8,8 @@ use onyx_platform::browsing::{
 
 use crate::TAB;
 
-/// A browser may take long to start on a busy computer.
-const PATIENCE: Duration = Duration::from_secs(12);
+/// A browser may take long to start on a busy computer. In CI more than 12 seconds went by.
+const PATIENCE: Duration = Duration::from_secs(60);
 
 /// Lets engines say what troubles them, since a failure elsewhere leaves only the log.
 pub(crate) fn listen_to_complaints() {
