@@ -11,6 +11,13 @@ use crate::TAB;
 /// A browser may take long to start on a busy computer.
 const PATIENCE: Duration = Duration::from_secs(12);
 
+/// Lets engines say what troubles them, since a failure elsewhere leaves only the log.
+pub(crate) fn listen_to_complaints() {
+    env_logger::Builder::new()
+        .filter_level(log::LevelFilter::Debug)
+        .init();
+}
+
 /// A running engine, and how its page looks.
 pub(crate) struct Visit {
     pub(crate) engine: Engine,

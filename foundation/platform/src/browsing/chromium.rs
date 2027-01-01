@@ -31,7 +31,7 @@ pub const CAN_RUN: bool = cfg!(target_os = "linux");
 
 /// The pipe is at the places 3 and 4, and no safe function of Rust can put it there. The
 /// shell can, and is gone afterwards.
-const AT_ITS_PLACES: &str = r#"exec "$0" "$@" 3<&0 4>&1 </dev/null >/dev/null 2>&1"#;
+const AT_ITS_PLACES: &str = r#"exec "$0" "$@" 3<&0 4>&1 </dev/null >/dev/null"#;
 
 /// How long it may take to write down what it has to.
 const FAREWELL: Duration = Duration::from_secs(3);
@@ -58,6 +58,12 @@ pub fn start(program: &Path, start: &Start) -> Result<(Engine, Hearing), StartEr
         argument.push(path);
         argument
     };
+    // What it complains about is for those who look for a fault.
+    let complaints = if log::log_enabled!(log::Level::Debug) {
+        Stdio::inherit()
+    } else {
+        Stdio::null()
+    };
     let mut child = Command::new("/bin/sh")
         .args(["-c", AT_ITS_PLACES])
         .arg(program)
@@ -76,7 +82,7 @@ pub fn start(program: &Path, start: &Start) -> Result<(Engine, Hearing), StartEr
         .arg("--blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
-        .stderr(Stdio::null())
+        .stderr(complaints)
         .spawn()?;
     let (Some(input), Some(output)) = (child.stdin.take(), child.stdout.take()) else {
         return Err(io::Error::from(io::ErrorKind::BrokenPipe).into());

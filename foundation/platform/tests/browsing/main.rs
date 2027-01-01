@@ -25,7 +25,7 @@ use onyx_platform::browsing::{
 };
 
 use page::{LOOK, PAGE, SCRIPT, THIEF, serve};
-use visit::{Visit, view};
+use visit::{Visit, listen_to_complaints, view};
 
 const TAB: TabId = TabId(1);
 const SIZE: (u32, u32) = (600, 400);
@@ -40,6 +40,7 @@ fn main() {
     if webkit::is_helper() {
         return webkit::serve();
     }
+    listen_to_complaints();
     let name = std::env::args().nth(1).filter(|it| !it.starts_with('-'));
     let wanted = |engine: &str| name.as_deref().is_none_or(|name| engine.contains(name));
     if wanted("webkit") {
