@@ -12,6 +12,12 @@ use self::glob::matches;
 
 mod glob;
 
+/// Whether a pattern such as `*.tar.*` describes a whole name, as a shell understands it.
+#[must_use]
+pub fn fits_pattern(pattern: &str, name: &str) -> bool {
+    matches(pattern, name)
+}
+
 /// Patterns of file names, and the types they stand for.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct FileTypes {

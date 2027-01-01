@@ -41,7 +41,7 @@ pub use destination::{Destination, DestinationError};
 pub use drive::{Device, DormantVolume, Lock, Release};
 pub use entry::{Entry, EntryKind, LinkTarget};
 pub use entry_name::{DisplayName, EntryName, EntryNameError};
-pub use file_types::FileTypes;
+pub use file_types::{FileTypes, fits_pattern};
 pub use file_uri::{file_uri, parse_file_uri};
 pub use marks::{Mark, MarkedPaths, Marks};
 pub use name_key::NameKey;

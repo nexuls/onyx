@@ -33,6 +33,7 @@ onyx-git-ui = { path = "slices/git/ui" }
 onyx-guests = { path = "slices/guests/logic" }
 onyx-guests-ui = { path = "slices/guests/ui" }
 onyx-jobs = { path = "foundation/jobs" }
+onyx-picker = { path = "slices/picker/logic" }
 onyx-places = { path = "slices/places/logic" }
 onyx-places-ui = { path = "slices/places/ui" }
 onyx-platform = { path = "foundation/platform" }

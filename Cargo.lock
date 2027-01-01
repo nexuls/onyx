@@ -6645,6 +6645,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "onyx-picker"
+version = "0.1.0"
+dependencies = [
+ "onyx-core",
+ "onyx-fs",
+ "onyx-platform",
+ "onyx-testkit",
+]
+
+[[package]]
 name = "onyx-places"
 version = "0.1.0"
 dependencies = [
