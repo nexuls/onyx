@@ -24,7 +24,7 @@ It is a good editor for notes, settings and quick changes. It has no autocomplet
 
 The globe above an HTML file shows it as a page, with its styles and scripts. The button with the brackets leads back. When you save, the page is loaded again. In the [settings](13-settings.md) under "Browser" you can have such files open as pages right away.
 
-`Ctrl+Alt+B` opens a tab for the web.
+The globe at the bottom of the sidebar or `Ctrl+Alt+B` opens a tab for the web.
 
 | Key | Does |
 | --- | --- |

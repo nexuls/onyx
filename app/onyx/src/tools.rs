@@ -16,12 +16,14 @@ use onyx_workbench_ui::{NewTab, ReopenTab, SplitDown, SplitRight};
 use crate::settings::ShowShortcuts;
 use crate::terminal::OpenTerminal;
 use crate::visiting::JoinPresentation;
+use crate::web::OpenBrowser;
 
 /// Its icon, and its name for people.
 pub(crate) const fn face(tool: Tool) -> (IconName, &'static str) {
     match tool {
         Tool::Terminal => (IconName::SquareTerminal, "Open a terminal"),
         Tool::OtherTerminal => (IconName::AppWindow, "Open the system's terminal"),
+        Tool::Browser => (IconName::Globe, "Open a browser tab"),
         Tool::JoinPresentation => (IconName::Presentation, "Join a presentation"),
         Tool::GitView => (IconName::GitBranch, "Git view"),
         Tool::GitInsight => (IconName::ChartNoAxesCombined, "Git insight"),
@@ -56,6 +58,7 @@ pub(crate) fn deed(tool: Tool) -> Deed {
     let command: Box<dyn Action> = match tool {
         Tool::Terminal => Box::new(OpenShell),
         Tool::OtherTerminal => Box::new(OpenTerminal),
+        Tool::Browser => Box::new(OpenBrowser),
         Tool::JoinPresentation => Box::new(JoinPresentation),
         Tool::GitView => Box::new(OpenRepository),
         Tool::GitInsight => Box::new(OpenInsight),

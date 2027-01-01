@@ -56,7 +56,8 @@ async fn its_buttons_lead_on_and_can_be_left_out(cx: &mut TestAppContext) {
     click(window, "Switch to light", cx);
     assert_ne!(look(cx), before);
     assert!(has(window, "Switch to dark", cx));
-    click(window, "Show keyboard shortcuts", cx);
+    assert!(has(window, "Open a browser tab", cx));
+    choose_more(window, "Show keyboard shortcuts", cx);
     let page = cx.update(|cx| match shell.read(cx).content() {
         Some(super::super::dialog::Content::Settings(view)) => Some(view.read(cx).chosen()),
         _ => None,
@@ -71,7 +72,7 @@ async fn its_buttons_lead_on_and_can_be_left_out(cx: &mut TestAppContext) {
             general.status_bars = false;
         });
     });
-    assert!(!has(window, "Switch to dark", cx) && !has(window, "Show keyboard shortcuts", cx));
+    assert!(!has(window, "Switch to dark", cx) && !has(window, "Open a browser tab", cx));
     assert!(has(window, "Notifications", cx) && !shows(window, "Status bar", cx));
 }
 

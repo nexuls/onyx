@@ -29,6 +29,8 @@ tools! {
     Terminal => "terminal",
     /// Opens the terminal of the system.
     OtherTerminal => "other terminal",
+    /// Opens a tab for the web.
+    Browser => "browser",
     /// Opens the presentation of somebody else.
     JoinPresentation => "join presentation",
     /// Shows changes, branches and commits.
@@ -84,6 +86,7 @@ impl Tool {
             Self::NewFolder | Self::NewFile | Self::GitHistory | Self::Preview => Shelf::Hidden,
             Self::Terminal
             | Self::OtherTerminal
+            | Self::Browser
             | Self::JoinPresentation
             | Self::GitView
             | Self::GitInsight
@@ -138,14 +141,14 @@ impl Toolbar {
         all
     }
 
-    /// The usual one while all files are browsed.
+    /// The usual one while all files are browsed. No more than have room in the usual width.
     #[must_use]
     pub fn of_onyx() -> Self {
         let bar = [
             Tool::Terminal,
+            Tool::Browser,
             Tool::JoinPresentation,
             Tool::Brightness,
-            Tool::Shortcuts,
             Tool::GitInsight,
         ];
         Self::arranged(&bar, &[])
@@ -157,9 +160,9 @@ impl Toolbar {
     pub fn of_geode() -> Self {
         let bar = [
             Tool::Terminal,
+            Tool::Browser,
             Tool::JoinPresentation,
             Tool::Trash,
-            Tool::Brightness,
             Tool::GitInsight,
         ];
         Self::arranged(&bar, &[])

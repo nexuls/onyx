@@ -92,9 +92,8 @@ async fn buttons_are_dragged_within_a_box_and_into_the_other(cx: &mut TestAppCon
 #[gpui_kit::test]
 async fn the_keys_change_the_order(cx: &mut TestAppContext) {
     let (_tree, window) = open_shelves(cx).await;
-    let is_there = |cx: &mut TestAppContext| {
-        general(cx).onyx_tools.on(Shelf::Bar)[0] == Tool::JoinPresentation
-    };
+    let is_there =
+        |cx: &mut TestAppContext| general(cx).onyx_tools.on(Shelf::Bar)[0] == Tool::Browser;
     // As far as the first button.
     for _ in 0..60 {
         cx.simulate_keystrokes(window, "tab");

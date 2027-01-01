@@ -111,6 +111,7 @@ impl Foot {
             }
             Tool::Terminal
             | Tool::OtherTerminal
+            | Tool::Browser
             | Tool::JoinPresentation
             | Tool::Undo
             | Tool::Redo
