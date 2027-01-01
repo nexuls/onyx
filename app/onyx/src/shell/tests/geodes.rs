@@ -142,6 +142,34 @@ async fn the_menu_of_folders_works_with_keys_alone(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
+async fn closed_folders_leave_the_menu_for_good(cx: &mut TestAppContext) {
+    let files = Tree::new(&["one/", "two/", "three/", "four/"]);
+    let path = |name| AbsPath::parse(files.at(name)).unwrap();
+    let (window, shell) = open(files.path(), cx).await;
+    wait_for_status(&shell, "4 items", cx);
+    for name in ["one", "two", "three", "four"] {
+        enter(&shell, &path(name), window, cx);
+    }
+    for name in ["one", "two", "three"] {
+        close(&shell, &path(name), window, cx);
+    }
+    let menu = "Folder in Geode: four";
+    click(menu, window, cx);
+    click("Forget two", window, cx);
+    // It is not opened by that, and the folder itself is still there.
+    assert_eq!(folder(&shell, cx), Some(path("four")));
+    assert!(files.at("two").is_dir());
+    click(menu, window, cx);
+    assert!(has("one", window, cx) && has("three", window, cx));
+    assert!(!has("two", window, cx));
+    click("Forget closed folders", window, cx);
+    click(menu, window, cx);
+    for gone in ["one", "three", "Forget closed folders"] {
+        assert!(!has(gone, window, cx), "{gone}");
+    }
+}
+
+#[gpui_kit::test]
 async fn the_window_asks_about_folders_below(cx: &mut TestAppContext) {
     let files = Tree::new(&["one/", "one/a.txt = 1"]);
     let one = AbsPath::parse(files.at("one")).unwrap();

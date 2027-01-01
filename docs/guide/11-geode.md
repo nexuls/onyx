@@ -24,6 +24,8 @@ Three icons at the top:
 
 The menu at the top of the sidebar has all open folders. `Ctrl+Alt+Page Down` goes to the next. Each folder keeps its own tabs, also after a restart.
 
+The folders that you closed last are below, and open again as you left them. The cross beside one takes it off the list, and **Forget closed folders** clears the list. Only what was open in them is forgotten: the folders and files stay.
+
 ## Which one when?
 
 | You want to | Use |

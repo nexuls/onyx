@@ -179,6 +179,16 @@ impl Geodes {
         self.shown &= !self.open.is_empty();
     }
 
+    /// Forgets a closed one, with the tabs that were open in it.
+    pub fn forget(&mut self, folder: &AbsPath) {
+        self.left.retain(|geode| geode.folder != *folder);
+    }
+
+    /// Forgets all that were closed.
+    pub fn forget_left(&mut self) {
+        self.left.clear();
+    }
+
     pub(crate) fn write_to(&self, json: &mut Value) {
         let list = |geodes: &[Geode]| geodes.iter().map(Geode::to_json).collect::<Value>();
         if !self.open.is_empty() {

@@ -17,6 +17,7 @@ A release adds the new features and fixes from the commits by itself, see
 - To make room for the globe, the button for keyboard shortcuts is in the menu now, and in Geode the one for light and dark.
 - APKs, AppImages and Windows programs show their own icon.
 - Geode dims the files that git ignores, and no longer those that start with a dot. Names such as `.git` and `node_modules` can be hidden in the settings under "Folders".
+- Closed folders can be taken off the menu of Geode, one by one or all at once.
 
 ## 0.1.0 (2026-12-30)
 

@@ -48,6 +48,7 @@ Milestones are described in the [roadmap](../plans/roadmap.md).
 | GEO-06 | Several folders open together, in a menu at the top of the sidebar | M3 | done |
 | GEO-07 | One click shows a text in a passing tab, which the next one replaces; two clicks keep it | M3 | done |
 | GEO-08 | The tree dims what git ignores, and leaves out names that the user chooses | M9 | done |
+| GEO-09 | Take closed folders off the menu, one or all | M9 | done |
 
 ## Places: sidebar and volumes (`places`)
 

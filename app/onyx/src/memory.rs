@@ -189,6 +189,15 @@ impl Memory {
         self.change_session(cx, |session| session.geodes.close(folder));
     }
 
+    /// Lets go of a closed folder in Geode.
+    pub(crate) fn forget_geode(&mut self, folder: &AbsPath, cx: &App) {
+        self.change_session(cx, |session| session.geodes.forget(folder));
+    }
+
+    pub(crate) fn forget_closed_geodes(&mut self, cx: &App) {
+        self.change_session(cx, |session| session.geodes.forget_left());
+    }
+
     /// The same for the tabs in Geode, if it is still open.
     pub(crate) fn remember_geode_tabs(
         &mut self,

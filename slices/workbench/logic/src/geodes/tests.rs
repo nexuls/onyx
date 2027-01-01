@@ -49,6 +49,28 @@ fn a_folder_is_found_as_it_was_left() {
 }
 
 #[test]
+fn a_closed_folder_can_be_forgotten() {
+    let mut geodes = Geodes::default();
+    for name in ["a", "b", "c", "open"] {
+        geodes.enter(&path(name));
+    }
+    for name in ["a", "b", "c"] {
+        geodes.close(&path(name));
+    }
+    let left = |geodes: &Geodes| -> Vec<_> {
+        let left = geodes.left().iter();
+        left.map(|geode| geode.folder.clone()).collect()
+    };
+    geodes.forget(&path("b"));
+    // One that is open is not closed by this.
+    geodes.forget(&path("open"));
+    assert_eq!(left(&geodes), [path("c"), path("a")]);
+    geodes.forget_left();
+    assert_eq!(left(&geodes), []);
+    assert_eq!(geodes.shown().unwrap().folder, path("open"));
+}
+
+#[test]
 fn several_are_open_and_the_neighbour_follows() {
     let mut geodes = Geodes::default();
     assert_eq!(geodes.beside(true), None);
