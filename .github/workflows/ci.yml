@@ -86,5 +86,10 @@ jobs:
           cargo build --locked -p onyx
           --config profile.dev.opt-level=0
           --config "profile.dev.package.'*'.opt-level=0"
+      # Ubuntu forbids the sandbox of Chromium to programs that it has no profile for, and
+      # the one that is installed here has none. Without it the browser ends at once.
+      - name: Allow the sandbox of Chromium
+        if: matrix.part == 'Tests' && matrix.system == 'Linux'
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - if: matrix.part == 'Tests'
         run: cargo xtask test
