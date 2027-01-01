@@ -70,6 +70,7 @@ fn is_ready(shell: &Shell, cx: &App) -> bool {
         | TabView::Web { .. }
         | TabView::Player { .. }
         | TabView::Terminal(_)
+        | TabView::Usage { .. }
         | TabView::Start(_)
         | TabView::Visit(_) => true,
     };

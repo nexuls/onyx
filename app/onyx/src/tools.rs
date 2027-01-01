@@ -15,6 +15,7 @@ use onyx_workbench_ui::{NewTab, ReopenTab, SplitDown, SplitRight};
 
 use crate::settings::ShowShortcuts;
 use crate::terminal::OpenTerminal;
+use crate::usage::OpenUsage;
 use crate::visiting::JoinPresentation;
 use crate::web::OpenBrowser;
 
@@ -25,6 +26,7 @@ pub(crate) const fn face(tool: Tool) -> (IconName, &'static str) {
         Tool::OtherTerminal => (IconName::AppWindow, "Open the system's terminal"),
         Tool::Browser => (IconName::Globe, "Open a browser tab"),
         Tool::JoinPresentation => (IconName::Presentation, "Join a presentation"),
+        Tool::DiskUsage => (IconName::ChartPie, "Disk usage"),
         Tool::GitView => (IconName::GitBranch, "Git view"),
         Tool::GitInsight => (IconName::ChartNoAxesCombined, "Git insight"),
         Tool::GitHistory => (IconName::RotateCcwClock, "Git history"),
@@ -60,6 +62,7 @@ pub(crate) fn deed(tool: Tool) -> Deed {
         Tool::OtherTerminal => Box::new(OpenTerminal),
         Tool::Browser => Box::new(OpenBrowser),
         Tool::JoinPresentation => Box::new(JoinPresentation),
+        Tool::DiskUsage => Box::new(OpenUsage),
         Tool::GitView => Box::new(OpenRepository),
         Tool::GitInsight => Box::new(OpenInsight),
         Tool::GitHistory => Box::new(ShowHistory),

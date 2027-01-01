@@ -12,6 +12,7 @@ const PATHS: &[&[&str]] = &[
     &["Browse", "FileList FileGrid", "FileHeader"],
     &["Browse", "PathField"],
     &["Trash", "TrashList"],
+    &["Usage", "UsageList"],
     &["Settings", "SettingsPages"],
     &["GitRepository", "GitChanges", "GitFiles"],
     &["GitRepository", "GitChanges", "GitDiff"],

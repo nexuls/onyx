@@ -53,6 +53,7 @@ fn describe(folders: &Workspace<TabContent>) -> Vec<(String, crate::Area)> {
                 TabContent::Visit(path) => ("visit:", path),
                 TabContent::Repository(path) => ("repository:", path),
                 TabContent::Insight(path) => ("insight:", path),
+                TabContent::Usage(path) => ("usage:", path),
                 TabContent::Changes(path) => ("changes:", path),
                 TabContent::FileHistory(path) => ("file history:", path),
                 TabContent::FolderHistory(path) => ("folder history:", path),

@@ -19,6 +19,7 @@ impl Focusable for TabView {
             Self::Visit(view) => view.focus_handle(cx),
             Self::Repository(view) => view.focus_handle(cx),
             Self::Insight(view) => view.focus_handle(cx),
+            Self::Usage { view, .. } => view.focus_handle(cx),
             Self::History(view) => view.focus_handle(cx),
             Self::Changes { view, .. } => view.focus_handle(cx),
         }
@@ -39,6 +40,7 @@ impl Render for TabView {
             Self::Visit(view) => view.clone().into_any_element(),
             Self::Repository(view) => view.clone().into_any_element(),
             Self::Insight(view) => view.clone().into_any_element(),
+            Self::Usage { view, .. } => view.clone().into_any_element(),
             Self::History(view) => view.clone().into_any_element(),
             Self::Changes { view, .. } => view.clone().into_any_element(),
         }

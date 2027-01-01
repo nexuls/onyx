@@ -4,12 +4,23 @@ use gpui_kit::{App, AppContext as _, Context, Entity, Window};
 use onyx_core::AbsPath;
 use onyx_settings::General;
 use onyx_ui::ActiveSettings as _;
-use onyx_workbench::{Side, TabContent, Tabs};
+use onyx_workbench::{Side, TabContent, Tabs, Workspace};
 
 use super::{Files, FilesEvent, Place};
 use crate::tab::{Surroundings, TabView};
 
 impl Files {
+    /// Rearranges panes and tabs.
+    pub(crate) fn change(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+        change: impl FnOnce(&mut Workspace<Entity<TabView>>),
+    ) {
+        self.workspace
+            .update(cx, |workspace, cx| workspace.change(window, cx, change));
+    }
+
     /// Makes the view for a tab. It looks like the one in front, which may not be
     /// the one that was changed last.
     fn open(

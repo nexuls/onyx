@@ -31,6 +31,14 @@ const fn vein_of(position: usize) -> Vein {
 }
 
 impl PlacesView {
+    /// The drives that are mounted, with the colours that they have in the list.
+    #[must_use]
+    pub fn mounted(&self) -> Vec<(Volume, Vein)> {
+        let volumes = self.board.places.volumes.iter().enumerate();
+        let volumes = volumes.map(|(position, volume)| (volume.clone(), vein_of(position)));
+        volumes.collect()
+    }
+
     /// The drive with this folder, and the colour that it has in the list.
     #[must_use]
     pub fn drive_of(&self, folder: &AbsPath) -> Option<(&Volume, Vein)> {

@@ -36,6 +36,7 @@ mod themes;
 mod transfers;
 #[cfg(target_os = "linux")]
 mod trash;
+mod usage;
 mod versions;
 mod visits;
 

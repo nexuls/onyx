@@ -13,6 +13,7 @@ use onyx_archive_ui::ArchiveEvent;
 use onyx_browse_ui::BrowseView;
 use onyx_core::{AbsPath, NewName};
 use onyx_git_ui::Repositories;
+use onyx_places_ui::PlacesView;
 use onyx_player_ui::{PlayerEvent, PlayerView};
 use onyx_properties_ui::PropertiesEvent;
 use onyx_terminal::Program;
@@ -38,6 +39,7 @@ mod peeking;
 mod reading;
 mod shells;
 mod tools;
+mod usage;
 mod viewing;
 mod web;
 
@@ -69,6 +71,8 @@ pub(crate) struct Files {
     /// Finds out whether a file is text, to show it for a moment.
     peeking: Task<()>,
     repositories: Entity<Repositories>,
+    /// The sidebar, which knows the drives.
+    places: Entity<PlacesView>,
     apps: OwnApp,
     /// What each open view is connected with. An entry goes with its tab.
     links: HashMap<EntityId, Links>,
@@ -95,6 +99,7 @@ pub(crate) struct Supplies {
     /// What runs in a terminal.
     pub(crate) shell: Program,
     pub(crate) repositories: Entity<Repositories>,
+    pub(crate) places: Entity<PlacesView>,
     pub(crate) apps: OwnApp,
 }
 
@@ -144,6 +149,7 @@ impl Files {
             memory,
             shell,
             repositories,
+            places,
             apps,
         } = supplies;
         let program = program(&shell, cx);
@@ -197,6 +203,7 @@ impl Files {
             cut: Rc::default(),
             peeking: Task::ready(()),
             repositories,
+            places,
             apps,
             links: HashMap::new(),
             front: None,
@@ -284,16 +291,5 @@ impl Files {
     pub(crate) fn focus(&self, window: &mut Window, cx: &mut Context<Self>) {
         self.workspace
             .update(cx, |workspace, cx| workspace.focus(window, cx));
-    }
-
-    /// Rearranges panes and tabs.
-    pub(crate) fn change(
-        &mut self,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-        change: impl FnOnce(&mut Workspace<Entity<TabView>>),
-    ) {
-        self.workspace
-            .update(cx, |workspace, cx| workspace.change(window, cx, change));
     }
 }

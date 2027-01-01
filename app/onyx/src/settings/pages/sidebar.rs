@@ -17,7 +17,7 @@ use crate::settings::{SettingsEvent, SettingsView};
 
 /// What people may look for to find the buttons.
 const TOOLS: &str = "footer hide toolbar tools menu order terminal join presentation git insight view \
-    history folder file undo redo trash tab split preview light dark theme shortcuts";
+    disk usage space history folder file undo redo trash tab split preview light dark theme shortcuts";
 
 pub(super) fn sections(view: &SettingsView, cx: &App) -> Vec<Section> {
     let general = Choices::<General, _>::of(Shared, cx);

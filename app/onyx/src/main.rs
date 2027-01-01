@@ -32,6 +32,7 @@ mod tools;
 mod trust;
 mod unlock;
 mod updates;
+mod usage;
 mod versions;
 mod visiting;
 mod web;

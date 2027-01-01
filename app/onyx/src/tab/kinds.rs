@@ -8,6 +8,7 @@ use onyx_player_ui::PlayerView;
 use onyx_preview_ui::ViewerView;
 #[cfg(all(test, unix))]
 use onyx_terminal_ui::TerminalView;
+use onyx_usage_ui::UsageView;
 use onyx_web_ui::WebView;
 
 use super::TabView;
@@ -26,6 +27,7 @@ impl TabView {
             | Self::Visit(_)
             | Self::Repository(_)
             | Self::Insight(_)
+            | Self::Usage { .. }
             | Self::History(_)
             | Self::Archive { .. }
             | Self::Web { .. }
@@ -45,6 +47,7 @@ impl TabView {
             | Self::Visit(_)
             | Self::Repository(_)
             | Self::Insight(_)
+            | Self::Usage { .. }
             | Self::History(_)
             | Self::Archive { .. }
             | Self::Web { .. }
@@ -64,6 +67,7 @@ impl TabView {
             | Self::Visit(_)
             | Self::Repository(_)
             | Self::Insight(_)
+            | Self::Usage { .. }
             | Self::History(_)
             | Self::Archive { .. }
             | Self::Web { .. }
@@ -83,6 +87,7 @@ impl TabView {
             | Self::Visit(_)
             | Self::Repository(_)
             | Self::Insight(_)
+            | Self::Usage { .. }
             | Self::History(_)
             | Self::Archive { .. }
             | Self::Web { .. }
@@ -103,6 +108,7 @@ impl TabView {
             | Self::Visit(_)
             | Self::Repository(_)
             | Self::Insight(_)
+            | Self::Usage { .. }
             | Self::History(_)
             | Self::Web { .. }
             | Self::Changes { .. } => None,
@@ -122,6 +128,7 @@ impl TabView {
             | Self::Visit(_)
             | Self::Repository(_)
             | Self::Insight(_)
+            | Self::Usage { .. }
             | Self::History(_)
             | Self::Archive { .. }
             | Self::Changes { .. } => None,
@@ -138,6 +145,27 @@ impl TabView {
             | Self::Player { .. }
             | Self::Terminal(_)
             | Self::Start(_)
+            | Self::Repository(_)
+            | Self::Insight(_)
+            | Self::Usage { .. }
+            | Self::History(_)
+            | Self::Archive { .. }
+            | Self::Web { .. }
+            | Self::Changes { .. } => None,
+        }
+    }
+
+    /// The disk usage, if this shows it.
+    pub(crate) const fn usage(&self) -> Option<&Entity<UsageView>> {
+        match self {
+            Self::Usage { view, .. } => Some(view),
+            Self::Folder(_)
+            | Self::File { .. }
+            | Self::Viewer { .. }
+            | Self::Player { .. }
+            | Self::Terminal(_)
+            | Self::Start(_)
+            | Self::Visit(_)
             | Self::Repository(_)
             | Self::Insight(_)
             | Self::History(_)
@@ -160,6 +188,7 @@ impl TabView {
             | Self::Visit(_)
             | Self::Repository(_)
             | Self::Insight(_)
+            | Self::Usage { .. }
             | Self::History(_)
             | Self::Archive { .. }
             | Self::Web { .. }

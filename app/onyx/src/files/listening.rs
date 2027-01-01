@@ -2,7 +2,8 @@
 
 use std::rc::Rc;
 
-use gpui_kit::{AppContext as _, Context, Entity, Window};
+use gpui_kit::{AppContext as _, Context, Entity, SharedString, Window};
+use onyx_core::AbsPath;
 
 use super::tools::folder_tools;
 use super::{Files, FilesEvent, Links, Place, player_tools, viewer_tools};
@@ -45,10 +46,7 @@ impl Files {
             }
             TabView::File { view, .. } => {
                 let view = view.clone();
-                let start = match &self.place {
-                    Place::Explorer => self.home.clone().map(|home| (home, "Home".into())),
-                    Place::Geode(folder) => Some((folder.clone(), name_of(folder))),
-                };
+                let start = self.way_start();
                 view.update(cx, |view, _| match start {
                     Some((folder, name)) => view.start_way_at(folder, name),
                     None => view.stand_alone(),
@@ -101,6 +99,11 @@ impl Files {
                 let view = view.clone();
                 cx.subscribe_in(&view, window, Self::on_insight_event)
             }
+            TabView::Usage { view, .. } => {
+                let view = view.clone();
+                self.follow_drives(&view, cx);
+                cx.subscribe_in(&view, window, Self::on_usage_event)
+            }
             TabView::Changes { view, .. } => {
                 let view = view.clone();
                 cx.subscribe_in(&view, window, Self::on_changes_event)
@@ -120,5 +123,13 @@ impl Files {
             aside,
         };
         self.links.insert(tab.entity_id(), links);
+    }
+
+    /// Where the way to a file begins, and what that place is called.
+    fn way_start(&self) -> Option<(AbsPath, SharedString)> {
+        match &self.place {
+            Place::Explorer => self.home.clone().map(|home| (home, "Home".into())),
+            Place::Geode(folder) => Some((folder.clone(), name_of(folder))),
+        }
     }
 }

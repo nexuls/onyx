@@ -40,6 +40,9 @@ pub enum TabContent {
     Repository(AbsPath),
     /// Who wrote the repository around a folder, in what and when.
     Insight(AbsPath),
+    /// The disk usage page, opened from a folder. It starts with the drives again, since to
+    /// analyse one takes a while.
+    Usage(AbsPath),
     /// What is not committed in the repository with this top folder.
     Changes(AbsPath),
     /// What is not committed in one file, or in the files of one folder.
@@ -73,6 +76,7 @@ const TERMINAL: &str = "terminal";
 const START: &str = "start";
 const REPOSITORY: &str = "repository";
 const INSIGHT: &str = "insight";
+const USAGE: &str = "usage";
 const CHANGES: &str = "changes";
 const CHANGE: &str = "change";
 const COMMIT: &str = "commit";
@@ -91,6 +95,7 @@ impl TabContent {
             | Self::Visit(path)
             | Self::Repository(path)
             | Self::Insight(path)
+            | Self::Usage(path)
             | Self::Changes(path)
             | Self::FolderHistory(path)
             | Self::Website { folder: path, .. }
@@ -132,6 +137,7 @@ impl TabContent {
             Self::Start(path) => json!({ START: path_to_text(path) }),
             Self::Repository(path) => json!({ REPOSITORY: path_to_text(path) }),
             Self::Insight(path) => json!({ INSIGHT: path_to_text(path) }),
+            Self::Usage(path) => json!({ USAGE: path_to_text(path) }),
             Self::Changes(path) => json!({ CHANGES: path_to_text(path) }),
             Self::FileHistory(path) => json!({ FILE_HISTORY: path_to_text(path) }),
             Self::FolderHistory(path) => json!({ FOLDER_HISTORY: path_to_text(path) }),
@@ -176,6 +182,7 @@ impl TabContent {
             .or_else(|| path(json.get(START)?).map(Self::Start))
             .or_else(|| path(json.get(REPOSITORY)?).map(Self::Repository))
             .or_else(|| path(json.get(INSIGHT)?).map(Self::Insight))
+            .or_else(|| path(json.get(USAGE)?).map(Self::Usage))
             .or_else(|| path(json.get(CHANGES)?).map(Self::Changes))
             .or_else(|| path(json.get(FILE_HISTORY)?).map(Self::FileHistory))
             .or_else(|| path(json.get(FOLDER_HISTORY)?).map(Self::FolderHistory))
@@ -204,6 +211,7 @@ mod tests {
             TabContent::Start(path.clone()),
             TabContent::Repository(path.clone()),
             TabContent::Insight(path.clone()),
+            TabContent::Usage(path.clone()),
             TabContent::Changes(path.clone()),
             TabContent::FileHistory(path.clone()),
             TabContent::FolderHistory(path.clone()),

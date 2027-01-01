@@ -113,6 +113,7 @@ impl Foot {
             | Tool::OtherTerminal
             | Tool::Browser
             | Tool::JoinPresentation
+            | Tool::DiskUsage
             | Tool::Undo
             | Tool::Redo
             | Tool::Trash

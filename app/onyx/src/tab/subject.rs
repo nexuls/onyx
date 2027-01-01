@@ -29,6 +29,7 @@ impl TabView {
             | Self::Visit(_)
             | Self::Repository(_)
             | Self::Insight(_)
+            | Self::Usage { .. }
             | Self::History(_)
             | Self::Changes { .. } => None,
         }

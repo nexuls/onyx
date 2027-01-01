@@ -6375,6 +6375,8 @@ dependencies = [
  "onyx-ui",
  "onyx-updates",
  "onyx-updates-ui",
+ "onyx-usage",
+ "onyx-usage-ui",
  "onyx-web",
  "onyx-web-ui",
  "onyx-workbench",

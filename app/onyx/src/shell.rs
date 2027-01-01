@@ -162,6 +162,7 @@ impl Shell {
                 memory: memory.clone(),
                 shell: program.clone(),
                 repositories: repositories.clone(),
+                places: places.clone(),
                 apps: apps.clone(),
             };
             Files::new(Place::Explorer, tabs, supplies, chrome, window, cx)

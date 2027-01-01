@@ -62,6 +62,7 @@ impl Shell {
                 memory: self.memory.clone(),
                 shell: self.program.clone(),
                 repositories: self.repositories.clone(),
+                places: self.places.clone(),
                 apps: self.apps.clone(),
             };
             Files::new(

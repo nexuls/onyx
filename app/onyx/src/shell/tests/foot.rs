@@ -53,6 +53,12 @@ async fn its_buttons_lead_on_and_can_be_left_out(cx: &mut TestAppContext) {
     let (window, shell) = open(tree.path(), cx).await;
     let look = |cx: &mut TestAppContext| cx.update(|cx| cx.strata().palette().appearance);
     let before = look(cx);
+    cx.update(|cx| {
+        change_settings::<General>(cx, |general| {
+            let tools = general.onyx_tools.clone();
+            general.onyx_tools = tools.with(Tool::Brightness, Shelf::Bar, 0);
+        });
+    });
     click(window, "Switch to light", cx);
     assert_ne!(look(cx), before);
     assert!(has(window, "Switch to dark", cx));

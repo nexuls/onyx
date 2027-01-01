@@ -38,6 +38,7 @@ impl TabView {
             Self::Visit(view) => TabContent::Visit(view.read(cx).folder().clone()),
             Self::Repository(view) => TabContent::Repository(repository_of(view, cx).clone()),
             Self::Insight(view) => TabContent::Insight(insight_of(view, cx).clone()),
+            Self::Usage { folder, .. } => TabContent::Usage(folder.clone()),
             Self::History(view) => match view.read(cx).subject().clone() {
                 Subject::File(file) => TabContent::FileHistory(file),
                 Subject::Folder(folder) => TabContent::FolderHistory(folder),
@@ -113,6 +114,7 @@ impl TabView {
             Self::Visit(view) => label::of_visit(view.read(cx).title()),
             Self::Repository(view) => label::of_repository(repository_of(view, cx)),
             Self::Insight(view) => label::of_insight(insight_of(view, cx)),
+            Self::Usage { view, .. } => label::of_usage(view.read(cx).title()),
             Self::History(view) => label::of_history(view.read(cx).subject().path()),
             Self::Changes { view, kept } => {
                 let view = view.read(cx);

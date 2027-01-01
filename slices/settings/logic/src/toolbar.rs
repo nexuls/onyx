@@ -33,6 +33,8 @@ tools! {
     Browser => "browser",
     /// Opens the presentation of somebody else.
     JoinPresentation => "join presentation",
+    /// Shows what takes the room on the drives.
+    DiskUsage => "disk usage",
     /// Shows changes, branches and commits.
     GitView => "git view",
     /// Shows who works on what, and when.
@@ -83,6 +85,8 @@ impl Tool {
     /// has its place there already, in the menu of the folder and above the files.
     const fn usual(self) -> Shelf {
         match self {
+            // It is how people find it. It came after many had arranged their own.
+            Self::DiskUsage => Shelf::Bar,
             Self::NewFolder | Self::NewFile | Self::GitHistory | Self::Preview => Shelf::Hidden,
             Self::Terminal
             | Self::OtherTerminal
@@ -148,7 +152,7 @@ impl Toolbar {
             Tool::Terminal,
             Tool::Browser,
             Tool::JoinPresentation,
-            Tool::Brightness,
+            Tool::DiskUsage,
             Tool::GitInsight,
         ];
         Self::arranged(&bar, &[])
@@ -165,7 +169,8 @@ impl Toolbar {
             Tool::Trash,
             Tool::GitInsight,
         ];
-        Self::arranged(&bar, &[])
+        // There is no room for a sixth.
+        Self::arranged(&bar, &[Tool::DiskUsage])
     }
 
     /// What is on a shelf.
@@ -243,14 +248,14 @@ mod tests {
         has_all(&Toolbar::of_geode());
         let twice = Toolbar::arranged(&[Tool::Undo, Tool::Undo], &[Tool::Redo, Tool::Undo]);
         has_all(&twice);
-        assert_eq!(twice.on(Shelf::Bar), [Tool::Undo]);
+        assert_eq!(twice.on(Shelf::Bar), [Tool::Undo, Tool::DiskUsage]);
         assert_eq!(twice.on(Shelf::Menu)[0], Tool::Redo);
     }
 
     #[test]
     fn tools_move_within_a_shelf_and_between_them() {
         let bar = |toolbar: &Toolbar| toolbar.on(Shelf::Bar).to_vec();
-        let start = Toolbar::arranged(&[Tool::Undo, Tool::Redo, Tool::Trash], &[]);
+        let start = Toolbar::arranged(&[Tool::Undo, Tool::Redo, Tool::Trash], &[Tool::DiskUsage]);
         let later = start.clone().with(Tool::Undo, Shelf::Bar, 1);
         assert_eq!(bar(&later), [Tool::Redo, Tool::Undo, Tool::Trash]);
         let last = later.with(Tool::Redo, Shelf::Bar, 99);
@@ -270,7 +275,7 @@ mod tests {
         assert_eq!(Toolbar::read(&toolbar.write()), Some(toolbar));
         let newer = json!({ "bar": ["coffee", "undo"], "menu": [] });
         let read = Toolbar::read(&newer).unwrap();
-        assert_eq!(read.on(Shelf::Bar), [Tool::Undo]);
+        assert_eq!(read.on(Shelf::Bar), [Tool::Undo, Tool::DiskUsage]);
         assert_eq!(read.on(Shelf::Hidden), Toolbar::of_onyx().on(Shelf::Hidden));
         has_all(&read);
         assert_eq!(Toolbar::read(&json!(["undo"])), None);

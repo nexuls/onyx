@@ -275,6 +275,7 @@ pub(super) fn look_again(tab: &Entity<TabView>, cx: &mut App) {
         | TabView::Archive { .. }
         | TabView::Web { .. }
         | TabView::Terminal(_)
+        | TabView::Usage { .. }
         | TabView::Start(_)
         | TabView::Visit(_) => {}
     }

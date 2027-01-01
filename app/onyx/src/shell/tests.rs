@@ -61,6 +61,7 @@ mod transfers;
 mod trash;
 mod trust;
 mod updates;
+mod usage;
 mod versions;
 mod visits;
 mod web;

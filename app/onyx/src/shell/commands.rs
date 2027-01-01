@@ -26,6 +26,7 @@ use crate::files::Files;
 use crate::settings::{OpenSettings, Page, ShowShortcuts};
 use crate::tab::TabView;
 use crate::terminal::{OpenTerminal, Terminal};
+use crate::usage::OpenUsage;
 use crate::visiting::JoinPresentation;
 use crate::web::{OpenBrowser, ViewAsPage};
 
@@ -188,6 +189,9 @@ impl Shell {
             }))
             .on_action(cx.listener(|shell, _: &OpenBrowser, window, cx| {
                 shell.with_files(window, cx, Files::open_browser);
+            }))
+            .on_action(cx.listener(|shell, _: &OpenUsage, window, cx| {
+                shell.with_files(window, cx, Files::open_usage);
             }))
             .on_action(cx.listener(|shell, _: &OpenTerminal, window, cx| {
                 shell.open_terminal(window, cx);

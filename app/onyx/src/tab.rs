@@ -19,6 +19,7 @@ use onyx_player_ui::{PlayerView, Start};
 use onyx_preview_ui::ViewerView;
 use onyx_terminal::Program;
 use onyx_terminal_ui::TerminalView;
+use onyx_usage_ui::UsageView;
 use onyx_web::Address;
 use onyx_web_ui::{Goal, WebView};
 use onyx_workbench::TabContent;
@@ -85,6 +86,12 @@ pub(crate) enum TabView {
     Repository(Entity<RepositoryPage>),
     /// Who wrote a repository, in what and when.
     Insight(Entity<InsightPage>),
+    /// The drives, and what takes the room on them.
+    Usage {
+        view: Entity<UsageView>,
+        /// The folder that the user came from.
+        folder: AbsPath,
+    },
     /// The commits that changed a file or folder.
     History(Entity<PathHistory>),
     /// A commit, or what is not committed.
@@ -165,6 +172,10 @@ impl TabView {
                 let (folder, all) = (folder.clone(), repositories.clone());
                 Self::Insight(cx.new(|cx| InsightPage::new(folder, all, window, cx)))
             }
+            TabContent::Usage(folder) => Self::Usage {
+                view: cx.new(|cx| UsageView::new(home, cx)),
+                folder: folder.clone(),
+            },
             TabContent::File(file) => {
                 let file = file.clone();
                 Self::File {
@@ -269,6 +280,7 @@ impl TabView {
             | Self::Visit(_)
             | Self::Repository(_)
             | Self::Insight(_)
+            | Self::Usage { .. }
             | Self::History(_) => false,
         }
     }

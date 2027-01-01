@@ -142,6 +142,16 @@ pub(super) fn of_insight(folder: &AbsPath) -> TabLabel {
     }
 }
 
+/// What is analysed, if it is something.
+pub(super) fn of_usage(title: SharedString) -> TabLabel {
+    TabLabel {
+        title,
+        icon: IconName::ChartPie.into(),
+        folder: None,
+        state: TabState::Idle,
+    }
+}
+
 /// The file or folder, with the sign for what was before.
 pub(super) fn of_history(path: &AbsPath) -> TabLabel {
     TabLabel {
