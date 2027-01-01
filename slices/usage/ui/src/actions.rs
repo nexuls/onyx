@@ -1,7 +1,7 @@
 //! The keys of the disk usage page, and what the list of shortcuts says about them.
 
 use gpui_kit::{App, KeyBinding, actions};
-use onyx_ui::{Shortcut, ShortcutGroup};
+use onyx_ui::{Shortcut, ShortcutGroup, main_key};
 
 /// Set on the whole view.
 pub(crate) const CONTEXT: &str = "Usage";
@@ -20,7 +20,9 @@ actions!(
         Inward,
         Outward,
         Open,
-        /// Goes back to the list of drives, and ends an analysis that runs.
+        /// Leaves the page for the files of what is chosen.
+        ShowPlace,
+        /// Goes out of a folder, or back to the drives, and ends an analysis that runs.
         Back,
         /// Reads everything once more.
         Analyse
@@ -40,6 +42,7 @@ pub fn init(cx: &mut App) {
         KeyBinding::new("right", Inward, list),
         KeyBinding::new("left", Outward, list),
         KeyBinding::new("enter", Open, list),
+        KeyBinding::new(main_key!("enter"), ShowPlace, list),
         KeyBinding::new("escape", Back, view),
         KeyBinding::new("backspace", Back, view),
         KeyBinding::new("f5", Analyse, view),
@@ -56,9 +59,10 @@ pub fn shortcuts() -> Vec<ShortcutGroup> {
             Shortcut::new("Move by a page", PageUp).and(PageDown),
             Shortcut::new("First or last row", FirstRow).and(LastRow),
             Shortcut::new("Show or hide what is in a folder", Inward).and(Outward),
-            Shortcut::new("Analyse a drive, or open a folder", Open),
+            Shortcut::new("Analyse a drive, go into a folder, or show a file", Open),
+            Shortcut::new("Open the folder with its files", ShowPlace),
             Shortcut::new("Analyse again", Analyse),
-            Shortcut::new("Back to the drives", Back),
+            Shortcut::new("Back by one folder, or to the drives", Back),
         ],
     }]
 }

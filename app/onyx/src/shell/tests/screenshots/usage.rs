@@ -85,7 +85,15 @@ fn save_screenshots_of_the_disk_usage() {
     let dark = Appearance::Dark;
     save("usage-places-dark", dark, 1200.0, Part::Places, "down");
     save("usage-rings-dark", dark, 1280.0, Part::Rings, "");
-    save("usage-inside-dark", dark, 1280.0, Part::Rings, "down right");
+    save(
+        "usage-open-dark",
+        dark,
+        1280.0,
+        Part::Rings,
+        "down right down right",
+    );
+    let inside = "down enter down enter";
+    save("usage-inside-dark", dark, 1280.0, Part::Rings, inside);
     save("usage-tiles-dark", dark, 1280.0, Part::Tiles, "");
     save("usage-narrow-dark", dark, 860.0, Part::Rings, "");
 }
@@ -96,5 +104,12 @@ fn save_light_screenshots_of_the_disk_usage() {
     let light = Appearance::Light;
     save("usage-places-light", light, 1200.0, Part::Places, "");
     save("usage-rings-light", light, 1280.0, Part::Rings, "");
+    save(
+        "usage-inside-light",
+        light,
+        1280.0,
+        Part::Rings,
+        "down enter",
+    );
     save("usage-tiles-light", light, 1280.0, Part::Tiles, "");
 }

@@ -13,7 +13,7 @@ use super::target::Target;
 use super::{Page, UsageView};
 use crate::actions::{
     Analyse, Back, CONTEXT, FirstRow, Inward, LIST, LastRow, NextRow, Open, Outward, PageDown,
-    PageUp, PreviousRow,
+    PageUp, PreviousRow, ShowPlace,
 };
 
 impl Render for UsageView {
@@ -80,6 +80,7 @@ impl UsageView {
                 view.change(cx, super::Outline::outward);
             }))
             .on_action(cx.listener(|view, _: &Open, _, cx| view.open(cx)))
+            .on_action(cx.listener(|view, _: &ShowPlace, _, cx| view.show_place(cx)))
     }
 
     /// How many rows of the result are in sight.

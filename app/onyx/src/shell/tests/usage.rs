@@ -49,6 +49,7 @@ async fn the_sidebar_leads_to_the_drives_and_a_result_to_a_folder(cx: &mut TestA
     assert_eq!(labels[current], "Usage of Disk");
     wait_for_label(window, "What takes the room", cx);
     press(window, "down enter", cx);
+    press(window, onyx_ui::main_key!("enter"), cx);
     cx.update(|cx| {
         let files = shell.read(cx).files.read(cx);
         assert!(files.folder(cx).as_path().ends_with("big"));

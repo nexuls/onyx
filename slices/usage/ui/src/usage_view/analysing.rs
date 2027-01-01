@@ -71,7 +71,7 @@ impl UsageView {
     fn analysed(&self, target: Target, tree: Arc<UsageTree>, cx: &mut Context<Self>) -> Analysed {
         let chart = cx.new(|_| ChartView::new(Arc::clone(&tree), self.form));
         let chosen = cx.subscribe(&chart, |view, _, Chosen(node), cx| {
-            view.change(cx, |outline, tree| outline.choose(tree, *node));
+            view.press(*node, 1, cx);
         });
         Analysed {
             target,

@@ -15,7 +15,7 @@ use jiff::ZonedDateTime;
 use onyx_ui::components::FileIcon;
 use onyx_ui::tokens::{Color, Palette, RowSizes as _, radius, space, text};
 use onyx_ui::{ActiveStrata as _, ToHsla as _, date_in_words, figures, scroll_fade};
-use onyx_usage::{NodeKind, Reach, Row, UsageTree};
+use onyx_usage::{NodeKind, Reach, Row};
 
 use super::{Analysed, Page, UsageView};
 use crate::{colors, words};
@@ -139,13 +139,11 @@ fn one(
     let (muted, hover) = (palette.muted.hsla(), palette.hover.hsla());
     let tree = &result.tree;
     let (id, node) = (row.node, tree.node(row.node));
-    let name = if id == UsageTree::ROOT {
-        result.target.name.clone()
-    } else {
-        words::name(node)
-    };
-    let top = tree.folder_of(result.outline.chosen());
-    let share = tree.share(id, node.parent.unwrap_or(id));
+    let name = result.name(id);
+    let top = result.outline.top();
+    // The folder that was entered is the whole here.
+    let whole = node.parent.filter(|_| id != top).unwrap_or(id);
+    let share = tree.share(id, whole);
     let color = colors::of_node(tree, top, id, &palette);
     let is_folder = matches!(node.kind, NodeKind::Folder(_));
     let aside = |width| div().flex_none().w(width).text_right().text_color(muted);
@@ -186,10 +184,7 @@ fn one(
         })
         .on_click(cx.listener(move |view, event: &ClickEvent, window, cx| {
             view.take_focus(window, cx);
-            view.change(cx, |outline, tree| outline.choose(tree, id));
-            if event.click_count() == 2 {
-                view.open(cx);
-            }
+            view.press(id, event.click_count(), cx);
         }))
         .child(
             div()
@@ -249,10 +244,11 @@ fn share_of(share: f64, color: Color, palette: &Palette) -> Div {
         )
 }
 
-/// Opens and closes a folder. Files have an empty place there.
+/// Opens and closes a folder in the list. Files have an empty place there, and so has the
+/// folder that was entered.
 fn chevron(result: &Analysed, row: Row, cx: &Context<UsageView>) -> Stateful<Div> {
     let muted = cx.strata().palette().muted.hsla();
-    let has_more = !result.tree.children(row.node).is_empty();
+    let has_more = row.node != result.outline.top() && !result.tree.children(row.node).is_empty();
     let icon = if result.outline.is_open(row.node) {
         IconName::ChevronDown
     } else {

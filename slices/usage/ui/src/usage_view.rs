@@ -1,7 +1,7 @@
 //! [`UsageView`]: the page with the drives, and the result of analysing one.
 
 use std::sync::Arc;
-use std::time::SystemTime;
+use std::time::{Instant, SystemTime};
 
 use gpui_kit::{
     App, Context, Entity, EventEmitter, FocusHandle, Focusable, Pixels, ScrollHandle,
@@ -12,6 +12,7 @@ use onyx_ui::tokens::Vein;
 use onyx_usage::{NodeId, NodeKind, Outline, UsageTree};
 
 use crate::chart_view::{ChartView, Form};
+use crate::words;
 
 mod analysing;
 mod list;
@@ -19,6 +20,7 @@ mod overview;
 mod render;
 mod results;
 mod target;
+mod way;
 mod working;
 
 use analysing::Working;
@@ -46,6 +48,17 @@ struct Analysed {
     _chosen: Subscription,
 }
 
+impl Analysed {
+    /// What a part is called. The folder that was analysed has the name from the overview.
+    fn name(&self, node: NodeId) -> SharedString {
+        if node == UsageTree::ROOT {
+            self.target.name.clone()
+        } else {
+            words::name(self.tree.node(node))
+        }
+    }
+}
+
 enum Page {
     Overview,
     Working(Working),
@@ -62,6 +75,8 @@ pub struct UsageView {
     /// The last result, while the list of drives is shown. It took a while to get.
     kept: Option<Box<Analysed>>,
     form: Form,
+    /// When a click last went into a folder.
+    entered: Option<Instant>,
     /// The line of the overview that the keys are on.
     cursor: usize,
     focus: FocusHandle,
@@ -88,6 +103,7 @@ impl UsageView {
             page: Page::Overview,
             kept: None,
             form: Form::default(),
+            entered: None,
             cursor: 0,
             focus: cx.focus_handle().tab_stop(true),
             overview_scroll: ScrollHandle::new(),
@@ -147,8 +163,15 @@ impl UsageView {
         cx.notify();
     }
 
-    /// Back to the drives. An analysis that runs ends.
+    /// To the folder around this one, and from the last one back to the drives. An analysis
+    /// that runs ends.
     fn back(&mut self, cx: &mut Context<Self>) {
+        self.entered = None;
+        let mut is_inside = false;
+        self.change(cx, |outline, tree| is_inside = outline.up(tree));
+        if is_inside {
+            return;
+        }
         match std::mem::replace(&mut self.page, Page::Overview) {
             Page::Shown(result) => self.kept = Some(result),
             Page::Working(_) | Page::Failed { .. } => {}
@@ -182,16 +205,18 @@ impl UsageView {
         cx.notify();
     }
 
-    /// Changes what is open or chosen in the result. The chart follows.
+    /// Changes what is shown of the result. The chart follows.
     fn change(&mut self, cx: &mut Context<Self>, change: impl FnOnce(&mut Outline, &UsageTree)) {
         let Page::Shown(result) = &mut self.page else {
             return;
         };
         change(&mut result.outline, &result.tree);
-        let chosen = result.outline.chosen();
+        let (top, chosen) = (result.outline.top(), result.outline.chosen());
         let row = result.outline.chosen_row();
         result.scroll.scroll_to_item(row, ScrollStrategy::Nearest);
-        result.chart.update(cx, |chart, cx| chart.show(chosen, cx));
+        result
+            .chart
+            .update(cx, |chart, cx| chart.show(top, chosen, cx));
         cx.notify();
     }
 
@@ -216,9 +241,17 @@ impl UsageView {
             }
             Page::Shown(result) => {
                 let chosen = result.outline.chosen();
-                cx.emit(wanted(&result.tree, chosen));
+                self.change(cx, |outline, tree| outline.visit(tree, chosen));
+                self.show_file(chosen, cx);
             }
             Page::Working(_) | Page::Failed { .. } => {}
+        }
+    }
+
+    /// Leaves the page for what is chosen, also for a folder.
+    fn show_place(&self, cx: &mut Context<Self>) {
+        if let Page::Shown(result) = &self.page {
+            cx.emit(wanted(&result.tree, result.outline.chosen()));
         }
     }
 

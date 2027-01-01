@@ -1,37 +1,49 @@
-//! [`Outline`]: a [`UsageTree`] as rows, of which folders can be opened and closed.
+//! [`Outline`]: one folder of a [`UsageTree`] as rows.
+//!
+//! There are two ways to look into a folder. Opened, its contents are between the other rows.
+//! Entered, it is the only thing that is shown, and is the first row itself.
 
 use std::collections::HashSet;
 
-use crate::tree::{NodeId, UsageTree};
+use crate::tree::{NodeId, NodeKind, UsageTree};
 
 /// One line of the outline.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Row {
     /// What it shows.
     pub node: NodeId,
-    /// How many folders it is in, below the one that was analysed.
+    /// How many folders it is in, below the one that was entered.
     pub depth: usize,
 }
 
-/// Which folders are open, and which row is chosen. One row always is.
+/// Which folder is shown, what is open in it, and which row is chosen. One row always is.
 #[derive(Debug)]
 pub struct Outline {
+    top: NodeId,
+    /// Those that were opened by hand, or around something that was chosen.
     open: HashSet<NodeId>,
     rows: Vec<Row>,
     chosen: usize,
 }
 
 impl Outline {
-    /// Starts with what is directly in the folder.
+    /// Starts with the folder that was analysed.
     #[must_use]
     pub fn new(tree: &UsageTree) -> Self {
         let mut outline = Self {
-            open: HashSet::from([UsageTree::ROOT]),
+            top: UsageTree::ROOT,
+            open: HashSet::new(),
             rows: Vec::new(),
             chosen: 0,
         };
         outline.arrange(tree, UsageTree::ROOT);
         outline
+    }
+
+    /// The folder that was entered. It is the first row.
+    #[must_use]
+    pub const fn top(&self) -> NodeId {
+        self.top
     }
 
     /// What is seen, from the top.
@@ -52,17 +64,44 @@ impl Outline {
         self.chosen
     }
 
-    /// Whether a folder is open.
+    /// Whether what is in a folder is seen. The one that was entered cannot be closed.
     #[must_use]
     pub fn is_open(&self, node: NodeId) -> bool {
-        self.open.contains(&node)
+        node == self.top || self.open.contains(&node)
+    }
+
+    /// Enters a folder, and only chooses anything else.
+    pub fn visit(&mut self, tree: &UsageTree, node: NodeId) {
+        match tree.node(node).kind {
+            NodeKind::Folder(_) => self.enter(tree, node),
+            NodeKind::File | NodeKind::Rest { .. } => self.choose(tree, node),
+        }
+    }
+
+    /// Goes to the folder around the one that was entered. Says whether there is one.
+    pub fn up(&mut self, tree: &UsageTree) -> bool {
+        let parent = tree.node(self.top).parent;
+        if let Some(parent) = parent {
+            self.enter(tree, parent);
+        }
+        parent.is_some()
+    }
+
+    fn enter(&mut self, tree: &UsageTree, folder: NodeId) {
+        // On the way out, the choice shows where one was.
+        let mut way = std::iter::once(self.top).chain(tree.around(self.top));
+        let left = way.find(|id| tree.node(*id).parent == Some(folder));
+        self.top = folder;
+        self.arrange(tree, left.unwrap_or(folder));
     }
 
     /// Chooses a node, and opens the folders around it so that it is seen.
-    pub fn choose(&mut self, tree: &UsageTree, node: NodeId) {
-        let closed = tree.around(node).filter(|id| !self.open.contains(id));
-        let closed: Vec<_> = closed.collect();
-        self.open.extend(closed);
+    fn choose(&mut self, tree: &UsageTree, node: NodeId) {
+        if node != self.top && !tree.around(node).any(|id| id == self.top) {
+            self.top = tree.folder_of(node);
+        }
+        let around = tree.around(node).take_while(|id| *id != self.top);
+        self.open.extend(around);
         self.arrange(tree, node);
     }
 
@@ -75,6 +114,9 @@ impl Outline {
     /// Opens a closed folder, or closes an open one.
     pub fn toggle(&mut self, tree: &UsageTree, node: NodeId) {
         let chosen = self.chosen();
+        if node == self.top {
+            return;
+        }
         if self.open.remove(&node) {
             // What was chosen in it cannot be seen any more.
             let inside = tree.around(chosen).any(|folder| folder == node);
@@ -98,7 +140,9 @@ impl Outline {
     /// Closes the chosen folder. If it is closed, goes to the one that it is in.
     pub fn outward(&mut self, tree: &UsageTree) {
         let chosen = self.chosen();
-        if self.is_open(chosen) {
+        if chosen == self.top {
+            self.up(tree);
+        } else if self.is_open(chosen) {
             self.toggle(tree, chosen);
         } else if let Some(parent) = tree.node(chosen).parent {
             self.choose(tree, parent);
@@ -108,12 +152,12 @@ impl Outline {
     fn arrange(&mut self, tree: &UsageTree, chosen: NodeId) {
         self.rows.clear();
         let mut waiting = vec![Row {
-            node: UsageTree::ROOT,
+            node: self.top,
             depth: 0,
         }];
         while let Some(row) = waiting.pop() {
             self.rows.push(row);
-            if self.open.contains(&row.node) {
+            if self.is_open(row.node) {
                 let children = tree.children(row.node).iter().rev();
                 waiting.extend(children.map(|node| Row {
                     node: *node,
@@ -144,7 +188,7 @@ mod tests {
         assert_eq!(seen(&outline), [root, (at("a"), 1), (at("c"), 1)]);
 
         // To choose something opens what is around it.
-        outline.choose(&tree, at("a/b/x"));
+        outline.visit(&tree, at("a/b/x"));
         assert_eq!(outline.chosen(), at("a/b/x"));
         assert_eq!(outline.chosen_row(), 3);
         assert_eq!(outline.rows().len(), 6);
@@ -166,5 +210,45 @@ mod tests {
         // A file has nothing to open.
         outline.inward(&tree);
         assert!(!outline.is_open(at("c")));
+    }
+
+    #[test]
+    fn a_folder_is_entered_and_left() {
+        let tree = sample(&[("a/", 0), ("a/b/", 0), ("a/b/x", 3), ("a/y", 2), ("c", 1)]);
+        let at = |path| find(&tree, path);
+        let mut outline = Outline::new(&tree);
+        outline.visit(&tree, at("a/b"));
+        assert_eq!(outline.top(), at("a/b"));
+        let rows: Vec<_> = outline
+            .rows()
+            .iter()
+            .map(|it| (it.node, it.depth))
+            .collect();
+        assert_eq!(rows, [(at("a/b"), 0), (at("a/b/x"), 1)]);
+        // It is the page now, and cannot be closed.
+        outline.toggle(&tree, at("a/b"));
+        assert_eq!(outline.rows().len(), 2);
+
+        // On the way out it is chosen, but not open.
+        outline.outward(&tree);
+        assert_eq!((outline.top(), outline.chosen()), (at("a"), at("a/b")));
+        assert!(!outline.is_open(at("a/b")));
+        assert!(outline.up(&tree));
+        assert_eq!(
+            (outline.top(), outline.chosen()),
+            (UsageTree::ROOT, at("a"))
+        );
+        assert!(!outline.up(&tree));
+
+        // Several steps at once end at the part that one was in.
+        outline.visit(&tree, at("a/b"));
+        outline.visit(&tree, UsageTree::ROOT);
+        assert_eq!(outline.chosen(), at("a"));
+        // A file is only chosen.
+        outline.visit(&tree, at("c"));
+        assert_eq!(
+            (outline.top(), outline.chosen()),
+            (UsageTree::ROOT, at("c"))
+        );
     }
 }

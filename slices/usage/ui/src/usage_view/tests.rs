@@ -81,11 +81,69 @@ async fn keys_lead_from_the_places_to_a_file(cx: &mut TestAppContext) {
     settle(&view, cx);
     cx.update(|cx| assert_eq!(view.read(cx).title(), "Usage of Home"));
     // The largest folder is the first one, and the film is in it.
-    cx.simulate_keystrokes(window, "down enter right right enter");
+    cx.simulate_keystrokes(window, "down enter");
+    assert_eq!(shown(&view, cx), (path(&tree, "big"), path(&tree, "big")));
+    assert!(events.is_empty());
+    cx.simulate_keystrokes(window, onyx_ui::main_key!("enter"));
     let first = events.try_recv();
     assert_eq!(first, Ok(UsageEvent::FolderWanted(path(&tree, "big"))));
+    cx.simulate_keystrokes(window, "down enter");
     let second = events.try_recv();
     assert_eq!(second, Ok(UsageEvent::FileWanted(path(&tree, "big/film"))));
+}
+
+/// The folder that is shown, and what is chosen in it.
+#[track_caller]
+fn shown(view: &Entity<UsageView>, cx: &mut TestAppContext) -> (AbsPath, AbsPath) {
+    cx.update(|cx| match &view.read(cx).page {
+        Page::Shown(result) => {
+            let path = |node| result.tree.path(node);
+            (path(result.outline.top()), path(result.outline.chosen()))
+        }
+        Page::Overview | Page::Working(_) | Page::Failed { .. } => panic!("no result"),
+    })
+}
+
+#[gpui_kit::test]
+async fn a_click_enters_a_folder_and_the_arrow_leaves_it(cx: &mut TestAppContext) {
+    let tree = sample();
+    let (window, view, events) = open(path(&tree, ""), cx).await;
+    cx.simulate_keystrokes(window, "enter");
+    settle(&view, cx);
+    let (home, big) = (path(&tree, ""), path(&tree, "big"));
+    let label = cx.update(|cx| match &view.read(cx).page {
+        Page::Shown(result) => {
+            let node = result.tree.children(UsageTree::ROOT)[0];
+            format!("big, {}", result.tree.node(node).size)
+        }
+        Page::Overview | Page::Working(_) | Page::Failed { .. } => panic!("no result"),
+    });
+    click(window, &label, cx);
+    assert_eq!(shown(&view, cx), (big.clone(), big.clone()));
+    click(window, "Back to Home (Esc)", cx);
+    assert_eq!(shown(&view, cx), (home.clone(), big.clone()));
+
+    // A step of the way at the top leads back too.
+    click(window, &label, cx);
+    click(window, "Home", cx);
+    assert_eq!(shown(&view, cx), (home, big.clone()));
+    // The second click of a double one does not go further in.
+    click(window, &label, cx);
+    let film = cx.update(|cx| match &view.read(cx).page {
+        Page::Shown(result) => result.tree.children(result.outline.top())[0],
+        Page::Overview | Page::Working(_) | Page::Failed { .. } => panic!("no result"),
+    });
+    cx.update(|cx| view.update(cx, |view, cx| view.press(film, 2, cx)));
+    assert_eq!(shown(&view, cx), (big.clone(), big.clone()));
+    std::thread::sleep(Duration::from_millis(310));
+    cx.update(|cx| view.update(cx, |view, cx| view.press(film, 1, cx)));
+    assert_eq!(shown(&view, cx), (big.clone(), path(&tree, "big/film")));
+    cx.simulate_keystrokes(window, "escape");
+    // No click left the page, and Escape goes out step by step.
+    assert!(events.is_empty());
+    click(window, &label, cx);
+    cx.simulate_keystrokes(window, "escape escape");
+    cx.update(|cx| assert!(matches!(view.read(cx).page, Page::Overview)));
 }
 
 #[gpui_kit::test]

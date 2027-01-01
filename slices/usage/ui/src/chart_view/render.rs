@@ -1,19 +1,17 @@
-//! Draws the chart, the way up above it, and a note beside the pointer.
+//! Draws the chart, and a note beside the pointer.
 
 use std::rc::Rc;
 use std::sync::Arc;
 
-use gpui_kit::assets::IconName;
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::prelude::*;
 use gpui_kit::{ClickEvent, Context, Div, FontWeight, Pixels, Role, Window, canvas, div, px};
-use onyx_ui::components::{Available as _, Room, icon_button};
 use onyx_ui::tokens::{radius, space, text};
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
 use onyx_usage::NodeKind;
 
 use super::laid::{Accents, Laid};
-use super::{ChartView, Chosen, Form, Pointed};
+use super::{ChartView, Form, Pointed};
 use crate::words;
 
 /// Between the pointer and the note.
@@ -41,14 +39,13 @@ impl Render for ChartView {
             },
         );
         let is_empty = self.tree.children(top).is_empty();
-        let area = div()
+        div()
             .id("usage-chart")
             .role(Role::Image)
             .aria_label(self.summary())
             .test_support()
             .relative()
-            .flex_1()
-            .min_h_0()
+            .size_full()
             .when(self.pointed.is_some(), gpui_kit::Styled::cursor_pointer)
             .on_mouse_move(cx.listener(|chart, event, _, cx| chart.hover(event, cx)))
             .on_hover(cx.listener(|chart, is_over, _, cx| {
@@ -63,39 +60,11 @@ impl Render for ChartView {
             .when(form == Form::Rings || is_empty, |area| {
                 area.child(self.in_the_middle(is_empty, cx))
             })
-            .children(self.pointed.and_then(|pointed| self.note(pointed, cx)));
-        div()
-            .size_full()
-            .flex()
-            .flex_col()
-            .gap(space::SMALL)
-            .child(self.head(cx))
-            .child(area)
+            .children(self.pointed.and_then(|pointed| self.note(pointed, cx)))
     }
 }
 
 impl ChartView {
-    /// Which folder it is, and the way out of it.
-    fn head(&self, cx: &Context<Self>) -> Div {
-        let node = self.tree.node(self.top);
-        let up = icon_button("usage-up", IconName::ArrowUp, Room::Row)
-            .tooltip("Folder around it")
-            .available(node.parent.is_some())
-            .on_click(cx.listener(|chart, _, _, cx| {
-                if let Some(parent) = chart.tree.node(chart.top).parent {
-                    cx.emit(Chosen(parent));
-                }
-            }));
-        div()
-            .flex_none()
-            .flex()
-            .items_center()
-            .gap(space::SMALL)
-            .text_sm()
-            .child(up)
-            .child(div().min_w_0().truncate().child(words::name(node)))
-    }
-
     fn in_the_middle(&self, is_empty: bool, cx: &Context<Self>) -> Div {
         let palette = cx.strata().palette();
         let around = div()

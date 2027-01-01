@@ -67,14 +67,13 @@ impl ChartView {
         }
     }
 
-    /// Shows a folder, or the one around a file.
-    pub(crate) fn show(&mut self, node: NodeId, cx: &mut Context<Self>) {
-        let top = self.tree.folder_of(node);
+    /// Shows a folder, and makes something in it stand out.
+    pub(crate) fn show(&mut self, top: NodeId, chosen: NodeId, cx: &mut Context<Self>) {
         if top != self.top {
             self.top = top;
             self.forget();
         }
-        self.chosen = node;
+        self.chosen = chosen;
         cx.notify();
     }
 
