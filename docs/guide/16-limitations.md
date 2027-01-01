@@ -50,6 +50,7 @@ The full list with its status is in the [feature catalogue](../../.agents/produc
 
 ## Limits by design
 
+- In the window that chooses files for other programs, the quick preview and the sidebar only show files and change nothing. Films, music and archives have just an icon there.
 - Locked drives cannot be unlocked in the window that chooses files for other programs. Unlock them in Onyx first.
 - If you move the AppImage, switch "Open folders in Onyx" and "Choose files with Onyx" off and on again.
 - Never more than 20 guests can join a talk.
