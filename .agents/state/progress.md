@@ -8,6 +8,13 @@ Newest entry first. Each entry says what changed, how it was checked, and what w
 
 ## Log
 
+### 2027-01-01: The icon of an AppImage in the dock
+
+- **The dock showed a stand-in** for Onyx from an AppImage. It was right until that entry came with "Open folders in Onyx" earlier the same day. `onyx-open.desktop` says `Icon=onyx`, but only `install.sh` put an icon of that name where desktops look. Now "Open folders in Onyx" writes it to `icons/hicolor/scalable/apps/onyx.svg`, and takes it away when switched off. An icon that Onyx did not make is neither replaced nor removed.
+- **After the update the switch is off once** if there is no such icon. Switching it on writes it.
+- **Checked:** see the tests of `role.rs`, and `cargo xtask check`.
+- **Left out:** an AppImage that is not the file manager installs nothing. Icon themes that were generated with a stand-in for `onyx` have to be generated again.
+
 ### 2027-01-01: A README with better pictures
 
 - **The README shows whole pages** (git, insight, disk usage, a talk, Geode, the quick preview) instead of details, all 1600 x 1000. The same pictures replace the older ones in the guide.

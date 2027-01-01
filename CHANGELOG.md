@@ -6,6 +6,8 @@ A release adds the new features and fixes from the commits by itself, see
 
 ## Unreleased
 
+- The dock shows the icon of Onyx again when an AppImage is your default file manager. Switch "Open folders in Onyx" on once more in the settings under "Default apps": it is off after this update if the icon is missing.
+
 ## 0.2.0 (2027-01-01)
 
 - Archives can be extracted from the menu: zip, 7z, RAR, and tar with gz, xz, zst or bz2, also with a password.

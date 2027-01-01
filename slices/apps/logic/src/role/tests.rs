@@ -6,6 +6,7 @@ use super::*;
 
 const PORTALS: &str = "config/xdg-desktop-portal/niri-portals.conf";
 const SERVICE: &str = "data/dbus-1/services/org.freedesktop.FileManager1.service";
+const ICON: &str = "data/icons/hicolor/scalable/apps/onyx.svg";
 
 fn path(tree: &Tree, name: &str) -> AbsPath {
     AbsPath::parse(tree.at(name)).unwrap()
@@ -58,6 +59,35 @@ fn the_file_of_somebody_else_is_never_replaced() {
     );
     leave_role(&here, Role::FileManager).unwrap();
     assert_eq!(text(&tree, SERVICE), "mine");
+}
+
+#[test]
+fn the_icon_comes_and_goes_with_the_file_manager() {
+    let tree = Tree::new(&[]);
+    let here = desktop(&tree, "onyx");
+    take_role(&here, Role::FileManager).unwrap();
+    assert!(text(&tree, ICON).starts_with("<svg"));
+    // Versions before this one wrote none, so the switch has to offer it.
+    own_file::remove(&path(&tree, ICON)).unwrap();
+    assert!(!has_role(&here, Role::FileManager));
+    // The icon of an older Onyx makes room for the new one.
+    tree.write(ICON, &format!("<svg/>\n{ICON_MARK}\n"));
+    take_role(&here, Role::FileManager).unwrap();
+    assert!(text(&tree, ICON).contains("<title>Onyx</title>"));
+    assert!(has_role(&here, Role::FileManager));
+    leave_role(&here, Role::FileManager).unwrap();
+    assert!(!tree.at(ICON).exists());
+}
+
+#[test]
+fn an_icon_that_is_there_already_stays() {
+    let tree = Tree::new(&[]);
+    tree.write(ICON, "<svg>mine</svg>");
+    let here = desktop(&tree, "onyx");
+    take_role(&here, Role::FileManager).unwrap();
+    assert!(has_role(&here, Role::FileManager));
+    leave_role(&here, Role::FileManager).unwrap();
+    assert_eq!(text(&tree, ICON), "<svg>mine</svg>");
 }
 
 #[test]

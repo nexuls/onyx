@@ -7,7 +7,7 @@ use onyx_core::AbsPath;
 use onyx_fs::own_file;
 use onyx_platform::apps::{is_usual, with_usual, without_usual};
 use onyx_platform::default_app::{
-    Desktop, ENTRY, KINDS, MARK, Preferred, Role, with_dialogs, without_dialogs,
+    Desktop, ENTRY, ICON_MARK, KINDS, MARK, OwnFile, Preferred, Role, with_dialogs, without_dialogs,
 };
 
 use crate::text::{TextError, change_text, read_text};
@@ -51,9 +51,12 @@ pub fn has_role(desktop: &Desktop, role: Role) -> bool {
             Some(Preferred::Systems { .. }) | None => false,
         },
     };
+    // Whose icon it is does not matter, but without any the desktop shows a stand-in.
+    let has_icon = icon(desktop, role).is_none_or(|icon| icon.path.as_path().exists());
     // Those of an Onyx that lies somewhere else say another path.
     let own = desktop.files(role).unwrap_or_default();
     is_chosen
+        && has_icon
         && !own.is_empty()
         && own
             .iter()
@@ -72,6 +75,11 @@ pub fn take_role(desktop: &Desktop, role: Role) -> Result<(), RoleError> {
     }
     for file in &files {
         own_file::save(&file.path, file.text.as_bytes()).map_err(|error| own(&file.path, error))?;
+    }
+    if let Some(icon) = icon(desktop, role)
+        && is_our_icon(&icon.path) != Some(false)
+    {
+        own_file::save(&icon.path, icon.text.as_bytes()).map_err(|error| own(&icon.path, error))?;
     }
     // Only now there is something that they can lead to.
     match role {
@@ -122,6 +130,11 @@ pub fn leave_role(desktop: &Desktop, role: Role) -> Result<(), RoleError> {
             remove(&file.path)?;
         }
     }
+    if let Some(icon) = icon(desktop, role)
+        && is_our_icon(&icon.path) == Some(true)
+    {
+        remove(&icon.path)?;
+    }
     desktop.tell();
     Ok(())
 }
@@ -152,6 +165,23 @@ fn is_ours(path: &AbsPath) -> Result<(), RoleError> {
         Ok(())
     } else {
         Err(RoleError::Taken(path.as_path().display().to_string()))
+    }
+}
+
+/// The icon that this role needs. Dialogs of other programs show none.
+fn icon(desktop: &Desktop, role: Role) -> Option<OwnFile> {
+    match role {
+        Role::FileManager => desktop.icon(),
+        Role::FileDialogs => None,
+    }
+}
+
+/// Whether the icon there was made by [`take_role`]. `None` if there is none. One that
+/// cannot be read is from somebody else.
+fn is_our_icon(path: &AbsPath) -> Option<bool> {
+    match read_text(path) {
+        Ok(text) => text.map(|text| text.trim_end().ends_with(ICON_MARK)),
+        Err(_) => Some(false),
     }
 }
 

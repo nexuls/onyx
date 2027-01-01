@@ -26,6 +26,12 @@ pub const KINDS: [&str; 2] = ["inode/directory", "x-scheme-handler/onyx"];
 /// The first line of every file that Onyx makes for this. Others are never replaced.
 pub const MARK: &str = "# Made by Onyx. Its settings remove this file again.";
 
+/// The same for the icon. It is the last line there, since some programs know a picture by
+/// how it begins.
+pub const ICON_MARK: &str = "<!-- Made by Onyx. Its settings remove this file again. -->";
+
+const ICON: &str = include_str!("../../../assets/brand/onyx/icon.svg");
+
 /// What Onyx can be for the whole desktop.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Role {
@@ -151,6 +157,14 @@ impl Desktop {
             }
         };
         files.into_iter().collect()
+    }
+
+    /// The icon that [`ENTRY`] names. An `AppImage` has its own only inside, where no desktop
+    /// looks. Apart from [`Self::files`], since one that a package has put there is as good.
+    #[must_use]
+    pub fn icon(&self) -> Option<OwnFile> {
+        let text = format!("{}\n{ICON_MARK}\n", ICON.trim_end());
+        self.file(&["icons", "hicolor", "scalable", "apps", "onyx.svg"], text)
     }
 
     fn file(&self, names: &[&str], text: String) -> Option<OwnFile> {
