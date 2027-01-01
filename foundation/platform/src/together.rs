@@ -10,6 +10,8 @@ use onyx_core::Destination;
 
 #[cfg(target_os = "linux")]
 mod linux;
+#[cfg(target_os = "linux")]
+pub(crate) use linux::paths;
 
 /// What Onyx was started for, or asked for while it runs.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
