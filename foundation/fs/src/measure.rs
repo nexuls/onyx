@@ -132,7 +132,7 @@ const fn plus(one: ByteSize, other: ByteSize) -> ByteSize {
 }
 
 #[cfg(unix)]
-fn volume_of(metadata: &Metadata) -> u64 {
+pub(crate) fn volume_of(metadata: &Metadata) -> u64 {
     use std::os::unix::fs::MetadataExt as _;
     metadata.dev()
 }
@@ -140,19 +140,19 @@ fn volume_of(metadata: &Metadata) -> u64 {
 /// The standard library hides it. Mounted drives appear as links there, and links are
 /// not followed.
 #[cfg(not(unix))]
-const fn volume_of(_: &Metadata) -> u64 {
+pub(crate) const fn volume_of(_: &Metadata) -> u64 {
     0
 }
 
 /// What a file with several names has in common under all of them.
 #[cfg(unix)]
-fn shared_identity(metadata: &Metadata) -> Option<(u64, u64)> {
+pub(crate) fn shared_identity(metadata: &Metadata) -> Option<(u64, u64)> {
     use std::os::unix::fs::MetadataExt as _;
     (metadata.nlink() > 1).then(|| (metadata.dev(), metadata.ino()))
 }
 
 #[cfg(not(unix))]
-const fn shared_identity(_: &Metadata) -> Option<(u64, u64)> {
+pub(crate) const fn shared_identity(_: &Metadata) -> Option<(u64, u64)> {
     None
 }
 

@@ -20,6 +20,7 @@ mod trash;
 mod watch;
 mod watch_many;
 mod watch_paths;
+mod weigh;
 mod wording;
 
 pub use category::category_by_name;
@@ -41,6 +42,7 @@ pub use trash::{ConfirmedErase, Trash, TrashEntry, TrashFolder, TrashedItem, era
 pub use watch::{FolderWatch, Hint, WatchError};
 pub use watch_many::FoldersWatch;
 pub use watch_paths::{Change, PathsWatch, Reach};
+pub use weigh::{Weighed, WeighedKind, volume_id, weigh_folder};
 
 /// The JSON of settings files, for the macros of this crate.
 #[doc(hidden)]
