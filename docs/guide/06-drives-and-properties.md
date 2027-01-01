@@ -18,9 +18,10 @@ What fills the drive? Press the pie at the bottom of the sidebar, or `Ctrl+Alt+U
 
 ![What takes the room in a folder](../images/disk-usage-dark.png)
 
-- **The list** has the largest first. Open folders with the arrow in front, or with `→`.
-- **The chart** shows the folder that you have chosen, as **Rings** or as a **Treemap**. Click a part to go into it, and the middle of the rings or the arrow above the chart to go back out.
-- **Open folder** or a double click leads to the files. Nothing is deleted from this page.
+- **Click a folder** to go into it. The list and the chart then show only that folder. The arrow at the top, or `Esc`, goes back out, and the path beside it leads to any folder on the way.
+- **The small arrow** in front of a folder, or `→`, opens it within the list instead. The largest is always first.
+- **The chart** shows the folder as **Rings** or as a **Treemap**. Click a part to go into it, and the middle of the rings to go back out.
+- **Open folder**, or `Ctrl+Enter`, leads to the files. A double click on a file shows it in its folder. Nothing is deleted from this page.
 - **Analyse again** with `F5`. The result is from the moment it was made and does not follow changes.
 
 Sizes are the room that files take on the drive, which can be less or more than their length. Files below 1 MB are added up as "smaller files". Folders on other drives are left out. If Onyx may not read some places, the page says so, and more is in use than it shows.

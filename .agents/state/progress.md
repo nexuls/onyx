@@ -8,6 +8,13 @@ Newest entry first. Each entry says what changed, how it was checked, and what w
 
 ## Log
 
+### 2027-01-01: Going into folders in the disk usage
+
+- **A click goes into a folder** (USG-03, USG-04), as the user wished: the list and the chart show only that folder, which is the first row. The arrow at the top goes out by one folder, then to the drives, and the path beside it leads to any folder on the way. The arrow in front of a row still opens it in place, and no longer changes the chart.
+- **Double clicks:** after the first click another row lies below the pointer, so a click within 0.3 s of entering a folder does nothing. The count of clicks could not decide that: the largest folder is always at the same place, so going down quickly looked like a double click. `Ctrl+Enter` and the button open the files.
+- **Checked:** `cargo xtask check`, pictures in light and dark, and the real app with the driver on a virtual screen.
+- **Left out:** "Analyse again" starts at the top, not in the folder that was shown.
+
 ### 2027-01-01: Disk usage
 
 - **The slice `usage`** (USG-01 to USG-05): a button and `Ctrl+Alt+U` open a tab with the home folder and all mounted drives. One is analysed and shown as a tree beside rings or a treemap. A `TabContent::Usage` starts with the drives again, so no start of Onyx scans anything.

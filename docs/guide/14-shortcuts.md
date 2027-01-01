@@ -84,10 +84,11 @@ More keys are with their topic: [pictures](05-previews.md#pictures), [PDF](07-do
 | Key | Does |
 | --- | --- |
 | `Ctrl+Alt+U` | show the drives |
-| `Enter` | analyse a drive, open a folder, show a file |
-| `→`, `←` | show or hide what is in a folder |
+| `Enter` | analyse a drive, go into a folder, show a file in its folder |
+| `Ctrl+Enter` | open the folder with its files |
+| `→`, `←` | show or hide what is in a folder, within the list |
 | `F5` | analyse again |
-| `Esc` | stop, or back to the drives |
+| `Esc` or `Backspace` | stop, or back by one folder, and then to the drives |
 
 ## In a terminal
 

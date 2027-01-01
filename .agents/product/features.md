@@ -224,7 +224,7 @@ Planned in [M12](../plans/m12-shared-pdf.md), after M11. The first two are usefu
 | --- | --- | --- | --- |
 | USG-01 | A button in the sidebar and a key for a page with the home folder and all mounted drives, and how full they are | M6 | done |
 | USG-02 | Analyse one of them, with the progress and a way to stop. Files with several names count once, other drives are left out, and what could not be read is said | M6 | done |
-| USG-03 | The result as a tree, the largest first, with shares, sizes, counts and dates | M6 | done |
+| USG-03 | The result as a tree, the largest first, with shares, sizes, counts and dates. A click goes into a folder, with an arrow and the path to go back; the arrow in front opens it in place | M6 | done |
 | USG-04 | The same as rings or as a treemap; a click goes into a folder | M6 | done |
 | USG-05 | Open a folder from there, or show a file in its folder | M6 | done |
 
