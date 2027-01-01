@@ -1,0 +1,23 @@
+[package]
+name = "onyx-usage-ui"
+description = "The disk usage page: drives, a tree of folders, and charts"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+async-channel.workspace = true
+gpui-kit.workspace = true
+jiff.workspace = true
+onyx-core.workspace = true
+onyx-ui.workspace = true
+onyx-usage.workspace = true
+
+[dev-dependencies]
+gpui-kit = { workspace = true, features = ["test-support"] }
+onyx-testkit.workspace = true
