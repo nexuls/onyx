@@ -61,9 +61,14 @@ impl Render for PickerWindow {
             .test_support()
             .key_context(CONTEXT)
             .on_action(cx.listener(|picker, _: &Leave, window, cx| {
-                picker.bar.update(cx, |bar, cx| bar.leave(window, cx));
+                // From a field on the card, such as the one for finding.
+                if !picker.stop_peeking(window, cx) {
+                    picker.bar.update(cx, |bar, cx| bar.leave(window, cx));
+                }
             }))
             .on_action(cx.listener(|picker, _: &Accept, window, cx| {
+                // The bar may have a question, which has to be seen.
+                picker.stop_peeking(window, cx);
                 picker.bar.update(cx, |bar, cx| bar.accept(window, cx));
             }))
             .relative()
@@ -85,5 +90,6 @@ impl Render for PickerWindow {
                     .child(files),
             )
             .child(self.bar.clone())
+            .children(self.card(cx))
     }
 }

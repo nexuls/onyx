@@ -19,7 +19,14 @@ use onyx_places_ui::{PlaceEvent, PlacesView};
 use super::Beginning;
 use crate::thumbnails;
 
+mod page;
+mod peeking;
 mod render;
+
+use self::peeking::Peek;
+
+/// Nothing in a dialog changes a file.
+const CHANGE_IT_IN_ONYX: &str = "Open this file in Onyx to change it.";
 
 /// Opens a dialog for this question.
 pub(super) fn open(
@@ -63,6 +70,8 @@ pub(crate) struct PickerWindow {
     bar: Entity<PickerBar>,
     filters: Vec<FileFilter>,
     types: Arc<KnownTypes>,
+    /// The quick preview, while it is open.
+    peek: Option<Peek>,
     #[allow(dead_code, reason = "kept because dropping it ends the task")]
     unasked: Task<()>,
     _subscriptions: [Subscription; 4],
@@ -113,13 +122,14 @@ impl PickerWindow {
                 cx.subscribe_in(&files, window, Self::on_browse_event),
                 cx.subscribe_in(&bar, window, Self::on_picker_event),
                 // Whatever had the keys may be gone, such as a button of a question.
-                cx.on_focus_lost(window, |picker, window, cx| picker.focus_files(window, cx)),
+                cx.on_focus_lost(window, |picker, window, cx| picker.focus_front(window, cx)),
             ],
             places,
             files,
             bar,
             filters,
             types,
+            peek: None,
             unasked,
         };
         picker.show_filter(filter, cx);
@@ -195,12 +205,17 @@ impl PickerWindow {
                 self.places
                     .update(cx, |places, cx| places.set_folder(&folder, cx));
                 self.bar.update(cx, |bar, cx| bar.set_folder(folder, cx));
+                self.stop_peeking(window, cx);
             }
-            BrowseEvent::Chosen(_) | BrowseEvent::FilesChanged => self.note_picks(window, cx),
+            BrowseEvent::Chosen(_) | BrowseEvent::FilesChanged => {
+                self.note_picks(window, cx);
+                self.peek_again(window, cx);
+            }
             BrowseEvent::FileOpened(_) => {
                 self.note_picks(window, cx);
                 self.bar.update(cx, |bar, cx| bar.accept(window, cx));
             }
+            BrowseEvent::LookWanted => self.peek(window, cx),
             BrowseEvent::NewTabWanted(folder) => self.go_to(folder.clone(), cx),
             // There is nothing else to do with files here, and how they are shown is for
             // this once.
@@ -208,7 +223,6 @@ impl PickerWindow {
             | BrowseEvent::Resized
             | BrowseEvent::Refreshed
             | BrowseEvent::SettingsChanged
-            | BrowseEvent::LookWanted
             | BrowseEvent::FilesDropped { .. }
             | BrowseEvent::RenameWanted { .. } => {}
         }

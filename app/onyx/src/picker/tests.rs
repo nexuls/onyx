@@ -6,7 +6,9 @@ use std::time::{Duration, Instant};
 use async_channel::Receiver;
 use gpui_kit::prelude::*;
 use gpui_kit::test::{TestQueryExt as _, TestWindowExt as _};
-use gpui_kit::{AnyWindowHandle, App, Modifiers, TestAppContext, VisualTestContext, WindowOptions};
+use gpui_kit::{
+    AnyWindowHandle, App, Entity, Modifiers, TestAppContext, VisualTestContext, WindowOptions,
+};
 use onyx_browse::ViewSettings;
 use onyx_core::{AbsPath, Device, DormantVolume, NonEmpty, Release, Volume};
 use onyx_picker::{Asked, Chosen, Count, FileFilter, FilterRule, KnownTypes, Question, Wanted};
@@ -17,6 +19,7 @@ use super::Beginning;
 use super::window::PickerWindow;
 use crate::keys;
 
+mod peeking;
 mod screenshots;
 
 /// Not the drives of whoever runs the tests.
@@ -74,6 +77,7 @@ fn only(title: &str, pattern: &str) -> FileFilter {
 /// A dialog, and the program that waits for it.
 struct Dialog<'a> {
     window: AnyWindowHandle,
+    picker: Entity<PickerWindow>,
     answered: Receiver<Chosen>,
     /// The program goes away when this does.
     program: Option<async_channel::Sender<()>>,
@@ -94,9 +98,10 @@ impl<'a> Dialog<'a> {
                 cx.new(|cx| PickerWindow::new(asked, beginning(folder), window, cx))
             })
         });
-        let (window, _) = opening.await.unwrap();
+        let (window, picker) = opening.await.unwrap();
         Self {
             window,
+            picker,
             answered,
             program: Some(program),
             cx,

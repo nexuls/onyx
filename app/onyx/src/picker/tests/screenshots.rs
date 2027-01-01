@@ -101,3 +101,10 @@ fn save_screenshots_of_choosing_a_folder() {
 fn save_screenshots_of_saving() {
     save("save", &question(Wanted::NewFile("letter.odt".into())), &[]);
 }
+
+#[test]
+#[ignore = "writes files, and needs a graphics driver"]
+fn save_screenshots_of_the_quick_preview() {
+    let asked = question(Wanted::Files(Count::One));
+    save("peek", &asked, &["end", "space"]);
+}
