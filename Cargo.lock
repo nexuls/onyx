@@ -6655,6 +6655,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "onyx-picker-ui"
+version = "0.1.0"
+dependencies = [
+ "gpui-kit",
+ "onyx-core",
+ "onyx-picker",
+ "onyx-testkit",
+ "onyx-ui",
+]
+
+[[package]]
 name = "onyx-places"
 version = "0.1.0"
 dependencies = [
