@@ -21,8 +21,13 @@ mod lock_in;
 mod notify;
 pub mod now_playing;
 pub mod office;
+#[cfg(all(test, target_os = "linux"))]
+mod private_bus;
+#[cfg(target_os = "linux")]
+mod served;
 mod terminal;
 pub mod themes;
+pub mod together;
 mod user_folders;
 pub mod volumes;
 pub mod web;
