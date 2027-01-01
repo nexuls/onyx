@@ -13,6 +13,7 @@ pub mod confined;
 mod console;
 pub mod drives;
 pub mod ffmpeg;
+pub mod file_chooser;
 pub mod file_manager;
 #[cfg(all(unix, not(target_os = "macos")))]
 mod file_types;
