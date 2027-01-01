@@ -13,8 +13,9 @@ Newest entry first. Each entry says what changed, how it was checked, and what w
 - **Four tests failed on Windows,** all because they expected Linux: a home folder without a drive, and WebKit as the usual engine. The tests now say which engine they want, and that WebKit is not offered elsewhere.
 - **On Linux, Chromium said nothing for 12 seconds** in the test `browsing`. The log did not say why, since its complaints were thrown away. They are now shown when the log level is `debug`, as with WebKit, and the test asks for that.
 - **`zbus` and `zgvariant`** were updated for RUSTSEC-2026-0751 and RUSTSEC-2026-0752.
-- **Checked:** Clippy and all tests on Linux.
-- **Still open:** why Chromium was silent in CI. The next run has to tell.
+- **The reason was the sandbox:** Ubuntu forbids it to programs without an AppArmor profile, and Chromium then ends at once. CI lifts that for its tests, so that Chromium runs there as it does in Onyx.
+- **Checked:** Clippy and all tests on Linux, and the tests on Windows in CI.
+- **Still open:** the Chromium that Onyx downloads has no profile either, so it probably does not start on Ubuntu 23.10 and later. Not tried yet.
 
 ### 2027-01-01: Ignored files, closed folders, and panes from edge to edge
 

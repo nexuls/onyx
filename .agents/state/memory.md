@@ -217,6 +217,7 @@ Things that surprised us and would cost time again. One short entry each: the fa
 - **A view that reads its model must not be called from inside an update of that model.** `WebModel` first sorts who hears what, and tells the views after the update. (Seen 2027-01-01)
 - **The screen of `Xvfb -fbdir` is a file in the format of `xwd`,** so pictures of the running app are possible without the `screenshot` of the driver. Clicks of `xdotool` work there, also with the right button. (Seen 2027-01-01)
 - **The error page of Chromium comes after the answer that loading failed,** and by then the user may have asked for another page. `taskset -c 2` on the test `browsing` shows such races at once, without work for the other cores. (Seen 2027-01-01)
+- **Ubuntu forbids the sandbox of Chromium** to programs without an AppArmor profile, since 23.10. The browser then ends at once with "No usable sandbox!", which only its stderr tells. Run with `ONYX_LOG=debug` to see it. (Seen 2027-01-01 in CI)
 - **The usual sidebar has room for five tools** and the menu. A sixth pushes the last one into the menu. (Seen 2027-01-01)
 
 ## User preferences

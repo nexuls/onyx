@@ -52,6 +52,7 @@ Built. What is left is using it:
 - [ ] 1. Daily use by the user, with an input method and real logins
 - [x] 2. The download of an engine from the settings
 - [ ] 3. Chromium as the engine on Windows
+- [ ] 4. The downloaded Chromium on Ubuntu, which may forbid its sandbox. Onyx should at least say so
 
 ## Then: [M4 git](../plans/m4-git.md)
 
