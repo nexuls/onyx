@@ -6960,6 +6960,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "onyx-web"
+version = "0.1.0"
+dependencies = [
+ "log",
+ "onyx-core",
+ "onyx-fs",
+ "onyx-platform",
+ "percent-encoding",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.24",
+ "zip",
+]
+
+[[package]]
 name = "onyx-workbench"
 version = "0.1.0"
 dependencies = [
