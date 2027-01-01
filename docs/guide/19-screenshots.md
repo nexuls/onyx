@@ -1,11 +1,15 @@
 # Screenshots
 
-All files, drives and names in them are made up. Nothing is retouched, only made smaller or cut to size. Two ways were used, on 2026-12-28 with commit `094296b` unless a picture says otherwise:
+All files, drives and names in them are made up. Nothing is retouched, only made smaller or cut to size. Two ways were used, on 2026-12-28 with commit `094296b`, and on 2027-01-01 with `0e2ba44` for those marked with ◆:
 
-- **The running app** on a virtual screen: films, talks, tables, and others marked with ●.
+- **The running app** on a virtual screen: films, talks, tables, and others marked with ● or ◆. The free space in those with ◆ is that of the computer.
 - **Drawings by the tests**, which show the same interface without a window. [How to make them](../project/04-testing.md#pictures)
 
 ## Browsing
+
+**Pictures, a project and a terminal** ◆
+
+![A folder of pictures on the left, a project and its terminal on the right](../images/overview-dark.png)
 
 **Panes side by side**, as list and tiles, each with its own tabs.
 
@@ -19,7 +23,7 @@ All files, drives and names in them are made up. Nothing is retouched, only made
 
 ![Six pictures as tiles](../images/pictures.png)
 
-**The quick preview**, with the space bar ●
+**The quick preview**, with the space bar ◆
 
 ![A picture large above the folder](../images/quick-preview.png)
 
@@ -61,11 +65,21 @@ All files, drives and names in them are made up. Nothing is retouched, only made
 
 ![Asking for the passphrase of a drive, after a wrong one](../images/unlock-dark.png)
 
+## Drives
+
+**What fills the drive** ◆
+
+![The largest folders as a list and as coloured rings](../images/disk-usage-dark.png)
+
 ## Git
 
-**History** with its graph.
+**History** with its graph ◆
 
 ![The graph of commits with branches and a tag, and the changes of one](../images/git-history-dark.png)
+
+**Insight** into a project ◆
+
+![Commits of a year as bars, with the people and languages](../images/git-insight-dark.png)
 
 **A commit** with all its files in one tab.
 
@@ -77,9 +91,9 @@ All files, drives and names in them are made up. Nothing is retouched, only made
 
 ## Working
 
-**Geode**, one folder as a workspace.
+**Geode**, one folder as a workspace ◆
 
-![A tree of files on the left and a source file on the right](../images/geode-dark.png)
+![A tree of files on the left, a source file and a terminal on the right](../images/geode-dark.png)
 
 **The editor** in a tab.
 
@@ -107,11 +121,11 @@ All files, drives and names in them are made up. Nothing is retouched, only made
 
 ![A Word text with headings](../images/word-text.png)
 
-**Giving a talk**, with the toolbox ●
+**Giving a talk**, with the toolbox ◆
 
 ![A slide with tools at the bottom](../images/talk.png)
 
-**The speaker view**, in the tab ●
+**The speaker view**, in the tab ◆
 
 ![The slide, the next one, and the notes](../images/speaker-view.png)
 
