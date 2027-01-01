@@ -25,6 +25,10 @@ Drag its edge to change the width. It hides by itself when the pane is too narro
 - `Space` or `Esc` closes it, `Enter` opens the file in a tab.
 - The arrows go to the next file. In [films](09-films-and-music.md), arrows and `Space` belong to the player, and `Shift+N` goes on.
 
+## When other programs choose files
+
+Onyx can also be the window in which [other programs open and save files](13-settings.md#onyx-as-the-default) (Linux). Both previews work there: `Space` for a large one, `Alt+P` or the button at the top right for one beside the files. They only show the file, and films, music and archives have just an icon.
+
 ## What can be shown
 
 | Kind | Formats |

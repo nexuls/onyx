@@ -1,6 +1,6 @@
 # Screenshots
 
-All files, drives and names in them are made up. Nothing is retouched, only made smaller or cut to size. Two ways were used, both on 2026-12-28 with commit `094296b`:
+All files, drives and names in them are made up. Nothing is retouched, only made smaller or cut to size. Two ways were used, on 2026-12-28 with commit `094296b` unless a picture says otherwise:
 
 - **The running app** on a virtual screen: films, talks, tables, and others marked with ●.
 - **Drawings by the tests**, which show the same interface without a window. [How to make them](../project/04-testing.md#pictures)
@@ -26,6 +26,10 @@ All files, drives and names in them are made up. Nothing is retouched, only made
 **A preview beside the files.** Markdown is shown as a page, and can be turned to its source.
 
 ![A folder with a Markdown page in the sidebar on the right](../images/aside-page-dark.png)
+
+**Choosing a file for another program**, with the preview on. Made on 2027-01-01.
+
+![A small window with places, files and a preview, and the buttons Cancel and Open](../images/choose-files-dark.png)
 
 **The menu of a file.** Trash and "Delete for good" are apart.
 

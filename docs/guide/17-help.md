@@ -31,9 +31,11 @@ After installing something, start Onyx again.
 
 **Can I use it on Windows or macOS?** On Windows not yet. macOS is not planned.
 
+**Another program still shows its old window for files.** Log out and in again after you switched on **Choose files with Onyx**. Some programs [need a setting of their own](13-settings.md#onyx-as-the-default).
+
 **How do I start fresh?** Close Onyx and rename `~/.config/onyx`.
 
-**How do I remove it?** Delete `~/.local/bin/onyx`, `~/.local/share/applications/onyx.desktop`, and the files named `onyx` in `~/.local/share/icons/hicolor`. Then, if you like, `~/.config/onyx` and `~/.cache/onyx`.
+**How do I remove it?** If Onyx is your default, first switch off both switches under **Default apps** in the settings. Then delete `~/.local/bin/onyx`, `~/.local/share/applications/onyx.desktop`, and the files named `onyx` in `~/.local/share/icons/hicolor`. Then, if you like, `~/.config/onyx` and `~/.cache/onyx`.
 
 ## Report a problem
 

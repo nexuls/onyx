@@ -54,6 +54,18 @@ The ones worth learning. `F1` in the app shows them all, and there you can [chan
 | `Ctrl+Alt+J` | join a presentation |
 | `Ctrl+,`, `F1` | settings, all shortcuts |
 
+## Choosing files for other programs
+
+These work in the [small window](13-settings.md#onyx-as-the-default) that opens and saves files for them.
+
+| Key | Does |
+| --- | --- |
+| `Enter` | take the file, or open the folder |
+| `Ctrl+Enter` | take what is chosen |
+| `Space` | show the file large |
+| `Alt+P` | preview beside the files |
+| `Esc` | close the large preview, or cancel |
+
 ## Git
 
 | Key | Does |

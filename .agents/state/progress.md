@@ -13,6 +13,7 @@ Newest entry first. Each entry says what changed, how it was checked, and what w
 - **`Space` in the dialogs** (APP-23) shows the file in question on a card, as PRV-02 does in a folder. It uses `GlanceView` and not `Reader`: a text that is changed on the card of Onyx moves into a tab, and here are none. So it is only to look at.
 - **The sidebar** (PRV-01) is `picker/window/beside.rs`, not `aside.rs`: that one has tabs, an editor and settings. It uses the same `Panel` for its width, is off in every new dialog, as a dialog never writes settings, and leaves when the files would have less than 280 px. It has no background of its own, which would stick out of the round corner.
 - **Checked:** `cargo xtask check`, pictures in light and dark, and a picture through the real portal in a private session. CI passed on Linux and Windows for everything before this.
+- **The documents** for people outside follow: the guide, the README, the list of slices and the page on security, which had missed the links and the dialogs.
 - **Left out:** films, music and archives have only an icon. They need the player and the list of `onyx-archive-ui`.
 
 ### 2027-01-01: The default file manager, and files for other programs
