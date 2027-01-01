@@ -27,7 +27,9 @@ pub mod volumes;
 pub mod web;
 
 pub use console::without_console;
-pub use folders::{cache_folder, home_folder, settings_folder, thumbnail_folder, trash_folder};
+pub use folders::{
+    cache_folder, data_folder, home_folder, settings_folder, thumbnail_folder, trash_folder,
+};
 pub use launch::start_program;
 pub use notify::{CAN_NOTIFY, NotifyError, notify};
 pub use terminal::{TerminalError, open_terminal, open_terminal_with};

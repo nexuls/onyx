@@ -37,9 +37,26 @@ pub fn trash_folder() -> Option<AbsPath> {
     if !cfg!(target_os = "linux") {
         return None;
     }
-    let data = from_env("XDG_DATA_HOME");
-    let data = data.or_else(|| below(&home_folder()?, &[".local", "share"]))?;
-    below(&data, &["Trash"])
+    below(&user_data()?, &["Trash"])
+}
+
+/// Where Onyx keeps what is neither a setting nor can be made again, such as the cookies of
+/// its browser.
+#[must_use]
+pub fn data_folder() -> Option<AbsPath> {
+    let base = if cfg!(target_os = "windows") {
+        return below(&from_env("LOCALAPPDATA")?, &["onyx", "data"]);
+    } else if cfg!(target_os = "macos") {
+        below(&home_folder()?, &["Library", "Application Support"])?
+    } else {
+        user_data()?
+    };
+    below(&base, &["onyx"])
+}
+
+/// `$XDG_DATA_HOME`, or its default.
+fn user_data() -> Option<AbsPath> {
+    from_env("XDG_DATA_HOME").or_else(|| below(&home_folder()?, &[".local", "share"]))
 }
 
 /// Where all programs of the desktop keep small pictures of files (PRV-09).
