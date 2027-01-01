@@ -6,7 +6,7 @@
 
 use std::fmt::Write as _;
 
-use onyx_core::{AbsPath, NonEmpty, percent_decode, percent_encode};
+use onyx_core::{AbsPath, NonEmpty, file_uri, parse_file_uri};
 
 use super::{FileClip, Intent};
 
@@ -16,14 +16,10 @@ pub(super) const KDE: &str = "application/x-kde-cutselection";
 /// For a terminal or a text editor.
 pub(super) const TEXT: &str = "text/plain;charset=utf-8";
 
-fn uri(path: &AbsPath) -> String {
-    format!("file://{}", percent_encode(path.as_path()))
-}
-
 pub(super) fn uris(clip: &FileClip) -> String {
     clip.items.iter().fold(String::new(), |mut text, path| {
         // Writing to a string cannot fail.
-        let _ = write!(text, "{}\r\n", uri(path));
+        let _ = write!(text, "{}\r\n", file_uri(path));
         text
     })
 }
@@ -33,7 +29,7 @@ pub(super) fn gnome(clip: &FileClip) -> String {
         Intent::Copy => "copy",
         Intent::Move => "cut",
     };
-    let lines = std::iter::once(intent.to_owned()).chain(clip.items.iter().map(uri));
+    let lines = std::iter::once(intent.to_owned()).chain(clip.items.iter().map(file_uri));
     lines.collect::<Vec<_>>().join("\n")
 }
 
@@ -74,15 +70,8 @@ pub(super) fn parse_uris(text: &str, kde: Option<&str>) -> Option<FileClip> {
 fn paths(text: &str) -> Option<NonEmpty<AbsPath>> {
     let lines = text.lines().map(str::trim_end);
     let lines = lines.filter(|line| !line.is_empty() && !line.starts_with('#'));
-    let paths: Option<Vec<_>> = lines.map(parse_uri).collect();
+    let paths: Option<Vec<_>> = lines.map(parse_file_uri).collect();
     NonEmpty::from_items(paths?)
-}
-
-/// Only files of this computer have a path.
-fn parse_uri(uri: &str) -> Option<AbsPath> {
-    let rest = uri.strip_prefix("file://")?;
-    let path = rest.strip_prefix("localhost").unwrap_or(rest);
-    AbsPath::parse(percent_decode(path)?).ok()
 }
 
 #[cfg(test)]
