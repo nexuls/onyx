@@ -4,12 +4,12 @@ use std::collections::HashSet;
 use std::rc::Rc;
 
 use gpui_kit::{
-    AnyWindowHandle, App, Context, EventEmitter, FocusHandle, Focusable, ScrollStrategy, Task,
-    UniformListScrollHandle, Window,
+    AnyWindowHandle, App, Context, EventEmitter, FocusHandle, Focusable, ScrollStrategy,
+    Subscription, Task, UniformListScrollHandle, Window,
 };
 use onyx_core::{AbsPath, Entry, Marks, NewName, NonEmpty};
-use onyx_geode::{Feed, Fold, Line, Tree};
-use onyx_ui::FileDrop;
+use onyx_geode::{Feed, Fold, Line, Settings, Tree};
+use onyx_ui::{ActiveSettings as _, FileDrop, follow_settings};
 
 use self::menu::FillMenu;
 use self::naming::Naming;
@@ -81,6 +81,7 @@ pub struct TreeView {
     window: AnyWindowHandle,
     #[allow(dead_code, reason = "kept because dropping it ends the task")]
     updates: Task<()>,
+    _settings: Subscription,
 }
 
 impl EventEmitter<TreeEvent> for TreeView {}
@@ -97,9 +98,10 @@ impl TreeView {
         root: AbsPath,
         unfolded: impl IntoIterator<Item = AbsPath>,
         window: &Window,
-        cx: &Context<Self>,
+        cx: &mut Context<Self>,
     ) -> Self {
-        let tree = Tree::new(root, unfolded);
+        let mut tree = Tree::new(root, unfolded);
+        tree.hide(cx.settings::<Settings>().hidden);
         let (sender, news) = async_channel::unbounded();
         let feed = Feed::start(move |news| {
             // Fails only while the view closes.
@@ -132,6 +134,11 @@ impl TreeView {
                 }
             }
         });
+        let settings = follow_settings::<Settings, _>(cx, |view, cx| {
+            if view.tree.hide(cx.settings::<Settings>().hidden) {
+                cx.notify();
+            }
+        });
         Self {
             tree,
             feed,
@@ -149,6 +156,7 @@ impl TreeView {
             scroll: UniformListScrollHandle::new(),
             window: window.window_handle(),
             updates,
+            _settings: settings,
         }
     }
 

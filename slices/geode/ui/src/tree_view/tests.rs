@@ -11,7 +11,9 @@ use gpui_kit::{
     VisualTestContext, WindowOptions,
 };
 use onyx_core::{Mark, MarkedPaths, Marks};
+use onyx_geode::HiddenNames;
 use onyx_testkit::Tree as Disk;
+use onyx_ui::change_settings;
 
 use super::*;
 
@@ -218,6 +220,20 @@ async fn marks_are_told(cx: &mut TestAppContext) {
     let words = told.unwrap();
     let words = words.each_ref().map(Option::as_deref);
     assert_eq!(words, [Some("contains changes"), Some("changed"), None]);
+}
+
+#[gpui_kit::test]
+async fn hidden_names_follow_the_settings(cx: &mut TestAppContext) {
+    let setup = Setup::new(&[".git/", "node_modules/", "x"], cx).await;
+    setup.expect(&[".git", "node_modules", "x"], cx);
+    let hide = |names: &str, cx: &mut TestAppContext| {
+        let hidden = HiddenNames::parse(names);
+        cx.update(|cx| change_settings(cx, |all: &mut Settings| all.hidden = hidden));
+    };
+    hide(".git, node_modules", cx);
+    setup.expect(&["x"], cx);
+    hide("", cx);
+    setup.expect(&[".git", "node_modules", "x"], cx);
 }
 
 #[gpui_kit::test]

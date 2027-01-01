@@ -6,14 +6,16 @@
 //!
 //! [`Tree`] knows which folders are unfolded and turns them into [`Line`]s. A
 //! [`Feed`] lists and watches those folders on a thread of its own, and sends
-//! [`News`] when something in one of them changes.
+//! [`News`] when something in one of them changes. [`HiddenNames`] are left out.
 
 mod feed;
+mod hidden_names;
 mod line;
 mod listing;
 mod tree;
 
 pub use feed::{Feed, News};
+pub use hidden_names::{HiddenNames, Settings};
 pub use line::{Fold, Line};
 pub use listing::Listing;
 pub use onyx_fs::FolderError;

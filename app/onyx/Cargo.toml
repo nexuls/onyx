@@ -31,6 +31,7 @@ onyx-core.workspace = true
 onyx-editor.workspace = true
 onyx-editor-ui.workspace = true
 onyx-fs.workspace = true
+onyx-geode.workspace = true
 onyx-geode-ui.workspace = true
 onyx-git.workspace = true
 onyx-git-ui.workspace = true

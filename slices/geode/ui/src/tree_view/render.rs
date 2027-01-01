@@ -18,6 +18,9 @@ impl Render for TreeView {
         let count = self.tree.lines().len();
         let words = match self.tree.problem() {
             Some(error) => Some(SharedString::from(sentence(&error.to_string()))),
+            None if count == 0 && self.tree.has_content() => {
+                Some("Everything in this folder is hidden by the settings.".into())
+            }
             None if self.tree.is_known() && count == 0 => Some("This folder is empty.".into()),
             None => None,
         };

@@ -14,6 +14,7 @@ use onyx_appearance::Settings as Looks;
 use onyx_appearance_ui::AppearanceModel;
 use onyx_core::CommandLine;
 use onyx_core::links::MEETING_POINT;
+use onyx_geode::{HiddenNames, Settings as Geode};
 use onyx_guests::{Address, HostName, Settings as Guests};
 use onyx_player::Habits;
 use onyx_terminal::Settings as Shells;
@@ -30,6 +31,8 @@ pub(super) struct Inputs {
     pub(super) terminal: Entity<InputState>,
     pub(super) language: Entity<InputState>,
     pub(super) accent: Entity<InputState>,
+    /// What the tree of Geode leaves out.
+    pub(super) hidden: Entity<InputState>,
     /// What a new browser tab shows.
     pub(super) start_page: Entity<InputState>,
     /// Where the guests of a presentation find it.
@@ -156,6 +159,7 @@ impl Inputs {
             terminal,
             language,
             accent,
+            hidden: hidden_names(&mut events, window, cx),
             start_page,
             meeting,
             host,
@@ -163,6 +167,25 @@ impl Inputs {
             _events: events,
         }
     }
+}
+
+/// The names that the tree of Geode leaves out.
+fn hidden_names(
+    events: &mut Vec<Subscription>,
+    window: &mut Window,
+    cx: &mut Context<SettingsView>,
+) -> Entity<InputState> {
+    let hidden = Spelling::<Geode> {
+        get: |geode| geode.hidden.to_string(),
+        set: |geode, text| geode.hidden = HiddenNames::parse(text),
+    };
+    let (hidden, sync) = text(Shared, hidden, "Nothing", events, window, cx);
+    events.push(follow_settings_in::<Geode, _>(
+        window,
+        cx,
+        move |_, window, cx| sync(window, cx),
+    ));
+    hidden
 }
 
 /// The place where guests are met, and what the speaker is called there.

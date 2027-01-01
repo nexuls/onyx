@@ -59,6 +59,24 @@ fn save_screenshots_of_the_settings_in_the_light() {
 
 #[test]
 #[ignore = "writes files, and needs a graphics driver"]
+fn save_screenshot_of_the_names_hidden_in_geode() {
+    let tree = Tree::new(FILES);
+    save_after(
+        "settings-hidden-names",
+        Appearance::Light,
+        &tree.path(),
+        open_at(Page::Files),
+        |window, cx| {
+            for key in ["g", "e", "o", "d", "e"] {
+                window.dispatch_keystroke(Keystroke::parse(key).unwrap(), cx);
+                window.draw(cx).clear(cx);
+            }
+        },
+    );
+}
+
+#[test]
+#[ignore = "writes files, and needs a graphics driver"]
 fn save_screenshots_of_the_signals_in_the_settings() {
     let tree = Tree::new(FILES);
     for (name, look, width) in [

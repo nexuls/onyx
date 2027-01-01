@@ -127,6 +127,28 @@ async fn changes_reach_every_open_folder_and_are_remembered(cx: &mut TestAppCont
 }
 
 #[gpui_kit::test]
+async fn a_switch_and_the_field_hide_the_same_names(cx: &mut TestAppContext) {
+    use onyx_ui::ActiveSettings as _;
+
+    let tree = Tree::new(&["a = 1"]);
+    let (window, _shell) = open(tree.path(), cx).await;
+    let hidden = |cx: &mut TestAppContext| {
+        cx.run_until_parked();
+        cx.update(|cx| cx.settings::<onyx_geode::Settings>().hidden.to_string())
+    };
+    cx.simulate_keystrokes(window, main_key!(","));
+    cx.simulate_input(window, "exclude");
+    click(window, "Hide node_modules", cx);
+    assert_eq!(hidden(cx), "node_modules");
+    click(window, "All hidden names", cx);
+    cx.simulate_keystrokes(window, "end");
+    cx.simulate_input(window, ", *.log, .git");
+    assert_eq!(hidden(cx), "node_modules, *.log, .git");
+    click(window, "Hide .git", cx);
+    assert_eq!(hidden(cx), "node_modules, *.log");
+}
+
+#[gpui_kit::test]
 async fn tab_stays_in_the_dialog(cx: &mut TestAppContext) {
     let tree = Tree::new(&["a = 1"]);
     let (window, shell) = open(tree.path(), cx).await;

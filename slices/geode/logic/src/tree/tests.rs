@@ -107,3 +107,21 @@ fn a_folder_that_cannot_be_read_says_so() {
     tree.receive(News { folder, listing });
     assert!(tree.problem().is_some() && tree.lines().is_empty());
 }
+
+#[test]
+fn hidden_names_get_no_line_and_come_back() {
+    let disk = Disk::new(&[".git/", ".git/config", "src/", "src/a.log", "src/b"]);
+    let mut tree = Tree::new(disk.path(), [path(&disk, "src"), path(&disk, ".git")]);
+    read(&mut tree);
+    let all = ["-.git", "  config", "-src", "  a.log", "  b"];
+    assert_eq!(shown(&tree), all);
+    assert!(tree.hide(HiddenNames::parse(".git, *.log")));
+    assert!(!tree.hide(HiddenNames::parse(".git,*.log")));
+    assert_eq!(shown(&tree), ["-src", "  b"]);
+    // A new file must not take the name of one that is hidden.
+    assert!(tree.has(&path(&disk, "src"), &EntryName::parse("a.log").unwrap()));
+    tree.hide(HiddenNames::parse("*"));
+    assert!(tree.lines().is_empty() && tree.has_content());
+    tree.hide(HiddenNames::default());
+    assert_eq!(shown(&tree), all);
+}

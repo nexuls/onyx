@@ -13,7 +13,7 @@
 | **Appearance** | light or dark, themes, accent colour, fonts and their sizes, height of rows, animations |
 | **Icons** | those of Onyx, of your desktop, or any installed icon pack |
 | **Sidebar and layout** | which places and drives are listed, status bars, what is told at the bottom of the sidebar, and which buttons are there |
-| **Folders** | list or grid, order, columns, hidden files, single or double click, endings of names |
+| **Folders** | list or grid, order, columns, hidden files, single or double click, endings of names, which names Geode hides |
 | **File operations** | whether to ask before the trash, what dragging does, what happens when a name is taken |
 | **Default apps** | which types of files open elsewhere |
 | **Preview** | when the panel comes, small pictures, limits for large files, your name, the meeting point and the [signals](08-presenting.md#signals) for guests of a talk |

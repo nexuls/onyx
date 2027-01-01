@@ -3,12 +3,14 @@
 
 use gpui_kit::App;
 use onyx_browse::{Column, Direction, Habits, Layout, Opening, SortBy, TileSize, ViewSettings};
+use onyx_geode::Settings as Geode;
 
 use super::Section;
 use crate::memory::Memory;
 use crate::settings::SettingsView;
 use crate::settings::asking::button;
 use crate::settings::choices::{Choices, Field, Shared, at};
+use crate::settings::inputs::field;
 use crate::settings::setting::Setting;
 
 const LAYOUTS: [(Layout, &str); 2] = [(Layout::List, "List"), (Layout::Grid, "Grid")];
@@ -105,5 +107,39 @@ pub(super) fn sections(view: &SettingsView, cx: &App) -> Vec<Section> {
             ],
         ),
         Section::new("Each folder", own),
+        hidden_in_geode(view, cx),
     ]
+}
+
+/// Whether the tree of Geode leaves out a name that many folders have.
+macro_rules! hides {
+    ($name:literal) => {
+        Field {
+            get: |geode: &Geode| geode.hidden.contains($name),
+            set: |geode, hidden| geode.hidden.set($name, hidden),
+        }
+    };
+}
+
+/// What the tree of Geode leaves out. The switches are short ways to names in the field.
+fn hidden_in_geode(view: &SettingsView, cx: &App) -> Section {
+    const WORDS: &str = "geode hide hidden tree files exclude ignore filter";
+    let geode = Choices::<Geode, _>::of(Shared, cx);
+    let names = view.inputs.hidden.clone();
+    Section::new(
+        "Files in Geode",
+        vec![
+            geode.switch("Hide .git", hides!(".git")).words(WORDS),
+            geode
+                .switch("Hide node_modules", hides!("node_modules"))
+                .words(WORDS),
+            geode
+                .custom("All hidden names", at!(hidden), move |_, _| {
+                    field(&names, "All hidden names")
+                })
+                .about("With commas between them. A star stands for any letters, as in *.log.")
+                .words(WORDS),
+        ],
+    )
+    .about("The sidebar of Geode shows everything else, and dims what git ignores.")
 }

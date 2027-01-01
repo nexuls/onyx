@@ -5,7 +5,7 @@ use std::collections::{BTreeSet, HashMap};
 use onyx_core::{AbsPath, EntryName};
 use onyx_fs::FolderError;
 
-use crate::{Fold, Line, Listing, News};
+use crate::{Fold, HiddenNames, Line, Listing, News};
 
 /// A folder with everything that is unfolded in it.
 ///
@@ -18,6 +18,8 @@ pub struct Tree {
     /// as it was once that is unfolded again.
     unfolded: BTreeSet<AbsPath>,
     known: HashMap<AbsPath, Result<Listing, FolderError>>,
+    /// What gets no line. Everything else knows of it as of any other file.
+    hidden: HiddenNames,
     lines: Vec<Line>,
 }
 
@@ -30,6 +32,7 @@ impl Tree {
             unfolded: unfolded.filter(|folder| folder.is_below(&root)).collect(),
             root,
             known: HashMap::new(),
+            hidden: HiddenNames::default(),
             lines: Vec::new(),
         }
     }
@@ -43,6 +46,23 @@ impl Tree {
     /// The folders below it that are unfolded, to unfold them again some day.
     pub fn unfolded(&self) -> impl Iterator<Item = &AbsPath> {
         self.unfolded.iter()
+    }
+
+    /// Leaves out what has one of these names. Says whether these are others than before.
+    pub fn hide(&mut self, names: HiddenNames) -> bool {
+        let new = self.hidden != names;
+        if new {
+            self.hidden = names;
+            self.arrange();
+        }
+        new
+    }
+
+    /// Whether the root holds something, which may be hidden.
+    #[must_use]
+    pub fn has_content(&self) -> bool {
+        let listing = self.known.get(&self.root).and_then(|it| it.as_ref().ok());
+        listing.is_some_and(|listing| listing.iter().next().is_some())
     }
 
     /// Everything that can be seen, from top to bottom.
@@ -176,7 +196,7 @@ impl Tree {
         let Some(Ok(listing)) = self.known.get(folder) else {
             return;
         };
-        for entry in listing.iter() {
+        for entry in listing.iter().filter(|it| !self.hidden.hide(&it.name)) {
             let path = folder.join(&entry.name);
             let open = entry.kind.opens_as_folder() && self.unfolded.contains(&path);
             let fold = match self.known.get(&path) {

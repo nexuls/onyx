@@ -8,10 +8,11 @@ Newest entry first. Each entry says what changed, how it was checked, and what w
 
 ## Log
 
-### 2027-01-01: Ignored files in Geode
+### 2027-01-01: Ignored files and hidden names in Geode
 
 - **Geode dims what git ignores** (GEO-08), and `.git`, but no longer every name with a dot. `git status` is asked for ignored files as well (`--ignored=matching`), which names a folder once and not what is in it. `Marks::ignores` passes that on. It also holds while the marks are switched off.
-- **Checked:** all tests and clippy, the pictures (light and dark), and the running app in `Xvfb`: dimming.
+- **Names can be hidden in the tree:** `HiddenNames` in `onyx-geode`, with stars, in `geode.json`. Nothing is hidden at first, as the user wished. Two switches and a field change the same list, on the page "Folders".
+- **Checked:** all tests and clippy, the pictures (light and dark), and the running app in `Xvfb`: dimming and a hidden name.
 - **Not checked yet:** Windows.
 
 ### 2027-01-01: A small browser
