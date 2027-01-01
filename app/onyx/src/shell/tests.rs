@@ -121,7 +121,7 @@ fn shell_with(
         trash,
         terminal: Arc::new(terminal::pretend),
         shell: Program::Other("/bin/sh".into(), vec!["-i".into()]),
-        apps: Arc::new(apps::Pretended),
+        apps: Arc::new(apps::Pretended(folder.clone())),
         updates: updates::nothing_new(cx),
     };
     Shell::new(models, tabs, None, window, cx)

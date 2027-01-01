@@ -10,6 +10,8 @@ use super::*;
 mod changes;
 mod keys;
 mod lines;
+#[cfg(unix)]
+mod roles;
 mod shelves;
 mod signals;
 

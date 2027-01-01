@@ -1,6 +1,6 @@
 //! Tests of opening files with another app.
 
-use onyx_apps::{App as Installed, AppError, AppService, Offer};
+use onyx_apps::{App as Installed, AppError, AppService, Desktop, Offer};
 use onyx_core::NonEmpty;
 
 use super::super::dialog::Content;
@@ -9,7 +9,7 @@ use super::*;
 
 /// Starts nothing, but leaves a folder with the name of the app beside the file.
 /// One app is always gone.
-pub(super) struct Pretended;
+pub(super) struct Pretended(pub(super) AbsPath);
 
 impl AppService for Pretended {
     fn offer(&self, _: &NonEmpty<AbsPath>) -> Result<Offer, AppError> {
@@ -40,6 +40,13 @@ impl AppService for Pretended {
 
     fn choices(&self) -> Result<AbsPath, AppError> {
         Err(AppError::NotOffered)
+    }
+
+    /// Everything of it is in the folder of the test.
+    fn desktop(&self) -> Option<Desktop> {
+        let below = |name: &str| self.0.join(&EntryName::parse(name).unwrap());
+        let (program, data, config) = (below("onyx"), below(".data"), below(".desktop"));
+        Desktop::new(&program, data, config, "", Vec::new())
     }
 }
 

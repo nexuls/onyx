@@ -31,6 +31,7 @@ mod navigation;
 mod page;
 mod pages;
 mod render;
+mod roles;
 mod setting;
 mod shelves;
 mod shortcuts_page;
@@ -41,6 +42,7 @@ use self::font_lists::FontLists;
 use self::inputs::Inputs;
 use self::key_editor::KeyEditor;
 pub(crate) use self::page::Page;
+use self::roles::Roles;
 
 /// What the dialog cannot do on its own.
 #[derive(Clone, Copy, Debug)]
@@ -91,6 +93,8 @@ pub(crate) struct SettingsView {
     /// The same for the button that deletes what websites have stored.
     clears_web: bool,
     said: Option<Said>,
+    /// `None` until the desktop was asked, or if it cannot be.
+    roles: Option<Roles>,
     waiting: Task<()>,
     focus: FocusHandle,
     navigation: FocusHandle,
@@ -132,7 +136,7 @@ impl SettingsView {
                 InputEvent::Focus | InputEvent::Blur => {}
             }
         });
-        Self {
+        let view = Self {
             _subscriptions: [
                 on_search,
                 cx.observe(&appearance, |_, _, cx| cx.notify()),
@@ -159,10 +163,13 @@ impl SettingsView {
             is_sure: false,
             clears_web: false,
             said: None,
+            roles: None,
             waiting: Task::ready(()),
             focus: cx.focus_handle(),
             navigation: cx.focus_handle(),
-        }
+        };
+        view.look_at_roles(cx);
+        view
     }
 
     /// The page to open next time.

@@ -7,7 +7,7 @@
 
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
-use onyx_apps::{App, AppError, AppService, Elsewhere, Offer, UsualError, make_usual};
+use onyx_apps::{App, AppError, AppService, Desktop, Elsewhere, Offer, UsualError, make_usual};
 use onyx_core::{AbsPath, NonEmpty};
 
 /// No app of a desktop is called so, since those end in `.desktop`.
@@ -155,6 +155,10 @@ impl AppService for OwnApp {
 
     fn choices(&self) -> Result<AbsPath, AppError> {
         self.system.choices()
+    }
+
+    fn desktop(&self) -> Option<Desktop> {
+        self.system.desktop()
     }
 }
 
