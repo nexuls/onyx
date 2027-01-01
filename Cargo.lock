@@ -6991,6 +6991,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "onyx-usage"
+version = "0.1.0"
+dependencies = [
+ "log",
+ "onyx-core",
+ "onyx-fs",
+ "onyx-jobs",
+ "onyx-platform",
+ "onyx-testkit",
+]
+
+[[package]]
 name = "onyx-web"
 version = "0.1.0"
 dependencies = [

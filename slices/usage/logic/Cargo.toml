@@ -1,0 +1,21 @@
+[package]
+name = "onyx-usage"
+description = "Adds up what takes room on a drive, and lays it out for charts"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+log.workspace = true
+onyx-core.workspace = true
+onyx-fs.workspace = true
+onyx-jobs.workspace = true
+onyx-platform.workspace = true
+
+[dev-dependencies]
+onyx-testkit.workspace = true

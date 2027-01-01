@@ -57,6 +57,7 @@ onyx-trash-ui = { path = "slices/trash/ui" }
 onyx-ui = { path = "foundation/ui" }
 onyx-updates = { path = "slices/updates/logic" }
 onyx-updates-ui = { path = "slices/updates/ui" }
+onyx-usage = { path = "slices/usage/logic" }
 onyx-web = { path = "slices/web/logic" }
 onyx-web-ui = { path = "slices/web/ui" }
 onyx-workbench = { path = "slices/workbench/logic" }
