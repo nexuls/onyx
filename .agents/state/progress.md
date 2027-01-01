@@ -8,6 +8,16 @@ Newest entry first. Each entry says what changed, how it was checked, and what w
 
 ## Log
 
+### 2027-01-01: A small browser
+
+- **HTML files as pages and websites in tabs** (WEB-01 to WEB-08, [M13](../plans/m13-browser.md)). The user tried a prototype first and chose WebKit as the usual engine, with others in the settings ([0028](../decisions/0028-browser-engines.md)).
+- **New:** `onyx-platform::browsing`, `slices/web`, `onyx_fs::own_folder` for folders that only Onyx uses, the tabs `Page` and `Website`, a page of the settings in a group of its own, and the tool `Browser`.
+- **"View as a page" in the menus** of folders and of the tree in Geode, beside "Edit as text". Both are always there for an HTML file, whichever of them "Open" takes.
+- **The usual bar of buttons had no room for one more,** so the shortcuts went to the menu in Onyx, and light and dark in Geode.
+- **Checked:** `cargo xtask check`. Both engines with a program that uses a page as a person would, also the one that can be downloaded. Pictures of the settings. The running app on a virtual screen: a local page with style and script, writing in it, finding, menus, a link in a new tab, loading again after saving, a website, the change from WebKit to Chrome with a tab open, and an engine downloaded from the settings. Six seconds of a page that stands still took no measurable time of the processor.
+- **Repaired:** with Chromium on a busy computer, a page could be refused that the user opened right after one that failed, a tab opened by a page could stay empty, and a picture could keep an old size. The test ran 24 times on a single core afterwards.
+- **Not checked yet:** what is [still open](../plans/m13-browser.md#still-open).
+
 ### 2026-12-31: Buttons at the bottom of the sidebar are arranged by the user
 
 - **Two lines instead of one:** what is going on is above, and the buttons are below. Settings is always the first. What has no room goes into the menu at the end.

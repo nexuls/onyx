@@ -214,6 +214,10 @@ Things that surprised us and would cost time again. One short entry each: the fa
 - **A test that plays a server needs `set_nodelay`,** or each answer waits 40 ms. (Seen 2026-12-29)
 - **Archives that a library makes for its own reader prove little.** `rars` hands out the backslashes of old RARs as they are, and only archives of the real program showed it. libarchive has many among its tests, broken ones too. (Seen 2026-12-31)
 - **Tests of archives have to say on which system a zip was made** (`options.system(System::Unix)`), as the library takes the one it runs on, and then there are no modes on Windows. (Seen 2026-12-31)
+- **A view that reads its model must not be called from inside an update of that model.** `WebModel` first sorts who hears what, and tells the views after the update. (Seen 2027-01-01)
+- **The screen of `Xvfb -fbdir` is a file in the format of `xwd`,** so pictures of the running app are possible without the `screenshot` of the driver. Clicks of `xdotool` work there, also with the right button. (Seen 2027-01-01)
+- **The error page of Chromium comes after the answer that loading failed,** and by then the user may have asked for another page. `taskset -c 2` on the test `browsing` shows such races at once, without work for the other cores. (Seen 2027-01-01)
+- **The usual sidebar has room for five tools** and the menu. A sixth pushes the last one into the menu. (Seen 2027-01-01)
 
 ## User preferences
 

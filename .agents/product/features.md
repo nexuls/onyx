@@ -203,6 +203,19 @@ Planned in [M12](../plans/m12-shared-pdf.md), after M11. The first two are usefu
 | GIT-15 | Insight: overview, contributors, languages and activity of a repository, in a tab | M4 | done |
 | GIT-16 | Profiles and pictures of authors and committers from GitHub or GitLab | M4 | done |
 
+## Browser (`web`)
+
+| ID | Feature | Milestone | Status |
+| --- | --- | --- | --- |
+| WEB-01 | HTML files as pages, with a button from the text to the page and back, both ways in the menu of files, and the choice of what comes first | M13 | done |
+| WEB-02 | Websites in tabs: address or search, back, forward, load again, stop, zoom, find | M13 | done |
+| WEB-03 | A button in the sidebar and a key for a new browser tab | M13 | done |
+| WEB-04 | Choice of the engine: WebKit of the system, an installed Chromium browser, a downloaded one, or the default browser | M13 | done |
+| WEB-05 | Pages of this computer get only what is in their folder, and no hidden files | M13 | done |
+| WEB-06 | Downloads go to the downloads folder and never replace a file | M13 | done |
+| WEB-07 | Logins stay or are forgotten, and everything that websites stored can be deleted | M13 | done |
+| WEB-08 | A page is loaded again when it, its styles or scripts are saved in Onyx | M13 | done |
+
 ## Remote servers (`remote`)
 
 | ID | Feature | Milestone | Status |

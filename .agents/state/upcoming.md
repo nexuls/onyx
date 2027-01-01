@@ -45,6 +45,14 @@ Every feature is built. What is left needs people in two places:
 
 - [ ] 1. The real talk: another home, mobile data, Safari, the network of a college or company
 
+## Also: [M13 a small browser](../plans/m13-browser.md#still-open)
+
+Built. What is left is using it:
+
+- [ ] 1. Daily use by the user, with an input method and real logins
+- [x] 2. The download of an engine from the settings
+- [ ] 3. Chromium as the engine on Windows
+
 ## Then: [M4 git](../plans/m4-git.md)
 
 - [x] 1. Running git safely
