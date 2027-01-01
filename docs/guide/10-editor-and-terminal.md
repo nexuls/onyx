@@ -22,7 +22,7 @@ It is a good editor for notes, settings and quick changes. It has no autocomplet
 
 ## Pages and websites
 
-The globe above an HTML file shows it as a page, with its styles and scripts. The button with the brackets leads back. When you save, the page is loaded again. In the [settings](13-settings.md) under "Browser" you can have such files open as pages right away.
+The globe above an HTML file shows it as a page, with its styles and scripts. The button with the brackets leads back. Both ways are also in the menu of the right mouse button, as **Edit as text** and **View as a page**. When you save, the page is loaded again. In the [settings](13-settings.md) under "Browser" you can have such files open as pages right away.
 
 The globe at the bottom of the sidebar or `Ctrl+Alt+B` opens a tab for the web.
 

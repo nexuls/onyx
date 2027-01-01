@@ -10,10 +10,12 @@ use onyx_geode_ui::{TreeEvent, TreeView};
 use onyx_git_ui::Subject;
 use onyx_player_ui::SeenFilms;
 use onyx_transfer::Request;
+use onyx_web::is_page;
 use onyx_workbench::SidePart;
 
 use super::Shell;
 use super::transfers::{make_file, make_folder};
+use crate::own_app::View;
 
 impl Shell {
     pub(super) fn on_tree_event(
@@ -84,14 +86,28 @@ impl Shell {
 
     /// Shows the chosen file as text, whatever it is.
     pub(super) fn edit_chosen(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let file = self.tree_in_front(cx).filter(|tree| !tree.is_naming());
-        let file = file.and_then(TreeView::chosen_file);
-        let in_tree = self.geode.is_some();
-        self.with_files(window, cx, |files, window, cx| match file {
-            Some(file) => files.edit(file, window, cx),
-            None if in_tree => {}
-            None => files.edit_chosen(window, cx),
-        });
+        if let Some(file) = self.chosen_file(cx) {
+            self.with_files(window, cx, |files, window, cx| files.edit(file, window, cx));
+        }
+    }
+
+    /// Shows the chosen file as a page, if it is one.
+    pub(super) fn view_chosen_as_page(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(file) = self.chosen_file(cx).filter(is_page) {
+            self.with_files(window, cx, |files, window, cx| {
+                files.open_in(View::Page, file, window, cx);
+            });
+        }
+    }
+
+    /// The only file that is chosen, in the tree of Geode or in the folder on screen.
+    fn chosen_file(&self, cx: &App) -> Option<AbsPath> {
+        if self.geode.is_some() {
+            let tree = self.tree_in_front(cx).filter(|tree| !tree.is_naming());
+            tree.and_then(TreeView::chosen_file)
+        } else {
+            self.files.read(cx).chosen_file(cx)
+        }
     }
 
     /// Shows the commits that changed what is chosen, or else the folder around it. While the

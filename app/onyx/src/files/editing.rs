@@ -22,13 +22,11 @@ impl Files {
         }
     }
 
-    /// Shows the chosen file in the editor. Nothing happens for a folder.
-    pub(crate) fn edit_chosen(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    /// The chosen file in the folder on screen. Not while a name is written there.
+    pub(crate) fn chosen_file(&self, cx: &App) -> Option<AbsPath> {
         let view = self.view(cx).map(|view| view.read(cx));
         let view = view.filter(|view| !view.is_naming());
-        if let Some(file) = view.and_then(BrowseView::chosen_file) {
-            self.edit(file, window, cx);
-        }
+        view.and_then(BrowseView::chosen_file)
     }
 
     /// Texts and pictures go along with files that were moved or renamed.

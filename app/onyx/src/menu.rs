@@ -23,8 +23,10 @@ use onyx_transfer_ui::{
     PasteAsLinks,
 };
 use onyx_ui::{Logo, MenuCommands as _};
+use onyx_web::is_page;
 
 use crate::memory::Memory;
+use crate::web::ViewAsPage;
 
 /// Fills the menu of one folder view. `memory` knows what is pinned.
 pub(crate) fn fill(
@@ -45,11 +47,14 @@ pub(crate) fn fill(
                 let folder = folder.map(|folder| Folder {
                     pinned: pins.contains(&folder),
                 });
+                let file = view.chosen_file().map(|file| File {
+                    page: is_page(&file),
+                    inside: has_inside(&items),
+                });
                 let kind = Chosen {
                     folder,
-                    file: view.chosen_file().is_some(),
+                    file,
                     archives: are_archives(&items),
-                    inside: has_inside(&items),
                 };
                 about_items(menu, items.count(), kind)
             }
@@ -71,13 +76,16 @@ pub(crate) fn fill_tree(
             return menu;
         };
         let tree = tree.read(cx);
-        let (chosen, file) = (tree.chosen().is_some(), tree.chosen_file().is_some());
+        let (chosen, file) = (tree.chosen().is_some(), tree.chosen_file());
+        let page = file.as_ref().is_some_and(is_page);
+        let file = file.is_some();
         let archives = tree.chosen().is_some_and(|items| are_archives(&items));
         let inside = tree.chosen().is_some_and(|items| has_inside(&items));
         let menu = menu.when(file, |menu| {
             menu.command("Open", IconName::SquareArrowOutUpRight, OpenLine)
                 .when(onyx_apps::CAN_BE_LISTED, with_apps)
                 .command("Edit as text", IconName::FilePen, EditText)
+                .when(page, with_page)
                 .when(inside, with_looking)
                 .separator()
         });
@@ -114,11 +122,18 @@ pub(crate) fn fill_tree(
 struct Chosen {
     /// The only one, if it is a folder.
     folder: Option<Folder>,
-    /// Whether it is a single file.
-    file: bool,
+    /// The only one, if it is a file.
+    file: Option<File>,
     /// Whether all of them can be unpacked, going by their names.
     archives: bool,
-    /// Whether it is a single one of these, or a file of a program that is one inside.
+}
+
+/// What matters about a file that is chosen alone.
+#[derive(Clone, Copy)]
+struct File {
+    /// Whether it can also be seen as a page.
+    page: bool,
+    /// Whether it is an archive, or a file of a program that is one inside.
     inside: bool,
 }
 
@@ -129,6 +144,11 @@ fn are_archives(items: &NonEmpty<AbsPath>) -> bool {
 fn has_inside(items: &NonEmpty<AbsPath>) -> bool {
     let file = items.first();
     items.count() == 1 && (sounds_like_archive(file) || sounds_like_package(file))
+}
+
+/// Beside "Edit as text", so both ways are there, whichever "Open" takes.
+fn with_page(menu: PopupMenu) -> PopupMenu {
+    menu.command("View as a page", IconName::Globe, ViewAsPage)
 }
 
 fn with_looking(menu: PopupMenu) -> PopupMenu {
@@ -197,15 +217,15 @@ fn about_items(menu: PopupMenu, count: usize, kind: Chosen) -> PopupMenu {
         folder,
         file,
         archives,
-        inside,
     } = kind;
     menu.when(count == 1, |menu| {
         menu.command("Open", IconName::SquareArrowOutUpRight, Open)
             .command("Quick preview", IconName::Eye, QuickPreview)
             .when(onyx_apps::CAN_BE_LISTED, with_apps)
-            .when(file, |menu| {
+            .when_some(file, |menu, file| {
                 menu.command("Edit as text", IconName::FilePen, EditText)
-                    .when(inside, with_looking)
+                    .when(file.page, with_page)
+                    .when(file.inside, with_looking)
             })
             .when_some(folder, |menu, folder| {
                 let menu = menu.command("Open in a new tab", IconName::SquarePlus, OpenInNewTab);

@@ -27,7 +27,7 @@ use crate::settings::{OpenSettings, Page, ShowShortcuts};
 use crate::tab::TabView;
 use crate::terminal::{OpenTerminal, Terminal};
 use crate::visiting::JoinPresentation;
-use crate::web::OpenBrowser;
+use crate::web::{OpenBrowser, ViewAsPage};
 
 type Tabs = Workspace<Entity<TabView>>;
 
@@ -136,6 +136,9 @@ impl Shell {
             .on_action(cx.listener(Self::ask_for_properties))
             .on_action(cx.listener(|shell, _: &EditText, window, cx| {
                 shell.edit_chosen(window, cx);
+            }))
+            .on_action(cx.listener(|shell, _: &ViewAsPage, window, cx| {
+                shell.view_chosen_as_page(window, cx);
             }))
             .on_action(cx.listener(|shell, tab: &SelectTab, window, cx| {
                 shell.arrange(window, cx, |folders| {

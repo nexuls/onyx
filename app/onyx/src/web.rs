@@ -8,7 +8,9 @@ actions!(
     web,
     [
         /// Opens a tab for the web, or the browser of the user if they want that.
-        OpenBrowser
+        OpenBrowser,
+        /// Shows the chosen file as a page, whatever the settings say.
+        ViewAsPage
     ]
 );
 

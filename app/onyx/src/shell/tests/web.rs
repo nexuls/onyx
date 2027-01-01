@@ -1,17 +1,29 @@
 //! Tests of browser tabs among the others. No engine runs here; those have tests of their own
 //! in `onyx-platform`.
 
+use gpui_kit::{Modifiers, MouseButton, VisualTestContext};
+use onyx_geode_ui::TreeView;
 use onyx_ui::change_settings;
 use onyx_web::{Available, Choice, LinksOpen, PagesOpen, Settings};
 use onyx_web_ui::{Fetching, WebEvent, WebModel, WebView};
 
 use super::editing::wait_for_text;
+use super::geode::wait_for_tree;
 use super::git::{click, wait_for_label, wait_until};
 use super::transfers::press;
 use super::*;
 
 fn choose(cx: &mut TestAppContext, change: impl FnOnce(&mut Settings)) {
     cx.update(|cx| change_settings(cx, change));
+}
+
+/// Presses the right mouse button on a file.
+fn open_menu(window: AnyWindowHandle, name: &str, cx: &mut TestAppContext) {
+    let mut screen = VisualTestContext::from_window(window, cx);
+    let row = screen.update(|window, _| window.find_by_label(name).bounds().center());
+    screen.simulate_mouse_down(row, MouseButton::Right, Modifiers::default());
+    screen.simulate_mouse_up(row, MouseButton::Right, Modifiers::default());
+    screen.run_until_parked();
 }
 
 fn current(shell: &Entity<Shell>, cx: &mut TestAppContext) -> TabContent {
@@ -45,6 +57,39 @@ async fn a_page_opens_as_text_and_a_button_leads_to_its_looks(cx: &mut TestAppCo
     // Each of them has one tab.
     click(window, "View as a page", cx);
     assert_eq!(tabs(&shell, cx).0.len(), 3);
+}
+
+#[gpui_kit::test]
+async fn the_menu_offers_the_other_way_to_open_a_page(cx: &mut TestAppContext) {
+    let tree = Tree::new(&["a.html = <p>hello", "b.css = p {}"]);
+    let path = |name| AbsPath::parse(tree.at(name)).unwrap();
+    let (window, shell) = open(tree.path(), cx).await;
+    choose(cx, |it| it.engine = Choice::WebKit);
+    wait_for_status(&shell, "2 items", cx);
+    // A style sheet is no page.
+    open_menu(window, "b.css", cx);
+    wait_for_label(window, "Edit as text", cx);
+    let mut screen = VisualTestContext::from_window(window, cx);
+    let page = screen.update(|window, _| window.try_find_by_label("View as a page").is_some());
+    assert!(!page);
+    press(window, "escape", cx);
+    open_menu(window, "a.html", cx);
+    click(window, "View as a page", cx);
+    assert_eq!(current(&shell, cx), TabContent::Page(path("a.html")));
+}
+
+#[gpui_kit::test]
+async fn the_menu_of_the_tree_offers_it_too(cx: &mut TestAppContext) {
+    let tree = Tree::new(&["a.html = <p>hello"]);
+    let (window, shell) = open(tree.path(), cx).await;
+    choose(cx, |it| it.engine = Choice::WebKit);
+    wait_for_status(&shell, "1 item", cx);
+    press(window, main_key!("shift-g"), cx);
+    wait_for_tree(&shell, cx, TreeView::is_settled);
+    open_menu(window, "a.html", cx);
+    click(window, "View as a page", cx);
+    let page = TabContent::Page(AbsPath::parse(tree.at("a.html")).unwrap());
+    assert_eq!(current(&shell, cx), page);
 }
 
 #[gpui_kit::test]
