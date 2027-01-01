@@ -127,7 +127,7 @@ impl BrowseView {
     }
 
     fn target(&self, held: &Held, wish: Wish, at: Point<Pixels>, cx: &App) -> Option<Target> {
-        let rows = self.rows()?;
+        let rows = self.rows().filter(|_| !self.only_picks())?;
         let row = if rows.is_empty() || !self.list_area().contains(&at) {
             None
         } else {

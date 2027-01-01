@@ -24,7 +24,7 @@ pub(crate) fn with_handlers<E: StatefulInteractiveElement + FluentBuilder>(
     let folder = row.kind.opens_as_folder();
     let path = view.folder().join(&row.name);
     // While its name is typed, the mouse chooses text.
-    let carried = view.selection.contains(&row.name) && !view.is_naming();
+    let carried = view.selection.contains(&row.name) && !view.is_naming() && !view.only_picks();
     let this = cx.weak_entity();
     element
         .when(carried, |element| {

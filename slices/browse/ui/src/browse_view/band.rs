@@ -139,6 +139,9 @@ impl BrowseView {
 
     /// Selects what the band touches now.
     pub(super) fn stretch_band(&mut self, cx: &mut Context<Self>) {
+        if self.picks_one() {
+            return;
+        }
         let Some(mut band) = self.band.take() else {
             return;
         };

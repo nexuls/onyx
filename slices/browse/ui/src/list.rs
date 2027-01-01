@@ -110,7 +110,7 @@ fn rows(
                 })
                 .selected(target || view.selection.contains(&row.name))
                 .cursor(target || focused && cursor == Some(&row.name))
-                .faint(row.hidden || view.is_cut(&row.name))
+                .faint(row.hidden || view.is_cut(&row.name) || view.is_out_of_reach(row))
                 .mark(view.mark(&row.name))
                 .seen(view.seen(row))
                 .picture(picture)

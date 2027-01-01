@@ -9,13 +9,14 @@ use gpui_kit::{
     MouseDownEvent, Pixels, SharedString, Subscription, Task, UniformListScrollHandle, Window, px,
 };
 use onyx_browse::{
-    ColumnWidths, Feed, Filter, Habits, History, Listing, Options, Selection, Snapshot, TileSize,
-    ViewSettings, Visit,
+    ColumnWidths, Feed, Filter, Habits, History, Kinds, Listing, Options, Selection, Snapshot,
+    TileSize, ViewSettings, Visit,
 };
 use onyx_core::{AbsPath, EntryName, Marks};
 use onyx_ui::{ActiveSettings as _, follow_settings};
 
 pub use self::handed::Begun;
+pub use self::picking::Picking;
 
 pub(crate) use self::arrangement::{Arrangement, icon_side};
 use self::band::Band;
@@ -41,6 +42,7 @@ mod handed;
 mod looking;
 mod menu;
 mod naming;
+mod picking;
 mod render;
 mod scrolling;
 #[cfg(test)]
@@ -93,6 +95,8 @@ pub struct BrowseView {
     /// A new entry that the user should name as soon as it appears.
     naming_next: Option<EntryName>,
     menu: Option<FillMenu>,
+    /// Another program waits for a choice, and nothing else is to be done here.
+    picking: Option<Picking>,
     /// A button of the app beside those of this slice.
     pub(crate) tools: Vec<Tool>,
     /// Files that wait to be moved, here or in other folders.
@@ -144,7 +148,7 @@ impl BrowseView {
             show_hidden: settings.show_hidden,
             uncounted: !cx.settings::<Habits>().counts,
             filter: Filter::default(),
-            kinds: onyx_browse::Kinds::default(),
+            kinds: Kinds::default(),
         };
         let (feed, updates) = Self::open(folder.clone(), options.clone(), cx);
         Self {
@@ -177,6 +181,7 @@ impl BrowseView {
             naming: None,
             naming_next: None,
             menu: None,
+            picking: None,
             tools: Vec::new(),
             cut: Rc::default(),
             marks: None,

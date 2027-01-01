@@ -19,6 +19,7 @@ mod habits;
 mod looking;
 mod naming;
 mod paths;
+mod picking;
 mod pictures;
 mod versions;
 

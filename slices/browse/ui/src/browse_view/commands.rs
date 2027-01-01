@@ -3,9 +3,9 @@
 use std::sync::Arc;
 
 use gpui_kit::{Context, Modifiers, MouseButton, MouseDownEvent, ScrollStrategy, Window};
-use onyx_browse::{Click, Habits, Opening, Row, SortBy, Step, Visit};
+use onyx_browse::{Click, Opening, Row, SortBy, Step, Visit};
 use onyx_core::{AbsPath, EntryName, NonEmpty, Permissions};
-use onyx_ui::{ActiveSettings as _, let_go_of_files};
+use onyx_ui::let_go_of_files;
 
 use super::BrowseView;
 use super::band::how;
@@ -18,6 +18,7 @@ impl BrowseView {
         if self.naming.is_some() {
             return;
         }
+        let click = self.within_reach(click);
         self.with_rows(Means::Keys, cx, |view, rows| {
             if let Some(position) = view.selection.step(rows, step, click) {
                 view.reveal(position, ScrollStrategy::Top);
@@ -39,7 +40,9 @@ impl BrowseView {
     }
 
     pub(super) fn select_all(&mut self, cx: &mut Context<Self>) {
-        self.with_rows(Means::Keys, cx, |view, rows| view.selection.all(rows));
+        if !self.picks_one() {
+            self.with_rows(Means::Keys, cx, |view, rows| view.selection.all(rows));
+        }
     }
 
     pub(crate) fn clear_selection(&mut self, means: Means, cx: &mut Context<Self>) {
@@ -132,14 +135,14 @@ impl BrowseView {
         if std::mem::take(&mut self.finished_clicks) && count == 2 {
             return;
         }
-        let click = how(held, cx);
+        let click = self.within_reach(how(held, cx));
         // The files may have moved between two clicks. Then the second one is on another
         // file, which nobody wants to open.
         let same = self.is_cursor_at(position);
         self.with_rows(Means::Mouse, cx, |view, rows| {
             view.selection.click(rows, position, click);
         });
-        let opens = match cx.settings::<Habits>().opening {
+        let opens = match self.opening(cx) {
             Opening::DoubleClick => count == 2 && same,
             // The second of two clicks meant what the first one did.
             Opening::SingleClick => count == 1,

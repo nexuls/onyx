@@ -33,7 +33,10 @@ impl BrowseView {
         let cursor = self.selection.cursor();
         let row = cursor.filter(|row| self.selection.contains(&row.name));
         // The name is still being changed.
-        let Some(row) = row.cloned().filter(|_| self.naming.is_none()) else {
+        let Some(row) = row
+            .cloned()
+            .filter(|_| self.naming.is_none() && !self.only_picks())
+        else {
             return;
         };
         let text = row.name.display().to_string();
