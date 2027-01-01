@@ -14,6 +14,7 @@ Newest entry first. Each entry says what changed, how it was checked, and what w
 - **On Linux, Chromium said nothing for 12 seconds** in the test `browsing`. The log did not say why, since its complaints were thrown away. They are now shown when the log level is `debug`, as with WebKit, and the test asks for that.
 - **`zbus` and `zgvariant`** were updated for RUSTSEC-2026-0751 and RUSTSEC-2026-0752.
 - **The reason was the sandbox:** Ubuntu forbids it to programs without an AppArmor profile, and Chromium then ends at once. CI lifts that for its tests, so that Chromium runs there as it does in Onyx.
+- **With the sandbox, Chromium was only slow:** its first words came after 6.5 seconds, and the 12 seconds of the test were too few. It now waits up to 60. With 2% of a processor the old limit fails with the same words as in CI, and the new one passes.
 - **Checked:** Clippy and all tests on Linux, and the tests on Windows in CI.
 - **Still open:** the Chromium that Onyx downloads has no profile either, so it probably does not start on Ubuntu 23.10 and later. Not tried yet.
 
