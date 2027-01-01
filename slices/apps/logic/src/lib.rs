@@ -7,6 +7,7 @@
 
 mod elsewhere;
 mod list;
+mod text;
 mod usual;
 
 pub use elsewhere::Elsewhere;
@@ -15,4 +16,5 @@ pub use list::{AppList, Fit};
 pub use onyx_platform::apps::{
     App, AppError, AppService, CAN_BE_LISTED, FileKind, NoApps, Offer, service,
 };
+pub use text::TextError;
 pub use usual::{UsualError, make_usual};
