@@ -126,8 +126,7 @@ impl Desktop {
         };
         let files = match role {
             Role::FileManager => {
-                // A percent sign would stand for something else here.
-                let program = program.replace('%', "%%");
+                let program = in_entry(program);
                 let kinds = KINDS.join(";");
                 let entry = format!(
                     "{MARK}\n[Desktop Entry]\nType=Application\nName=Onyx\n\
@@ -204,6 +203,20 @@ fn quoted(program: &AbsPath) -> Option<String> {
     path.chars().all(is_plain).then(|| format!("\"{path}\""))
 }
 
+/// The same for an entry, without quotes if it can do without. The tools `xdg-open` and
+/// `xdg-mime` take them for a part of the name, find no such program, and use another app.
+fn in_entry(quoted: &str) -> String {
+    let bare = quoted.trim_matches('"');
+    let is_safe = |letter: char| letter.is_alphanumeric() || "/._-+@:,%".contains(letter);
+    let program = if bare.chars().all(is_safe) {
+        bare
+    } else {
+        quoted
+    };
+    // A percent sign would stand for something else here.
+    program.replace('%', "%%")
+}
+
 #[cfg(test)]
 #[cfg(unix)]
 mod tests {
@@ -229,6 +242,21 @@ mod tests {
         ));
         assert!(starts(&files[1], "Name=org.freedesktop.FileManager1"));
         assert!(files.iter().all(|file| file.text.starts_with(MARK)));
+    }
+
+    #[test]
+    fn an_entry_has_quotes_only_if_it_needs_them() {
+        for (program, line) in [
+            (
+                "/home/me/Onyx-1.0.AppImage",
+                "Exec=/home/me/Onyx-1.0.AppImage %U",
+            ),
+            ("/home/me/Onyx (1)", "Exec=\"/home/me/Onyx (1)\" %U"),
+            ("/home/me/it's/Onyx", "Exec=\"/home/me/it's/Onyx\" %U"),
+        ] {
+            let files = desktop(program).unwrap().files(Role::FileManager).unwrap();
+            assert!(files[0].text.lines().any(|it| it == line), "{program}");
+        }
     }
 
     #[test]
