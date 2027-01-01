@@ -22,6 +22,15 @@ pub enum TextError {
     Unchanged(String),
 }
 
+/// The text of a list. `None` if there is none.
+pub(crate) fn read_text(list: &AbsPath) -> Result<Option<String>, TextError> {
+    match read_file(list, MOST) {
+        Ok(content) => decode(content.bytes).map(Some),
+        Err(ReadFileError::Failed(ChangeError::Missing)) => Ok(None),
+        Err(error) => Err(TextError::Unreadable(error.to_string())),
+    }
+}
+
 /// Changes the text of a list, which is empty if there is none yet.
 pub(crate) fn change_text(
     list: &AbsPath,
