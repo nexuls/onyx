@@ -66,6 +66,7 @@ In that window:
 - Two clicks or `Enter` take a file, `Ctrl+Enter` takes what is chosen, and `Esc` cancels.
 - `Space` shows the chosen file large, and the arrow keys go to the next one.
 - `Alt+P`, or the button at the top right, shows it beside the files. This preview is off in each new window, and hides while the window is too narrow.
+- It always looks the same, with round corners, also if you chose "edge to edge" for Onyx itself.
 - When you save, a click on a file takes over its name. Before a file is replaced, you are asked.
 
 Some programs have a window of their own for this and keep it. Firefox uses that of Onyx when `widget.use-xdg-desktop-portal.file-picker` is `1` in `about:config`, and many GTK programs when they are started with `GTK_USE_PORTAL=1`.

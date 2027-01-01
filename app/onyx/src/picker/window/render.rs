@@ -18,8 +18,8 @@ const PLACES: gpui_kit::Pixels = px(190.0);
 impl Render for PickerWindow {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let palette = cx.strata().palette();
-        let panes = cx.strata().panes;
-        let around = panes.around();
+        // Always as cards: the layout that the user chose is for the large window.
+        let around = Panes::Cards.around();
         let line = palette.hairline.hsla();
         let head = WindowBar::new()
             .pl(space::LARGE)
@@ -51,10 +51,8 @@ impl Render for PickerWindow {
             .overflow_hidden()
             .bg(palette.sheet.hsla())
             .border_color(line)
-            .map(|files| match panes {
-                Panes::Cards => files.border_1().rounded(radius::CARD),
-                Panes::Joined => files.border_l_1().border_t_1().border_b_1(),
-            })
+            .border_1()
+            .rounded(radius::CARD)
             .child(self.files.clone());
         div()
             .id("picker")

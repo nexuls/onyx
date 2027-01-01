@@ -8,6 +8,13 @@ Newest entry first. Each entry says what changed, how it was checked, and what w
 
 ## Log
 
+### 2027-01-01: Folders from `xdg-open`, and cards in the dialogs
+
+- **`xdg-open` opened Nautilus** although Onyx was the default. The entry had the program in quotes, which the standard allows and GIO reads, but `xdg-mime` and `xdg-open` take them for a part of the name. Now there are quotes only if the path needs them. The services of the bus keep theirs.
+- **After the update, "Open folders in Onyx" is off once,** as the old entry has another text. Switching it on writes the new one.
+- **The dialogs are always cards** (APP-23), whatever "Layout of the window" says, as the user wished.
+- **Checked:** the real `xdg-mime` and `xdg-open` with both forms, in folders of their own, and a dialog with "edge to edge" in the settings.
+
 ### 2027-01-01: The previews when choosing files for other programs
 
 - **`Space` in the dialogs** (APP-23) shows the file in question on a card, as PRV-02 does in a folder. It uses `GlanceView` and not `Reader`: a text that is changed on the card of Onyx moves into a tab, and here are none. So it is only to look at.
