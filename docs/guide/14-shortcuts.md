@@ -79,6 +79,16 @@ These work in the [small window](13-settings.md#onyx-as-the-default) that opens 
 
 More keys are with their topic: [pictures](05-previews.md#pictures), [PDF](07-documents.md#pdf), [talks](08-presenting.md), [films](09-films-and-music.md#keys), [terminal](10-editor-and-terminal.md#a-terminal-in-a-tab).
 
+## Disk usage
+
+| Key | Does |
+| --- | --- |
+| `Ctrl+Alt+U` | show the drives |
+| `Enter` | analyse a drive, open a folder, show a file |
+| `→`, `←` | show or hide what is in a folder |
+| `F5` | analyse again |
+| `Esc` | stop, or back to the drives |
+
 ## In a terminal
 
 The shell gets nearly all keys. `Ctrl+Shift+W` closes the tab, and `Ctrl+Shift+B` hides the sidebar.

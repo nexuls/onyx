@@ -21,6 +21,7 @@ A release adds the new features and fixes from the commits by itself, see
 - The window can be shown from edge to edge, without gaps and round corners. Choose in the settings under "Appearance".
 - Onyx can be your default file manager on Linux. Two switches in the settings under "Default apps" do it: one for folders, "Show in folder" and `onyx://` links, and one for the window in which other programs open and save files. `Space` shows a file large there too, and `Alt+P` shows it beside the others.
 - Opening a folder from elsewhere adds a tab to the Onyx that is open, and no longer a second window.
+- See what takes the room on your drives. The pie at the bottom of the sidebar or `Ctrl+Alt+U` lists your home folder and all drives. Choose one, and Onyx shows the largest folders and files as a list, as rings or as a treemap. To make room for the button, the one for light and dark is in the menu now, unless you have arranged the buttons yourself.
 
 ## 0.1.0 (2026-12-30)
 

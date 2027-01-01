@@ -12,6 +12,19 @@ The sidebar lists drives with their free space.
 
 Ejecting was not yet tried with a real USB stick. If in doubt, use the tool of your desktop.
 
+## Disk usage
+
+What fills the drive? Press the pie at the bottom of the sidebar, or `Ctrl+Alt+U`. A tab lists your home folder and all mounted drives. Click one to analyse it. You can stop at any time.
+
+![What takes the room in a folder](../images/disk-usage-dark.png)
+
+- **The list** has the largest first. Open folders with the arrow in front, or with `→`.
+- **The chart** shows the folder that you have chosen, as **Rings** or as a **Treemap**. Click a part to go into it, and the middle of the rings or the arrow above the chart to go back out.
+- **Open folder** or a double click leads to the files. Nothing is deleted from this page.
+- **Analyse again** with `F5`. The result is from the moment it was made and does not follow changes.
+
+Sizes are the room that files take on the drive, which can be less or more than their length. Files below 1 MB are added up as "smaller files". Folders on other drives are left out. If Onyx may not read some places, the page says so, and more is in use than it shows.
+
 ## Properties
 
 `Alt+Enter`, or "Properties" in the menu. It works for one file or many. The same pages are in the [sidebar](05-previews.md#beside-the-files).

@@ -218,6 +218,16 @@ Planned in [M12](../plans/m12-shared-pdf.md), after M11. The first two are usefu
 | WEB-07 | Logins stay or are forgotten, and everything that websites stored can be deleted | M13 | done |
 | WEB-08 | A page is loaded again when it, its styles or scripts are saved in Onyx | M13 | done |
 
+## Disk usage (`usage`)
+
+| ID | Feature | Milestone | Status |
+| --- | --- | --- | --- |
+| USG-01 | A button in the sidebar and a key for a page with the home folder and all mounted drives, and how full they are | M6 | done |
+| USG-02 | Analyse one of them, with the progress and a way to stop. Files with several names count once, other drives are left out, and what could not be read is said | M6 | done |
+| USG-03 | The result as a tree, the largest first, with shares, sizes, counts and dates | M6 | done |
+| USG-04 | The same as rings or as a treemap; a click goes into a folder | M6 | done |
+| USG-05 | Open a folder from there, or show a file in its folder | M6 | done |
+
 ## Remote servers (`remote`)
 
 | ID | Feature | Milestone | Status |
@@ -278,4 +288,4 @@ Planned in [M12](../plans/m12-shared-pdf.md), after M11. The first two are usefu
 
 ## Ideas, not scheduled
 
-More remote sources (SMB, WebDAV) · tags and colour labels · duplicate finder · disk usage map · folder compare and sync · plugins and custom actions
+More remote sources (SMB, WebDAV) · tags and colour labels · duplicate finder · folder compare and sync · plugins and custom actions

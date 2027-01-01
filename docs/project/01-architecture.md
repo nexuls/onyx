@@ -9,7 +9,7 @@ Onyx is a Cargo workspace of 49 crates. Dependencies point down only.
 ```text
  app/onyx        the program: windows, and the wiring between features
      │
- slices/*        20 features, nearly all as two crates: ui ──► logic
+ slices/*        21 features, nearly all as two crates: ui ──► logic
      │           (no feature may depend on another)
  foundation/*    file system, jobs, platform, shared UI, theme
      │

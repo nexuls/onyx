@@ -8,6 +8,15 @@ Newest entry first. Each entry says what changed, how it was checked, and what w
 
 ## Log
 
+### 2027-01-01: Disk usage
+
+- **The slice `usage`** (USG-01 to USG-05): a button and `Ctrl+Alt+U` open a tab with the home folder and all mounted drives. One is analysed and shown as a tree beside rings or a treemap. A `TabContent::Usage` starts with the drives again, so no start of Onyx scans anything.
+- **Counted is the room on the drive,** as `du -x` does. Subvolumes of btrfs on the same drive are entered, bind mounts are not (`volumes/linux/joined.rs`). Files below 1 MB are only sums, which keeps a tree of millions of files small.
+- **Measured** on the user's computer (ext4, 4 workers, development build): `/usr` with 490 000 items 0.32 s, `du` 1.08 s, both from the cache, and the sums differ only by the 4096 bytes of `/usr` itself. `/` with 2.7 million items 11 s.
+- **The button is in the bar of everyone,** also of those who have arranged theirs. In the usual bar it took the place of the one for light and dark, as only five fit.
+- **Checked:** tests, pictures in light and dark, and the real app with the driver on a virtual screen.
+- **Left out:** trashing from there, folders that are not home or a drive, and following changes. Not tried: a real btrfs drive with subvolumes, and Windows.
+
 ### 2027-01-01: Folders from `xdg-open`, and cards in the dialogs
 
 - **`xdg-open` opened Nautilus** although Onyx was the default. The entry had the program in quotes, which the standard allows and GIO reads, but `xdg-mime` and `xdg-open` take them for a part of the name. Now there are quotes only if the path needs them. The services of the bus keep theirs.

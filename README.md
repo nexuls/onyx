@@ -24,6 +24,7 @@
 - **Give talks:** present PDFs and slides, with a laser, drawing and a speaker view.
 - **Give them together:** guests join with a link in any browser, or a code in Onyx. They follow the slides, and the one you give control changes them and draws. No account needed.
 - **Use git:** changed files marked in folders, history with a graph, insight into who did what, staging down to single lines, branches, stash, push and pull.
+- **Find what fills the drive:** the largest folders and files of a drive as a list, rings or a treemap.
 - **Work in place:** a text editor and terminals in tabs, and *Geode*, which turns a folder into a workspace.
 - **Be the default on Linux:** other programs open folders in Onyx, and choose files with it, with previews.
 - **Fit in:** your GTK, KDE or Qt colours and icons, or one of the built-in themes.
