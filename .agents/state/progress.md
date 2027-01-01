@@ -8,6 +8,14 @@ Newest entry first. Each entry says what changed, how it was checked, and what w
 
 ## Log
 
+### 2027-01-01: The first run of the browser in CI
+
+- **Four tests failed on Windows,** all because they expected Linux: a home folder without a drive, and WebKit as the usual engine. The tests now say which engine they want, and that WebKit is not offered elsewhere.
+- **On Linux, Chromium said nothing for 12 seconds** in the test `browsing`. The log did not say why, since its complaints were thrown away. They are now shown when the log level is `debug`, as with WebKit, and the test asks for that.
+- **`zbus` and `zgvariant`** were updated for RUSTSEC-2026-0751 and RUSTSEC-2026-0752.
+- **Checked:** Clippy and all tests on Linux.
+- **Still open:** why Chromium was silent in CI. The next run has to tell.
+
 ### 2027-01-01: Ignored files, closed folders, and panes from edge to edge
 
 - **Geode dims what git ignores** (GEO-08), and `.git`, but no longer every name with a dot. `git status` is asked for ignored files as well (`--ignored=matching`), which names a folder once and not what is in it. `Marks::ignores` passes that on. It also holds while the marks are switched off.
