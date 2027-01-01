@@ -1,6 +1,6 @@
 # Install
 
-The [releases](https://github.com/nexuls/onyx/releases) have files to download, as soon as there is a first one. Until then, or if you like, build it yourself.
+The [releases](https://github.com/nexuls/onyx/releases) have files to download. Or build it yourself, which also gives you what is newer than the last release.
 
 | System | File | Updates itself |
 | --- | --- | --- |
