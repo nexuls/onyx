@@ -26,6 +26,8 @@ For films and office documents Onyx uses `ffmpeg` and LibreOffice. **Install `bu
 
 Macros in office documents never run.
 
+**Links** that begin with `onyx://` only show a folder or file in Onyx. They never open, run or change anything.
+
 ## Privacy
 
 - **No account, no telemetry.**

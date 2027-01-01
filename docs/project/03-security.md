@@ -61,6 +61,14 @@ This is [tested against a hostile repository](04-testing.md#the-hostile-reposito
 
 [Tests](04-testing.md) send random and broken messages of many guests, and check that nobody does more than they may.
 
+## Links and other programs
+
+Added on 2027-01-01, for Linux.
+
+- **An `onyx://` link only shows a place.** Any website can offer one, so it never opens a file, runs or changes anything, and one that names another computer is refused.
+- **The window that chooses files** gives the program that asks the paths you chose. That program reads and writes them, not Onyx. All that Onyx makes there is a new folder, when you ask for it. If you pick a name that is taken, it asks first.
+- **Nothing is the default before you switch it on.** Switching it off brings back what was there.
+
 ## Privacy
 
 - **No telemetry, no account.** Only [guests of a talk](#guests-of-a-talk) use a network library of ours.
