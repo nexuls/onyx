@@ -6975,6 +6975,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "onyx-web-ui"
+version = "0.1.0"
+dependencies = [
+ "async-channel",
+ "gpui-kit",
+ "image",
+ "log",
+ "onyx-core",
+ "onyx-theme",
+ "onyx-ui",
+ "onyx-web",
+]
+
+[[package]]
 name = "onyx-workbench"
 version = "0.1.0"
 dependencies = [
