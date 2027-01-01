@@ -8,12 +8,13 @@ Newest entry first. Each entry says what changed, how it was checked, and what w
 
 ## Log
 
-### 2027-01-01: Ignored files, hidden names and closed folders in Geode
+### 2027-01-01: Ignored files, closed folders, and panes from edge to edge
 
 - **Geode dims what git ignores** (GEO-08), and `.git`, but no longer every name with a dot. `git status` is asked for ignored files as well (`--ignored=matching`), which names a folder once and not what is in it. `Marks::ignores` passes that on. It also holds while the marks are switched off.
 - **Names can be hidden in the tree:** `HiddenNames` in `onyx-geode`, with stars, in `geode.json`. Nothing is hidden at first, as the user wished. Two switches and a field change the same list, on the page "Folders".
 - **Closed folders can be forgotten** (GEO-09), with a cross in the row or all at once. The second also works with keys.
-- **Checked:** all tests and clippy, the pictures (light and dark), and the running app in `Xvfb`: dimming, a hidden name, and a forgotten folder that stays on the disk.
+- **Panes from edge to edge** (APP-22): `Panes` in `onyx-theme`, and its sizes in `PaneSizes`. See the [design system](../architecture/design-system.md).
+- **Checked:** all tests and clippy, the pictures (light and dark), and the running app in `Xvfb`: dimming, a hidden name, a forgotten folder that stays on the disk, and the change of the layout.
 - **Not checked yet:** Windows.
 
 ### 2027-01-01: A small browser

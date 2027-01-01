@@ -3,7 +3,7 @@
 use std::str::FromStr;
 
 use onyx_fs::{Field as _, Fields, Stored};
-use onyx_theme::{Appearance, Color, Density, Fonts};
+use onyx_theme::{Appearance, Color, Density, Fonts, Panes};
 use serde_json::{Value, json};
 
 use crate::{Brightness, IconChoice, ThemeChoice};
@@ -24,6 +24,8 @@ pub struct Settings {
     pub icons: IconChoice,
     /// How tightly rows are packed.
     pub density: Density,
+    /// How the parts of the window lie beside each other.
+    pub panes: Panes,
     /// The letters.
     pub fonts: Fonts,
 }
@@ -66,6 +68,7 @@ impl Stored for Settings {
             accent: color,
             icons: read(&json, "icons", &mut understood),
             density: read(&json, "rows", &mut understood),
+            panes: read(&json, "panes", &mut understood),
             fonts: Fonts {
                 interface: fields.read("font", usual.fonts.interface),
                 interface_size: fields.read("font size", usual.fonts.interface_size),
@@ -83,6 +86,7 @@ impl Stored for Settings {
             "accent": self.accent.map(Color::to_css),
             "icons": self.icons.to_string(),
             "rows": self.density.to_string(),
+            "panes": self.panes.to_string(),
             "font": self.fonts.interface,
             "font size": self.fonts.interface_size.write(),
             "code font": self.fonts.code,
@@ -154,6 +158,7 @@ mod tests {
                 accent: Some(Color::hex(0x12_3456)),
                 icons: "pack:Papirus".parse().unwrap(),
                 density: Density::Compact,
+                panes: Panes::Joined,
                 fonts: Fonts {
                     interface: Some("Inter".into()),
                     interface_size: Within::nearest(18),

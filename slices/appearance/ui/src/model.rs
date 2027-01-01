@@ -94,6 +94,7 @@ impl AppearanceModel {
             saving: Task::ready(()),
         };
         onyx_ui::set_density(model.settings.density, cx);
+        onyx_ui::set_panes(model.settings.panes, cx);
         onyx_ui::set_fonts(model.settings.fonts.clone(), cx);
         model.show(loaded.resolved, cx);
         model
@@ -131,6 +132,7 @@ impl AppearanceModel {
             return;
         }
         onyx_ui::set_density(self.settings.density, cx);
+        onyx_ui::set_panes(self.settings.panes, cx);
         onyx_ui::set_fonts(self.settings.fonts.clone(), cx);
         // The mark on the chosen card moves at once, before the files are read.
         cx.notify();

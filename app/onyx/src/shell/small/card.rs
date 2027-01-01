@@ -10,7 +10,7 @@ use gpui_kit::{
 };
 use onyx_player_ui::{Extent, PlayerView};
 use onyx_ui::components::{Room, icon_button};
-use onyx_ui::tokens::{bar, radius, space, text};
+use onyx_ui::tokens::{PaneSizes as _, bar, radius, space, text};
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
 
 use super::{Pulled, corner_at};
@@ -59,7 +59,7 @@ impl Shell {
             corner_at(part, card, room)
         } else {
             // At first above the status bar of the pane.
-            let beside = space::GAP + space::SMALL;
+            let beside = cx.strata().panes.around() + space::SMALL;
             point(
                 room.width - width - beside,
                 room.height - whole - beside - bar::FOOTER,

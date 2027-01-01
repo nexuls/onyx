@@ -9,7 +9,7 @@ use gpui_kit::component::{Icon, Sizable as _};
 use gpui_kit::prelude::*;
 use gpui_kit::{Context, FontWeight, MouseButton, Role, SharedString, Window, div, px};
 use onyx_ui::components::{Room, icon_button, word_button};
-use onyx_ui::tokens::{Palette, bar, radius, space};
+use onyx_ui::tokens::{Palette, PaneSizes as _, bar, radius, space};
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
 
 use super::TransferView;
@@ -106,8 +106,8 @@ impl TransferView {
             .on_action(cx.listener(|view, _: &Dismiss, window, cx| view.toggle_list(window, cx)))
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
             .absolute()
-            .right(space::GAP + space::TIGHT)
-            .bottom(space::GAP + bar::FOOTER + space::TIGHT)
+            .right(cx.strata().panes.around() + space::TIGHT)
+            .bottom(cx.strata().panes.around() + bar::FOOTER + space::TIGHT)
             .w(WIDTH)
             .max_w_full()
             .max_h(window.viewport_size().height * 0.6)

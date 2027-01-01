@@ -1,4 +1,4 @@
-//! Light and dark, letters, rows and movement. The themes follow below as cards.
+//! Light and dark, the layout of the window, letters, rows and movement. The themes follow below as cards.
 
 use gpui_kit::component::select::Select;
 use gpui_kit::prelude::*;
@@ -6,7 +6,7 @@ use gpui_kit::{App, Entity};
 use onyx_appearance::{Brightness, Settings as Looks};
 use onyx_appearance_ui::AppearanceModel;
 use onyx_settings::{General, Motion};
-use onyx_theme::Density;
+use onyx_theme::{Density, Panes};
 use onyx_ui::components::Segments;
 
 use super::Section;
@@ -55,8 +55,14 @@ pub(super) fn sections(view: &SettingsView, cx: &App) -> Vec<Section> {
         (Motion::On, "On"),
         (Motion::Off, "Off"),
     ];
+    let layouts = Panes::ALL.map(|panes| (panes, panes.title()));
+    let layout = all
+        .one_of("Layout of the window", layouts, at!(panes))
+        .about("Edge to edge leaves out the gaps and the round corners.")
+        .words("panes flat plain page container border padding margin radius corners");
     vec![
         Section::new("Colours", vec![looks, accent]),
+        Section::new("Window", vec![layout]),
         Section::new("Letters", letters(view, &all)),
         Section::new(
             "Rows and movement",

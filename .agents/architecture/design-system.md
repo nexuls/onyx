@@ -37,13 +37,14 @@ Onyx  [◆|◇]  ⇤  ╭──────────╮───────�
 - **One base layer.** The sidebar lies directly on it, without a border. There is no title bar.
 - **The head of the sidebar** has the switch between Onyx and Geode, the name in the usual font, and at the right the button that hides the sidebar. The user asked for this order on 2026-12-28. While it is hidden, the switch and the button are before the first tab.
 - **Panes are cards** on the base, with 14 px corners, a hairline and gaps of 8 px. The gap between two areas is also the handle that resizes them.
+- **Or they go from edge to edge,** if the user chooses that (`Panes::Joined`, asked for on 2027-01-01): no gaps, no corners, and a hairline where two areas meet. Lines in the sidebar reach that hairline, the handles lie over it, and the focused pane has its accent above the tabs. Never write 8 or 14 px for this. Take it from `cx.strata().panes` with `PaneSizes`, also for what floats above the status bar.
 - **Each pane has a status bar** inside its card, as the user asked on 2026-12-26. From left to right: branch, changes and distance to the server, fetch, pull and push; then items or what is chosen, permissions, place in the text and how it is stored. The bell belongs to the window, and stands in the pane at the bottom right. No view has a status line of its own.
 - **Tabs are 140 to 196 px wide.** If they need more room, the strip scrolls, and the button for a new one stays at its end. A new tab comes after all others; what is opened from a tab comes beside it.
 - **Lines divide the sidebar:** one below the icons for Files, Changes and History in Geode, where a mark in the accent colour shows which is in front, and one above the bottom part. The user asked for icons with tooltips there on 2026-12-26.
 - **The bottom of the sidebar** tells what is going on, and has a line of buttons below that, as high as the status bars. Settings is always the first and the menu with the other tools the last. The user arranges what is between them or hides it, for Geode apart if wanted, and asked for that on 2026-12-31. A tool that cannot act on what is in front keeps its place and is switched off; only those for git are left out where there is no repository.
 - **A narrow bar leaves out what matters least,** whole parts and never pieces of them (`FittedRow`). The order is the `Rank` in `shell/status_bar.rs`: items, place in the text or connection to guests, whether it is saved, branch, guests, work with the server, changes, permissions, fetch and its neighbours, encoding, indentation, line endings.
 - **Each card has a header:** a strip of tabs. The current tab is joined to the content under it. The strip is also where the window is dragged, and the outermost strips hold the window buttons.
-- **The focused pane** has a coloured outline, but only when there are several.
+- **The focused pane** has a coloured outline, or only a line at its top from edge to edge, but only when there are several.
 - **Settings** open as a card over the dimmed window.
 
 Why it is built this way is in [0008](../decisions/0008-panes-as-cards.md).

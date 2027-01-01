@@ -1,7 +1,7 @@
 //! Sizes: how much room things take.
 
 use gpui_kit::{Pixels, px};
-use onyx_theme::Density;
+use onyx_theme::{Density, Panes};
 
 /// What a density means in pixels.
 pub trait RowSizes {
@@ -27,6 +27,52 @@ impl RowSizes for Density {
             Self::Regular => 16.0,
             Self::Comfortable => 18.0,
         })
+    }
+}
+
+/// What the layout of the panes means in pixels.
+pub trait PaneSizes {
+    /// From the edges of the window to the panes and to what is in the sidebar.
+    fn around(self) -> Pixels;
+
+    /// From one pane to the next.
+    fn between(self) -> Pixels;
+
+    /// The corners of a pane.
+    fn corner(self) -> Pixels;
+
+    /// Free space at the right edge of the sidebar. Cards have their gap there already.
+    fn beside_sidebar(self) -> Pixels;
+}
+
+impl PaneSizes for Panes {
+    fn around(self) -> Pixels {
+        match self {
+            Self::Cards => space::GAP,
+            Self::Joined => px(0.0),
+        }
+    }
+
+    fn between(self) -> Pixels {
+        match self {
+            Self::Cards => space::GAP,
+            // Filled by a line.
+            Self::Joined => px(1.0),
+        }
+    }
+
+    fn corner(self) -> Pixels {
+        match self {
+            Self::Cards => radius::CARD,
+            Self::Joined => px(0.0),
+        }
+    }
+
+    fn beside_sidebar(self) -> Pixels {
+        match self {
+            Self::Cards => px(0.0),
+            Self::Joined => space::GAP,
+        }
     }
 }
 

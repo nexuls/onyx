@@ -22,6 +22,8 @@ The user asked for a workspace: tabs that can be dragged and shown next to each 
 - Narrow panes are common, so views must adapt to the width of their pane and not to the window. The list drops its columns, for example.
 - Copying between two panes, usual in other file managers, has a place to go in M2.
 
+- Since 2027-01-01 the user can also have the same panes from edge to edge, without gaps and corners. Only the sizes differ, see the [design system](../architecture/design-system.md).
+
 ## Alternatives
 
 - **Two fixed panes, as in Dolphin:** simpler, but not what the user asked for.

@@ -9,7 +9,7 @@ use gpui_kit::component::{Icon, Sizable as _};
 use gpui_kit::prelude::*;
 use gpui_kit::{Context, Entity, FontWeight, Pixels, Role, Subscription, Window, div, px};
 use onyx_ui::components::{Room, icon_button, word_button};
-use onyx_ui::tokens::{bar, motion, radius, space, text};
+use onyx_ui::tokens::{PaneSizes as _, bar, motion, radius, space, text};
 use onyx_ui::{ActiveStrata as _, Glide, ToHsla as _};
 
 use crate::UpdateModel;
@@ -152,8 +152,8 @@ impl Render for UpdateCard {
             .child(self.buttons(cx));
         div()
             .absolute()
-            .left(space::GAP + space::SMALL)
-            .bottom(space::GAP + bar::FOOTER + space::SMALL)
+            .left(cx.strata().panes.around() + space::SMALL)
+            .bottom(cx.strata().panes.around() + bar::FOOTER + space::SMALL)
             .w(WIDTH)
             .max_w_full()
             .opacity(strength)

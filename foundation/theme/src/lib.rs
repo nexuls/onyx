@@ -23,6 +23,7 @@ mod ink;
 pub mod kde;
 mod look;
 mod palette;
+mod panes;
 pub mod qt;
 mod theme_id;
 
@@ -35,4 +36,5 @@ pub use fonts::Fonts;
 pub use icons::{PackIcons, icon_names};
 pub use look::Look;
 pub use palette::{Appearance, Palette, Vein};
+pub use panes::{Panes, PanesError};
 pub use theme_id::{PackName, ThemeId, ThemeIdError, ThemeKind};

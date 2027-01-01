@@ -12,7 +12,7 @@ use gpui_kit::{
     transparent_black,
 };
 use onyx_git_ui::OpenRepository;
-use onyx_ui::tokens::{button, motion, radius, space};
+use onyx_ui::tokens::{PaneSizes as _, button, motion, radius, space};
 use onyx_ui::{ActiveStrata as _, ToHsla as _, hover_on_base, with_key};
 use onyx_workbench::SidePart;
 
@@ -76,7 +76,8 @@ pub(super) fn side_menu(
     let parts = PARTS.map(|part| item(part, current, shell, cx).into_any_element());
     div()
         .flex_none()
-        .px(space::SMALL)
+        .pl(space::SMALL)
+        .pr(space::SMALL + cx.strata().panes.beside_sidebar())
         .border_b_1()
         .border_color(palette.hairline.hsla())
         .child(

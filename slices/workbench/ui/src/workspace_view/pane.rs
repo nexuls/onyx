@@ -1,10 +1,11 @@
-//! One pane as a card: a header with tabs, the view below it, and a line about it.
+//! One pane, as a card or from edge to edge: a header with tabs, the view below it, and a
+//! line about it.
 
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::prelude::*;
 use gpui_kit::{Context, Role, Window, canvas, div, px};
 use onyx_ui::components::WindowBar;
-use onyx_ui::tokens::{bar, motion, radius, space};
+use onyx_ui::tokens::{PaneSizes as _, Panes, bar, motion, space};
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
 use onyx_workbench::{Area, Placement};
 
@@ -27,11 +28,9 @@ impl<V: Content> WorkspaceView<V> {
         let palette = cx.strata().palette();
         let several = self.workspace.count() > 1;
         let focused = self.workspace.focused().id() == id;
-        let border = if several && focused {
-            palette.accent.hsla().opacity(0.55)
-        } else {
-            palette.hairline.hsla()
-        };
+        let has_keys = several && focused;
+        let (accent, hairline) = (palette.accent.hsla().opacity(0.55), palette.hairline.hsla());
+        let panes = cx.strata().panes;
         let view = self.workspace.pane(id).map(|pane| pane.tabs.current());
         let view = view.unwrap_or_else(|| self.current()).clone();
 
@@ -58,9 +57,13 @@ impl<V: Content> WorkspaceView<V> {
             .flex()
             .flex_col()
             .overflow_hidden()
-            .rounded(radius::CARD)
-            .border_1()
-            .border_color(border)
+            .map(|pane| match panes {
+                Panes::Cards => pane
+                    .rounded(panes.corner())
+                    .border_1()
+                    .border_color(if has_keys { accent } else { hairline }),
+                Panes::Joined => pane.relative(),
+            })
             .bg(palette.sheet.hsla())
             // Before the press reaches what is inside, which may want the focus
             // for itself.
@@ -80,6 +83,11 @@ impl<V: Content> WorkspaceView<V> {
                     .child(view),
             )
             .child(self.footer(placement, window, cx))
+            // Without a border of its own, it has the accent above its tabs.
+            .when(has_keys && panes == Panes::Joined, |pane| {
+                let line = div().absolute().top_0().left_0().right_0().h(px(1.0));
+                pane.child(line.bg(accent))
+            })
             .test_support()
     }
 
@@ -113,8 +121,8 @@ impl<V: Content> WorkspaceView<V> {
             .flex_none()
             .h(bar::HEADER)
             // Children are not cut at round corners, so they have to be round
-            // themselves.
-            .rounded_t(radius::CARD - px(1.0))
+            // themselves, inside of the border.
+            .rounded_t((cx.strata().panes.corner() - px(1.0)).max(px(0.0)))
             .bg(palette.base.hsla())
             .child(
                 // The tab on screen covers this line.
@@ -142,7 +150,7 @@ impl<V: Content> WorkspaceView<V> {
         cx: &mut Context<Self>,
     ) -> impl IntoElement + use<V> {
         let Some(about) = (self.chrome.footer)(placement.pane, window, cx) else {
-            return div().flex_none().h(radius::CARD);
+            return div().flex_none().h(cx.strata().panes.corner());
         };
         let last = corners(placement.area).bottom_right;
         let corner = last.then(|| (self.chrome.corner)(window, cx));

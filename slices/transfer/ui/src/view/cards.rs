@@ -8,7 +8,7 @@ use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, Context, Div, FontWeight, Pixels, Role, SharedString, Window, div, px};
 use onyx_transfer::State;
 use onyx_ui::components::{Room, icon_button, word_button};
-use onyx_ui::tokens::{Palette, bar, radius, space, text};
+use onyx_ui::tokens::{Palette, PaneSizes as _, bar, radius, space, text};
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
 
 use super::body::Body;
@@ -67,8 +67,8 @@ impl TransferView {
         div()
             .absolute()
             // Inside the pane, above its bar.
-            .right(space::GAP + space::SMALL)
-            .bottom(space::GAP + bar::FOOTER + space::SMALL)
+            .right(cx.strata().panes.around() + space::SMALL)
+            .bottom(cx.strata().panes.around() + bar::FOOTER + space::SMALL)
             .w(WIDTH)
             .max_w_full()
             .flex()

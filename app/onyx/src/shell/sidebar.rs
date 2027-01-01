@@ -4,12 +4,12 @@
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, Axis, ClickEvent, Context, DragMoveEvent, IntoElement, MouseButton, Pixels, Render,
-    Role, StyleRefinement, Window, div, px,
+    AnyElement, App, Axis, ClickEvent, Context, DragMoveEvent, IntoElement, MouseButton, Pixels,
+    Render, Role, StyleRefinement, Window, div, px,
 };
-use onyx_ui::Logo;
 use onyx_ui::components::{ResizeHandle, WindowBar, WindowEdge, grip};
-use onyx_ui::tokens::space;
+use onyx_ui::tokens::{PaneSizes as _, Panes, space};
+use onyx_ui::{ActiveStrata as _, Logo, ToHsla as _};
 use onyx_workbench::Sidebar;
 
 use super::chrome::{TRAFFIC_LIGHTS, window_controls};
@@ -32,24 +32,31 @@ impl Render for DraggedEdge {
 impl Shell {
     /// The sidebar, `shown` pixels of it. It keeps its width while it slides
     /// out, so nothing in it is squeezed. What is in it keeps its distance on the left
-    /// only: on the right the gap before the panes does that.
+    /// only: on the right the gap before the panes does that. Without a gap, each part keeps
+    /// it by itself, so that lines go on to the one that is between the sidebar and the panes.
     pub(super) fn sidebar(
         &self,
         shown: Pixels,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> impl IntoElement + use<> {
-        let width = px(self.sidebar.width());
+        let panes = cx.strata().panes;
+        let beside = panes.beside_sidebar();
+        let width = px(self.sidebar.width()) + beside;
+        let line = cx.strata().palette().hairline.hsla();
         let inside = div()
             .absolute()
             .top_0()
             .bottom_0()
             .right_0()
             .w(width)
-            .py(space::GAP)
+            .py(panes.around())
+            .when(panes == Panes::Joined, |inside| {
+                inside.border_r_1().border_color(line)
+            })
             .flex()
             .flex_col()
-            .child(self.head(window, cx))
+            .child(div().flex_none().pr(beside).child(self.head(window, cx)))
             .child(self.passing_pages(window, cx))
             .child(self.foot.clone());
         div()
@@ -66,11 +73,17 @@ impl Shell {
     }
 
     /// The sidebar of the explorer.
-    pub(super) fn explorer_sidebar(&self) -> AnyElement {
+    pub(super) fn explorer_sidebar(&self, cx: &App) -> AnyElement {
         // Drawn again only when a place changes, not in each frame of a movement
         // elsewhere.
         let filled = StyleRefinement::default().size_full();
-        self.places.clone().cached(filled).into_any_element()
+        let places = self.places.clone().cached(filled);
+        let beside = cx.strata().panes.beside_sidebar();
+        div()
+            .size_full()
+            .pr(beside)
+            .child(places)
+            .into_any_element()
     }
 
     /// In line with the tabs beside it. It moves the window, as they do.
@@ -104,7 +117,7 @@ impl Shell {
             .child(button().child(sidebar_button(true, &shell, cx)))
     }
 
-    /// The gap beside the sidebar. It can be dragged, also to pull a closed
+    /// The gap beside the sidebar, or what lies over the line there. It can be dragged, also to pull a closed
     /// sidebar out again.
     pub(super) fn sidebar_edge(cx: &mut Context<Self>) -> impl IntoElement + use<> {
         ResizeHandle::new("sidebar-edge", "Resize sidebar", Axis::Horizontal)
@@ -124,7 +137,12 @@ impl Shell {
         frame.on_drag_move(
             cx.listener(|shell, event: &DragMoveEvent<DraggedEdge>, _, cx| {
                 let left = event.event.position.x - event.bounds.left();
-                let width = (left - space::GAP / 2.0).into();
+                let beside = cx.strata().panes.beside_sidebar();
+                let middle = match cx.strata().panes {
+                    Panes::Cards => space::GAP / 2.0,
+                    Panes::Joined => px(0.0),
+                };
+                let width = (left - beside - middle).into();
                 shell.change_sidebar(cx, |sidebar| sidebar.drag_to(width));
             }),
         )

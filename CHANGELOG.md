@@ -18,6 +18,7 @@ A release adds the new features and fixes from the commits by itself, see
 - APKs, AppImages and Windows programs show their own icon.
 - Geode dims the files that git ignores, and no longer those that start with a dot. Names such as `.git` and `node_modules` can be hidden in the settings under "Folders".
 - Closed folders can be taken off the menu of Geode, one by one or all at once.
+- The window can be shown from edge to edge, without gaps and round corners. Choose in the settings under "Appearance".
 
 ## 0.1.0 (2026-12-30)
 

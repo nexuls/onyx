@@ -24,6 +24,7 @@ mod foot;
 mod geode;
 mod git;
 mod insight;
+mod panes;
 #[cfg(unix)]
 mod properties;
 mod quick;
@@ -228,14 +229,6 @@ fn save_screenshots_of_one_pane() {
             view.show_as(settings, cx);
         });
     });
-}
-
-#[test]
-#[ignore = "writes files, and needs a graphics driver"]
-fn save_screenshots_of_panes() {
-    let tree = Tree::new(FILES);
-    save("panes-dark", Appearance::Dark, &tree.path(), three_panes);
-    save("panes-light", Appearance::Light, &tree.path(), three_panes);
 }
 
 #[test]

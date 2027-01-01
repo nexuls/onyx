@@ -10,7 +10,7 @@
 | Page | What is there |
 | --- | --- |
 | **General** | what opens at the start and in a new tab; how dates, times and sizes are written; [updates](01-install.md#update-and-remove) |
-| **Appearance** | light or dark, themes, accent colour, fonts and their sizes, height of rows, animations |
+| **Appearance** | light or dark, themes, accent colour, the layout of the window (cards, or edge to edge), fonts and their sizes, height of rows, animations |
 | **Icons** | those of Onyx, of your desktop, or any installed icon pack |
 | **Sidebar and layout** | which places and drives are listed, status bars, what is told at the bottom of the sidebar, and which buttons are there |
 | **Folders** | list or grid, order, columns, hidden files, single or double click, endings of names, which names Geode hides |

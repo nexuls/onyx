@@ -170,7 +170,7 @@ impl Shell {
                 ElementId::from(("geode-page", geode.tree.entity_id())),
                 self.geode_sidebar(geode, window, cx),
             ),
-            None => ("explorer-page".into(), self.explorer_sidebar()),
+            None => ("explorer-page".into(), self.explorer_sidebar(cx)),
         };
         div().id(id).size_full().child(page).into_any_element()
     }

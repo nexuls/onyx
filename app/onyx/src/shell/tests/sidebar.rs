@@ -1,7 +1,9 @@
 //! Tests of the sidebar, with the mouse and with keys alone.
 
-use gpui_kit::Role;
+use gpui_kit::{Modifiers, MouseButton, Role, VisualTestContext, point, px};
+use onyx_theme::Panes;
 use onyx_ui::components::GRIP;
+use onyx_workbench::Side;
 
 use super::*;
 
@@ -78,4 +80,60 @@ async fn nothing_in_the_bars_lies_on_what_moves_the_window(cx: &mut TestAppConte
         // The sidebar has one, and leaves its buttons to the other bar.
         cx.simulate_keystrokes(window, "f9");
     }
+}
+
+/// From edge to edge there is only a line between two areas, and it still has to be found
+/// by the pointer.
+#[gpui_kit::test]
+async fn panes_from_edge_to_edge_fill_the_window_and_are_resized(cx: &mut TestAppContext) {
+    let tree = Tree::new(&["a = 1"]);
+    let (window, shell) = open(tree.path(), cx).await;
+    wait_for_status(&shell, "1 item", cx);
+    let bounds = |label: &str, cx: &mut TestAppContext| {
+        cx.run_until_parked();
+        let bounds = cx.update_window(window, |_, window, cx| {
+            cx.set_reduce_motion(true);
+            window.draw(cx).clear(cx);
+            window.find_by_label(label).bounds()
+        });
+        bounds.unwrap()
+    };
+    let drag = |label: &str, by: f32, cx: &mut TestAppContext| {
+        let from = bounds(label, cx).center();
+        let mut mouse = VisualTestContext::from_window(window, cx);
+        mouse.simulate_mouse_down(from, MouseButton::Left, Modifiers::default());
+        for part in [0.5, 1.0] {
+            let to = from + point(px(by * part), px(0.0));
+            mouse.simulate_mouse_move(to, MouseButton::Left, Modifiers::default());
+        }
+        let to = from + point(px(by), px(0.0));
+        mouse.simulate_mouse_up(to, MouseButton::Left, Modifiers::default());
+    };
+    let appearance = cx.update(|cx| shell.read(cx).appearance.clone());
+    appearance.update(cx, |model, cx| {
+        model.change(cx, |looks| looks.panes = Panes::Joined);
+    });
+    let whole = cx.update_window(window, |_, window, _| window.viewport_size());
+    let whole = whole.unwrap();
+    let (sidebar, pane) = (bounds("Sidebar", cx), bounds("Pane", cx));
+    assert_eq!((pane.top(), pane.left()), (px(0.0), sidebar.right()));
+    assert_eq!((pane.right(), pane.bottom()), (whole.width, whole.height));
+
+    drag("Resize sidebar", 40.0, cx);
+    assert_eq!(bounds("Sidebar", cx).right(), sidebar.right() + px(40.0));
+    // Nearly nothing of the handle is left, but enough to pull the sidebar out.
+    cx.simulate_keystrokes(window, "f9");
+    assert_eq!(bounds("Pane", cx).left(), px(0.0));
+    let handle = bounds("Resize sidebar", cx);
+    assert!(handle.right() > px(0.0) && handle.right() < px(8.0));
+
+    cx.update_window(window, |_, window, cx| {
+        let files = shell.read(cx).files.clone();
+        files.update(cx, |files, cx| files.split(Side::Right, window, cx));
+    })
+    .unwrap();
+    let before = bounds("Resize panes", cx).center().x;
+    drag("Resize panes", 60.0, cx);
+    let moved = bounds("Resize panes", cx).center().x - before;
+    assert!((moved - px(60.0)).abs() < px(1.0), "{moved}");
 }

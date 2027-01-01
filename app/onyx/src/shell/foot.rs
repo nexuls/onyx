@@ -17,7 +17,7 @@ use onyx_places_ui::PlacesView;
 use onyx_player_ui::PlayerView;
 use onyx_settings::General;
 use onyx_transfer_ui::{Activity, TransferModel, TransferView};
-use onyx_ui::tokens::space;
+use onyx_ui::tokens::{PaneSizes as _, space};
 use onyx_ui::{ActiveSettings as _, ActiveStrata as _, ToHsla as _};
 
 use super::Shell;
@@ -187,6 +187,7 @@ impl Render for Foot {
             .flex_none()
             .flex()
             .flex_col()
+            .pr(cx.strata().panes.beside_sidebar())
             .border_t_1()
             .border_color(cx.strata().palette().hairline.hsla())
             .children(status)

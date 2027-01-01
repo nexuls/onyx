@@ -11,7 +11,7 @@ use gpui_kit::{App, Global, Hsla, SharedString, WindowAppearance, rgb};
 use onyx_theme::{Fonts, Look, PackIcons};
 
 use crate::kit_theme;
-use crate::tokens::{Appearance, Color, Density, Palette};
+use crate::tokens::{Appearance, Color, Density, Palette, Panes};
 
 /// The settings of the design system in use.
 #[derive(Clone, Debug)]
@@ -22,6 +22,8 @@ pub struct Strata {
     usual: [SharedString; 2],
     /// How tightly rows are packed.
     pub density: Density,
+    /// How the parts of the window lie beside each other.
+    pub panes: Panes,
 }
 
 impl Global for Strata {}
@@ -73,6 +75,7 @@ pub fn init(cx: &mut App) {
         fonts: Fonts::default(),
         usual: [kit.font_family.clone(), kit.mono_font_family.clone()],
         density: Density::default(),
+        panes: Panes::default(),
     });
     set_look(look, cx);
 }
@@ -123,6 +126,12 @@ pub fn shows(look: &Look, cx: &App) -> bool {
 /// Changes how tightly rows are packed, and redraws every window.
 pub fn set_density(density: Density, cx: &mut App) {
     cx.global_mut::<Strata>().density = density;
+    cx.refresh_windows();
+}
+
+/// Changes how the parts of the window lie beside each other, and redraws every window.
+pub fn set_panes(panes: Panes, cx: &mut App) {
+    cx.global_mut::<Strata>().panes = panes;
     cx.refresh_windows();
 }
 

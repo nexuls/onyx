@@ -10,8 +10,8 @@ use gpui_kit::prelude::*;
 use gpui_kit::{App, Context, MouseButton, Pixels, SharedString, WeakEntity, Window, div, px};
 use onyx_settings::General;
 use onyx_ui::components::{Room, WindowControls, WindowEdge};
-use onyx_ui::tokens::space;
-use onyx_ui::{ActiveSettings as _, Logo, with_key};
+use onyx_ui::tokens::{PaneSizes as _, space};
+use onyx_ui::{ActiveSettings as _, ActiveStrata as _, Logo, with_key};
 use onyx_workbench_ui::Chrome;
 
 use super::switcher::{sidebar_button, switch};
@@ -131,13 +131,14 @@ pub(super) fn icon_button(
 }
 
 impl Shell {
-    /// The sidebar for this frame: how wide it is now.
+    /// The sidebar for this frame: how wide it is now, up to the line or gap beside it.
     pub(super) fn sidebar_width(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Pixels {
         use gpui_kit::base::motion::transition;
         use onyx_ui::tokens::motion;
 
         let target = if self.sidebar.is_open() { 1.0 } else { 0.0 };
         self.sidebar_shown = transition("sidebar", target, motion::slow(), window, cx);
-        px(self.sidebar.width()) * self.sidebar_shown
+        let beside = cx.strata().panes.beside_sidebar();
+        (px(self.sidebar.width()) + beside) * self.sidebar_shown
     }
 }

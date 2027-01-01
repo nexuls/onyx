@@ -12,7 +12,8 @@ use gpui_kit::{
 use onyx_core::AbsPath;
 use onyx_geode_ui::TreeView;
 use onyx_git_ui::{Choice, Part, RepositoryEvent, RepositoryView};
-use onyx_ui::tokens::space;
+use onyx_ui::ActiveStrata as _;
+use onyx_ui::tokens::{PaneSizes as _, space};
 use onyx_workbench::SidePart;
 
 use super::Shell;
@@ -133,14 +134,23 @@ impl Shell {
                 geode.repository.clone().cached(filled).into_any_element()
             }
         };
+        let beside = cx.strata().panes.beside_sidebar();
+        let picker = self.geode_picker(&geode.folder, window, cx);
         let menu = side_menu(side, geode.tree.entity_id(), &cx.weak_entity(), window, cx);
         div()
             .size_full()
             .flex()
             .flex_col()
-            .child(self.geode_picker(&geode.folder, window, cx))
+            .child(div().flex_none().pr(beside).child(picker))
             .child(menu)
-            .child(div().flex_1().min_h_0().pt(space::TIGHT).child(body))
+            .child(
+                div()
+                    .flex_1()
+                    .min_h_0()
+                    .pt(space::TIGHT)
+                    .pr(beside)
+                    .child(body),
+            )
             .into_any_element()
     }
 }

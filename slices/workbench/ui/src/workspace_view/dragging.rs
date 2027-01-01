@@ -1,7 +1,8 @@
 //! What happens while a tab or a border is dragged.
 
 use gpui_kit::{Bounds, Context, DragMoveEvent, EntityId, Pixels, Point, Window, point, px};
-use onyx_ui::tokens::{bar, space};
+use onyx_ui::ActiveStrata as _;
+use onyx_ui::tokens::{PaneSizes as _, bar};
 use onyx_workbench::{Area, Axis, Landing, PaneId, Share, Spot, strip_position};
 
 use super::{Content, WorkspaceView};
@@ -104,8 +105,9 @@ impl<V: Content> WorkspaceView<V> {
         let Some(divider) = dividers.find(|divider| divider.split == split) else {
             return;
         };
-        let gap = point(space::GAP / 2.0, space::GAP / 2.0);
-        let pointer = event.event.position - self.bounds.origin + gap;
+        let gap = cx.strata().panes.between();
+        let middle = point(gap / 2.0, gap / 2.0);
+        let pointer = event.event.position - self.bounds.origin + middle;
         let around = divider.around;
         let (at, start, length, whole, least) = match divider.axis {
             Axis::Horizontal => {
@@ -117,7 +119,7 @@ impl<V: Content> WorkspaceView<V> {
                 (pointer.y, around.top, around.height, whole, LEAST[1])
             }
         };
-        let whole = whole + space::GAP;
+        let whole = whole + gap;
         let room = whole * length;
         // Where two do not fit, both get the same.
         let least = (least / room).min(0.5);

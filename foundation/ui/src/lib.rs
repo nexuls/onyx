@@ -43,6 +43,7 @@ pub use logo::{Assets, Logo, Symbol, logo};
 pub use menu::{MenuCommands, menu_row};
 pub use shortcuts::{Shortcut, ShortcutGroup, with_key};
 pub use theme::{
-    ActiveStrata, Strata, ToHsla, appearance_of, init, set_density, set_fonts, set_look, shows,
+    ActiveStrata, Strata, ToHsla, appearance_of, init, set_density, set_fonts, set_look, set_panes,
+    shows,
 };
 pub use wheel::{SmoothScrolling, smooth_wheel};

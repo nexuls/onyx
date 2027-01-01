@@ -3,7 +3,7 @@
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::prelude::*;
 use gpui_kit::{Context, Role, SharedString, Window, div};
-use onyx_ui::tokens::{Palette, space, text};
+use onyx_ui::tokens::{Palette, PaneSizes as _, Panes, space, text};
 use onyx_ui::{ActiveStrata as _, ToHsla as _, smooth_wheel};
 
 use super::Shell;
@@ -12,6 +12,7 @@ impl Render for Shell {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.pass(window, cx);
         let palette = cx.strata().palette();
+        let around = cx.strata().panes.around();
         let shown = self.sidebar_width(window, cx);
         let problem = self.appearance.read(cx).problems().next();
         let problem = problem.map(|problem| SharedString::from(problem.to_owned()));
@@ -26,8 +27,8 @@ impl Render for Shell {
             .flex()
             .flex_col()
             .gap(space::GAP)
-            .py(space::GAP)
-            .pr(space::GAP)
+            .py(around)
+            .pr(around)
             .child(self.passing_tabs(cx))
             .children(problem.map(|problem| notice(problem, &palette)));
         let frame = div()
@@ -48,10 +49,20 @@ impl Render for Shell {
                 div()
                     .flex_1()
                     .min_h_0()
+                    .relative()
                     .flex()
                     .child(self.sidebar(shown, window, cx))
-                    .child(Self::sidebar_edge(cx))
-                    .child(content),
+                    .map(|areas| match cx.strata().panes {
+                        Panes::Cards => areas.child(Self::sidebar_edge(cx)).child(content),
+                        // Over both of them, since there is only a line between them.
+                        Panes::Joined => {
+                            // Half of it is left at the edge of the window to pull the sidebar out.
+                            let left = shown - space::GAP / 2.0;
+                            let edge = div().absolute().top_0().bottom_0().left(left);
+                            let edge = edge.occlude().child(Self::sidebar_edge(cx));
+                            areas.child(content).child(edge)
+                        }
+                    }),
             )
             .children(self.small(shown, window, cx))
             .child(self.updates.card.clone())
