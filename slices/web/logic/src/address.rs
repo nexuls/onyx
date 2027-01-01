@@ -130,7 +130,13 @@ mod tests {
     use super::*;
 
     fn read(typed: &str) -> Option<String> {
-        let home = AbsPath::parse("/home/me").unwrap();
+        // Without a drive, no path of Windows is absolute.
+        let home = if cfg!(windows) {
+            "C:/home/me"
+        } else {
+            "/home/me"
+        };
+        let home = AbsPath::parse(home).unwrap();
         Address::parse(typed, Search::DuckDuckGo, Some(&home)).map(|address| match address {
             Address::Web(address) => address,
             Address::File(file) => format!("file {}", file.as_path().display()),

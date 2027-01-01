@@ -45,6 +45,8 @@ async fn a_page_opens_as_text_and_a_button_leads_to_its_looks(cx: &mut TestAppCo
     let tree = Tree::new(&["a.html = <p>hello"]);
     let file = AbsPath::parse(tree.at("a.html")).unwrap();
     let (window, shell) = open(tree.path(), cx).await;
+    // The usual one only on Linux.
+    choose(cx, |it| it.engine = Choice::WebKit);
     wait_for_status(&shell, "1 item", cx);
     press(window, "down", cx);
     press(window, "enter", cx);
@@ -223,8 +225,13 @@ async fn the_settings_offer_the_engines_that_are_there(cx: &mut TestAppContext) 
     assert_eq!(engine(cx), Choice::Chrome);
     click(window, "Use My default browser", cx);
     assert_eq!(engine(cx), Choice::UsersBrowser);
-    click(window, "Use WebKit", cx);
-    assert_eq!(engine(cx), Choice::WebKit);
+    // Other systems do not have it, and show it only as long as it is chosen.
+    if cfg!(target_os = "linux") {
+        click(window, "Use WebKit", cx);
+        assert_eq!(engine(cx), Choice::WebKit);
+    } else {
+        assert!(!shows(window, "Use WebKit", cx));
+    }
 
     // Data of websites goes only after a second press.
     click(window, "Delete…", cx);
