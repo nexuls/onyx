@@ -11,7 +11,7 @@ use std::time::Duration;
 use onyx_core::{AbsPath, ByteSize, Capacity, Release, Volume, VolumeKind};
 use sysinfo::Disks;
 
-use super::{Mounts, Place};
+use super::{Joined, Mounts, Place};
 
 /// How soon a new drive appears.
 const PAUSE: Duration = Duration::from_secs(2);
@@ -19,6 +19,11 @@ const PAUSE: Duration = Duration::from_secs(2);
 /// The system keeps the trash here, so nobody has to look for it.
 pub(super) fn mounts() -> Mounts {
     Mounts::default()
+}
+
+/// Drives are mounted only once here, or nobody tells.
+pub(super) fn joined(_: &AbsPath) -> Joined {
+    Joined::default()
 }
 
 /// Nothing is kept on these systems yet, and drives on the network are not told apart.

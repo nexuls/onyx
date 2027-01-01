@@ -9,6 +9,8 @@ use onyx_core::{AbsPath, VolumeKind};
 #[derive(Debug)]
 pub(super) struct Mount {
     pub(super) folder: AbsPath,
+    /// Which folder of the drive is seen there: `/`, or a part of it.
+    pub(super) part: Vec<u8>,
     /// The device, or whatever else the file system reads from.
     pub(super) source: Vec<u8>,
     format: Vec<u8>,
@@ -35,12 +37,14 @@ pub(super) fn parse_mounts(text: &[u8]) -> Vec<Mount> {
 /// The number of fields before the dash varies.
 fn parse_mount(line: &[u8]) -> Option<Mount> {
     let mut fields = line.split(|&byte| byte == b' ');
-    let folder = unescape(fields.nth(4)?);
+    let part = unescape(fields.nth(3)?);
+    let folder = unescape(fields.next()?);
     fields.find(|&field| field == b"-")?;
     let format = fields.next()?.to_vec();
     let source = unescape(fields.next()?);
     Some(Mount {
         folder: AbsPath::parse(OsString::from_vec(folder)).ok()?,
+        part,
         source,
         format,
     })

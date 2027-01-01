@@ -36,6 +36,22 @@ pub fn mounts() -> Mounts {
     system::mounts()
 }
 
+/// Where a drive is mounted again inside of a folder on it.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Joined {
+    /// Other parts of the same drive, each once. Btrfs has such parts, and `/home` often is
+    /// one. What is in them takes room on this drive.
+    pub parts: Vec<AbsPath>,
+    /// What can be seen somewhere else as well. To count it would be wrong.
+    pub again: Vec<AbsPath>,
+}
+
+/// Looks for such places in a folder.
+#[must_use]
+pub fn joined(folder: &AbsPath) -> Joined {
+    system::joined(folder)
+}
+
 /// What it means to read a file, and to keep something about it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Place {

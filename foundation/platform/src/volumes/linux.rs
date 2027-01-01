@@ -12,10 +12,12 @@ use std::time::Duration;
 use onyx_core::{AbsPath, ByteSize, Capacity, Release, Volume, VolumeKind};
 use rustix::event::{PollFd, PollFlags, Timespec, poll};
 
+use self::joined::joined_among;
 use self::mounts::{Mount, Storage, parse_mounts};
-use super::{Mounts, Place};
+use super::{Joined, Mounts, Place};
 use crate::drives::Signals;
 
+mod joined;
 mod mounts;
 
 const MOUNTS: &str = "/proc/self/mountinfo";
@@ -52,19 +54,29 @@ pub(super) fn mounts() -> Mounts {
     found
 }
 
+pub(super) fn joined(folder: &AbsPath) -> Joined {
+    use std::os::unix::fs::MetadataExt as _;
+    let text = fs::read(MOUNTS).unwrap_or_default();
+    let volume = |folder: &AbsPath| Some(fs::symlink_metadata(folder.as_path()).ok()?.dev());
+    joined_among(&parse_mounts(&text), folder, volume)
+}
+
 pub(super) fn place_of(file: &AbsPath, store: &AbsPath) -> Place {
     let text = fs::read(MOUNTS).unwrap_or_default();
     place_among(&parse_mounts(&text), file, store)
 }
 
+/// The mount that a path is on.
+fn around<'a>(mounts: &'a [Mount], path: &AbsPath) -> Option<&'a Mount> {
+    let around = mounts
+        .iter()
+        .filter(|mount| path.as_path().starts_with(mount.folder.as_path()));
+    // Of several at the same folder, the last one hides the others.
+    around.max_by_key(|mount| mount.folder.as_path().components().count())
+}
+
 fn place_among(mounts: &[Mount], file: &AbsPath, store: &AbsPath) -> Place {
-    let around = |path: &AbsPath| {
-        let around = mounts
-            .iter()
-            .filter(|mount| path.as_path().starts_with(mount.folder.as_path()));
-        // Of several at the same folder, the last one hides the others.
-        around.max_by_key(|mount| mount.folder.as_path().components().count())
-    };
+    let around = |path| around(mounts, path);
     let Some(mount) = around(file) else {
         return Place::Passing;
     };
