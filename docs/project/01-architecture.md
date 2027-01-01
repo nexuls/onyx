@@ -4,12 +4,12 @@ This is the short version. The working documents are in [`.agents/architecture`]
 
 ## The shape
 
-Onyx is a Cargo workspace of 41 crates. Dependencies point down only.
+Onyx is a Cargo workspace of 49 crates. Dependencies point down only.
 
 ```text
  app/onyx        the program: windows, and the wiring between features
      │
- slices/*        16 features, nearly all as two crates: ui ──► logic
+ slices/*        20 features, nearly all as two crates: ui ──► logic
      │           (no feature may depend on another)
  foundation/*    file system, jobs, platform, shared UI, theme
      │
@@ -38,12 +38,16 @@ Onyx is a Cargo workspace of 41 crates. Dependencies point down only.
 | `editor` | text files and Markdown |
 | `terminal` | shells in tabs |
 | `geode` | a folder as a workspace |
+| `archive` | looking into archives, extracting and making them |
 | `git` | status, diffs, history, commits, branches, servers |
 | `properties` | details, permissions, checksums |
 | `preview` | pictures, PDFs, tables, documents, presenting |
 | `guests` | guests of a talk, control, their connection |
 | `player` | films and music |
-| `apps` | "open with" |
+| `web` | browser tabs, the engine that draws them |
+| `apps` | "open with", Onyx as the default |
+| `picker` | choosing files for other programs |
+| `updates` | new versions: find, check, replace |
 | `appearance` | themes and icons |
 | `settings` | the file that settings are kept in |
 
@@ -63,6 +67,8 @@ flowchart LR
   Curl -- picture --> Helper
   App -- slides and notes, encrypted --> Guests[Guests of a talk]
 ```
+
+When other programs choose files with Onyx, the window for that is one more process (`onyx --file-chooser`), started by the desktop. If it fails, the Onyx that is open goes on, see [0029](../../.agents/decisions/0029-default-file-manager.md).
 
 [Security](03-security.md) says how strong each of these walls is.
 

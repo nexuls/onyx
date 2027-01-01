@@ -278,4 +278,4 @@ Planned in [M12](../plans/m12-shared-pdf.md), after M11. The first two are usefu
 
 ## Ideas, not scheduled
 
-More remote sources (SMB, WebDAV) · tags and colour labels · duplicate finder · disk usage map · folder compare and sync · plugins and custom actions · file picker portal backend for Linux
+More remote sources (SMB, WebDAV) · tags and colour labels · duplicate finder · disk usage map · folder compare and sync · plugins and custom actions
