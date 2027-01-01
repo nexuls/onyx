@@ -6682,6 +6682,7 @@ dependencies = [
  "log",
  "onyx-core",
  "onyx-theme",
+ "raw-window-handle",
  "rustix",
  "seccompiler",
  "serde",
@@ -6689,6 +6690,9 @@ dependencies = [
  "sysinfo 0.40.5",
  "tempfile",
  "thiserror 2.0.24",
+ "wayland-backend",
+ "wayland-client",
+ "wayland-protocols",
  "wl-clipboard-rs",
  "zbus 6.12.0",
 ]

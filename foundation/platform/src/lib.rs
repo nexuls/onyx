@@ -17,6 +17,7 @@ pub mod file_manager;
 #[cfg(all(unix, not(target_os = "macos")))]
 mod file_types;
 mod folders;
+mod foreground;
 mod launch;
 mod lock_in;
 mod notify;
@@ -37,6 +38,7 @@ pub use console::without_console;
 pub use folders::{
     cache_folder, data_folder, home_folder, settings_folder, thumbnail_folder, trash_folder,
 };
+pub use foreground::bring_to_front;
 pub use launch::start_program;
 pub use notify::{CAN_NOTIFY, NotifyError, notify};
 pub use terminal::{TerminalError, open_terminal, open_terminal_with};
