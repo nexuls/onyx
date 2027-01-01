@@ -43,6 +43,7 @@ pub(crate) fn init(cx: &mut App) {
     crate::visiting::init(cx);
     crate::web::init(cx);
     crate::reader::init(cx);
+    onyx_picker_ui::init(LIST_KEYS, cx);
     share_with_the_tree(cx);
     undo_among_changes(cx);
     leave_keys_to_the_shell(cx);

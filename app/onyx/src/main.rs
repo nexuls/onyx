@@ -18,6 +18,7 @@ mod log_lines;
 mod memory;
 mod menu;
 mod own_app;
+mod picker;
 mod reader;
 mod settings;
 mod sharing;
@@ -80,6 +81,14 @@ fn main() {
     }
 
     log_lines::init();
+
+    // Another program, in the way it is started and in what it shows.
+    if std::env::args_os()
+        .nth(1)
+        .is_some_and(|it| it == onyx_platform::file_chooser::ARGUMENT)
+    {
+        return picker::serve();
+    }
 
     let Some(arrival) = arriving::asked() else {
         return;

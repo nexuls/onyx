@@ -17,6 +17,7 @@ driver = ["gpui-kit/driver"]
 [dependencies]
 async-channel.workspace = true
 env_logger.workspace = true
+futures-lite.workspace = true
 gpui-kit.workspace = true
 log.workspace = true
 onyx-apps.workspace = true
@@ -37,6 +38,8 @@ onyx-git.workspace = true
 onyx-git-ui.workspace = true
 onyx-guests.workspace = true
 onyx-guests-ui.workspace = true
+onyx-picker.workspace = true
+onyx-picker-ui.workspace = true
 onyx-places.workspace = true
 onyx-places-ui.workspace = true
 onyx-platform.workspace = true

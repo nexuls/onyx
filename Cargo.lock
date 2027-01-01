@@ -6331,6 +6331,7 @@ version = "0.1.0"
 dependencies = [
  "async-channel",
  "env_logger",
+ "futures-lite",
  "gpui-kit",
  "log",
  "onyx-appearance",
@@ -6351,6 +6352,8 @@ dependencies = [
  "onyx-git-ui",
  "onyx-guests",
  "onyx-guests-ui",
+ "onyx-picker",
+ "onyx-picker-ui",
  "onyx-places",
  "onyx-places-ui",
  "onyx-platform",
