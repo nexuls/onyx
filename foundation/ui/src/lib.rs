@@ -26,6 +26,7 @@ pub mod testing;
 mod theme;
 pub mod tokens;
 mod wheel;
+mod wording;
 
 pub use carry::{
     CarriedFile, CarriedFiles, CarryFiles, FileDrop, FileTarget, Held, Wish, let_go_of_files,
@@ -47,3 +48,4 @@ pub use theme::{
     shows,
 };
 pub use wheel::{SmoothScrolling, smooth_wheel};
+pub use wording::sentence;

@@ -16,7 +16,7 @@ use onyx_preview::{BytesPart, letter};
 use onyx_ui::tokens::{space, text};
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
 
-use crate::glance_view::sentence;
+use onyx_ui::sentence;
 
 /// So much is read at once. A multiple of every length of a line.
 const PART: u16 = 16 << 10;

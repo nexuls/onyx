@@ -3,9 +3,9 @@
 use gpui_kit::base::TestSupportExt as _;
 use gpui_kit::component::scroll::ScrollableElement as _;
 use gpui_kit::prelude::*;
-use gpui_kit::{Axis, Context, Role, SharedString, Window, div, uniform_list};
+use gpui_kit::{Axis, Context, Role, Window, div, uniform_list};
 use onyx_ui::tokens::{space, text};
-use onyx_ui::{ActiveStrata as _, ToHsla as _, scroll_fade};
+use onyx_ui::{ActiveStrata as _, ToHsla as _, scroll_fade, sentence};
 
 use super::TreeView;
 use crate::actions::{self, TREE};
@@ -17,7 +17,7 @@ impl Render for TreeView {
         let outlined = self.focus.is_focused(window) && window.last_input_was_keyboard();
         let count = self.tree.lines().len();
         let words = match self.tree.problem() {
-            Some(error) => Some(SharedString::from(sentence(&error.to_string()))),
+            Some(error) => Some(sentence(&error.to_string())),
             None if count == 0 && self.tree.has_content() => {
                 Some("Everything in this folder is hidden by the settings.".into())
             }
@@ -115,13 +115,4 @@ fn with_commands<E: InteractiveElement>(tree: E, cx: &mut Context<TreeView>) -> 
     .on_action(cx.listener(|view, _: &actions::LeaveTree, window, cx| {
         view.step_out(window, cx);
     }))
-}
-
-/// Errors begin in lower case, to fit into longer texts.
-fn sentence(words: &str) -> String {
-    let mut words = format!("{words}.");
-    if let Some(first) = words.get_mut(..1) {
-        first.make_ascii_uppercase();
-    }
-    words
 }

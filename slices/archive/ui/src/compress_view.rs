@@ -16,7 +16,7 @@ use onyx_ui::tokens::space;
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
 
 use crate::actions::{COMPRESS, LeaveCompressing};
-use crate::sentence;
+use onyx_ui::sentence;
 
 /// What the user decided.
 pub enum CompressEvent {

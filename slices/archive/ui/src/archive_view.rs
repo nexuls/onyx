@@ -20,7 +20,7 @@ use self::choosing::Chosen;
 use self::finding::Find;
 use self::locked::Locked;
 use self::taking::Taking;
-use crate::sentence;
+use onyx_ui::sentence;
 
 mod bar;
 mod choosing;

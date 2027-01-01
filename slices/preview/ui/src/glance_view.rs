@@ -13,6 +13,7 @@ use gpui_kit::{
 };
 use onyx_core::{AbsPath, Category};
 use onyx_preview::{Control, Side, Summary};
+use onyx_ui::sentence;
 
 use crate::bytes_view::BytesView;
 use crate::document_view::DocumentView;
@@ -269,12 +270,4 @@ fn pixels(length: f32) -> u16 {
     )]
     let pixels = length.ceil() as u16;
     pixels
-}
-
-/// Errors begin in lower case, to be part of a longer sentence.
-pub(crate) fn sentence(error: &str) -> SharedString {
-    let mut letters = error.chars();
-    let first = letters.next().into_iter().flat_map(char::to_uppercase);
-    let sentence: String = first.chain(letters).chain(['.']).collect();
-    sentence.into()
 }

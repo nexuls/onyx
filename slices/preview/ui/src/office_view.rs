@@ -22,9 +22,9 @@ use onyx_ui::components::{FileIcon, Room, word_button};
 use onyx_ui::tokens::{space, text};
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
 
-use crate::glance_view::sentence;
 use crate::maker::to_image;
 use crate::{GlanceView, ThumbnailModel, ViewerTool};
+use onyx_ui::sentence;
 
 /// Stored pictures are rarely larger, and larger ones say no more.
 const SIDE: u16 = 512;

@@ -18,7 +18,7 @@ use onyx_ui::tokens::{space, text};
 use onyx_ui::{ActiveStrata as _, ToHsla as _};
 
 use crate::GlanceView;
-use crate::glance_view::sentence;
+use onyx_ui::sentence;
 
 pub(crate) struct LockedView {
     path: AbsPath,

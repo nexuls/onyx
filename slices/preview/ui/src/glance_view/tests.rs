@@ -140,8 +140,3 @@ async fn there_is_a_way_back_from_pages_to_the_table(cx: &mut TestAppContext) {
     view.update(cx, GlanceView::show_itself);
     assert_eq!(settle(&view, cx), "Table");
 }
-
-#[test]
-fn an_error_is_a_sentence() {
-    assert_eq!(sentence("the file is damaged"), "The file is damaged.");
-}

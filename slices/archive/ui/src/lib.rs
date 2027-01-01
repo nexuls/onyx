@@ -16,11 +16,3 @@ pub use archive_view::{ArchiveEvent, ArchiveView, Around, Wanted};
 pub use ask::{About, Ask, Asker, Asks, asker};
 pub use ask_view::{AskEvent, AskView};
 pub use compress_view::{CompressEvent, CompressView};
-
-/// Problems are told as the end of a sentence, but here they stand alone.
-fn sentence(words: &str) -> gpui_kit::SharedString {
-    let mut rest = words.chars();
-    let first = rest.next().into_iter().flat_map(char::to_uppercase);
-    let whole: String = first.chain(rest.as_str().chars()).collect();
-    format!("{whole}.").into()
-}
