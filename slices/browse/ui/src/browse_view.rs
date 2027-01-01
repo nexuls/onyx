@@ -144,6 +144,7 @@ impl BrowseView {
             show_hidden: settings.show_hidden,
             uncounted: !cx.settings::<Habits>().counts,
             filter: Filter::default(),
+            kinds: onyx_browse::Kinds::default(),
         };
         let (feed, updates) = Self::open(folder.clone(), options.clone(), cx);
         Self {

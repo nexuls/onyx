@@ -25,7 +25,7 @@ mod view_settings;
 
 pub use columns::{Column, ColumnWidths, Columns};
 pub use completion::{Unfinished, folders_in};
-pub use contents::{Filter, Options};
+pub use contents::{Filter, Kinds, Options};
 pub use feed::{Feed, Listing, Snapshot};
 pub use folder_views::FolderViews;
 pub use habits::{Habits, Opening};

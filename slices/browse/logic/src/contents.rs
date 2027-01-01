@@ -22,7 +22,48 @@ pub struct Options {
     pub uncounted: bool,
     /// Shows only names that contain a text.
     pub filter: Filter,
+    /// Shows only files of some kinds.
+    pub kinds: Kinds,
 }
+
+/// Which files are of use, going by their names. Usually all. Folders always are, since the
+/// way may lead through them.
+#[derive(Clone, Default)]
+pub struct Kinds(Option<Arc<Accepts>>);
+
+type Accepts = dyn Fn(&EntryName) -> bool + Send + Sync;
+
+impl Kinds {
+    /// Only those that this lets through. It is asked on the thread of the folder.
+    #[must_use]
+    pub fn only(accepts: impl Fn(&EntryName) -> bool + Send + Sync + 'static) -> Self {
+        Self(Some(Arc::new(accepts)))
+    }
+
+    fn accept(&self, row: &Row) -> bool {
+        let Some(accepts) = &self.0 else { return true };
+        row.kind.opens_as_folder() || accepts(&row.name)
+    }
+}
+
+impl std::fmt::Debug for Kinds {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(if self.0.is_some() { "some" } else { "all" })
+    }
+}
+
+impl PartialEq for Kinds {
+    /// Two rules are the same only if they are one.
+    fn eq(&self, other: &Self) -> bool {
+        match (&self.0, &other.0) {
+            (None, None) => true,
+            (Some(one), Some(other)) => Arc::ptr_eq(one, other),
+            (None, Some(_)) | (Some(_), None) => false,
+        }
+    }
+}
+
+impl Eq for Kinds {}
 
 /// A text that names must contain, in any case. Empty lets everything through.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -170,7 +211,7 @@ impl Contents {
                 hidden += 1;
                 return false;
             }
-            self.options.filter.accepts(row)
+            self.options.filter.accepts(row) && self.options.kinds.accept(row)
         });
         let rows = shown.cloned().collect();
         Rows::new(rows, self.options.order, hidden)
