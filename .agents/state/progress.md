@@ -8,6 +8,16 @@ Newest entry first. Each entry says what changed, how it was checked, and what w
 
 ## Log
 
+### 2027-01-01: The default file manager, and files for other programs
+
+- **One Onyx for a session** (APP-09): a later start passes its folders on, which open as tabs. A file is chosen in its folder. The window comes to the front.
+- **"Show in folder" and `onyx://`** arrive in the same way. A link only shows a place.
+- **Dialogs for other programs** (APP-23): the slice `picker`, and `picker.rs` in the app. They open one or many files, choose folders, and save, with a question before a file is replaced. `BrowseView` got `pick` and `show_only` for it.
+- **Two switches** under "Default apps" turn it on. See [0029](../decisions/0029-default-file-manager.md).
+- **Checked:** `cargo xtask check`, pictures in light and dark, and programs in a private session: both switches, then the real `xdg-desktop-portal`, which started Onyx and got a file, a name to save under, a folder and a refusal. In a private niri, a folder from a later start brought the window to the front.
+- **Not checked yet:** the real session of the user, GNOME and KDE, and programs in a sandbox (Flatpak).
+
+
 ### 2027-01-01: The first run of the browser in CI
 
 - **Four tests failed on Windows,** all because they expected Linux: a home folder without a drive, and WebKit as the usual engine. The tests now say which engine they want, and that WebKit is not offered elsewhere.

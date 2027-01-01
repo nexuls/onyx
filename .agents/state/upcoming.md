@@ -54,6 +54,12 @@ Built. What is left is using it:
 - [ ] 3. Chromium as the engine on Windows
 - [ ] 4. The downloaded Chromium on Ubuntu, which may forbid its sandbox. Onyx should at least say so
 
+## Also: Onyx as the default file manager
+
+Built, [0029](../decisions/0029-default-file-manager.md). What is left is using it:
+
+- [ ] 1. Daily use in the real session of the user: switch both on, log in again, and save from a browser and from a GTK program
+
 ## Then: [M4 git](../plans/m4-git.md)
 
 - [x] 1. Running git safely

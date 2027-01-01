@@ -34,6 +34,7 @@ Do not rewrite an accepted decision. Write a new one, and mark the old one `Supe
 | [0026](0026-profiles.md) | Pictures of authors from the site of the repository | Accepted | Pictures everywhere: user; how, and on at first: agent |
 | [0027](0027-archives.md) | A locked helper unpacks archives, and the app writes the files | Accepted | A tab of its own, and RAR: user; how: agent |
 | [0028](0028-browser-engines.md) | Pages are drawn by an engine that is not part of Onyx | Accepted | No built-in Chromium, and WebKit first: user; how: agent |
+| [0029](0029-default-file-manager.md) | Onyx serves the desktop over D-Bus, and a small window of its own asks for files | Accepted | Default, links and a simpler dialog: user; how: agent |
 
 "Agent" marks a default the user has not reviewed in detail. Raise it again if it causes friction.
 

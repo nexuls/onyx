@@ -30,6 +30,12 @@ foundation/platform/src/
 ├── awake.rs            keeps the screen on
 ├── now_playing.rs      shows what plays, and hears the media controls
 ├── clipboard.rs …
+├── served.rs           a service on the session bus, on a thread of its own
+├── together.rs         finds the Onyx that runs, and passes folders to it
+├── file_manager.rs     "Show in folder" of other programs
+├── file_chooser.rs     their questions for files, through the portal
+├── default_app.rs      the files that make Onyx the default
+├── foreground.rs       brings a window to the front
 ```
 
 - `cfg(target_os)` appears only in `onyx-platform` and `onyx-fs`. Elsewhere, ask the platform for a capability.
@@ -58,6 +64,8 @@ What is planned here for macOS falls away with [0024](../decisions/0024-linux-an
 | Keeping the screen on | `org.freedesktop.ScreenSaver`, or the portal | planned for M10 | planned for M10 |
 | Media controls | MPRIS over D-Bus | planned for M10: `MPNowPlayingInfoCenter` | planned for M10: `SystemMediaTransportControls` |
 | Updates, [0025](../decisions/0025-updates.md) | an AppImage replaces its own file; other copies get a link | a link | the installer runs silently; other copies get a link |
+| One Onyx for a session, "Show in folder", dialogs for other programs, [0029](../decisions/0029-default-file-manager.md) | names on the session bus, `org.freedesktop.FileManager1`, and a backend of `xdg-desktop-portal` | not planned | every start has its own window; the rest is not offered |
+| Coming to the front | `xdg_activation_v1` with the token of the click | not planned | by the window itself |
 | Permissions | mode bits, owner, group | mode bits, owner, group | attributes, ACLs |
 
 ## Known limits of GPUI

@@ -9,6 +9,7 @@ A slice is one user-facing capability with everything it needs: types, rules, si
 | `browse` | One folder view: listing, sort, filter, selection, history, path bar | M1 |
 | `workbench` | Tabs, panes, windows, session restore | M1 |
 | `places` | Sidebar, pinned folders, volumes, mounting and ejecting, the line that opens the trash | M1 |
+| `picker` | Choosing files for other programs: which files fit, the name to save under, the answer | M10 |
 | `transfer` | Create, rename, copy, move, trash, delete, change permissions, clipboard, undo | M2 |
 | `trash` | What was thrown away: list, put back, delete for good | M2 |
 | `apps` | Choosing the app that opens a file, once or for good | M1 |

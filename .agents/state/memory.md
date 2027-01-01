@@ -220,6 +220,16 @@ Things that surprised us and would cost time again. One short entry each: the fa
 - **Ubuntu forbids the sandbox of Chromium** to programs without an AppArmor profile, since 23.10. The browser then ends at once with "No usable sandbox!", which only its stderr tells. Run with `ONYX_LOG=debug` to see it. (Seen 2027-01-01 in CI)
 - **The usual sidebar has room for five tools** and the menu. A sixth pushes the last one into the menu. (Seen 2027-01-01)
 
+## The desktop
+
+- **A name on the bus can be taken away.** zbus allows that unless told otherwise, and then two starts both believe to be the first. Use `allow_name_replacements(false)` and `replace_existing_names(false)`. (Seen 2027-01-01)
+- **Errors with a standard name arrive as `zbus::Error::FDO`,** not as `MethodError`. `drives/udisks.rs` looks only for the second in one place, which was not examined. (Seen 2027-01-01)
+- **A bus for tests needs a file of settings without services.** With `--session` it starts the real ones of the computer. And start `Xvfb` *before* the bus, or what the bus starts appears on the real screen. (Both seen 2027-01-01)
+- **niri runs inside `Xvfb`,** which is enough to try the focus on Wayland. Its `XDG_RUNTIME_DIR` must be short, as the path of its socket is limited to 108 bytes. `niri msg action spawn` gives a token as a click would. (Seen 2027-01-01)
+- **Only one `portals.conf` counts,** the first that is found. A file of the user has to repeat what the system says. (Seen 2027-01-01)
+- **In tests, Enter goes on as a line break** after a field has told of it, and replaces what is selected. Real keys on Linux do not. `PickerBar` ends it with an `on_action`. (Seen 2027-01-01)
+- **Clippy allows `unwrap` only below `#[cfg(test)]`,** not below `#[cfg(all(test, unix))]`. Write two lines. (Seen 2027-01-01)
+
 ## User preferences
 
 - **Git rules are strict**, above all no `Co-Authored-By` line, ever. See [AGENTS.md](../../AGENTS.md#git-rules-strict-no-exceptions).

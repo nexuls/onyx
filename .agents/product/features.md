@@ -260,7 +260,7 @@ Planned in [M12](../plans/m12-shared-pdf.md), after M11. The first two are usefu
 | APP-06 | Open with the default app; choose another app (Linux) | M1 | done |
 | APP-07 | Open a terminal here, in a tab or in the terminal app of the user | M2 | done |
 | APP-08 | Screen-reader labels and full keyboard use | every | planned |
-| APP-09 | Act as the default file manager on Linux | M10 | planned |
+| APP-09 | Act as the default file manager on Linux: folders, "Show in folder" of other programs, `onyx://` links, one window for all | M10 | done |
 | APP-10 | Translations | M10 | planned |
 | APP-11 | Installers and packages for each platform | M10 | planned |
 | APP-12 | Use the colours of the system or of any installed GTK, KDE or Qt theme (Linux) | M0 | done |
@@ -274,6 +274,7 @@ Planned in [M12](../plans/m12-shared-pdf.md), after M11. The first two are usefu
 | APP-20 | Themes with a light and a dark side, an accent colour, and fonts of the user's choice | M9 | done |
 | APP-21 | Update from inside the app, also to test versions | M10 | in progress |
 | APP-22 | Panes as cards or from edge to edge | M9 | done |
+| APP-23 | Choose files for other programs, in a small window of its own (Linux) | M10 | done |
 
 ## Ideas, not scheduled
 
